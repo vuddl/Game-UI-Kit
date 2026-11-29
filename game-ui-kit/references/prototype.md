@@ -30,6 +30,8 @@ Discover available engine MCP, playable builds or computer-use tools. Use the re
 
 Save original PNGs under `captures/<screen>/<case>.png`, grouped by screen. Record cases, steps, prerequisites, images and whether they were reached by play or a runtime trigger. Source-only, blocked and unchecked cases remain explicit; do not invent images or claim complete coverage from file counts. Do not silently change game logic, persistent user progress or missing features just to obtain a screenshot. Prefer a separate available test profile; explain a concrete blocker when project changes would be required.
 
+Compare the feature and mode inventory with captured cases before visual exploration. Capture the visible locked state and resulting tooltip, dialog or navigation on attempted interaction (or note no response). Use available dev-provided debug controls, unlocked builds/saves or Unity Editor test settings to enter gated modes without replaying the whole progression. Capture the required screens and situations after unlock. Prefer images that show multiple genuine coexisting states and add captures for distinct responses or missing states. Report remaining gaps explicitly.
+
 Maintain `briefs/project_screens.json` (merge discoveries, don't discard existing cases):
 
 ```json

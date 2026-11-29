@@ -2966,6 +2966,12 @@ app.preferences.rulerUnits = Units.PIXELS; app.displayDialogs = DialogModes.NO;
 try {
   doc = app.documents.add(PLAN.size[0], PLAN.size[1], 72, PLAN.title, NewDocumentMode.RGB, DocumentFill.TRANSPARENT);
   var base = doc.artLayers[0]; base.name = "tmp_base";
+  if (PLAN.guides) {
+    doc.guides.add(Direction.VERTICAL, new UnitValue(PLAN.guides.left, "px"));
+    doc.guides.add(Direction.VERTICAL, new UnitValue(PLAN.size[0] - PLAN.guides.right, "px"));
+    doc.guides.add(Direction.HORIZONTAL, new UnitValue(PLAN.guides.top, "px"));
+    doc.guides.add(Direction.HORIZONTAL, new UnitValue(PLAN.size[1] - PLAN.guides.bottom, "px"));
+  }
   buildOps(PLAN.ops, doc);
   try {
     var bottom = doc.layers[doc.layers.length - 1];
@@ -3114,6 +3120,8 @@ def cmd_psd(args) -> int:
     if existing and not args.force:
         die("EXISTS", f"{existing} already exported. Pass --force only if replacing them was requested.", 1)
 
+    setup_path = kit / "briefs" / "setup.json"
+    setup = json.loads(setup_path.read_text(encoding="utf-8")) if setup_path.is_file() else {}
     report = {}
     status = 0
     for screen, layout in layouts.items():
@@ -3145,6 +3153,9 @@ def cmd_psd(args) -> int:
         psd = psd_dir / f"{screen}.psd"
         check = psd_dir / "assets" / f"{screen}_check.png"
         plan = {"size": list(size), "title": screen, "ops": ops, "psd": psd.resolve().as_posix(), "check": check.resolve().as_posix()}
+        margins = (setup.get("layout_guides") or {}).get("margins")
+        if margins and setup.get("size") == list(size):
+            plan["guides"] = margins
         jsx = psd_dir / f"{screen}.jsx"
         jsx.write_text(PSD_JSX.replace("__PLAN__", json.dumps(plan, ensure_ascii=True)), encoding="utf-8")
         result = None if args.no_run else run_photoshop(jsx, args.timeout, selected)

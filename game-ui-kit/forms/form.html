@@ -31,6 +31,7 @@ h1{margin:0 0 6px;font-size:26px}
 .opt{border-radius:8px;padding:6px 8px}
 .opt:hover{background:var(--accent-soft)}
 .opt>label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.screen-source,.ad-settings{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-block:6px}
 .opt input[type=radio],.opt input[type=checkbox]{margin-top:4px;accent-color:var(--accent);width:17px;height:17px;flex:none}
 .opt .oh{color:var(--muted);font-size:13px}
 .opt img.thumb{display:block;max-width:220px;max-height:140px;border-radius:6px;border:1px solid var(--line);margin-top:6px}
@@ -289,7 +290,7 @@ function validSourceLink(value){
 let LISTS = 0;
 function fileFieldInputs(f, defs){
   return defs.map(d => {
-    const change = v => { f[d.id] = v; };
+    const change = v => { f[d.id] = v; if (d.id === "note") f.noteEdited = true; };
     const input = d.suggest_from ? descriptionInput(f[d.id], change, d, () => f.screen) : textInput(f[d.id], change, d);
     if (d.label) (input.matches("input, textarea") ? input : input.querySelector("input, textarea")).setAttribute("aria-label", d.label);
     const wrap = el("div", {}, d.label ? el("div", {class: "flabel", text: d.label}) : null);
@@ -309,7 +310,7 @@ function linkFields(link, where){
   const url = textInput(link.url, value => { link.url = value; },
     {type: "url", placeholder: "https://www.figma.com/design/…"});
   url.setAttribute("aria-label", "Liên kết wireframe");
-  const description = textInput(link.note, value => { link.note = value; },
+  const description = textInput(link.note, value => { link.note = value; link.noteEdited = true; },
     {multiline: true, placeholder: "Frame cần xem hoặc chi tiết cần chú ý"});
   description.setAttribute("aria-label", "Mô tả liên kết (không bắt buộc)");
   return el("div", {class: "ff"},
@@ -360,7 +361,7 @@ async function droppedFiles(transfer){
 }
 
 /* Keep the existing picker, thumbnails and per-file fields; also accept RAR and folders. */
-function filesWidget(list, where, {hint, fieldDefs, label, target, assets, unpack, allowLinks,
+function filesWidget(list, where, {hint, fieldDefs, label, target, assets, unpack, allowLinks, screenDetails,
   compact = false, description = false, imagesOnly = false} = {}){
   const defs = fieldDefs || NOTE_FIELD;
   const box = el("div", {class: description ? "files description-box" : "files"});
@@ -388,12 +389,26 @@ function filesWidget(list, where, {hint, fieldDefs, label, target, assets, unpac
     const files = [];
     const links = [];
     list.forEach((f, i) => {
+      let screenToggle = null;
+      if (screenDetails && f.screen_id){
+        const selected = el("input", {type: "checkbox", checked: !!f.selected});
+        selected.onchange = () => { f.selected = selected.checked; draw(); refresh(); };
+        const hasVariants = list.some(source => source !== f && source.screen_id === f.screen_id);
+        screenToggle = el("label", {class: "screen-source"}, selected, f.screen || f.name,
+          hasVariants ? el("span", {class: "hint", text: f.name}) : null);
+        if (!f.selected){
+          files.push(screenToggle);
+          return;
+        }
+      }
+      if (screenDetails) prefillScreen(f, f.screen_id || slug(f.screen));
+      const ad = screenDetails ? adFields(f) : null;
       const link = allowLinks && isLink(f);
       const removeLabel = link ? "Bỏ liên kết" : (description && IMG.test(f.path) ? "Bỏ ảnh" : "Bỏ file");
       const remove = el("button", {class: "x", type: "button", title: removeLabel, "aria-label": removeLabel,
         onclick: () => { list.splice(i, 1); draw(); refresh(); }}, "×");
       if (link){
-        links.push(el("div", {class: "file link-source"}, linkFields(f, where), remove));
+        links.push(el("div", {class: "file link-source"}, el("div", {}, linkFields(f, where), ad), remove));
         return;
       }
       const name = f.name || f.path.split("/").pop();
@@ -406,7 +421,7 @@ function filesWidget(list, where, {hint, fieldDefs, label, target, assets, unpac
       const preview = IMG.test(f.path) ? attachmentThumbnail(f.path, name)
         : el("div", {class: "ph", title: name}, ext?.toUpperCase() || "TỆP");
       files.push(el("div", {class: fieldDefs ? "file big" : "file"}, preview,
-        el("div", {class: "ff"}, el("div", {class: "nm", text: name}), fileFieldInputs(f, defs)), remove));
+        el("div", {class: "ff"}, el("div", {class: "nm", text: name}), screenToggle, fileFieldInputs(f, defs), ad), remove));
     });
     listBox.replaceChildren(...files);
     if (linksBox) linksBox.replaceChildren(...links);
@@ -506,11 +521,42 @@ function fieldsWidget(defs, store, opts, owner){
     }));
 }
 
+function prefillScreen(entry, key){
+  const prior = SPEC.screen_prefill?.[key];
+  if (!prior) return;
+  if ((entry.note === "" || entry.note === undefined) && !entry.noteEdited) entry.note = prior.note || "";
+  if (!entry.ads && CTX.ad_choices?.includes(prior.ads?.placement)) entry.ads = {...prior.ads};
+}
+
+function adFields(entry){
+  const choices = CTX.ad_choices || [];
+  if (!choices.length) return null;
+  const labels = {none: "Không", mrec: "MREC", banner: "Banner", both: "Cả hai"};
+  const current = choices.includes(entry.ads?.placement) ? entry.ads.placement : "";
+  const select = el("select", {"aria-label": "Quảng cáo"}, el("option", {value: "", text: "Chọn"}),
+    choices.map(value => el("option", {value, text: labels[value]})));
+  select.value = current;
+  const edge = el("select", {"aria-label": "Vị trí Banner"}, el("option", {value: "bottom", text: "Dưới"}),
+    el("option", {value: "top", text: "Trên"}));
+  edge.value = entry.ads?.banner_edge || "bottom";
+  const edgeField = el("label", {hidden: !["banner", "both"].includes(current)}, " Vị trí Banner ", edge);
+  select.onchange = () => {
+    const banner = ["banner", "both"].includes(select.value);
+    entry.ads = {placement: select.value};
+    if (banner) entry.ads.banner_edge = edge.value;
+    edgeField.hidden = !banner;
+    refresh();
+  };
+  edge.onchange = () => { entry.ads.banner_edge = edge.value; refresh(); };
+  return el("div", {class: "ad-settings"}, el("label", {}, "Quảng cáo ", select), edgeField);
+}
+
 /* Extras under a chosen option: fields, a description and files. */
 function optionExtras(q, opt, entry, nameInput){
   const x = Object.assign({}, q.option_extras || {}, opt);
   const box = el("div", {class: "extra"});
   const where = `${q.id}/${entry.choice === "other" ? slug(entry.label || "other") : entry.choice}`;
+  if (q.screen_details) prefillScreen(entry, entry.choice);
   if (nameInput) box.append(fieldAttachment(entry, "label", where, nameInput, nameInput.placeholder));
   if (x.fields){
     entry.fields ||= {};
@@ -524,7 +570,7 @@ function optionExtras(q, opt, entry, nameInput){
     delete entry.field_files.note;
   }
   if (x.describe){
-    const note = descriptionInput(entry.note, v => { entry.note = v; }, {...x, multiline: true,
+    const note = descriptionInput(entry.note, v => { entry.note = v; entry.noteEdited = true; }, {...x, multiline: true,
       placeholder: x.describe_placeholder || "Mô tả"}, () => entry.choice === "other" ? entry.label : entry.choice);
     box.append(filesWidget(entry.files, where, {target: note, description: true,
       assets: x.attach_assets, unpack: x.attach && !x.attach_assets, label: x.attach_label}));
@@ -533,6 +579,7 @@ function optionExtras(q, opt, entry, nameInput){
     box.append(filesWidget(entry.files, where, {hint: x.attach_hint, label: x.attach_label,
       assets: x.attach_assets, unpack: !x.attach_assets}));
   }
+  if (q.screen_details) box.append(...[adFields(entry)].filter(Boolean));
   return box.childElementCount ? box : null;
 }
 const slug = s => (s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "other";
@@ -547,7 +594,13 @@ function visible(cond){
   const picked = Array.isArray(v) ? v.map(e => e.choice) : (typeof v === "object" ? [v.choice] : [v]);
   return picked.some(p => (cond.in || []).includes(p));
 }
-const isShown = q => visible(q.show_if);
+const unselectedScreens = new WeakMap();
+function isShown(q){
+  if (!visible(q.show_if)) return false;
+  if (!q.show_if_selected) return true;
+  const selection = VALUES[q.show_if_selected]?.value;
+  return Array.isArray(selection) ? selection.length > 0 : !!selection?.choice;
+}
 /* required_if: the question is required only while that condition holds. */
 const isRequired = q => !!q.required || (!!q.required_if && visible(q.required_if));
 
@@ -614,8 +667,15 @@ function renderQuestion(q){
       const input = el("input", {type: multi ? "checkbox" : "radio", name: q.id, checked: !!chosen});
       input.addEventListener("change", () => {
         if (multi){
-          if (input.checked) state.value.push({choice: opt.value, label: opt.label});
-          else state.value = state.value.filter(e => e.choice !== opt.value);
+          const previous = unselectedScreens.get(state) || new Map();
+          if (input.checked) state.value.push(previous.get(opt.value) || {choice: opt.value, label: opt.label});
+          else {
+            if (q.screen_details && chosen) {
+              previous.set(opt.value, chosen);
+              unselectedScreens.set(state, previous);
+            }
+            state.value = state.value.filter(e => e.choice !== opt.value);
+          }
         } else state.value = {choice: opt.value, label: opt.label};
         rerender();
       });
@@ -676,7 +736,7 @@ function renderQuestion(q){
   } else if (q.type === "files"){
     if (!Array.isArray(state.value)) state.value = [];
     body.append(el("div", {class: "fields"}, filesWidget(state.value, q.id,
-      {hint: q.attach_hint, fieldDefs: q.file_fields, assets: true, allowLinks: q.allow_links})));
+      {hint: q.attach_hint, fieldDefs: q.file_fields, assets: true, allowLinks: q.allow_links, screenDetails: q.id === "wireframe" && CTX.input_mode !== "prototype"})));
   }
   if (q.describe){
     const input = textInput(state.note, v => { state.note = v; }, {multiline: true});
@@ -737,6 +797,10 @@ function rerender(){
   saveDraft();
 }
 
+function selectedSources(sources){
+  return (sources || []).filter(source => !source.screen_id || source.selected);
+}
+
 function problem(q){
   const s = VALUES[q.id] || {};
   const v = s.value;
@@ -748,6 +812,8 @@ function problem(q){
     if (q.required && !entries.length) return true;
     for (const e of entries){
       if (e.choice === "other" && blank(e.label)) return true;
+      if (q.screen_details && CTX.ad_choices?.length && !CTX.ad_choices.includes(e.ads?.placement))
+        return "Chọn quảng cáo cho từng màn.";
       const option = e.choice === "other" ? q.other : q.options.find(o => o.value === e.choice);
       const opt = Object.assign({}, q.option_extras || {}, option);
       if (opt.attach_required && !(e.files || []).length){
@@ -759,7 +825,9 @@ function problem(q){
     return false;
   }
   if (q.type === "files"){
-    const sources = v || [];
+    const sources = q.id === "wireframe" && CTX.input_mode !== "prototype" ? selectedSources(v) : v || [];
+    if (q.id === "wireframe" && CTX.input_mode !== "prototype" && CTX.ad_choices?.length &&
+        sources.some(source => !CTX.ad_choices.includes(source.ads?.placement))) return "Chọn quảng cáo cho từng màn.";
     return (q.required && !sources.length)
       || (q.allow_links && sources.some(source => isLink(source) && !validSourceLink(source.url)));
   }
@@ -786,6 +854,7 @@ async function submit(){
     const s = VALUES[q.id] || {};
     const a = {value: s.value};
     if (q.type === "multi") a.value = (s.value || []).filter(e => e.choice !== "other" || (e.label || "").trim());
+    if (q.id === "wireframe" && CTX.input_mode !== "prototype") a.value = selectedSources(s.value);
     if (q.describe && s.note) a.note = s.note;
     if (s.files?.length) a.files = s.files;
     if (s.field_files) a.field_files = s.field_files;

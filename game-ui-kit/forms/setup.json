@@ -82,6 +82,27 @@
       ]
     },
     {
+      "id": "mrec_ads",
+      "type": "single",
+      "title": "Game có dùng MREC Ads không?",
+      "required": true,
+      "options": [{"value": "yes", "label": "Có"}, {"value": "no", "label": "Không"}]
+    },
+    {
+      "id": "banner_ads",
+      "type": "single",
+      "title": "Game có dùng Banner Ads không?",
+      "required": true,
+      "options": [{"value": "yes", "label": "Có"}, {"value": "no", "label": "Không"}]
+    },
+    {
+      "id": "ui_margin",
+      "type": "single",
+      "title": "Lề thiết kế (px)",
+      "default": "40",
+      "options": [{"value": "36", "label": "36"}, {"value": "40", "label": "40"}]
+    },
+    {
       "id": "game_type",
       "type": "single",
       "title": "Thể loại game gì?",

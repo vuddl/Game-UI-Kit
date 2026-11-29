@@ -196,6 +196,8 @@ FIELD_DRIVER = r"""
   try {
     await waitFor(() => document.querySelector('#questions'));
     if (SPEC.id === 'setup') {
+      document.querySelector('#q_mrec_ads .opt:last-child input').click();
+      document.querySelector('#q_banner_ads .opt:last-child input').click();
       const orientation = SPEC.questions.find(q => q.id === 'orientation');
       const custom = document.querySelector('#q_orientation .opt:last-child input[type=radio]');
       custom.click();
@@ -360,6 +362,55 @@ class ClipboardAttachmentTests(unittest.TestCase):
             server.shutdown()
             server.server_close()
             worker.join(timeout=5)
+
+    @unittest.skipUnless(find_browser(), 'Requires Edge or Chrome')
+    def test_mockup_reuses_ads_and_description_after_screen_selection(self):
+        with tempfile.TemporaryDirectory() as folder:
+            kit = Path(folder)
+            briefs = kit / 'briefs'
+            (briefs / 'wireframe').mkdir(parents=True)
+            (briefs / 'setup.json').write_text(json.dumps({
+                'project_workflow': {'input_mode': 'prototype'},
+                'ads': {'mrec': True, 'banner': True},
+            }))
+            (briefs / 'wireframe/home.json').write_text(json.dumps({
+                'screen': 'home', 'screen_label': 'Home',
+                'answers': {'function': {'value': 'Home controls'}},
+                'ads': {'placement': 'both', 'banner_edge': 'top'},
+            }))
+            driver = r"""
+<script>
+(async () => {
+  const check = (ok, label) => { if (!ok) throw Error(label); };
+  try {
+    while (!document.querySelector('#q_prototype_screens')) await new Promise(r => setTimeout(r, 20));
+    const question = () => document.querySelector('#q_prototype_screens');
+    const ad = () => question().querySelector('select[aria-label="Quảng cáo"]');
+    const edge = () => question().querySelector('select[aria-label="Vị trí Banner"]');
+    check(!ad() && !question().querySelector('textarea'), 'Fields visible before selection');
+    question().querySelector('input[type=checkbox]').click();
+    check(ad().value === 'both' && edge().value === 'top', 'Ad values not inherited');
+    check(question().querySelector('textarea').value === 'Home controls', 'Description not inherited');
+    ad().value = 'mrec';
+    ad().dispatchEvent(new Event('change'));
+    check(edge().parentElement.hidden, 'Banner edge still shown');
+    document.querySelector('#q_theme input[type=radio]').click();
+    document.querySelector('#q_ui_style input[type=radio]').click();
+    await submit();
+    check(submitted, 'Submit failed');
+    app.append(el('pre', {text: 'ATTACHMENT_TEST_PASSED'}));
+  } catch (error) { app.append(el('pre', {text: String(error)})); }
+})();
+</script>
+"""
+            record = self.submit_in_browser(
+                kit, ask.load_form('mockup', kit), {
+                    'kit': {'value': {'choice': 'no'}}, 'start': {'value': {'choice': 'describe'}},
+                    'background': {'value': {'choice': 'generate'}},
+                }, briefs / 'mockup/home.json', driver,
+            )
+            self.assertEqual(record['screens'][0]['ads'], {'placement': 'mrec'})
+            self.assertEqual(record['screens'][0]['note'], 'Home controls')
 
     @unittest.skipUnless(find_browser(), 'Requires Edge or Chrome')
     def test_paste_preview_remove_submit_and_rerender(self):

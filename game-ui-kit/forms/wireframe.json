@@ -13,6 +13,7 @@
     },
     {
       "id": "function",
+      "show_if_selected": "screen",
       "type": "text",
       "title": "Mô tả chức năng màn",
       "hint": "Đây chỉ là mô tả chung của màn. Muốn mô tả chi tiết từng vùng, hãy điền vào các trường đã phân vùng bên dưới.",
@@ -25,6 +26,7 @@
     },
     {
       "id": "areas",
+      "show_if_selected": "screen",
       "type": "fields",
       "title": "Mô tả từng vùng",
       "hint": "Vùng để trống thì Codex tự quyết.",
@@ -48,6 +50,7 @@
     },
     {
       "id": "prototype",
+      "show_if_selected": "screen",
       "type": "single",
       "title": "Có tạo prototype demo không?",
       "required": true,
@@ -58,6 +61,7 @@
     },
     {
       "id": "options",
+      "show_if_selected": "screen",
       "type": "number",
       "title": "Tạo mấy option?",
       "required": true,

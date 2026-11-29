@@ -207,10 +207,50 @@ def setup_size(kit: Path):
     return setup.get("size"), setup.get("orientation")
 
 
+def project_ad_choices(kit: Path) -> list[str]:
+    ads = (read_json(kit / "briefs/setup.json", {}) or {}).get("ads", {})
+    choices = [kind for kind in ("mrec", "banner") if ads.get(kind)]
+    return ["none", *choices, *(["both"] if len(choices) == 2 else [])] if choices else []
+
+
+def wireframe_prefill(kit: Path) -> dict:
+    screens = {}
+    files = (kit / "briefs/wireframe").glob("*.json")
+    for path in sorted(files, key=lambda item: item.stat().st_mtime_ns):
+        brief = read_json(path, {}) or {}
+        if brief.get("screen"):
+            note = (brief.get("answers", {}).get("function") or {}).get("value", "")
+            rows = [dict(brief, note=note)]
+        else:
+            rows = brief.get("screens") or []
+        for row in rows:
+            if row.get("screen"):
+                screens[row["screen"]] = {key: row[key] for key in ("note", "ads") if key in row}
+    return screens
+
+
+def screen_ads(kit: Path, entry: dict, inherited: dict | None = None) -> dict:
+    choices = project_ad_choices(kit)
+    if not choices:
+        return {}
+    settings = entry.get("ads", (inherited or {}).get("ads")) or {}
+    placement = settings.get("placement")
+    if placement not in choices:
+        raise ValueError("Chọn quảng cáo cho từng màn.")
+    result = {"placement": placement}
+    if placement in ("banner", "both"):
+        edge = settings.get("banner_edge", "bottom")
+        if edge not in ("top", "bottom"):
+            raise ValueError("Chọn vị trí banner Trên hoặc Dưới.")
+        result["banner_edge"] = edge
+    return {"ads": result}
+
+
 def build_context(kit: Path) -> dict:
     size, orientation = setup_size(kit)
     context = {"kit": kit.resolve().name, "kit_path": str(kit.resolve()), "has_layouts": bool(kit_layouts(kit))}
     config = workflow.configuration(kit)
+    context["ad_choices"] = project_ad_choices(kit)
     context["input_mode"] = config.get("input_mode", "idea")
     context["has_project_screens"] = bool(workflow.project_screens(kit))
     context["command"] = (read_json(kit / ".gui" / "state.json") or {}).get("current")
@@ -225,8 +265,9 @@ def defaults_for(source: str, kit: Path):
         folder = kit / "preview" / "wireframes"
         files = sorted(folder.glob("*.png")) if folder.exists() else []
         if files:
-            return [{"path": p.relative_to(kit).as_posix(), "name": p.name, "screen": screen_label(kit, screen_of(p.stem)),
-                     "note": ""} for p in files]
+            return [{"path": p.relative_to(kit).as_posix(), "name": p.name,
+                     "screen": screen_label(kit, screen_of(p.stem)), "note": "",
+                     "screen_id": screen_of(p.stem)} for p in files]
         if workflow.configuration(kit).get("input_mode") == "prototype":
             catalog = read_json(kit / "briefs/project_screens.json", {}) or {}
             rows = catalog if isinstance(catalog, list) else catalog.get("screens", [])
@@ -251,6 +292,12 @@ def load_form(name: str, kit: Path) -> dict:
     if name in ("setup", "wireframe", "mockup", "full"):
         form["description_suggestions"] = read_json(FORM_SUGGESTIONS, {})
         form["personal_suggestions"] = personal_suggestions(name, kit, form["description_suggestions"])
+    if name == "mockup" or (name == "full" and build_context(kit)["command"] == "mockup"):
+        form["screen_prefill"] = wireframe_prefill(kit)
+    for question in form["questions"]:
+        if (name, question["id"]) in {("wireframe", "screen"), ("full", "screens"),
+                                       ("mockup", "prototype_screens")}:
+            question["screen_details"] = True
     if name == "full":
         if build_context(kit)["command"] == "wireframe":
             form["title"] = "Tạo nhiều màn wireframe"
@@ -261,7 +308,11 @@ def load_form(name: str, kit: Path) -> dict:
     if name == "mockup" and build_context(kit)["input_mode"] == "prototype":
         source = next(q for q in form["questions"] if q["id"] == "wireframe")
         source.update(title="Nguồn màn từ prototype / wireframe", required=False,
+                      show_if_selected="prototype_screens",
                       hint="Các màn đã khảo sát được điền sẵn. Screenshot là tham chiếu chức năng; có thể chỉnh bố cục khi làm demo, không bắt buộc wireframe riêng.")
+        picker = next(q for q in form["questions"] if q["id"] == "prototype_screens")
+        form["questions"].remove(picker)
+        form["questions"].insert(0, picker)
     for question in form["questions"]:
         if "options_from" in question:
             source = question.pop("options_from")
@@ -432,7 +483,7 @@ def clean_inputs(kit: Path) -> int:
 
 def wireframe_source(source: dict) -> dict:
     label = (source.get("screen") or "").strip()
-    screen = {"screen": slug(label) if label else "", "label": label, "note": (source.get("note") or "").strip()}
+    screen = {"screen": source.get("screen_id") or (slug(label) if label else ""), "label": label, "note": (source.get("note") or "").strip()}
     if "url" not in source:
         screen["file"] = source.get("path")
         return screen
@@ -468,6 +519,12 @@ def apply_answers(form_id: str, kit: Path, answers: dict) -> dict:
         else:
             width, height, orientation = 1080, 1920, "portrait"
         record["size"], record["orientation"] = [width, height], orientation
+        record["ads"] = {kind: (answers.get(f"{kind}_ads", {}).get("value") or {}).get("choice") == "yes"
+                         for kind in ("mrec", "banner")}
+        margin = int((answers.get("ui_margin", {}).get("value") or {}).get("choice", "40"))
+        if margin not in (36, 40):
+            raise ValueError("Chọn lề thiết kế 36 hoặc 40 px.")
+        record["layout_guides"] = {"grid": 4, "margins": dict.fromkeys(("left", "top", "right", "bottom"), margin)}
         game = (answers.get("game_type") or {}).get("value") or {}
         record["game_type"] = game.get("label")
         if game.get("choice") == "other" and (game.get("note") or "").strip():
@@ -501,6 +558,7 @@ def apply_answers(form_id: str, kit: Path, answers: dict) -> dict:
         screen = (answers.get("screen") or {}).get("value") or {}
         record["screen"] = screen.get("choice") if screen.get("choice") != "other" else slug(screen.get("label"))
         record["screen_label"] = screen.get("label")
+        record.update(screen_ads(kit, screen))
     if form_id == "wireframe":
         record["options"] = int((answers.get("options") or {}).get("value") or 1)
     if form_id == "mockup":
@@ -512,7 +570,14 @@ def apply_answers(form_id: str, kit: Path, answers: dict) -> dict:
         prototype = workflow.configuration(kit).get("input_mode") == "prototype"
         if "wireframe" in answers and ((not sources and not prototype) or any(not ("url" in s or s.get("path")) for s in sources)):
             raise ValueError("Thêm ít nhất một tệp hoặc liên kết wireframe.")
+        saved = wireframe_prefill(kit)
         record["screens"] = [wireframe_source(source) for source in sources]
+        if not prototype:
+            for source, screen in zip(sources, record["screens"]):
+                prior = saved.get(screen["screen"], {})
+                if "note" not in source:
+                    screen["note"] = prior.get("note", "")
+                screen.update(screen_ads(kit, source, prior))
         if prototype:
             selections = (answers.get("prototype_screens") or {}).get("value") or []
             if not selections:
@@ -526,7 +591,8 @@ def apply_answers(form_id: str, kit: Path, answers: dict) -> dict:
                 elif key not in known:
                     raise ValueError("Màn đã chọn không có trong danh mục dự án.")
                 screens.append({"screen": key, "label": selection.get("label") or key,
-                                "note": selection.get("note", ""), "files": selection.get("files", []),
+                                "note": selection.get("note", saved.get(key, {}).get("note", "")), "files": selection.get("files", []),
+                                **screen_ads(kit, selection, saved.get(key)),
                                 "reference_role": "function",
                                 "function_references": [s for s in record["screens"]
                                     if s.get("screen") == key or s.get("label") == selection.get("label")]})
@@ -550,6 +616,12 @@ def apply_answers(form_id: str, kit: Path, answers: dict) -> dict:
                               "label": e.get("label"), "note": e.get("note", ""), "files": e.get("files", [])}
                              for e in (answers.get("screens") or {}).get("value") or []]
         wireframe_batch = build_context(kit)["command"] == "wireframe"
+        saved = {} if wireframe_batch else wireframe_prefill(kit)
+        for entry, screen in zip((answers.get("screens") or {}).get("value") or [], record["screens"]):
+            prior = saved.get(screen["screen"], {})
+            if "note" not in entry:
+                screen["note"] = prior.get("note", "")
+            screen.update(screen_ads(kit, entry, prior))
         if "options" in answers or wireframe_batch:
             count = (answers.get("options") or {}).get("value")
             if isinstance(count, bool) or not isinstance(count, int) or not 1 <= count <= 5:
