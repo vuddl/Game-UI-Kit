@@ -18,25 +18,30 @@ A screen with only text labels where an icon would do is unfinished. In settings
 
 ## Prompt template for a screen concept
 
-Use this for the initial demo and missing artwork in later concepts. An approved anchor defines style; a prototype screenshot defines functions, not a locked composition. An explicitly approved wireframe defines layout. Once masters exist, do not generate full-screen replacements of unchanged art: compose their exact pixels following [sprite reuse](reuse.md). Only missing or explicitly changed artwork goes through generation.
+Use this for initial demos and later reference-guided generations/edits. An approved anchor defines style; a prototype screenshot defines functions, not a locked composition. An explicitly approved wireframe defines layout. Follow [stable references, fidelity and resizing](reuse.md): pass the relevant original images in every call, not just a later draft, and inspect identity/detail after generation. For a popup over an approved screen, generate only its transparent foreground and dim the original parent directly.
 
 ```text
 Use case: stylized-concept
 Asset type: game UI screen concept, used as the design target for one screen
-Input images: <wireframe for layout and required features, if supplied; style references for materials, palette, borders, lighting and level of detail>
+Input images and roles: <actual approved full-screen source for style; original close-ups for recurring component identity/detail; approved wireframe/current draft for layout and requested changes>
 Primary request: the <screen> screen of <game>, <orientation>, showing <functions of the screen>
 Must include: <screen-specific minimum from the catalog, plus what the brief adds>
 UI copy: Render only these exact English strings: <primary button labels, navigation captions, left-column IAP names, right-column feature names, and other essential text and values from the mockup copy rules>. Use illustrations, icons and numbers to communicate the other features.
 Style/medium: <style guide summary>
+Preserve: <specific face/hair/clothes, silhouette/proportions, palette, border weight, material and lettering invariants from each relevant approved source>
+Allowed changes: <requested content, layout, placement, uniform size, pose or design changes; keep any locked approved composition>
+Component resizing: default visual scale 1; uniform enlargement/reduction when needed. Slice only safe regions on the component's permitted horizontal/vertical axes, retaining corner shapes and border thickness at the chosen visual scale. Keep icons, labels and ornaments separate from stretchable surfaces.
 Composition/framing: full screen, front-on, following the wireframe layout when supplied
 Scene relationships: <target character pose, scale and visible body extent; intentional frame/counter/panel occlusion; support surfaces for scene props>. Match the target demo's composition; no exposed torso cuts or unintentionally floating scene objects.
 Background: <approved source and visual direction>. For Home, show a crisp game scene with suitable props, a UI-kit background, or an abstract graphic backdrop. Use blur and dimming only on the parent screen behind a popup or overlay panel.
 Avoid: duplicate labels, wireframe explanations, one plain panel holding only text and buttons, watermarks
 ```
 
+For popup-only generation, change the asset type/request to the popup foreground, set a transparent output background using the tool's supported control, and use the parent solely as a style/placement reference. Explicitly exclude the parent scene, HUD and dim layer from the generated asset. Composite over the approved parent with deterministic dim/optional blur, starting from the undimmed source each time. For revisions, name the region to change and preserve unrelated layers where supported. Fidelity settings belong in supported tool arguments, not invented prompt/API fields.
+
 ## Sheet limits
 
-For extracting or expanding a scene from a demo, use the dedicated prompt and measured canvas plan in [Background separation and multisize](backgrounds.md). This produces only the background plate and separately planned foreground assets. Continue assembling UI mockups from real sprites.
+For extracting or expanding a scene from a demo, use the dedicated prompt and measured canvas plan in [Background separation and multisize](backgrounds.md). This produces only the background plate and separately planned foreground assets. Requested production mockups are assembled from real sprites; demo concepts may use reference-guided generation. Do not run background reconstruction simply to dim an approved screen for a popup.
 
 Actual generated dimensions vary. Plan sheet density conservatively and measure each returned asset against its largest placement; a requested resolution is not proof of native detail. Reduce items per sheet or render a hero asset individually when needed.
 
@@ -50,6 +55,8 @@ Keep one family in a sheet, because shared lighting and scale are the main defen
 ## Prompt template for a component sheet
 
 This template is for new component production. For extraction or quality restoration of an approved demo, use an edit prompt that locks its shape, proportions, volume, material, rim, bevel, palette, lighting and reflection geometry. Character edits must also preserve identity, expression, hair, clothes, pose and crop from the target demo, rather than locking an unsuitable reused sprite. Specify enough body extent for the target layout and its intended occlusion; extend hidden anatomy when needed without changing the approved visible appearance. Follow [scene composition and asset fit](mockup.md#scene-composition-and-asset-fit). Explicitly exclude accidental color/opacity mottling on uniform surfaces, while retaining intended texture. Follow [sprite fidelity and effect calibration](sprite-quality.md); a prompt requesting smoothness is not a quality check.
+
+Plan native component size, permitted slice axes and protected borders before generation. Request a clear stretch-safe body without baked labels/icons or distinctive ornaments in stretch regions. Keep those details on separate layers. Preserve aspect ratio when uniformly scaling; use a size-specific variant when no valid slice region exists. Validate actual borders and resized previews after extraction; a prompt alone cannot establish Unity 9-slice readiness.
 
 For intentional title/sign/logo lettering, use the exact English copy and preserve the reference's letterforms, line breaks, material, shadow/relief and shaped highlights following [typography](fonts.md). Produce a clean composed lettering PNG at usable resolution when that is the faithful representation. The generic no-text rule below applies to reusable body sheets, not these approved lettering assets. A named font in a generation prompt is a visual reference unless the actual font file is used to render the glyphs.
 

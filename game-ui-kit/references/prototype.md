@@ -68,7 +68,7 @@ Prototype screenshots determine required functions, data and states, not a locke
 - **Before mockup:** present only necessary flow/layout changes for review. Store the user's approval and approved wireframe. Stable screens can keep their layout.
 - **During mockup:** make the new layout in the demo itself and briefly state meaningful changes. The user reviews layout and appearance together. Do not demand an extra wireframe approval.
 
-An explicitly approved wireframe or demo still locks the scope it approved. A style anchor does not force every new screen to use the first screen's layout. Apply [exact sprite reuse](reuse.md) throughout demo design/revision.
+An explicitly approved wireframe or demo still locks the scope it approved. A style anchor does not force every new screen to use the first screen's layout. Apply [fixed-reference regeneration, popup preservation and Unity resizing](reuse.md) throughout demo design/revision; do not require exact sprite pasting for later demos.
 
 ## On demo approval
 
@@ -86,7 +86,7 @@ Run `workflow.py sync-plan <kit> --namespace approved`, then actually update thr
 py -3 <skill>/scripts/workflow.py mark-synced <kit> --namespace approved --key <screen-id> --sha256 <current-hash> --node-id <image-node-id> --url "<verified-node-link>"
 ```
 
-This only records evidence of the connector operation. Never call it on assumed success. Preserve section/card IDs in each queue record as needed. Keep error/pending status if access, copy or verification fails; retry one transient failure after reading state, then report the concrete incomplete part. Do not keep retrying uncertain writes or duplicate a card. Approval alone enables internal sprite extraction/reuse; it does not order PSD, Unity or other external deliverables.
+This only records evidence of the connector operation. Never call it on assumed success. Preserve section/card IDs in each queue record as needed. Keep error/pending status if access, copy or verification fails; retry one transient failure after reading state, then report the concrete incomplete part. Do not keep retrying uncertain writes or duplicate a card. Approval alone enables internal reference preparation and optional sprite extraction; it does not order PSD, Unity or other external deliverables.
 
 ## Final exported demos and folder imports
 

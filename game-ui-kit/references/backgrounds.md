@@ -34,7 +34,7 @@ py -3 <skill>/scripts/background.py plan ui_art/<kit> --source style/concepts/ho
 
 Use the resulting canvas and original frame in the edit prompt. Preserve their scale, horizon, perspective, lighting and scene identity as far as the edit permits. Extend only what the composition requires: more sky, ground or scenery on the calculated sides. Reconstruct under UI at the same time when practical. Do not fill margins with mirrored edges, repeated strips, blurred padding, flat bands or an enlarged copy of the whole scene. Use an opaque clean plate for the full-screen scene, with transparency reserved for separate foreground layers.
 
-Count cleanup/outpainting and foreground isolation calls in the announced generation scope, reusing any approval already given. Read the `imagegen` skill, view local sources before edits, and use the built-in tool with the source as an edit target. This workflow edits background artwork; UI mockups continue to be assembled from real sprites. Keep user originals unchanged.
+Count cleanup/outpainting and foreground isolation calls in the announced generation scope, reusing any approval already given. Read the `imagegen` skill, view local sources before edits, and use the built-in tool with the source as an edit target. This workflow edits background artwork; requested production mockups continue to be assembled from real sprites. Demo generation follows [fixed approved references](reuse.md). Keep user originals unchanged. For a popup on an approved screen, use that screen directly with deterministic dim/optional blur; do not reconstruct or regenerate its background merely to add the popup. Remove a detail only in its affected layer/region.
 
 ### Background edit prompt
 
