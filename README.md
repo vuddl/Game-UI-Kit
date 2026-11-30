@@ -37,6 +37,8 @@ Khi chọn prototype, Setup tự điền hướng/kích thước màn và thể 
 
 Với prototype chơi được, form Setup bổ sung nguồn project, một link Figma xuyên suốt và hai folder riêng: demo chốt trong phiên, và demo chốt được xuất khi xuất file. Codex khảo sát/chụp UI, dùng danh sách màn thực tế trong form và có thể cải thiện bố cục ngay khi làm mockup. Demo mới/sửa được gen từ ảnh chuẩn đã chốt và ảnh cận thành phần, đối chiếu nhận diện lẫn chi tiết; không bắt buộc cắt/dán sprite hoặc lấy bản gen sau làm nguồn duy nhất. Popup dùng nguyên màn nền đã chốt, phủ dim/blur trực tiếp và chỉ gen lớp popup mới. High input fidelity áp dụng theo khả năng thực tế của công cụ, không hứa giống tuyệt đối. Component mặc định scale 1; khi cần phóng to/thu nhỏ phải đồng tỷ lệ, kết hợp 9-slice theo hướng cho phép và giữ góc/viền. Xem [quy trình nguồn chuẩn](game-ui-kit/references/reuse.md). Khi chốt/Export, ảnh được lưu vào folder tương ứng và xếp trong section riêng trên cùng Figma; chat mới tiếp tục từ tiến độ đã lưu.
 
+Quy tắc gen demo từ ảnh tham chiếu chỉ áp dụng cho `$mockup`. `$export` vẫn ghép màn từ sprite/master chuẩn thực tế, dùng lại nguyên artwork đã chốt khi nguồn còn sử dụng tốt; chỉ tái dựng phần thiếu hoặc lỗi trong phạm vi xuất file đã yêu cầu.
+
 Các vùng nhận artwork hỗ trợ ZIP, RAR và kéo/chọn nguyên folder gồm thư mục con. Đọc RAR cần `rarfile` và công cụ giải nén hỗ trợ như 7-Zip hoặc bsdtar (`tar.exe` có sẵn trên Windows); gói có mật khẩu có thể giải nén trên máy rồi kéo folder vào. Question và form chờ đúng lúc bạn gửi câu trả lời/Hoàn thành; nháp form được lưu để tiếp tục.
 
 Quy tắc chuyển lệnh (`$info` chỉ xem, không tính là chuyển lệnh):

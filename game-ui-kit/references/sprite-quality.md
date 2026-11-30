@@ -1,6 +1,6 @@
 # Sprite fidelity, clean edges and material alpha
 
-**Fixed references preserve design fidelity.** Later demos/revisions may regenerate approved components using their original source images and explicit invariants under [the reference workflow](reuse.md); exact sprite pasting is not mandatory. Keep originals/hashes intact and compare identity/detail, not sharpness alone. Preserve popup parents by direct dim/blur operations. Production restoration/reconstruction below stays within its authorized scope and does not silently replace approved sources.
+**Export reuses usable approved sprite masters unchanged.** Assemble production screens from those real assets under [the export workflow](export.md). Restoration/reconstruction below applies to missing or defective artwork within the authorized scope. In `$mockup` only, demos/revisions may regenerate approved components using original source images and explicit invariants under [the reference workflow](reuse.md); exact sprite pasting is optional there. Keep originals/hashes intact and compare identity/detail, not sharpness alone. Preserve popup parents by direct dim/blur operations.
 
 Use for PNG production, reconstruction from flattened demos and repairs to an existing kit. Preserve approved designs and originals. An authorized repair reuses submitted export formats/layouts; it does not require reopening forms to reconfirm the same work.
 

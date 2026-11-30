@@ -1,7 +1,7 @@
 {
   "id": "mockup",
   "title": "Tạo UI visual mockup",
-  "intro": "Làm và duyệt demo từng màn. Kế thừa style đã chốt và ghép nguyên sprite chuẩn cho các component dùng lại. Xuất file bàn giao khi bạn yêu cầu Export.",
+  "intro": "Làm và duyệt demo từng màn. Gen ảnh từ nguồn tham chiếu đã chốt, giữ nhận diện và chi tiết của các component dùng lại. Khi bạn yêu cầu Export, màn được ghép từ sprite chuẩn để xuất file bàn giao.",
   "questions": [
     {
       "id": "wireframe",

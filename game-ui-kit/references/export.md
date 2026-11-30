@@ -33,6 +33,8 @@ The helper can fall back to a filename-based name, but visual identification sho
 
 ## Reconstruct the requested assets and layouts
 
+Export keeps exact sprite reuse and assembly: use usable approved sprite masters as the actual assets in every selected screen, preserving their artwork and reusing the same resources across screens. Assemble the PNG demos, PSDs and Unity data from those resources. Reference-guided full-screen generation is a `$mockup` workflow, not a substitute for export assembly. Reconstruct only missing, obscured or defective assets within the requested scope using the rules below; do not regenerate a clean approved master merely to compose an export.
+
 Follow [sprite fidelity, clean edges and material alpha](sprite-quality.md) for faithful native-size restoration, preserved antialiased contours, zero extra feather, smooth material color and solid-core alpha. Match shadow/FX darkness or brightness, softness and spread to the demo. Process effects separately internally, then deliver one composed PNG per asset by default. An authorized repair of a delivered kit reuses its existing submitted choices; open the export form only for a new export command or changed/missing selections. Limit sample repairs to the requested assets, and wait for user review before a wider replacement when requested.
 
 For supplied demos, identify shared surfaces, controls, icons, art, backgrounds, font and screen-specific parts across all selected screens. Record sources and the reconstruction plan in `briefs/export_reconstruction.md`. Reuse existing source assets where available. Keep genuine visual/state variants; deduplicate the same artwork across screens. A source screenshot is a reference, not an extracted UI kit or an editable PSD.

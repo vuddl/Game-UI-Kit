@@ -1,6 +1,6 @@
 # Stable references, regeneration and popup backdrops
 
-Apply after a screen is approved, including legacy demos on resume. Generate new demos/revisions from fixed approved references rather than requiring exact sprite cut-and-paste. Preserve unchanged layers when a direct operation suffices, especially the parent screen behind a popup. Internal reference preparation does not authorize external sprite/PSD/Unity delivery. Review complete demos with the user, not every internal crop.
+The reference-guided generation rules apply to `$mockup` demos/revisions after a screen is approved, including legacy demos on resume. Generate those demos from fixed approved references; exact sprite cut-and-paste is optional during Mockup. Preserve unchanged layers when a direct operation suffices, especially the parent screen behind a popup. `$export` still assembles screens from real sprite masters under [the export workflow](export.md); reuse usable approved masters unchanged instead of regenerating them to compose an export. The resizing guidance below also applies to exported assets. Internal reference preparation does not authorize external sprite/PSD/Unity delivery. Review complete demos with the user, not every internal crop.
 
 ## Approved sources
 

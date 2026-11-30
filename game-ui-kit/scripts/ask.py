@@ -321,6 +321,22 @@ def prototype_prefill(kit: Path, project_path: str = "") -> dict:
     return {"prefill": result, "message": "Chưa xác định được " + ", ".join(missing) + "; bạn có thể bổ sung hoặc sửa trực tiếp." if missing else "Đã điền thông tin từ prototype. Bạn có thể sửa trực tiếp."}
 
 
+def prototype_captures(kit: Path) -> list[dict]:
+    catalog = read_json(kit / "briefs/project_screens.json", {}) or {}
+    rows = catalog if isinstance(catalog, list) else catalog.get("screens", [])
+    sources = []
+    for row in rows:
+        screen_id = row.get("screen") or row.get("id")
+        for case in row.get("cases", []):
+            relative = case.get("path") or case.get("image")
+            if relative and (kit / relative).is_file():
+                sources.append({"path": relative, "name": Path(relative).name,
+                                "screen": row.get("label") or row.get("name") or screen_id,
+                                "screen_id": screen_id,
+                                "note": "Screenshot prototype — tham chiếu chức năng"})
+    return sources
+
+
 def defaults_for(source: str, kit: Path):
     if source == "kit:wireframes":
         folder = kit / "preview" / "wireframes"
@@ -330,17 +346,7 @@ def defaults_for(source: str, kit: Path):
                      "screen": screen_label(kit, screen_of(p.stem)), "note": "",
                      "screen_id": screen_of(p.stem)} for p in files]
         if workflow.configuration(kit).get("input_mode") == "prototype":
-            catalog = read_json(kit / "briefs/project_screens.json", {}) or {}
-            rows = catalog if isinstance(catalog, list) else catalog.get("screens", [])
-            sources = []
-            for row in rows:
-                for case in row.get("cases", []):
-                    relative = case.get("path") or case.get("image")
-                    if relative and (kit / relative).is_file():
-                        sources.append({"path": relative, "name": Path(relative).name,
-                                        "screen": row.get("label") or row.get("name") or row.get("screen"),
-                                        "note": "Screenshot prototype — tham chiếu chức năng"})
-            return sources
+            return prototype_captures(kit)
         return []
     raise SystemExit(f"Unknown default_from: {source}")
 
@@ -365,7 +371,7 @@ def load_form(name: str, kit: Path) -> dict:
             form["intro"] = "Các màn dùng kích thước và hướng màn từ $setup. Có thể làm nhiều màn ngay từ đầu."
         else:
             form["title"] = "Làm tiếp demo các màn"
-            form["intro"] = "Các demo kế thừa style, sprite chuẩn, hướng dẫn background và số option đã chọn. Chọn màn thực tế của dự án khi đã có danh mục. Chưa xuất file bàn giao ở bước này."
+            form["intro"] = "Các demo được gen từ ảnh tham chiếu đã chốt, kế thừa style, hướng dẫn background và số option đã chọn. Chọn màn thực tế của dự án khi đã có danh mục. Chưa xuất file bàn giao ở bước này."
     if name == "mockup" and build_context(kit)["input_mode"] == "prototype":
         source = next(q for q in form["questions"] if q["id"] == "wireframe")
         source.update(title="Nguồn màn từ prototype / wireframe", required=False,
@@ -392,7 +398,7 @@ def load_form(name: str, kit: Path) -> dict:
     if name == "revise" and PREVIEW["kind"] == "concepts":
         versions = next(q for q in form["questions"] if q["id"] == "versions")
         versions.update(title="Bạn muốn chỉnh gì ở demo?", hint="Ghi rõ phần cần đổi cho từng màn. Có thể đính kèm ảnh minh họa.")
-        form.update(title="Sửa demo", intro="Bấm Hoàn thành để sửa phần được yêu cầu; các component đã chốt được ghép nguyên từ sprite chuẩn. Chưa xuất file bàn giao.",
+        form.update(title="Sửa demo", intro="Bấm Hoàn thành để sửa phần được yêu cầu bằng ảnh tham chiếu đã chốt, giữ nhận diện và chi tiết của các component dùng lại. Chưa xuất file bàn giao.",
                     questions=[versions] if len(PREVIEW["screens"]) == 1 else form["questions"])
     if name == "export" and not kit_layouts(kit):
         source = next(q for q in form["questions"] if q["id"] == "source")
@@ -631,6 +637,19 @@ def apply_answers(form_id: str, kit: Path, answers: dict) -> dict:
         prototype = workflow.configuration(kit).get("input_mode") == "prototype"
         if "wireframe" in answers and ((not sources and not prototype) or any(not ("url" in s or s.get("path")) for s in sources)):
             raise ValueError("Thêm ít nhất một tệp hoặc liên kết wireframe.")
+        if prototype:
+            capture_ids = {}
+            for capture in prototype_captures(kit):
+                if capture.get("screen_id"):
+                    capture_ids.setdefault(capture["path"], set()).add(capture["screen_id"])
+            resolved = []
+            for source in sources:
+                ids = capture_ids.get(source.get("path"), set())
+                # Recover legacy drafts only when the capture identifies one screen.
+                if not source.get("screen_id") and len(ids) == 1:
+                    source = dict(source, screen_id=next(iter(ids)))
+                resolved.append(source)
+            sources = resolved
         saved = wireframe_prefill(kit)
         record["screens"] = [wireframe_source(source) for source in sources]
         if not prototype:
@@ -655,8 +674,9 @@ def apply_answers(form_id: str, kit: Path, answers: dict) -> dict:
                                 "note": selection.get("note", saved.get(key, {}).get("note", "")), "files": selection.get("files", []),
                                 **screen_ads(kit, selection, saved.get(key)),
                                 "reference_role": "function",
-                                "function_references": [s for s in record["screens"]
-                                    if s.get("screen") == key or s.get("label") == selection.get("label")]})
+                                "function_references": [reference for source, reference in zip(sources, record["screens"])
+                                    if reference.get("screen") == key or (not source.get("screen_id")
+                                        and reference.get("label") == selection.get("label"))]})
             record["screens"] = screens
         style = (answers.get("ui_style") or {}).get("value") or {}
         if style.get("choice") == "other" and (style.get("note") or "").strip():

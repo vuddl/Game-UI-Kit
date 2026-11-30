@@ -95,6 +95,60 @@ class ProjectWorkflowTests(unittest.TestCase):
             'prototype_screens': {'value': [{'choice': 'defense_core', 'label': 'Choose a Core'}]}})
         self.assertEqual(result['screens'][0]['function_references'][0]['file'], 'captures/defense_core/default.png')
 
+    def test_prefilled_captures_keep_stable_id_after_display_label_changes(self):
+        for id_field in ('screen', 'id'):
+            with self.subTest(id_field=id_field):
+                captures = ['captures/shop/default.png', 'captures/shop/locked.png']
+                for path in captures:
+                    workflow.exact_copy(self.a, self.kit / path)
+                self.save('briefs/project_screens.json', {'screens': [{
+                    id_field: 'shop_iap', 'label': 'Cửa hàng',
+                    'cases': [{'path': captures[0]}, {'image': captures[1]}],
+                }]})
+                sources = ask.defaults_for('kit:wireframes', self.kit)
+                self.assertEqual([s.get('screen_id') for s in sources], ['shop_iap', 'shop_iap'])
+                result = ask.apply_answers('mockup', self.kit, {
+                    'wireframe': {'value': json.loads(json.dumps(sources))},
+                    'prototype_screens': {'value': [{'choice': 'shop_iap', 'label': 'Shop'}]},
+                })
+                references = result['screens'][0]['function_references']
+                self.assertEqual([r['file'] for r in references], captures)
+                self.assertEqual({r['screen'] for r in references}, {'shop_iap'})
+
+    def test_legacy_capture_draft_recovers_id_from_inventory_path_after_rename(self):
+        capture = 'captures/shop/default.png'
+        workflow.exact_copy(self.a, self.kit / capture)
+        self.save('briefs/project_screens.json', {'screens': [{
+            'screen': 'shop_iap', 'label': 'Shop', 'cases': [{'path': capture}],
+        }]})
+        legacy_source = {'path': capture, 'name': 'default.png', 'screen': 'Cửa hàng',
+                         'note': 'Existing draft reference'}
+        result = ask.apply_answers('mockup', self.kit, {
+            'wireframe': {'value': [legacy_source]},
+            'prototype_screens': {'value': [{'choice': 'shop_iap', 'label': 'Shop'}]},
+        })
+        references = result['screens'][0]['function_references']
+        self.assertEqual([r['file'] for r in references], [capture])
+        self.assertEqual(references[0]['screen'], 'shop_iap')
+        self.assertEqual(references[0]['note'], 'Existing draft reference')
+        self.assertNotIn('screen_id', legacy_source)
+
+    def test_stable_capture_ids_prevent_cross_linking_screens_with_same_label(self):
+        rows = []
+        for screen in ('shop_iap', 'shop_coins'):
+            path = f'captures/{screen}/default.png'
+            workflow.exact_copy(self.a, self.kit / path)
+            rows.append({'screen': screen, 'label': 'Shop', 'cases': [{'path': path}]})
+        self.save('briefs/project_screens.json', {'screens': rows})
+        sources = ask.defaults_for('kit:wireframes', self.kit)
+        result = ask.apply_answers('mockup', self.kit, {
+            'wireframe': {'value': sources},
+            'prototype_screens': {'value': [{'choice': row['screen'], 'label': 'Shop'} for row in rows]},
+        })
+        for screen in result['screens']:
+            self.assertEqual([r['file'] for r in screen['function_references']],
+                             [f"captures/{screen['screen']}/default.png"])
+
     def test_approval_copies_exact_bytes_and_replaces_only_owned_file(self):
         first = self.approve()
         target = Path(first['folder_path'])
