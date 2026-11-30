@@ -1,6 +1,6 @@
 # Sprite fidelity, clean edges and material alpha
 
-**Exact reuse precedes restoration.** A clean approved component/master is pasted from its original pixels in later demos and revisions; do not regenerate, smooth or sharpen it for reuse. Native-size originals and their hashes are retained by [the internal master workflow](reuse.md). Restoration/reconstruction below applies only to missing/defective artwork in its authorized change scope, never automatically to unchanged approved art.
+**Fixed references preserve design fidelity.** Later demos/revisions may regenerate approved components using their original source images and explicit invariants under [the reference workflow](reuse.md); exact sprite pasting is not mandatory. Keep originals/hashes intact and compare identity/detail, not sharpness alone. Preserve popup parents by direct dim/blur operations. Production restoration/reconstruction below stays within its authorized scope and does not silently replace approved sources.
 
 Use for PNG production, reconstruction from flattened demos and repairs to an existing kit. Preserve approved designs and originals. An authorized repair reuses submitted export formats/layouts; it does not require reopening forms to reconfirm the same work.
 

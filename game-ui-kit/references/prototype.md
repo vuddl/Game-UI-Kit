@@ -16,6 +16,8 @@ The project registry maps a project path to its actual kit and is populated when
 
 The existing Setup form now asks input mode (idea / wireframe / playable prototype). Prefill observed size, genre and gameplay plus choices already made in chat; preserve user edits. For prototype mode collect:
 
+Before opening Setup for a known prototype, inspect its configuration/gameplay and save `briefs/prototype_facts.json` with `project_path`, `size: [width, height]`, `game_type`, optional `game_type_description`, `gameplay` and `evidence` describing the inspected source. Use actual observed facts, not the project name as a genre guess. The form automatically reads these facts or the registered project's saved setup when prototype mode is selected, and refreshes after its project path changes. Unity PlayerSettings supply a size fallback. Preserve manual edits and drafts; show unresolved fields clearly rather than inventing values. For other engines, write the same facts from their settings/runtime before opening the form.
+
 - `project_path`: the actual playable project; inspect how to run it rather than guessing an engine.
 - `figma_url`: **one Figma file for the whole project**, with editable access. It receives captured screenshots, gameplay/flows, session-approved demos and final exported demos in distinct sections. Never ask for a second file URL merely to move to another phase.
 - `approved_demo_folder`: **Folder lưu demo chốt trong phiên**. When the user approves a demo, archive that exact selected PNG here and sync its existing screen entry on Figma.
@@ -40,10 +42,10 @@ Maintain `briefs/project_screens.json` (merge discoveries, don't discard existin
   "screens": [
     {
       "screen": "lobby", "label": "Lobby", "group": "Startup",
-      "function": "Enter modes and manage player equipment",
+      "function": "Vào các chế độ và quản lý trang bị người chơi",
       "cases": [
         {"case": "default", "status": "captured", "method": "played",
-         "steps": ["Launch game", "Dismiss first popup"], "path": "captures/lobby/default.png"}
+         "steps": ["Mở game", "Đóng popup đầu tiên"], "path": "captures/lobby/default.png"}
       ],
       "layout_decision": "during_mockup"
     }
@@ -61,6 +63,10 @@ Use the configured file, inspect existing sections/mappings and read the relevan
 
 Use separate sections for **UI hiện tại**, optional **Luồng/bố cục đề xuất**, **Demo chốt trong phiên**, and **Demo bản cuối sau Export**. References to section/page/image/card node IDs belong in `briefs/project_sync.json`, not in this skill. For a new file section inspect the file first and match its organization; never overwrite another project's section.
 
+Before creating/updating a section, inspect the current page's actual canvas background (including a theme-bound background's resolved color), rather than inferring it from screenshots or the game art's theme. Use a corresponding light/dark section surface with readable text, cards and arrows to avoid a glaring color contrast. Recheck on later syncs; do not change the user's canvas background. If it cannot be read, use nearby existing sections as the visual reference and report that limitation.
+
+Use English for every screen name/title/label in the inventory, forms and Figma cards; write descriptions, captions, notes, gameplay explanations and transition-action explanations in Vietnamese. Translate legacy display labels when presenting/syncing them, while retaining stable screen IDs/node mappings and original captured screenshot pixels/copy. These Vietnamese annotations are outside the generated game UI, whose visible copy remains English.
+
 ## Layout and mockup
 
 Prototype screenshots determine required functions, data and states, not a locked composition or art style. Design anew using the approved screens' palette, materials, lettering, icon language and reusable masters. Improve grouping, hierarchy and placement while retaining functionality. Discuss gameplay/unlock-rule changes or added/removed features separately.
@@ -68,7 +74,7 @@ Prototype screenshots determine required functions, data and states, not a locke
 - **Before mockup:** present only necessary flow/layout changes for review. Store the user's approval and approved wireframe. Stable screens can keep their layout.
 - **During mockup:** make the new layout in the demo itself and briefly state meaningful changes. The user reviews layout and appearance together. Do not demand an extra wireframe approval.
 
-An explicitly approved wireframe or demo still locks the scope it approved. A style anchor does not force every new screen to use the first screen's layout. Apply [exact sprite reuse](reuse.md) throughout demo design/revision.
+An explicitly approved wireframe or demo still locks the scope it approved. A style anchor does not force every new screen to use the first screen's layout. Apply [fixed-reference regeneration, popup preservation and Unity resizing](reuse.md) throughout demo design/revision; do not require exact sprite pasting for later demos.
 
 ## On demo approval
 
@@ -86,7 +92,7 @@ Run `workflow.py sync-plan <kit> --namespace approved`, then actually update thr
 py -3 <skill>/scripts/workflow.py mark-synced <kit> --namespace approved --key <screen-id> --sha256 <current-hash> --node-id <image-node-id> --url "<verified-node-link>"
 ```
 
-This only records evidence of the connector operation. Never call it on assumed success. Preserve section/card IDs in each queue record as needed. Keep error/pending status if access, copy or verification fails; retry one transient failure after reading state, then report the concrete incomplete part. Do not keep retrying uncertain writes or duplicate a card. Approval alone enables internal sprite extraction/reuse; it does not order PSD, Unity or other external deliverables.
+This only records evidence of the connector operation. Never call it on assumed success. Preserve section/card IDs in each queue record as needed. Keep error/pending status if access, copy or verification fails; retry one transient failure after reading state, then report the concrete incomplete part. Do not keep retrying uncertain writes or duplicate a card. Approval alone enables internal reference preparation and optional sprite extraction; it does not order PSD, Unity or other external deliverables.
 
 ## Final exported demos and folder imports
 

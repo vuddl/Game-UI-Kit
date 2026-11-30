@@ -367,8 +367,9 @@ function filesWidget(list, where, {hint, fieldDefs, label, target, assets, unpac
   const box = el("div", {class: description ? "files description-box" : "files"});
   const listBox = el("div", {class: description ? "description-attachments" : "files"});
   const linksBox = allowLinks ? el("div", {class: "files"}) : null;
+  const fonts = SPEC.id === "mockup" && where.split("/")[0] === "kit";
   const picker = el("input", {type: "file", multiple: true, class: "hidden",
-    accept: imagesOnly ? ".png,.jpg,.jpeg,.webp,.gif,.zip,.rar" : (assets ? ".png,.jpg,.jpeg,.webp,.psd,.zip,.rar" : undefined)});
+    accept: imagesOnly ? ".png,.jpg,.jpeg,.webp,.gif,.zip,.rar" : (assets ? ".png,.jpg,.jpeg,.webp,.psd,.zip,.rar" + (fonts ? ",.ttf,.otf" : "") : undefined)});
   const folderPicker = el("input", {type: "file", multiple: true, webkitdirectory: true, directory: true, class: "hidden"});
   const report = el("div", {class: "hint", role: "status"});
   const folderButton = el("button", {type: "button", class: "folder-add", "aria-label": "Chọn folder" + (label ? " cho " + label : ""),
@@ -429,7 +430,7 @@ function filesWidget(list, where, {hint, fieldDefs, label, target, assets, unpac
   async function send(files){
     const skipped = [];
     files = files.filter(file => {
-      if ((file.webkitRelativePath || file.relativeSourcePath) && !/\.(png|jpe?g|webp|psd|zip|rar)$/i.test(file.name)){
+      if ((file.webkitRelativePath || file.relativeSourcePath) && !/\.(png|jpe?g|webp|psd|zip|rar)$/i.test(file.name) && !(fonts && /\.(ttf|otf)$/i.test(file.name))){
         skipped.push(file.webkitRelativePath || file.relativeSourcePath); return false;
       }
       return true;
@@ -678,6 +679,7 @@ function renderQuestion(q){
           }
         } else state.value = {choice: opt.value, label: opt.label};
         rerender();
+        if (q.id === "input_mode") schedulePrototypePrefill();
       });
       const row = el("div", {class: "opt"}, el("label", {}, input, el("div", {},
         el("div", {text: opt.label}), opt.hint ? el("div", {class: "oh", text: opt.hint}) : null,
@@ -724,6 +726,10 @@ function renderQuestion(q){
       : descriptionInput(state.value, v => { state.value = v; },
           {...q, multiline: true, placeholder: q.placeholder || "Câu trả lời"});
     if (q.plain_text) input.setAttribute("aria-label", q.title);
+    if (SPEC.id === "setup" && q.id === "project_path") {
+      input.addEventListener("input", () => schedulePrototypePrefill(350));
+      body.append(el("div", {id: "prototype-prefill-status", class: "hint", role: "status", text: prototypePrefillMessage}));
+    }
     body.append(q.plain_text ? input : questionField(q, state, input));
   } else if (q.type === "number"){
     if (state.value === undefined || state.value === null) state.value = q.default ?? null;
@@ -788,6 +794,57 @@ window.addEventListener("pagehide", () => {
 });
 function status(text){ if (statusBox) statusBox.textContent = text; }
 function refresh(){ if (sendBtn) sendBtn.disabled = UPLOADS > 0 || PREFLIGHTS > 0; saveDraft(); }
+
+let prototypePrefillTimer, prototypePrefillVersion = 0, prototypePrefillMessage = "";
+function schedulePrototypePrefill(delay = 0){
+  if (SPEC.id !== "setup") return;
+  clearTimeout(prototypePrefillTimer);
+  const version = ++prototypePrefillVersion;
+  if (VALUES.input_mode?.value?.choice !== "prototype") return;
+  prototypePrefillTimer = setTimeout(async () => {
+    const project = VALUES.project_path?.value || "";
+    const snapshot = Object.fromEntries(["orientation", "game_type", "gameplay"].map(k => [k, JSON.stringify(VALUES[k]?.value)]));
+    PREFLIGHTS++; refresh();
+    try {
+      const response = await fetch("/prototype-prefill", {method: "POST", headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({project_path: project})});
+      const data = await response.json();
+      if (version !== prototypePrefillVersion || VALUES.input_mode?.value?.choice !== "prototype") return;
+      if (!response.ok) throw Error(data.error || response.statusText);
+      const filled = [];
+      for (const key of ["orientation", "game_type", "gameplay"]) {
+        const state = VALUES[key] ||= {};
+        const current = JSON.stringify(state.value);
+        // Preserve manual values, including changes made while discovery was running.
+        if (current !== snapshot[key] || (state.value && current !== state.prototype_auto)) continue;
+        if (data.prefill?.[key]) {
+          state.value = data.prefill[key].value;
+          state.prototype_auto = JSON.stringify(state.value);
+          filled.push(key);
+        } else if (state.prototype_auto === current) {
+          delete state.value; delete state.prototype_auto;
+        }
+      }
+      prototypePrefillMessage = data.message;
+      const editingPath = document.activeElement?.closest('#q_project_path') ? document.activeElement : null;
+      const caret = editingPath ? [editingPath.selectionStart, editingPath.selectionEnd] : null;
+      rerender();
+      if (caret) {
+        const input = document.querySelector('#q_project_path input');
+        input?.focus({preventScroll: true});
+        input?.setSelectionRange(...caret);
+      }
+      // Rendering adds attachment/field defaults to selected options.
+      for (const key of filled) VALUES[key].prototype_auto = JSON.stringify(VALUES[key].value);
+    } catch (error) {
+      if (version === prototypePrefillVersion) {
+        prototypePrefillMessage = "Không đọc được thông tin prototype: " + error.message;
+        const note = document.getElementById("prototype-prefill-status");
+        if (note) note.textContent = prototypePrefillMessage;
+      }
+    } finally { PREFLIGHTS--; refresh(); }
+  }, delay);
+}
 
 function rerender(){
   const y = window.scrollY;
@@ -915,6 +972,7 @@ async function submit(){
     el("div", {class: "bar"}, sendBtn, statusBox));
   rerender();
   draftReady = true;
+  schedulePrototypePrefill();
 })();
 </script>
 </body>

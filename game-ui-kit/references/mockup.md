@@ -1,6 +1,6 @@
 # Mockup layout format
 
-For playable prototypes, screenshots are function references and do not force `keep`. Improve layout during mockup unless the user requested prior wireframe review. Approved wireframes/demos lock their approved composition. Reuse approved components as actual sprite layers per [exact reuse](reuse.md); do not redraw them through successive image generations.
+For playable prototypes, screenshots are function references and do not force `keep`. Improve layout during mockup unless the user requested prior wireframe review. Approved wireframes/demos lock their approved composition. Generate demos/revisions from fixed approved image references per [stable references](reuse.md), preserving identity and detail. Keep approved popup backdrops intact and generate only the foreground popup. Requested production layouts below remain assemblies of real sprites.
 
 One file per screen at `ui_art/<kit>/mockups/<screen>.json`, or `<screen>__v1.json`, `<screen>__v2.json` for variants. Items draw in list order, so later items sit on top.
 
@@ -39,7 +39,7 @@ One file per screen at `ui_art/<kit>/mockups/<screen>.json`, or `<screen>__v1.js
 | `x`, `y` | Required. Position of the `anchor` point on screen. |
 | `w`, `h` | Size. Both set a box. One keeps the sprite's proportions. Neither uses its native size. |
 | `anchor` | `top_left` by default, or `top`, `top_right`, `left`, `center`, `right`, `bottom_left`, `bottom`, `bottom_right`. |
-| `mode` | `auto` by default: 9-slice if borders are ready, otherwise fit inside the box without distortion. Also `nine`, `fit`, `stretch`. |
+| `mode` | `auto` by default: 9-slice if borders are ready, otherwise fit inside the box without distortion. Also `nine`, `fit`, `stretch`. Use `nine` only on the component's permitted resize axes; do not use `stretch` to distort artwork. |
 | `border_scale` | 9-slice corner size. By default corners shrink with the sprite and never grow, so set this only to override that, such as 2 when the screen resolution is far above the sprite's. |
 | `fill` | From 0 to 1, for progress bars. `w` is the full width, the bar shortens from the right, and its round ends are kept. |
 | `opacity` | From 0 to 1, for overlays and dimmed backdrops. |
@@ -90,6 +90,8 @@ Apply [reference-based typography](fonts.md) to representation, font choice, eff
 ## Scene composition and asset fit
 
 Apply to concepts, asset selection and assembled mockups, including `keep` layouts. Use the supplied mockup designated as the demo/layout target or the approved screen concept as the composition standard; a style-only reference does not override the chosen layout.
+
+Apply [Unity proportions and 9-slice](reuse.md#unity-proportions-and-9-slice) when sizing components: default transform scale 1, uniform enlargement/reduction if needed, then slice-safe extension only on permitted axes. Preserve corners/borders relative to the chosen uniform scale; keep labels/icons/ornaments out of stretch regions. Validate smallest/largest placements and report insufficient source resolution rather than claiming upscaled detail.
 
 - **Compare the actual scene.** Check character pose, viewing angle, expression, scale, position, crop and occlusion order, plus background framing, props and their spatial relationships. Reuse one or two shared backgrounds/characters when they fit; do not treat that count as a cap or accept a match based only on theme or character identity. Create a screen-specific variant or regenerate the relevant art when reuse would compromise the demo, preserving identity and art direction and respecting the authorized generation scope/count.
 - **Resolve body cuts intentionally.** A bust or half-body character needs an intentional portrait frame, viewport-edge crop or foreground occluder such as the demo's counter/panel. The occluder must actually cover the cut in the final composite. If the layout exposes more of the body, use or generate artwork with enough anatomy for that area. A torso ending in open scenery with an unexplained gap below it is a fault. A full body is not required when the reference calls for a framed or occluded portrait.

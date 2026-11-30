@@ -1,43 +1,63 @@
-# Exact reusable sprite masters during demo design
+# Stable references, regeneration and popup backdrops
 
-Use automatically after a screen is approved, including legacy approved demos when resuming. Internal reuse is separate from production/export authorization. Build incrementally from actual approved components; do not generate a whole generic base sheet merely because one demo was approved. The user reviews complete demos, not each internal sprite.
+Apply after a screen is approved, including legacy demos on resume. Generate new demos/revisions from fixed approved references rather than requiring exact sprite cut-and-paste. Preserve unchanged layers when a direct operation suffices, especially the parent screen behind a popup. Internal reference preparation does not authorize external sprite/PSD/Unity delivery. Review complete demos with the user, not every internal crop.
 
-## Sources and extraction
+## Approved sources
 
-Inspect the earliest usable approved source/master at the needed native size. Use already available original layered/source sprites first. Retain exact artwork for shared avatars, icons, frames, buttons, panels, lettering and decorations. Never repeatedly crop a shrinking later demo or ask the model to redraw the same component to make another screen.
+Keep the original full-resolution approved screen and useful close-ups of avatars, icons, buttons, panels and lettering. Prefer original files/layers over screenshots of previews. Record source paths, roles and invariant features in the existing style guide and screen notes: identity, silhouette, proportions, palette, materials, borders and typography. A later draft does not replace a reference merely because it is newer; promote design changes only after explicit approval and preserve history.
 
-`workflow.py approve` preserves the exact image and queues its sources in `style/reusable_components.json`. Extract chosen regions once with:
+`workflow.py approve` retains immutable snapshots and queues sources in `style/reusable_components.json`. This queue calls for reference inspection/preparation, not compulsory extraction and pasting. Existing `internal_sprites`/component records remain compatible. When a close-up is useful, the optional helper preserves a lossless native-size crop:
 
 ```text
 py -3 <skill>/scripts/workflow.py component <kit> --id player_avatar --source style/concepts/lobby__approved.png --box 20 30 220 230
 ```
 
-Coordinates are left, top, right, bottom in original pixels. The helper only accepts a recorded approved image and stores a lossless native-size master and its source/hash/rectangle under `style/components/`. It does not infer transparency: a crop with baked scenery remains a composite region, not a transparent sprite. Inspect alpha and edges. Use original layers or a deterministic mask when actual isolation is required, preserving approved visible pixels and their soft alpha. Do not silently regenerate an illustration for isolation. Report a genuine source/resolution limitation rather than claiming an approximate reconstruction is identical. A whole approved screen is not a reusable component library by itself.
+Coordinates are left, top, right, bottom in source pixels. A crop with baked scenery is a reference region, not a transparent sprite. Keep its source/hash/rectangle; do not repeatedly crop or resize a later rendered copy. Existing IDs remain stable; use `--replace` only for an approved design change, retaining the earlier master. Do not claim that a generated reconstruction recovers identical hidden pixels.
 
-An existing component ID cannot be overwritten unless the user requested a design change. `--replace` preserves the previous master; do not use it for unrelated screen revisions. Keep unchanged masters stable when adding new approved screens. Record source/role and meaningful variants; labels/data that change between screens may be separate layers, retaining the approved font and effects. Unchanged lettering must not drift between image generations.
+## Generate and revise from fixed references
 
-## Assemble and revise
+Pass the actual relevant reference files into every image generation/edit call; text descriptions or conversational memory alone are insufficient. Distinguish their roles:
 
-Compose real masters using existing `uikit.py` layout/9-slice tools or `workflow.py compose`. Import clean PNG masters through `uikit.py import --map` when production layouts need element IDs; don't hand-edit the manifest. Reuse sprites as actual layers even in early demo alternatives, not just as reference images in a full-screen generation prompt.
+- Approved full screen: visual language, palette, materials and detail level.
+- Original component close-ups: identity, shape and distinctive details.
+- Approved layout/current draft: placement, content and the requested change.
 
-For the lightweight exact compositor, save an internal layout such as:
+Use only relevant references and state conflicts explicitly. Write concrete invariants and allowed changes rather than only saying "same style." For example, retain an avatar's face, hair, clothes and head proportions while allowing its placement and display size to change. Generate a coherent new composition instead of forcing mismatched crops into it. A new screen may use a different layout unless an approved layout fixes it.
 
-```json
-{
-  "size": [1920, 1080],
-  "background": "style/plates/lobby.png",
-  "components": [
-    {"id": "player_avatar", "x": 24, "y": 24}
-  ]
-}
-```
+For revisions, prefer a localized edit when the composition is sound. Keep unrelated layers intact where available. A draft may communicate the current layout, but must not be the sole identity/style reference. If repeated edits drift or lose detail, return to the approved sources plus consolidated requested changes rather than continuing the degraded chain. Full-screen generation is allowed for a new screen/design where appropriate, except for protected popup backdrops below. Respect existing requested scope, image counts and retry limits.
 
-```text
-py -3 <skill>/scripts/workflow.py compose <kit> --file <layout.json> --output style/concepts/lobby__concept_2.png
-```
+## High input fidelity and tool capabilities
 
-It verifies master hashes and pastes the original pixels. A background must already match the canvas. Scaling is opt-in per placement (`allow_scale: true`, matching width/height ratio), done once from the master, with nearest-neighbor for declared pixel art; do not repeatedly resize a previously rendered copy. Prefer original-size placement and 9-slice only where the component's approved structure permits it. No automatic upscaling, sharpening, palette changes, smoothing or restyling of reused artwork.
+Use the built-in `image_gen` tool required by this skill. Inspect its actual schema and the available model's capabilities before choosing edit, multiple references, transparency or fidelity settings. Do not silently switch to a paid API/CLI or require credentials.
 
-Choose components after deciding the screen’s UX and composition. Generate missing artwork, including a deliberate new component variant when existing masters do not fit a new screen’s role. Use the approved visual language. Composite it with the unchanged original sprites before showing the result. Revisions must not regenerate an entire screen containing existing reusable components; preserve unchanged scene/UI layers and their typography. Additional backgrounds/poses needed by a new screen may be designed within scope, but do not replace an unchanged avatar or icon for convenience.
+High input fidelity concerns preservation of input details; output quality/resolution concerns rendering. Check both. If the selected tool exposes a supported fidelity control, use its high-preservation setting. If it processes inputs at high fidelity automatically, do not add an unsupported parameter. The built-in tool's current schema does not expose `input_fidelity` or `quality`; supply the real references and preservation instructions, and never claim those switches were set. A request saying "high fidelity" is not evidence of an API setting.
 
-Inspect at equal visible size against the master and compare the full composite. Detect drifting faces, hair, hands, proportions, lettering, border weight, material or alpha. A similar-looking new generation is not exact reuse. Sprite cropping and composition are deterministic operations; use image generation for new art, not to copy/paste an existing component. The production quality/edge/background checks still apply when assembling/exporting deliverables. Only requested formats are exported.
+For model-specific behavior consult the [current image generation guide](https://developers.openai.com/api/docs/guides/image-generation#image-input-fidelity). For example, GPT Image 2 automatically processes image inputs at high fidelity and does not accept a configurable `input_fidelity`. The [high-input-fidelity cookbook](https://developers.openai.com/cookbook/examples/generate_images_with_high_input_fidelity) is archived; use its preservation principles, not its old code/model settings as a universal contract. No fidelity setting guarantees pixel identity or removes the need for visual review.
+
+## Popups on approved dimmed screens
+
+Use the exact approved parent screen in the correct pre-popup state as the backdrop. Retain its scene, characters and HUD. Apply dimming deterministically with an overlay; apply blur only when the approved design calls for it. Generate only the new popup/foreground on a transparent background and composite it over the parent, checking scale, placement, alpha edges and shadows. Do not ask the generator to redraw the parent to add or revise a popup.
+
+Keep the original undimmed parent, dim/blur settings and popup separate. Each export starts from that parent and applies the intended effects once, never from an already dimmed/blurred derivative. For nested popups retain the actual lower screen/popup state and the intended dim scope. Do not carry a later success message, changed balance or unrelated state into the earlier screen. Use the native screen image, excluding presentation captions/card frames.
+
+Remove unwanted details directly by hiding/deleting their layers or using an available clean plate. If a flattened image hides scenery, restore only the affected region; use a localized AI edit only when needed, preserving the rest. Do not regenerate alternate whole backgrounds to remove a detail. Validate transparency; a baked background/checkerboard is not a usable popup layer.
+
+`uikit.py backdrop` can dim a rendered production parent, with `--blur 0` for dim-only. Use it only if that render actually matches the approved parent state. For a painted approved demo, process the approved PNG directly instead of rebuilding it from approximate sprites. The optional `workflow.py compose` helper only pastes components with optional uniform scaling; it does not implement dim/blur or 9-slice. Use appropriate deterministic image/layer operations for those tasks and retain the sources.
+
+## Unity proportions and 9-slice
+
+Design components for their intended resizing behavior from the start. Record native size, allowed resize axes (none, horizontal, vertical, both) and protected corners/borders in existing component/style notes. Set actual sprite borders through the provided `uikit.py nineslice` tools, not by hand-editing the manifest. These are asset/export instructions; this skill does not build engine screens.
+
+- Default Unity transform scale is `(1, 1, 1)`. Resize a slice-safe surface through `RectTransform` width/height with `Image.Type.Sliced` and valid sprite borders.
+- When enlargement/reduction is needed, scale X and Y uniformly to retain proportions, preferably once from the original at sufficient resolution. Uniform enlargement is allowed; it does not create new native detail. Preserve crisp pixel-art sampling where applicable.
+- Uniform scaling and slicing may be combined: choose the uniform visual scale, then extend only the permitted axes. Relative to that scale, preserve corner shapes and border thickness; edges stretch only along their length and the safe center fills the remaining area. Do not shrink below the protected borders' combined size.
+- Keep icons, avatars, text and distinctive ornaments separate from stretchable bodies. Never use non-uniform stretch to fit them into a box. If a design has no safe stretch region, create a reference-guided size variant rather than forcing 9-slice.
+- Inspect native, smallest and largest intended sizes and each permitted resize axis. Check corners, seams, border weight, patterns, labels and icon proportions. A single good-looking base-size image does not validate slicing. Use the [Unity uGUI guidance](https://github.com/Unity-Technologies/uGUI/blob/main/com.unity.ugui/Documentation~/UIVisualComponents.md) for sliced Image semantics.
+
+## Review and acceptance
+
+Compare each result with the fixed source at equal visible size and at detail zoom. Check identity, silhouette/proportions, palette, detail, lettering, border weight, materials, alpha and full-screen integration. A sharp image with the wrong identity fails; a similar image with lost detail also fails. For popup screens verify the backdrop against the source plus the intended dim/blur/removal only. Apply the existing sprite/background/production QA where relevant; numerical PASS alone does not establish visual fidelity.
+
+Do not promote a failed draft into a new reference. Fix localized defects or regenerate within the authorized scope. If the same major defect repeats, change reference selection, prompt structure or supported workflow instead of making near-identical calls indefinitely; report unresolved tool/resolution limits honestly. Only requested deliverables are exported.
+
+For initial adoption, validate a representative detail across several screens/revisions and a popup over a dimmed approved parent, within the user's authorized image count. This is a production check when artwork is requested, not a requirement to generate assets during an instruction-only skill update.

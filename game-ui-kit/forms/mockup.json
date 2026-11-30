@@ -34,7 +34,7 @@
       "required": true,
       "options": [
         {"value": "yes", "label": "Có", "attach": true, "attach_assets": true, "attach_required": true, "describe": true,
-         "describe_placeholder": "Ghi chú về bộ UI kit (không bắt buộc)", "attach_label": "Thêm bộ UI kit"},
+         "describe_placeholder": "Ghi chú về bộ UI kit (không bắt buộc)", "attach_label": "Thêm bộ UI kit", "attach_hint": "Nhận ảnh, PSD, font TTF/OTF, ZIP/RAR hoặc folder có thư mục con."},
         {"value": "no", "label": "Không"}
       ]
     },
@@ -81,11 +81,11 @@
     {
       "id": "style_note",
       "type": "text",
-      "title": "Mô tả thêm",
+      "title": "Mô tả style mong muốn",
+      "hint": "Nêu hướng thiết kế, màu sắc, chất liệu, font hoặc chi tiết muốn giữ/đổi từ UI kit hay reference đã gửi (không bắt buộc).",
       "multiline": true,
       "suggest_from": "art_styles",
-      "suggest_context": "ui_style",
-      "show_if": {"question": "start", "in": ["describe", "reference"]}
+      "suggest_context": "ui_style"
     },
     {
       "id": "background",

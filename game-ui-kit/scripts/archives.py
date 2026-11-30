@@ -9,6 +9,7 @@ import unicodedata
 import zipfile
 
 ARTWORK = {".png", ".jpg", ".jpeg", ".webp", ".psd"}
+FONTS = {".ttf", ".otf"}
 MAX_MEMBERS = 3000
 MAX_BYTES = 1024 * 1024 * 1024
 
@@ -27,11 +28,12 @@ def part_name(name):
     return re.sub(r"[^a-z0-9]+", "_", name).strip("_") or "item"
 
 
-def read_members(archive, out, kit, artwork_only):
+def read_members(archive, out, kit, artwork_only, include_fonts=False):
     entries = [m for m in archive.infolist() if not m.is_dir()]
     entries = [m for m in entries if not any(p.startswith(".") or p == "__MACOSX"
                                             for p in safe_name(m.filename).parts)]
-    members = [m for m in entries if safe_name(m.filename).suffix.lower() in ARTWORK]
+    supported = ARTWORK | FONTS if include_fonts else ARTWORK
+    members = [m for m in entries if safe_name(m.filename).suffix.lower() in supported]
     # A mixed reference archive can itself be a document attachment; keep legacy behavior.
     if artwork_only and len(members) != len(entries):
         return []
@@ -64,10 +66,10 @@ def read_members(archive, out, kit, artwork_only):
     return files
 
 
-def unpack(out, kit, data, *, kind="zip", artwork_only=False):
+def unpack(out, kit, data, *, kind="zip", artwork_only=False, include_fonts=False):
     if kind == "zip":
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
-            return read_members(archive, out, kit, artwork_only)
+            return read_members(archive, out, kit, artwork_only, include_fonts)
     try:
         import rarfile
     except ImportError as error:
@@ -89,6 +91,6 @@ def unpack(out, kit, data, *, kind="zip", artwork_only=False):
             with rarfile.RarFile(path) as archive:
                 if archive.needs_password():
                     raise ValueError("RAR có mật khẩu: giải nén trên máy rồi kéo folder vào form.")
-                return read_members(archive, out, kit, artwork_only)
+                return read_members(archive, out, kit, artwork_only, include_fonts)
     except rarfile.Error as error:
         raise ValueError("Không giải nén được RAR. Cần 7-Zip/bsdtar hỗ trợ gói này, hoặc kéo folder đã giải nén. " + str(error)) from error

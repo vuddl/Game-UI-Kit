@@ -260,6 +260,67 @@ def build_context(kit: Path) -> dict:
     return context
 
 
+def prototype_prefill(kit: Path, project_path: str = "") -> dict:
+    """Read inspected facts/saved setup; never guess genre from a project name."""
+    configured = workflow.configuration(kit).get("project_path", "")
+    survey = read_json(kit / "briefs/prototype_facts.json", {}) or {}
+    project_path = project_path.strip().strip('"') or configured or survey.get("project_path", "")
+    project = Path(project_path).expanduser().resolve() if project_path else None
+    sources = []
+    if project:
+        registered = workflow.resolve_project(project)
+        if registered:
+            sources.append(Path(registered["kit"]))
+        if configured and workflow.project_key(project) == workflow.project_key(configured):
+            sources.append(kit)
+        active = project / "ui_art/.active"
+        if active.is_file():
+            active_kit = (project / "ui_art" / active.read_text(encoding="utf-8").strip()).resolve()
+            if active_kit.is_relative_to((project / "ui_art").resolve()):
+                sources.append(active_kit)
+    else:
+        sources.append(kit)
+    facts = {}
+    # Fresh survey facts take precedence over prior setup, and must identify their project.
+    if survey.get("project_path") and project and workflow.project_key(survey["project_path"]) == workflow.project_key(project):
+        facts.update(survey)
+    for source in sources:
+        for key, value in (read_json(source / "briefs/setup.json", {}) or {}).items():
+            facts.setdefault(key, value)
+    settings = project / "ProjectSettings/ProjectSettings.asset" if project else None
+    if not facts.get("size") and settings and settings.is_file():
+        text = settings.read_text(encoding="utf-8", errors="replace")
+        def setting(key):
+            match = re.search(r"^\s*" + key + r":\s*(\d+)\s*$", text, re.M)
+            return int(match[1]) if match else 0
+        width, height = setting("defaultScreenWidth"), setting("defaultScreenHeight")
+        if width and height:
+            facts["size"] = [width, height]
+    result = {}
+    size = facts.get("size")
+    if isinstance(size, list) and len(size) == 2 and all(isinstance(n, int) and n > 0 for n in size):
+        choice = {(1080, 1920): "portrait", (1920, 1080): "landscape"}.get(tuple(size), "custom")
+        value = {"choice": choice, "label": {"portrait": "Dọc", "landscape": "Ngang", "custom": "Tự nhập kích thước"}[choice]}
+        if choice == "custom":
+            value["fields"] = dict(width=size[0], height=size[1])
+        result["orientation"] = {"value": value}
+    elif facts.get("orientation") in ("portrait", "landscape"):
+        choice = facts["orientation"]
+        result["orientation"] = {"value": {"choice": choice, "label": "Dọc" if choice == "portrait" else "Ngang"}}
+    genre = facts.get("game_type")
+    if genre:
+        options = options_for("catalog:game_types", kit)
+        option = next((o for o in options if slug(o["label"]) == slug(genre) or o["value"] == genre), None)
+        value = {"choice": option["value"] if option else "other", "label": option["label"] if option else genre}
+        if facts.get("game_type_description"):
+            value["note"] = facts["game_type_description"]
+        result["game_type"] = {"value": value}
+    if facts.get("gameplay"):
+        result["gameplay"] = {"value": facts["gameplay"]}
+    missing = [label for key, label in (("orientation", "kích thước/hướng màn"), ("game_type", "thể loại game")) if key not in result]
+    return {"prefill": result, "message": "Chưa xác định được " + ", ".join(missing) + "; bạn có thể bổ sung hoặc sửa trực tiếp." if missing else "Đã điền thông tin từ prototype. Bạn có thể sửa trực tiếp."}
+
+
 def defaults_for(source: str, kit: Path):
     if source == "kit:wireframes":
         folder = kit / "preview" / "wireframes"
@@ -681,8 +742,10 @@ def store_upload(kit: Path, form_id: str, where: str, name: str, data: bytes, *,
     original = archives.safe_name(name)
     filename = original.name or "file"
     ext = Path(filename).suffix.lower()
-    if not reference and ext not in ALLOWED:
-        raise ValueError(f"Chỉ nhận {', '.join(sorted(ALLOWED))}")
+    include_fonts = form_id == "mockup" and where.split("/")[0] == "kit"
+    allowed = ALLOWED | archives.FONTS if include_fonts else ALLOWED
+    if not reference and ext not in allowed:
+        raise ValueError(f"Chỉ nhận {', '.join(sorted(allowed))}")
     parts = [slug(p) for p in where.split("/") if p.strip()] or ["files"]
     folder = kit / "inputs" / slug(form_id) / Path(*parts)
     if len(original.parts) > 1:
@@ -692,7 +755,7 @@ def store_upload(kit: Path, form_id: str, where: str, name: str, data: bytes, *,
     folder.mkdir(parents=True, exist_ok=True)
     if ext in (".zip", ".rar") and (not reference or unpack):
         try:
-            files = archives.unpack(folder / f"{digest}_{stem}", kit, data, kind=ext[1:], artwork_only=reference and ext == ".zip")
+            files = archives.unpack(folder / f"{digest}_{stem}", kit, data, kind=ext[1:], artwork_only=reference and ext == ".zip", include_fonts=include_fonts)
         except zipfile.BadZipFile:
             if not reference:
                 raise
@@ -700,7 +763,7 @@ def store_upload(kit: Path, form_id: str, where: str, name: str, data: bytes, *,
         if files:
             return files
         if not reference:
-            raise ValueError("Gói nén không có ảnh hoặc PSD được hỗ trợ.")
+            raise ValueError("Gói nén không có ảnh, PSD hoặc font được hỗ trợ." if include_fonts else "Gói nén không có ảnh hoặc PSD được hỗ trợ.")
 
     ext = "." + slug(ext[1:])[:40] if ext else ""
     same = sorted(p for p in folder.glob(f"{digest}_*") if p.is_file() and p.suffix == ext) if len(original.parts) == 1 else []
@@ -783,7 +846,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         data = self.rfile.read(length)
         try:
-            if url.path == "/photoshop-config" and self.server.form["id"] == "export":
+            if url.path == "/prototype-prefill" and self.server.form["id"] == "setup":
+                self.send_json(200, prototype_prefill(self.server.kit, json.loads(data.decode("utf-8")).get("project_path", "")))
+            elif url.path == "/photoshop-config" and self.server.form["id"] == "export":
                 selected = inspect_photoshop(json.loads(data.decode("utf-8"))["path"])
                 result = prepare_script_preferences(selected)
                 self.send_json(200, result)
@@ -847,6 +912,12 @@ def serve(args, kit: Path) -> int:
     draft = draft_path(kit, out)
     if draft.exists() and (not out.exists() or draft.stat().st_mtime >= out.stat().st_mtime):
         prefill = (read_json(draft, {}) or {}).get("answers") or prefill
+    if args.form == "setup":
+        config = workflow.configuration(kit)
+        survey = read_json(kit / "briefs/prototype_facts.json", {}) or {}
+        project = config.get("project_path") or survey.get("project_path")
+        if project:
+            prefill.setdefault("project_path", {"value": project})
     if args.form == "export":
         prefill.pop("photoshop", None)  # require an explicit choice on every export, even for one install
         source = "existing" if kit_layouts(kit) else "provided"
