@@ -2,36 +2,36 @@
 
 ## Element catalog
 
-Include only the screens requested. **Base** parts are shared by every screen. The **screen-specific minimum** is what a screen must have of its own, so it does not end up as a plain panel with text. Take the exact list from the screen's concept, and add to it, not below it.
+Include only requested screens and meaningful components required by their functions, brief and approved concept. **Base** parts are shared. The examples below are planning candidates, not compulsory decoration or a quota of unique assets. Preserve the concept's meaningful detail; a simple screen can be complete without a ribbon, divider or extra icon.
 
-| Screen | Base parts it uses | Screen-specific minimum |
+| Screen | Base parts it uses | Screen-specific candidates, as needed |
 |---|---|---|
-| Main menu | primary and secondary buttons, panel | title plate or logo, icon buttons for settings, sound and profile, a decorative frame or ribbon |
-| Popup | popup panel, buttons | header ribbon, close button, divider, an icon or illustration for its message |
-| Shop | panel, buy button, currency icons | tabs, item card frame, price tag, sale or rarity badge, item art, a currency plate with a plus button |
+| Main menu | primary and secondary buttons, panel | title or logo, required settings/profile entries, meaningful gameplay/navigation imagery |
+| Popup | popup panel, buttons | title when informative, close action, content/illustration needed for its message; dividers only when they clarify grouping |
+| Shop | panel, buy button, currency icons | relevant tabs, item cards/art, quantities/prices and purchase action; sale/rarity badge or balance/add action only when applicable |
 | Inventory | panel, buttons | item slot empty and selected, rarity frames, tabs, scrollbar, item art |
 | HUD | bars, icon buttons | avatar frame, counter plates, pause button, action buttons, quick slots |
-| Settings | panel, buttons, slider track and fill | an icon per row, slider knob, toggle on and off, row plate, close button, section tabs when there are more than about five rows |
+| Settings | panel, buttons, slider track and fill | row icons when useful, slider knob, toggle states, close action; section tabs when the content needs grouping |
 | Results | panel, buttons | stars empty and filled, result ribbon, reward slots, item art |
 
-A screen with only text labels where an icon would do is unfinished. In settings, every row gets an icon; in a shop, every item gets art and a price tag.
+Use icons/art when they help recognition and comparison. Preserve clear item art/quantity and price information for purchasable goods; do not add an icon to every row or a badge to every item merely to satisfy this catalog.
 
 ## Prompt template for a screen concept
 
-Use this for initial demos and later reference-guided generations/edits. An approved anchor defines style; a prototype screenshot defines functions, not a locked composition. An explicitly approved wireframe defines layout. Follow [stable references, fidelity and resizing](reuse.md): pass the relevant original images in every call, not just a later draft, and inspect identity/detail after generation. For a popup over an approved screen, generate only its transparent foreground and dim the original parent directly.
+Use this for initial demos and later reference-guided generations/edits. Record authoritative sources by attribute: an approved anchor guides its specified visual language; a prototype screenshot defines functions, not artwork or locked composition. A wireframe fixes only relationships or geometry actually approved. Follow [stable references, fidelity and resizing](reuse.md): pass relevant original images in every call, not just a later draft, and inspect identity/detail after generation. For a popup, generate only its transparent foreground and dim the original parent directly.
 
 ```text
 Use case: stylized-concept
 Asset type: game UI screen concept, used as the design target for one screen
-Input images and roles: <actual approved full-screen source for style; original close-ups for recurring component identity/detail; approved wireframe/current draft for layout and requested changes>
+Input images and roles: <actual sources; attributes/regions to borrow and exclude; inspiration/treatment/direct-use requirement; authoritative UI/gameplay/background/layout/component sources and conflict precedence>
 Primary request: the <screen> screen of <game>, <orientation>, showing <functions of the screen>
-Must include: <screen-specific minimum from the catalog, plus what the brief adds>
-UI copy: Render only these exact English strings: <primary button labels, navigation captions, left-column IAP names, right-column feature names, and other essential text and values from the mockup copy rules>. Use illustrations, icons and numbers to communicate the other features.
+Must include: <functions, states, meaningful details, identity and content required by the brief/approved concept; catalog candidates only where applicable>
+UI copy: Render only these exact English strings: <primary button labels, navigation captions, offer/feature names in their intended groups, and essential text/values from the mockup copy rules>. Use illustrations, icons and numbers where they communicate clearly. Distinguish demo copy from verified dynamic data.
 Style/medium: <style guide summary>
 Preserve: <specific face/hair/clothes, silhouette/proportions, palette, border weight, material and lettering invariants from each relevant approved source>
 Allowed changes: <requested content, layout, placement, uniform size, pose or design changes; keep any locked approved composition>
 Component resizing: default visual scale 1; uniform enlargement/reduction when needed. Slice only safe regions on the component's permitted horizontal/vertical axes, retaining corner shapes and border thickness at the chosen visual scale. Keep icons, labels and ornaments separate from stretchable surfaces.
-Composition/framing: full screen, front-on, following the wireframe layout when supplied
+Composition/framing: full screen, front-on, following the approved scope of the supplied layout; retain exact geometry only where locked
 Scene relationships: <target character pose, scale and visible body extent; intentional frame/counter/panel occlusion; support surfaces for scene props>. Match the target demo's composition; no exposed torso cuts or unintentionally floating scene objects.
 Background: <approved source and visual direction>. For Home, show a crisp game scene with suitable props, a UI-kit background, or an abstract graphic backdrop. Use blur and dimming only on the parent screen behind a popup or overlay panel.
 Avoid: duplicate labels, wireframe explanations, one plain panel holding only text and buttons, watermarks

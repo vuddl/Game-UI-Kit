@@ -26,6 +26,8 @@ The lists offered in the wireframe questions and the Role B art style question. 
 
 ## Art styles
 
+Category names can admit several treatments. For Casual / Playful / Bold Cartoon, [AS39 / SR01](styles/casual-playful-bold-as39.md) provides one approved visual example with bundled images. Consider it when suitable; it does not replace the category or become the default for every matching brief.
+
 | # | Art style | UI treatment | Reference games | Mô tả trên form |
 |---|---|---|---|---|
 | 1 | Pixel | Crisp pixel edges, square or stepped corners, sprite icons, limited palette, bitmap font, high-contrast outlines and per-pixel shadows. | Stardew Valley, Soul Knight | Cạnh pixel sắc, góc vuông hoặc bậc thang, icon dạng sprite, ít màu, font bitmap, viền tương phản cao, bóng theo từng pixel. |

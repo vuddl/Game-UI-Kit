@@ -4,6 +4,8 @@ Skill cho Codex để làm wireframe, UI visual mockup và xuất file thiết k
 
 Skill tạo ảnh bằng `image_gen` có sẵn trong Codex, chạy trên tài khoản Codex đang đăng nhập, không cần API key.
 
+Khi làm UI, wireframe hoặc đề xuất luồng bằng skill, project game nguồn được giữ nguyên: không tự sửa cấu trúc, logic/luồng chạy, scene/prefab, thêm/import resource hoặc commit/push lên nhánh. Chỉ sửa trực tiếp đúng phần người dùng yêu cầu; yêu cầu sửa không tự cấp quyền Git. Artifact, screenshot khảo sát, file tạm và state/handoff nằm trong workspace thiết kế bên ngoài project. Export Unity JSON không đồng nghĩa ghép vào Unity.
+
 ## Cài đặt
 
 Trong PowerShell, lệnh này cài hoặc cập nhật skill chính và 6 lệnh `$setup`, `$wireframe`, `$mockup`, `$export`, `$reset`, `$info`. Lệnh cũng xoá các lệnh `$gui-...` cũ:
@@ -91,7 +93,7 @@ Gói UI kit và demo có cấu trúc `UI/Base/<nhóm dùng chung>/...` và `UI/<
 
 **Không có UI kit:** skill làm màn demo từ reference hoặc từ mô tả, bạn chốt thì lấy làm mốc style. Sau đó skill dựng bộ component nền theo `ui_kit_standard.md` và thêm phần riêng cho từng màn, để màn nào cũng có chi tiết riêng.
 
-**Nền:** màn nào cũng có nền, lấy từ file bạn add, từ UI kit hoặc tạo mới theo art style. HUD có ảnh cảnh gameplay, popup dùng màn cha làm mờ.
+**Nền:** màn nào cũng có nền, lấy từ file bạn add, từ UI kit hoặc tạo mới theo art style. HUD có ảnh cảnh gameplay. Popup giữ nguyên màn cha và phủ đen 80% theo mặc định làm việc người dùng đã yêu cầu; yêu cầu riêng được ưu tiên, chỉ blur khi có chỉ định. Giữ nền gốc và áp hiệu ứng một lần.
 
 Khi nhận ảnh demo mockup UI, skill nhận diện phần nền, UI và các vật thể cần tách riêng, làm sạch nền và bổ sung phần bị UI che. Sau đó skill tính vùng cần vẽ mở rộng theo các kích thước màn hình cần hỗ trợ, giữ hình ảnh chính trong vùng nhìn thấy và kiểm tra cả nền sạch lẫn bản ghép UI. Nền dùng scale đồng tỷ lệ, crop phần dư; file Unity kèm kích thước master, cách căn và dữ liệu kiểm tra. Có thể điền phạm vi màn hình trong form mockup; nếu để trống, skill nêu rõ phạm vi mặc định theo hướng dọc/ngang. Các trường hợp cần tách lớp hoặc dùng nhiều biến thể sẽ được báo cụ thể. [Quy trình background multisize](game-ui-kit/references/backgrounds.md).
 
@@ -109,7 +111,11 @@ Nhóm **Mẫu bạn đã dùng** đọc các brief Game UI Kit đã gửi trên 
 
 ## Kết quả
 
-Mọi thứ nằm trong `ui_art/<tên_game>/`: wireframe ở `preview/wireframes/`, mockup ở `preview/mockups/`, prototype ở `demo/index.html`. Các file bàn giao đã chọn nằm trong `export/delivery/`; file dựng và báo cáo nội bộ ở những thư mục export còn lại. `$info` xem được phiên export ngay cả khi không có setup; `$reset` cũng áp dụng cho `$export`. Mockup, PSD và JSON chưa phải màn hình dựng trong game engine.
+Mọi thứ nằm trong `ui_art/<tên_game>/` thuộc workspace thiết kế ngoài project nguồn: wireframe ở `preview/wireframes/`, mockup ở `preview/mockups/`, prototype ở `demo/index.html`. Đường dẫn ví dụ này không phải thư mục tự tạo trong game repo. Tái dùng kit ngoài project đã cấu hình; đọc kit cũ trong project để tiếp tục bằng bản làm việc bên ngoài, giữ nguyên bản gốc. Các file bàn giao đã chọn nằm trong `export/delivery/`; file dựng và báo cáo nội bộ ở những thư mục export còn lại. `$info` xem được phiên export ngay cả khi không có setup; `$reset` cũng áp dụng cho `$export`. Mockup, PSD và JSON chưa phải màn hình dựng trong game engine.
+
+Khi dùng reference, ghi rõ học thuộc tính/vùng nào, phần giữ/đổi, mức tham khảo hay dùng trực tiếp, và nguồn ưu tiên. Duyệt wireframe chỉ khóa đúng phạm vi đã duyệt; placeholder không tự thành artwork cuối. Review theo chức năng, state, khả năng đọc và nguồn chuẩn; số lượng decor/chi tiết không tự chứng minh chất lượng. Sau duyệt, lưu rõ ảnh và phạm vi áp dụng để chat sau tiếp tục đúng.
+
+[AS39 / SR01](game-ui-kit/references/styles/casual-playful-bold-as39.md) là một phương án tham chiếu đã chốt cho Casual / Playful / Bold Cartoon, có kèm ảnh nguồn. Đây là một cách thể hiện trong nhóm, không phải đại diện hoặc mặc định của toàn bộ style; nội dung, màu và bố cục riêng của AS39 không thành quy tắc chung.
 
 ## File PSD
 

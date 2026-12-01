@@ -4,6 +4,8 @@ The reference-guided generation rules apply to `$mockup` demos/revisions after a
 
 ## Approved sources
 
+An explicit instruction to use a supplied component directly overrides the optional choice to regenerate it. Keep its specified structure/details, change only requested content/attributes and inspect quality at its intended placement. A small reference can be authoritative in design without enough native detail for delivery; resolve or report that limit without silently redesigning it. Following a reference “about 80%” expresses fidelity intent, not a pixel-similarity threshold or permission to drop explicit requirements.
+
 Keep the original full-resolution approved screen and useful close-ups of avatars, icons, buttons, panels and lettering. Prefer original files/layers over screenshots of previews. Record source paths, roles and invariant features in the existing style guide and screen notes: identity, silhouette, proportions, palette, materials, borders and typography. A later draft does not replace a reference merely because it is newer; promote design changes only after explicit approval and preserve history.
 
 `workflow.py approve` retains immutable snapshots and queues sources in `style/reusable_components.json`. This queue calls for reference inspection/preparation, not compulsory extraction and pasting. Existing `internal_sprites`/component records remain compatible. When a close-up is useful, the optional helper preserves a lossless native-size crop:
@@ -22,6 +24,8 @@ Pass the actual relevant reference files into every image generation/edit call; 
 - Original component close-ups: identity, shape and distinctive details.
 - Approved layout/current draft: placement, content and the requested change.
 
+For each source, record the attributes/regions it governs, exclusions, required fidelity (inspiration, treatment or direct use), allowed changes and conflict precedence in the existing brief/style guide. A background/pattern reference does not redefine buttons, icons or lettering. A UI reference does not automatically change the game's 3D/2D representation. Keep the currently authoritative UI/background/layout/component sources distinct from approval history; a newer draft is not automatically a new master.
+
 Use only relevant references and state conflicts explicitly. Write concrete invariants and allowed changes rather than only saying "same style." For example, retain an avatar's face, hair, clothes and head proportions while allowing its placement and display size to change. Generate a coherent new composition instead of forcing mismatched crops into it. A new screen may use a different layout unless an approved layout fixes it.
 
 For revisions, prefer a localized edit when the composition is sound. Keep unrelated layers intact where available. A draft may communicate the current layout, but must not be the sole identity/style reference. If repeated edits drift or lose detail, return to the approved sources plus consolidated requested changes rather than continuing the degraded chain. Full-screen generation is allowed for a new screen/design where appropriate, except for protected popup backdrops below. Respect existing requested scope, image counts and retry limits.
@@ -35,6 +39,8 @@ High input fidelity concerns preservation of input details; output quality/resol
 For model-specific behavior consult the [current image generation guide](https://developers.openai.com/api/docs/guides/image-generation#image-input-fidelity). For example, GPT Image 2 automatically processes image inputs at high fidelity and does not accept a configurable `input_fidelity`. The [high-input-fidelity cookbook](https://developers.openai.com/cookbook/examples/generate_images_with_high_input_fidelity) is archived; use its preservation principles, not its old code/model settings as a universal contract. No fidelity setting guarantees pixel identity or removes the need for visual review.
 
 ## Popups on approved dimmed screens
+
+The user's working default is a black overlay at **0.8 opacity**, with no implicit blur; a specific popup/brief override wins. Record the setting in the kit's existing effect/style notes and pass it explicitly (`uikit.py backdrop ... --dim 0.8 --blur 0` when that helper's input is appropriate). Do not rely on the CLI's legacy default or present 80% as a universal UX rule. Do not retrofit old projects without a request.
 
 Use the exact approved parent screen in the correct pre-popup state as the backdrop. Retain its scene, characters and HUD. Apply dimming deterministically with an overlay; apply blur only when the approved design calls for it. Generate only the new popup/foreground on a transparent background and composite it over the parent, checking scale, placement, alpha edges and shadows. Do not ask the generator to redraw the parent to add or revise a popup.
 
@@ -59,5 +65,7 @@ Design components for their intended resizing behavior from the start. Record na
 Compare each result with the fixed source at equal visible size and at detail zoom. Check identity, silhouette/proportions, palette, detail, lettering, border weight, materials, alpha and full-screen integration. A sharp image with the wrong identity fails; a similar image with lost detail also fails. For popup screens verify the backdrop against the source plus the intended dim/blur/removal only. Apply the existing sprite/background/production QA where relevant; numerical PASS alone does not establish visual fidelity.
 
 Do not promote a failed draft into a new reference. Fix localized defects or regenerate within the authorized scope. If the same major defect repeats, change reference selection, prompt structure or supported workflow instead of making near-identical calls indefinitely; report unresolved tool/resolution limits honestly. Only requested deliverables are exported.
+
+Choose review checks relevant to the change: compare an equivalent component with its approved master at equal visible size to expose differences in proportions, outer/inner lines, face/edge lighting, icon treatment and role-specific lettering. Then inspect the full screen for CTA meaning, selected states, badge-to-item mapping, palette area, legibility and relevant scroll positions. Check changed numbers/text for leftover ink or inconsistent quality, and popup corners/edges on the real dimmed parent. Keep unaffected invariants. Layout acceptance is separate from style acceptance; static visual approval does not validate runtime interaction or live data. Use existing screen notes, not a new mandatory checklist or generation round.
 
 For initial adoption, validate a representative detail across several screens/revisions and a popup over a dimmed approved parent, within the user's authorized image count. This is a production check when artwork is requested, not a requirement to generate assets during an instruction-only skill update.

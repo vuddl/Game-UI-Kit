@@ -4,6 +4,14 @@ Use this branch when a game already runs or a project provides a real screen inv
 
 ## Resolve the project before Setup
 
+### Workspace boundaries
+
+Treat the source game project as read-only during design work. Creating UI artwork, changing a wireframe/flow proposal, approving a demo or exporting Unity data does not authorize changing the game's structure, logic, runtime flow, scenes/prefabs or adding/importing resources. Only a direct request to change the source project permits the specified edit. Commit/push requires its own explicit scope; a design command never implies it.
+
+Resolve an external design workspace before invoking a writing helper or opening a form. Keep kit files, `.active`, survey/capture data, temporary files, exports and handoff outside the source project. The project's registry under `$CODEX_HOME/game-ui-kit/` can point to that external kit. Examples using `ui_art/<kit>` refer to this external workspace. Inspect helper inputs and configured delivery destinations before writing; do not use a source-repo destination merely because it was the cwd or a legacy default. If a registered kit lives inside the game repo, read it for continuity and use an external working copy; leave the original untouched. Do not move/delete existing source data to enforce this rule.
+
+Observed flows and proposed design flows stay separate. Changes to `current_transitions`, source code or Unity navigation are not an automatic consequence of editing `proposed_transitions`. When a direct source edit is requested, implement only that edit without inferring permission for other resources or Git operations.
+
 Read applicable project instructions. Before creating a new kit or asking the user to run Setup, look for `ui_art/.active`, existing setup/briefs and `.gui/handoff.json`. A kit may live outside the engine repo. Run:
 
 ```text
@@ -74,11 +82,13 @@ Prototype screenshots determine required functions, data and states, not a locke
 - **Before mockup:** present only necessary flow/layout changes for review. Store the user's approval and approved wireframe. Stable screens can keep their layout.
 - **During mockup:** make the new layout in the demo itself and briefly state meaningful changes. The user reviews layout and appearance together. Do not demand an extra wireframe approval.
 
-An explicitly approved wireframe or demo still locks the scope it approved. A style anchor does not force every new screen to use the first screen's layout. Apply [fixed-reference regeneration, popup preservation and Unity resizing](reuse.md) throughout demo design/revision; do not require exact sprite pasting for later demos.
+An explicitly approved wireframe or demo locks only its approved scope. Record whether approval fixes grouping/regions/transitions or exact geometry; placeholder containers are not automatically final artwork. Exact approved demo composition still governs production assembly. A style anchor does not force every new screen to use the first screen's layout. Apply [fixed-reference regeneration, popup preservation and Unity resizing](reuse.md); exact sprite pasting is optional unless the user specifically requests it.
 
 ## On demo approval
 
 Only the user's explicit approval of the exact current image counts; selecting a draft to refine is not approval. In the same task, save and sync without asking for destination permission again:
+
+Record what is approved: layout, appearance, tab/content and the static states actually shown. Keep this distinct from runtime/device validation. In the existing style guide/handoff, identify the current authoritative source for UI, background/pattern, layout and components, with the user's decision and any superseded scope; approval history, the first anchor and the newest file are not interchangeable. A user-edited reference governs its explicitly changed parts before final demo approval, while unaffected references remain in force. Approval does not permit edits/imports/Git in the source game project.
 
 ```text
 py -3 <skill>/scripts/workflow.py approve <kit> --screen <stable-id> --label "Screen name" --group "Flow" --image "<exact-approved.png>" --evidence "User approval message" [--filename existing-name.png]
@@ -111,6 +121,8 @@ When the user asks to import a folder of session-approved demos, use the first f
 Before an interactive choice use `workflow.py question <kit> --text "..." --options "Option 1" "Option 2"`. Keep the Question pending until the user actually submits. Do not answer it yourself, close/replace it, open its downstream form or conclude the step prematurely. With an immediate-return async question tool, keep waiting with bounded waits; continue only independent work. If a client requires yielding, preserve the pending question and resume it on the reply rather than substituting a browser form. Skip, dismissing the panel and elapsed time do not choose an option.
 
 After the actual reply record `workflow.py answer <kit> --choice "Option 1" --evidence "Actual reply"`, then open the corresponding existing form. If the user's current message already explicitly selects scope/action, record/use that answer directly and don't ask again. A user explicitly changing/canceling the task can supersede the pending question via `cancel-question --evidence "..."`; silence/Skip cannot.
+
+For visual choices, show the relevant images at comparable visible sizes and say which decision is open. If the user reports that the Question is not visible, recover the same choice through an available channel while preserving its context; do not reinterpret a next-action choice as a design-option choice. After approval/archive/sync, present the existing next-action menu unless the user has already chosen the next step. Do not add another approval gate.
 
 The form reuses a still-running instance; it does not kill it to open another. Input drafts and uploads persist under `.gui/drafts/`, with local browser recovery. Drafts are not submissions or approvals. Wait for Hoàn thành/SUBMITTED before dependent work. A failed submission keeps the form and draft. If the user explicitly requests replacing/updating a form, use `ask.py ... --replace` after saving its draft; this closes only that form and retains its data. Never use replacement to bypass an unanswered Question. Never claim recovery of unsent Question text that the host did not expose.
 

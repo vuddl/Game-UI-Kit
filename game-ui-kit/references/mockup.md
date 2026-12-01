@@ -1,6 +1,6 @@
 # Mockup layout format
 
-For playable prototypes, screenshots are function references and do not force `keep`. Improve layout during mockup unless the user requested prior wireframe review. Approved wireframes/demos lock their approved composition. Generate demos/revisions from fixed approved image references per [stable references](reuse.md), preserving identity and detail. Keep approved popup backdrops intact and generate only the foreground popup. Requested production layouts below remain assemblies of real sprites.
+For playable prototypes, screenshots are function references and do not force `keep`. Improve layout during mockup unless the user requested prior wireframe review. Approved wireframes lock the relationships/regions or exact geometry actually approved; placeholders do not automatically dictate final artwork. Approved demos remain the composition target for production. Generate demos/revisions from fixed approved images per [stable references](reuse.md), preserving identity and detail. Keep approved popup backdrops intact and generate only the foreground popup. Requested production layouts remain assemblies of real sprites in the external kit, not changes to the source project.
 
 One file per screen at `ui_art/<kit>/mockups/<screen>.json`, or `<screen>__v1.json`, `<screen>__v2.json` for variants. Items draw in list order, so later items sit on top.
 
@@ -84,7 +84,7 @@ Apply [reference-based typography](fonts.md) to representation, font choice, eff
 
 - Prefer illustrations, icons and numbers when they communicate the feature. Show currency with its icon and balance, and progress with a bar and a value. Drop duplicate captions, explanatory sentences and descriptions the player can infer from the UI.
 - Keep short English labels on primary action buttons such as `Play` and `Building`, even when the button has an icon.
-- Keep short English names beneath the icons for navigation tabs such as `Shop`, `Home` and `Ranking`, for IAP offers in the left column such as `Starter Pack`, and for features in the right column such as `Daily`, `Spin` and `Missions`.
+- Keep short English names where needed for navigation such as `Shop`, `Home` and `Ranking`, offers such as `Starter Pack`, and features such as `Daily`, `Spin` and `Missions`. Their grouping and position follow the screen's tasks and hierarchy; no fixed IAP-left/features-right layout is implied.
 - Keep other text when the player needs it to identify an item or understand an action. Before sharing a concept or mockup, check that each required feature is still recognizable and each required label is readable.
 
 ## Scene composition and asset fit

@@ -12,7 +12,7 @@ Use the base set and naming conventions from the **Yêu cầu thành phần** co
 | Title frame | `titles/` | 6 colors: blue, green, yellow, red, gray, dark | `title_<color>`, such as `title_yellow` |
 | Background | `backgrounds/` | A gradient background, cropped small when possible, and a looping pattern of 256 x 256 px | `bg_<screen>`, `pattern_<theme>`, such as `bg_main`, `pattern_animals` |
 | Common icons | `icons/` | The list below | as listed |
-| Currency | `currency/` | Coin or cash in at least 5 tiers, gem in at least 5 tiers | `set_coin_<n>`, `set_gem_<n>`, such as `set_coin_1`, `set_gem_3` |
+| Currency | `currency/` | Resource types and tier counts required by the brief/content; a five-tier family is an example, not a universal requirement | `set_coin_<n>`, `set_gem_<n>`, such as `set_coin_1`, `set_gem_3` |
 | Common shapes | `shapes/` | Square, circle and equilateral triangle on a 256 px frame: plain; with a 4 px outline; with 8 px and 12 px corners; with those corners and a 4 px outline. All solid white `#ffffff` | `shape_<rectangle\|circle\|poly>[_<corner>px][_outline]`, such as `shape_rectangle_outline`, `shape_poly_12px` |
 | Color palette | `style/palette.json` | Primary, secondary, accent, neutral light, neutral dark, text | recorded with `palette`, not a sprite |
 | Reward frame | `rewards/` | 160 x 160 px squares, at least normal and special | `reward_normal`, `reward_special` |
@@ -31,6 +31,8 @@ py -3 <skill>/scripts/uikit.py shapes ui_art/<kit>
 ```
 
 ## Names for everything else
+
+For an ordered resource family, keep one canonical identity across screens and specify how increasing quantity/value reads visually (amount/fullness, container quality or other suitable cues). Compare the whole family at equal visible size before screen integration. Enough variants alone does not prove the tiers are distinguishable. Container progression and tier count follow the content; reviewing the family does not require displaying every tier in one viewport.
 
 Screen-specific parts and art follow the same pattern, `<function>_<description>[_<color>][_<screen>]`, with these prefixes: `btn`, `popup`, `title`, `bg`, `pattern`, `icon`, `set`, `shape`, `reward`, `loading_bar`, `frame`, `tab`, `bar`, `slot`, `badge`, `char`, `item`. Examples: `tab_yellow_shop`, `frame_item_rare`, `badge_sale`, `char_hero_idle`, `item_sword_01`.
 

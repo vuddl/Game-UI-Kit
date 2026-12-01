@@ -5,6 +5,8 @@ description: Design game UI from an idea, wireframe or playable prototype using 
 
 # Game UI Kit
 
+**Protect the source project.** UI, flow-design and wireframe work does not authorize changes to the game project or Unity. Do not change its structure, code/logic, runtime navigation, scenes or prefabs, or add/import resources, unless the user explicitly requests that change; act only within that scope. Do not commit/push design outputs to its branches without an explicit Git request. Demo approval and Unity JSON export do not grant those permissions. Keep design artifacts, captures, temporary files and kit state in an external workspace; read the source project for evidence without adding files to it. See [workspace boundaries](references/prototype.md#workspace-boundaries).
+
 Produce new UI artwork with the built-in `image_gen` tool from the `imagegen` skill. It runs on the user's signed-in Codex account. Never use the `image_gen.py` CLI, an `OPENAI_API_KEY` or any paid service; if new art is needed and the built-in tool is unavailable or limited, report it. In `$mockup`, generate new demos/revisions from fixed approved source images and inspect identity/detail fidelity; cut-and-paste of every existing sprite is optional. Preserve approved popup backdrops through direct dim/blur operations. In `$export`, assemble screens from real sprites and reuse usable approved sprite masters unchanged; the Mockup generation rule does not replace this production assembly workflow. Use the scripts for cutting, naming, 9-slice and checks; never hand-edit `manifest.json`.
 
 **Keep the current forms and six commands.** For a playable prototype, real project screen inventory, Figma/folder configuration or cross-chat continuation, read [prototype workflow](references/prototype.md). For later demos/revisions, popup backdrops, input fidelity and Unity resizing, read [stable references and regeneration](references/reuse.md). Screenshots establish functions; approved sources establish visual language and identity. Pass the actual sources into each generation/edit instead of chaining degraded drafts. Default scale is `(1, 1, 1)`; uniform enlargement/reduction is allowed, with 9-slice only on permitted axes. A discussion alone creates no artwork or project changes.
@@ -24,6 +26,8 @@ Run scripts with `py -3` on Windows and `python3` elsewhere. They need Pillow an
 For sprite production, extraction and quality repairs, follow [clean edges, material alpha and effect fidelity](references/sprite-quality.md). Improve usable resolution and smoothness while preserving the approved design, volume, bevels and shaped reflections. Preserve good antialiased contours; minimum extra feather is not a binary cut. Match shadow/FX strength, softness and spread to the demo, not a generic subtle preset. Separate effects internally and deliver one composed PNG per asset by default. Compare at the same visible size and on multiple backdrops before delivery.
 
 ## Output
+
+Resolve the absolute external kit path before any write. In examples, `ui_art/<kit>` is relative to that external workspace, never to the source game's cwd. Reuse the configured external kit; for a new one, use a separate design workspace such as `$CODEX_HOME/game-ui-kit/workspaces/<project>/ui_art/<kit>`. All helpers, forms, captures, previews, caches, exports and state target that kit, not the game repo. An explicitly requested source-project edit does not implicitly permit importing other outputs or using Git.
 
 ```text
 ui_art/<kit_name>/
@@ -83,7 +87,7 @@ py -3 <skill>/scripts/state.py ui_art/<kit> begin wireframe
   6. The number of attached files kept in `inputs/`.
   End with the relevant command suggestions below. After `$info`, carry on with the current command only when the user asks.
 
-**Which kit.** Resolve the project's registered kit/handoff before using the current directory's `.active`. `$setup` for a genuinely new game creates `ui_art/<game_slug>/`, named after the project folder unless the user named the game, and writes that name to `ui_art/.active`. For an existing game reuse its kit; only reopen Setup to review missing/changed settings. `$export` may create an export session without setup. If `.active` is missing, inspect the project registry and saved briefs; ask which kit only when several match. Never require setup just to select an export session.
+**Which kit.** Resolve the project's registered kit/handoff before using `.active` in the external design workspace. `$setup` for a genuinely new game creates `ui_art/<game_slug>/` there, named after the project folder unless the user named the game, and records that name in that workspace's `ui_art/.active`. For an existing game reuse its external kit; read a legacy in-project kit without modifying it and resume in an external working copy. Only reopen Setup for missing/changed settings. `$export` may create an external export session without setup. If `.active` is missing, inspect the registry and briefs; ask which kit only when several match. Never require setup just to select an export session.
 
 ### Suggested next commands
 
@@ -101,7 +105,7 @@ After a command finishes, append **Lệnh tiếp theo** below the result in the 
 
 ## Designing from a prototype or brief
 
-Read [screen decisions, visual direction, states and layout guides](references/design-decisions.md) when starting `$wireframe` or `$mockup`. Decide the screen presentation and shared structure before choosing asset masters. Verify layout guides and ad placement before showing each draft.
+Read [screen decisions, visual direction, states and layout guides](references/design-decisions.md) when starting `$wireframe` or `$mockup`. Decide the screen presentation and shared structure before choosing asset masters. Verify layout guides and ad placement before showing each draft. A style name admits multiple treatments; for Casual / Playful / Bold Cartoon, [AS39 / SR01](references/styles/casual-playful-bold-as39.md) is one optional visual reference, not the category definition or automatic default.
 
 ## Asking the user
 
@@ -256,7 +260,7 @@ The form's background note applies to all of these. Then:
   - **Popup or overlay panel:** retain the exact approved parent at the correct pre-popup state and dim it directly; blur is optional, only when the design calls for it. Generate only the transparent popup layer. Never regenerate the parent to add a popup, and never accumulate dim/blur from earlier derivatives. See [popup backdrops](references/reuse.md#popups-on-approved-dimmed-screens). For a production layout whose render matches that source, run:
 
 ```bash
-py -3 <skill>/scripts/uikit.py backdrop ui_art/<kit> <parent_screen> --blur 0
+py -3 <skill>/scripts/uikit.py backdrop ui_art/<kit> <parent_screen> --dim 0.8 --blur 0
 ```
 
   This writes `elements/backgrounds/bg_blur_<parent_screen>.png`. Set it as the overlay layout's `background`, adjust dim to the design, and rebuild from the original parent with `--force` when the approved parent changes. Set nonzero blur only when required. For a painted demo process its approved PNG directly instead of substituting an approximate production render. Standalone screens keep normal brightness/sharpness.
@@ -280,12 +284,12 @@ Import each family into its own prefix, or use `--map` with lines of `relative/f
 
 ## 1. Brief
 
-Everything comes from the forms: the setup, each screen's form and the `full` form. Do not ask again for what they answered. Label each attached image as **style reference** or **edit target**, and view local files first so the tool can see them. Give each reference one or more roles, and say them back to the user:
+Everything comes from the forms and explicit chat instructions: the setup, each screen's form and the `full` form. Do not ask again for what they answered. View local references first. Record each source's relevant attributes/regions, what not to borrow, whether it is inspiration, a treatment to preserve or an exact component to use, and which source wins a conflict. Keep UI, gameplay/world appearance, layout and background separate when their authority differs. Use the existing brief/style guide, not another required form. Give each reference one or more roles:
 
 | Role | Decides | Stored in |
 |---|---|---|
 | **style** | Line work, shapes and materials | `style/references/` |
-| **layout** | Positions and sizes | a layout's `reference` |
+| **layout** | Approved spatial relationships or exact geometry, according to the user's approval scope | a layout's `reference` |
 | **function** | Which controls must exist | `style/function_reference/` |
 
 **Propose a tone** from the gameplay, brief and references, then follow the visual approval step before producing new demos. Reuse the recorded direction when resuming.
@@ -407,7 +411,7 @@ When there is a reference, view it, measure positions in its pixels, and set `re
 
 **Font.** Respect explicitly required fonts; otherwise compare kit/local/source candidates against each role in the approved demo following [references/fonts.md](references/fonts.md). Reuse a kit font when it fits, not merely because it exists or sorts first. Bind the actual selected file/weight, report close substitutions honestly and inspect them in the rendered screen. Do not default every role to Lilita One. A missing-font warning must be resolved or reported, and a successful glyph check alone does not establish a visual match.
 
-**Richness.** The `mockup` and `qa` commands warn with `PLAIN_SCREEN` when a screen has fewer than 3 elements of its own, or shows more text than art, and `mockup` warns with `DETAIL_GAP` when a screen is much plainer than its concept. Treat that warning as a real fault: add the screen's specific parts from its concept rather than accepting a plain panel with text. The one exception is screens of one type, such as two popups, which may share all their parts; say so instead.
+**Richness.** `PLAIN_SCREEN` counts screen-specific elements/text versus art; `DETAIL_GAP` compares visual detail against the concept. Investigate these signals against the brief and approved source: restore missing meaningful details, but do not add ribbons, icons or ornaments just to satisfy a score. A deliberately simple screen or shared popup may be correct. Record that rationale in the review; fidelity loss in production still needs repair. These metrics do not establish hierarchy, meaning or design quality.
 
 View each image in `preview/mockups/`, plus `<screen>_variants.png` and `<screen>_vs_reference.png` when present. Apply [scene composition and asset fit](references/mockup.md#scene-composition-and-asset-fit) to the full composite, not just individual sprites. Fix crowding, overlaps, wrong sizes and script warnings by editing the layout, which costs no quota, and render again. If a sprite cannot fit its role without distorting the target composition, replace or regenerate it within the approved scope/count; seek approval only for work beyond that authorization. Check stretched sprites closely, especially at small sizes. If one looks bad, adjust `border_scale` or the size, draw bars with `fill`, and report what cannot be fixed by layout.
 

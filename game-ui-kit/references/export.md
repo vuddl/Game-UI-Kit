@@ -4,7 +4,7 @@
 
 ## Start and collect only export information
 
-1. Resolve/create the kit and `.active` as `SKILL.md` describes. Start `state.py <kit> begin export`; record progress so `$info`, command switching, resume and `$reset` work for export-only sessions.
+1. Resolve/create the external kit and its `.active` as `SKILL.md` and [workspace boundaries](prototype.md#workspace-boundaries) describe. All working/delivery paths stay outside the source game project unless a direct request permits that destination. Unity JSON is a file deliverable, not permission to import resources, edit Unity or commit/push. Start `state.py <kit> begin export`; record progress so `$info`, command switching, resume and `$reset` work for export-only sessions.
 2. Preserve chat attachments and prefill the form with `delivery.py add-source <kit> "<file>" [--screen <screen>]`. Repeat for several files. ZIP/RAR input is unpacked into `inputs/`; the existing form also accepts whole folders with descendants and retains grouping. Do not edit originals. The command only drafts the form; it is not submission or approval to use old saved output choices.
 3. Open `ask.py export <kit> --out briefs/export.json` every time and keep waiting for SUBMITTED. Existing layouts can be selected directly. Otherwise use supplied image files, each with an optional screen name and note. Ask no genre/gameplay questions. Reuse relevant notes and fonts already supplied.
 4. The form permits these five independent multi-select choices:
