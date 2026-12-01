@@ -807,6 +807,7 @@ class FormServer(ThreadingHTTPServer):
         self.kit, self.form, self.out, self.prefill = kit, form, out, prefill
         self.result = None
         self.done = threading.Event()
+        self.finished = threading.Event()
         self.lock = threading.RLock()
         self.cancelled = False
 
@@ -843,6 +844,13 @@ class Handler(BaseHTTPRequestHandler):
                                  "prefill": self.server.prefill, "draft_key": str(self.server.out.resolve()),
                                  "draft_updated": draft.stat().st_mtime * 1000 if draft.exists() else 0,
                                  "last_submitted": self.server.out.stat().st_mtime * 1000 if self.server.out.exists() else 0})
+        elif url.path == "/wait":
+            try:
+                timeout = min(30, max(0, int((parse_qs(url.query).get("timeout") or ["30"])[0])))
+            except ValueError:
+                self.send_json(400, {"error": "Invalid wait timeout"})
+                return
+            self.send_json(200, {"finished": self.server.finished.wait(timeout)})
         elif url.path == "/kitfile":
             rel = (parse_qs(url.query).get("p") or [""])[0]
             kit = self.server.kit.resolve()
@@ -964,8 +972,8 @@ def serve(args, kit: Path) -> int:
     url = f"http://127.0.0.1:{server.server_address[1]}/"
     state = wait_file(kit)
     state.parent.mkdir(parents=True, exist_ok=True)
-    state.write_text(json.dumps({"url": url, "out": args.out, "form": args.form, "kind": args.kind,
-                                "screens": args.screens, "pid": os.getpid(), "started": time.time()}), encoding="utf-8")
+    workflow.write(state, {"url": url, "out": args.out, "form": args.form, "kind": args.kind,
+                           "screens": args.screens, "pid": os.getpid(), "started": time.time()})
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     print(f"FORM_URL {url}", flush=True)
@@ -976,23 +984,29 @@ def serve(args, kit: Path) -> int:
             pass
     try:
         finished = server.done.wait(args.timeout)
-        time.sleep(0.3)
     except KeyboardInterrupt:
         finished = False
-    server.shutdown()
     submitted = finished and not server.cancelled and server.result is not None
     removed = clean_inputs(kit) if submitted else 0
     if args.child:
         info = read_json(state, {}) or {}
         if info.get("pid") != os.getpid():  # a newer form owns the state now
+            server.finished.set()
+            server.shutdown()
+            server.server_close()
             return 0
-        info.update({"finished": True, "submitted": bool(submitted), "removed_unused_files": removed})
-        state.write_text(json.dumps(info), encoding="utf-8")
+        info.update({"finished": True, "submitted": bool(submitted), "cancelled": server.cancelled,
+                     "removed_unused_files": removed})
+        workflow.write(state, info)
     else:
         try:
             state.unlink()
         except OSError:
             pass
+    # Publish durable completion before waking the waiting command or closing HTTP.
+    server.finished.set()
+    server.shutdown()
+    server.server_close()
     if not submitted:
         print(json.dumps({"status": "CANCELLED" if server.cancelled else "TIMEOUT", "message": "No submission. Draft and uploaded files were retained.",
                           "removed_unused_files": removed}, ensure_ascii=False), flush=True)
@@ -1011,6 +1025,10 @@ def start_detached(args, kit: Path) -> int:
         print(json.dumps({"status": "WAITING_QUESTION", "question": pending,
                           "message": "Chờ người dùng gửi câu trả lời trước khi mở form."}, ensure_ascii=False))
         return 4
+    if old and old.get("finished") and old.get("submitted") and not getattr(args, "replace", False):
+        print(json.dumps({"status": "SUBMITTED_PENDING", "out": old["out"],
+                          "message": "Collect the submitted form with --wait before opening another."}), flush=True)
+        return 0
     if old and not old.get("finished") and old.get("pid"):
         try:
             if urlparse(old["url"]).hostname not in ("127.0.0.1", "localhost", "::1"):
@@ -1064,21 +1082,34 @@ def wait_answers(args, kit: Path) -> int:
         print(json.dumps({"status": "NO_FORM", "message": "No form is open for this kit."}))
         return 1
     out = kit / info["out"]
-    deadline = time.time() + args.timeout
-    next_note = time.time() + 60
-    while not info.get("finished") and time.time() < deadline:
-        time.sleep(1)
+    deadline = time.monotonic() + args.timeout
+    next_note = time.monotonic() + 30
+    signal_url = info.get("url", "")
+    use_signal = urlparse(signal_url).hostname in ("127.0.0.1", "localhost", "::1")
+    while not info.get("finished") and time.monotonic() < deadline:
+        remaining = deadline - time.monotonic()
+        if use_signal:
+            interval = min(30, max(1, int(remaining)))
+            try:
+                with urllib.request.urlopen(signal_url.rstrip("/") + f"/wait?timeout={interval}",
+                                            timeout=interval + 2) as response:
+                    json.load(response)
+            except (OSError, ValueError):
+                use_signal = False  # old servers and interrupted connections still use durable state
+        else:
+            time.sleep(min(0.25, max(0, remaining)))
         info = read_json(state, info) or info
-        if time.time() >= next_note:
+        if time.monotonic() >= next_note and not info.get("finished"):
             print("still waiting for the form", flush=True)
-            next_note = time.time() + 60
+            next_note = time.monotonic() + 30
     if not info.get("finished"):
         print(json.dumps({"status": "WAITING", "url": info.get("url"),
                           "message": "The form is still open. Run ask.py <kit> --wait again; do not end the turn."}))
         return 4
     state.unlink()
     if not info.get("submitted"):
-        print(json.dumps({"status": "TIMEOUT", "message": "The form closed without a submission; the draft was retained."}))
+        print(json.dumps({"status": "CANCELLED" if info.get("cancelled") else "TIMEOUT",
+                          "message": "The form closed without a submission; the draft was retained."}))
         return 4
     print(json.dumps({"status": "SUBMITTED", "out": info["out"], "removed_unused_files": info.get("removed_unused_files", 0),
                       "record": read_json(out)}, ensure_ascii=False))

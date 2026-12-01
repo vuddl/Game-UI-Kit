@@ -30,6 +30,8 @@ Use only relevant references and state conflicts explicitly. Write concrete inva
 
 For revisions, prefer a localized edit when the composition is sound. Keep unrelated layers intact where available. A draft may communicate the current layout, but must not be the sole identity/style reference. If repeated edits drift or lose detail, return to the approved sources plus consolidated requested changes rather than continuing the degraded chain. Full-screen generation is allowed for a new screen/design where appropriate, except for protected popup backdrops below. Respect existing requested scope, image counts and retry limits.
 
+Apply [execution preflight and geometry recovery](mockup-execution.md) before generation and when the same defect repeats. Check the actual image-reference limit, preserve reference roles when reducing inputs, and send the repaired request immediately after a definite argument rejection. Equal-size components and clipped rows use a measured guide or deterministic composition rather than repeated unconstrained edits.
+
 ## High input fidelity and tool capabilities
 
 Use the built-in `image_gen` tool required by this skill. Inspect its actual schema and the available model's capabilities before choosing edit, multiple references, transparency or fidelity settings. Do not silently switch to a paid API/CLI or require credentials.

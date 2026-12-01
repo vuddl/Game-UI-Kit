@@ -121,6 +121,7 @@ py -3 <skill>/scripts/ask.py <form> ui_art/<kit> --out briefs/<file>.json
 
 - Give the user the `FORM_URL` link in one short progress line, never as your final message. Never end the turn with "fill in the form and I'll wait" or similar.
 - Keep the command running until it prints `SUBMITTED`. If the shell hands it back still running, keep polling that same session for more output. If it exits printing `WAITING`, run `ask.py ui_art/<kit> --wait` and keep waiting the same way. `still waiting for the form` lines are only a heartbeat.
+- While a form is pending, make the next tool call the wait/poll for that command, with a bounded wait of at most 30 seconds. These calls return early on output; do not insert sleeps, clock waits, repeated skill reads or speculative design work between them. The server signals completion directly; older servers retain a file-state fallback. A `SUBMITTED_PENDING` result means collect the existing answer with `--wait`, not open a new form.
 - As soon as it prints `SUBMITTED`, go straight on with the next step of the command, in the same turn.
 - Before opening a form, record the step as `waiting for form <form> --out <file>`, so a later turn knows a form is pending.
 - **If the turn ended anyway,** the user's next message, whatever it says (such as "xong"), means: first run `ask.py ui_art/<kit> --wait --timeout 0`. `SUBMITTED` gives the answer, so carry on from there; `WAITING` means the form is still open, so give the link again and keep waiting. The server keeps an answer until `--wait` collects it.
@@ -177,6 +178,8 @@ Write layouts as [references/mockup.md](references/mockup.md) describes, at the 
 - **No flow text on the screen.** Never write a target such as "> shop" or "gem > shop" in a label. Add `goto` only when the applicable single-screen or batch form said yes to a prototype, in step 5; links show only in `demo/index.html` and `preview/flow.png`, never on the wireframe.
 
 ## $mockup
+
+For generation preflight, immediate error recovery, repeated geometry defects and bounded progress checks, read [mockup execution](references/mockup-execution.md). Apply it to first demos, later screens and revisions; preserve the existing image count, approval and production boundaries.
 
 **Chốt demo / Chốt concept** approves the exact current image and automatically starts its configured archive/Figma sync and internal reference preparation. Preserve full-resolution sources and useful close-ups incrementally without a separate sprite request or per-component review. Use them as actual image inputs to later generations/edits. It does not request external PSD/Unity/ZIP delivery or a complete generic production kit. A draft selection, form submission or style reference alone is not demo approval. Follow [stable references and regeneration](references/reuse.md).
 

@@ -4,6 +4,8 @@ Skill cho Codex để làm wireframe, UI visual mockup và xuất file thiết k
 
 Skill tạo ảnh bằng `image_gen` có sẵn trong Codex, chạy trên tài khoản Codex đang đăng nhập, không cần API key.
 
+Workflow mockup nhận tín hiệu form gửi trực tiếp, kiểm tra prompt/ảnh tham chiếu trước khi gen và xử lý ngay lỗi tham số. Card có kích thước/mask cố định dùng guide hoặc ghép có kiểm soát, tránh lặp lại cùng lỗi. Các bước lưu và đồng bộ được gộp theo kết quả hoàn chỉnh; tiến độ phân biệt thời gian chờ người dùng, công cụ và khoảng trống giữa các lệnh. Skill không thể tự ngắt thời gian suy nghĩ của model hay bảo đảm thời gian hoàn thành. Xem [cách xử lý độ trễ mockup](game-ui-kit/references/mockup-execution.md).
+
 Khi làm UI, wireframe hoặc đề xuất luồng bằng skill, project game nguồn được giữ nguyên: không tự sửa cấu trúc, logic/luồng chạy, scene/prefab, thêm/import resource hoặc commit/push lên nhánh. Chỉ sửa trực tiếp đúng phần người dùng yêu cầu; yêu cầu sửa không tự cấp quyền Git. Artifact, screenshot khảo sát, file tạm và state/handoff nằm trong workspace thiết kế bên ngoài project. Export Unity JSON không đồng nghĩa ghép vào Unity.
 
 ## Cài đặt
