@@ -259,10 +259,14 @@ def quality_gate(spec, params):
     numbers only have to agree with the measurement):
     PSD_FIDELITY_NOT_VERIFIED    fidelity cannot be re-measured (target missing,
                                  stale, not approved, the render itself; render not
-                                 of this PSD; no saved composite), or a measured
-                                 component / the whole screen is below floor (N6:
-                                 0.80; also COMPONENT_BELOW_FLOOR). floor..0.95 is
-                                 listed as needs_review (ok unless block_on_review).
+                                 of this PSD; no saved composite), or the fidelity
+                                 metric blocks a component / the whole screen (M1,
+                                 user 04/12/2026: SSIM luma aligned < 0.80 or ΔE00 >
+                                 10, text components by ΔE00 / OCR only; M2 redraw
+                                 declared in the brief: < 0.45 or > 25; also
+                                 COMPONENT_BELOW_FLOOR). Review band (SSIM < 0.95 or
+                                 ΔE00 > 5) is listed as needs_review (ok unless
+                                 block_on_review).
     PSD_COMPOSITE_MISSING        the delivered PSD (or a trial's after_psd) has no
                                  saved composite: nothing to measure (fail-closed).
     TARGET_NOT_APPROVED          the target's sha256 is not an approved image of the
@@ -271,7 +275,7 @@ def quality_gate(spec, params):
     TARGET_IS_RENDER             target == render (sha256) or whole-image SSIM
                                  >= 0.999 with the PSD composite / the render.
     TARGET_SIZE_MISMATCH         target size != PSD canvas.
-    FIDELITY_REPORT_MISMATCH     a reported component SSIM differs from the
+    FIDELITY_REPORT_MISMATCH     a reported component SSIM differs from the M1
                                  measurement by > fidelity_report_tolerance (0.01).
     FIDELITY_COMPONENT_UNKNOWN   a reported component is not a measured component
                                  (top-level group or layer) of the delivered PSD.

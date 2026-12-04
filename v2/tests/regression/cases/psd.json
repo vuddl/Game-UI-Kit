@@ -669,7 +669,7 @@
       ]
     },
     "params": {
-      "metric": "ssim_rgb (skimage, channel_axis=2, data_range=255) trên crop bbox component",
+      "metric": "M1 (người dùng chốt 04/12/2026): SSIM luma sau căn chỉnh (±4%, scale 0.95–1.05, NCC), ảnh ≤512 px, Gaussian σ1.5, hạ ½; + ΔE00 trung bình. Chặn SSIM < 0.80 hoặc ΔE > 10; review SSIM < 0.95 hoặc ΔE > 5.",
       "floor": 0.8,
       "review_below": 0.95,
       "components": {
@@ -699,13 +699,14 @@
         ]
       },
       "bbox_source": "bbox group cấp gốc trong reception__production_v1.psd",
-      "decision": "N6: <0.80 chặn; 0.80–<0.95 review (ok=True, details.needs_review)"
+      "decision": "M1: chặn SSIM < 0.80 hoặc ΔE00 > 10; review SSIM < 0.95 hoặc ΔE00 > 5"
     },
     "expect": "fail",
     "expect_codes": [
       "COMPONENT_BELOW_FLOOR"
     ],
-    "evidence": "Đo lại 04/12: SSIM RGB toàn màn 0.9657 (khớp report 0.965715). Theo crop component: Dialogue 0.574, Currency 0.811, Button_accept 0.908, Ad_placeholder 0.981. Report chỉ ghi ui_region_ssim 0.879, không có số theo component."
+    "evidence": "Đo lại 04/12: SSIM RGB toàn màn 0.9657 (khớp report 0.965715). Theo crop component: Dialogue 0.574, Currency 0.811, Button_accept 0.908, Ad_placeholder 0.981. Report chỉ ghi ui_region_ssim 0.879, không có số theo component. | Đo lại theo M1 04/12 (gate psd.fidelity_component): Dialogue SSIM 0.631 (căn dx -1.5, dy 2, scale 0.975), ΔE00 4.19 → vẫn CHẶN (COMPONENT_BELOW_FLOOR); Currency 0.815 / ΔE 3.26 nhưng CHẶN vì CUT_EDGE (2 mép cắt); Button_accept 0.923 / ΔE 2.22 nhưng CHẶN vì CUT_EDGE (mép ngang y=1646, 488 px); Ad_placeholder 0.997 đạt.",
+    "revision": "04/12 (M1): metric SSIM RGB thô → M1 do người dùng chốt; expect và expect_codes giữ nguyên (Dialogue vẫn dưới sàn)."
   },
   {
     "id": "PSD-023",
@@ -754,7 +755,7 @@
       ]
     },
     "params": {
-      "metric": "ssim_rgb (skimage, channel_axis=2, data_range=255) trên crop bbox component",
+      "metric": "M1 (người dùng chốt 04/12/2026): SSIM luma sau căn chỉnh (±4%, scale 0.95–1.05, NCC), ảnh ≤512 px, Gaussian σ1.5, hạ ½; + ΔE00 trung bình. Chặn SSIM < 0.80 hoặc ΔE > 10; review SSIM < 0.95 hoặc ΔE > 5.",
       "floor": 0.8,
       "review_below": 0.95,
       "components": {
@@ -792,7 +793,7 @@
       "decision": "N6: <0.80 chặn; 0.80–<0.95 review (ok=True, details.needs_review)"
     },
     "expect": "pass",
-    "evidence": "SSIM crop: settings 0.9994, orders 0.9991, no_ads 0.9994, table 0.9995, Accept_lettering 1.0. Đo 04/12."
+    "evidence": "SSIM crop: settings 0.9994, orders 0.9991, no_ads 0.9994, table 0.9995, Accept_lettering 1.0. Đo 04/12. | Theo M1 04/12: 4 nút SSIM 0.9999 / ΔE ≤ 0.11, Accept_lettering 1.0 / ΔE 0 → đạt."
   },
   {
     "id": "DLV-001",
@@ -927,7 +928,7 @@
       "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "pass",
-    "evidence": "Đo bằng gate 04/12 (make_trial_kit.py): psd_sha256 khớp guns__v2.psd; target = demo đã duyệt (sha ac4421bd5e55…, khớp demos.json + snapshot), SSIM toàn màn với composite lưu trong PSD 0.9944 (<0.999, không trùng render); 15 component (group + layer cấp gốc), thấp nhất Weapon Preview 0.9661; render Photoshop trùng composite (mọi component 1.0). Trial fill Card_01_arc/card_face: after_psd chỉ đổi fill (104,82,224)->(235,70,40), ΔE00 vùng 29.65, ngoài vùng ΔE 0; trial text Header/title_GUNS: after_psd đổi chữ GUNS->ARMORY, OCR đọc 'ARMORY', ΔE 42.37, ngoài vùng 99.96% pixel trùng.",
+    "evidence": "Đo bằng gate 04/12 (make_trial_kit.py): psd_sha256 khớp guns__v2.psd; target = demo đã duyệt (sha ac4421bd5e55…, khớp demos.json + snapshot), SSIM toàn màn với composite lưu trong PSD 0.9944 (<0.999, không trùng render); 15 component (group + layer cấp gốc), thấp nhất Weapon Preview 0.9661; render Photoshop trùng composite (mọi component 1.0). Trial fill Card_01_arc/card_face: after_psd chỉ đổi fill (104,82,224)->(235,70,40), ΔE00 vùng 29.65, ngoài vùng ΔE 0; trial text Header/title_GUNS: after_psd đổi chữ GUNS->ARMORY, OCR đọc 'ARMORY', ΔE 42.37, ngoài vùng 99.96% pixel trùng. | Theo M1 04/12: 15 component, thấp nhất Weapon Preview SSIM 0.9628 / ΔE 0.74 (số trong psd_report fixture cập nhật 0.9661 → 0.9628, cùng cách đo của gate); toàn màn M1 0.9953. Đạt.",
     "revision": "04/12 (C2): input cũ là JSON giả lập ghi sẵn số (synthetic_pass_psd_report.json), không có file để đo; cổng mới không bao giờ cho JSON đơn lẻ đạt. Chuyển sang kit tự đo được; JSON cũ thành ca fail DLV-021. | 04/12 (rà soát 2, B1/B2/B3): fixture cũ do make_synthetic_kit.py dựng (target trùng render, after vẽ bằng PIL) hợp thức hóa lỗi; dựng lại bằng Photoshop thật (make_trial_kit.py), thêm after_psd cho trial, target = demo đã duyệt khác render; context gắn thêm 2 after_psd. | 04/12 (rà soát 3, S8): thêm required: true — thiếu file ngoài repo thì FAIL (không skip), kèm cách dựng lại.",
     "required": true
   },
@@ -3507,6 +3508,295 @@
       "COMPONENT_BLOCKED",
       "PSD_STATIC_CHECK_FAILED"
     ],
-    "evidence": "Đo 04/12: composite lưu trong reception__production_v1.psd (sha bc1559f0…) so demo 99d63bb5…: Currency SSIM 0.811 (vùng review) nhưng có 2 cạnh cắt; psd.smart_object_crop_only: Currency/Coin_original, Currency/Add_currency là crop chữ nhật đục. Kết luận theo component kiểm thêm ở tests/test_component_verdict.py."
+    "evidence": "Đo 04/12: composite lưu trong reception__production_v1.psd (sha bc1559f0…) so demo 99d63bb5…: Currency SSIM 0.811 (vùng review) nhưng có 2 cạnh cắt; psd.smart_object_crop_only: Currency/Coin_original, Currency/Add_currency là crop chữ nhật đục. Kết luận theo component kiểm thêm ở tests/test_component_verdict.py. | Theo M1 04/12: Currency SSIM 0.815 / ΔE 3.26 (vẫn vùng review theo điểm) nhưng block vì CUT_EDGE + SO_OPAQUE_RECT_CROP; thêm Dialogue SSIM 0.631 < 0.80 → COMPONENT_BELOW_FLOOR (mã thêm, không thay mã cũ)."
+  },
+  {
+    "id": "PSD-035",
+    "title": "M1: bong bóng thoại Reception (Dialogue) vẫn CHẶN với metric mới, kể cả khi gate đọc PSD (không phải component chữ)",
+    "rules": [
+      "SX-131",
+      "K2",
+      "M1"
+    ],
+    "origin": "Lỗi thật AS94 (bong bóng nhỏ hơn, đuôi khác, xuống dòng khác); kiểm M1 không làm lỏng ca PSD-022",
+    "gate": "psd.fidelity_component",
+    "input": {
+      "kind": "pair",
+      "note": "a = demo đã duyệt, b = render Photoshop của PSD; context.psd để gate tự xác định component chữ",
+      "path": [
+        "corpus:AS94/ui_art/as94/style/concepts/reception__approved.png",
+        "corpus:AS94/ui_art/as94/export/psd/assets/reception__production_v1_check.png"
+      ],
+      "sha256": [
+        "99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b",
+        "fac8c1279df9c79260a37a6412a3eec644ff04b04b49fc53bf1605d72794b93c"
+      ],
+      "context": {
+        "psd": "corpus:AS94/ui_art/as94/export/delivery/PSD/reception__production_v1.psd"
+      }
+    },
+    "params": {
+      "metric": "M1 (người dùng chốt 04/12/2026): SSIM luma sau căn chỉnh (±4%, scale 0.95–1.05, NCC), ảnh ≤512 px, Gaussian σ1.5, hạ ½; + ΔE00 trung bình. Chặn SSIM < 0.80 hoặc ΔE > 10; review SSIM < 0.95 hoặc ΔE > 5.",
+      "components": {
+        "Dialogue": [
+          679,
+          419,
+          1041,
+          672
+        ]
+      },
+      "bbox_source": "bbox group Dialogue cấp gốc reception__production_v1.psd"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "COMPONENT_BELOW_FLOOR"
+    ],
+    "evidence": "Đo 04/12: SSIM RGB cũ 0.574; M1: SSIM 0.631 (căn dx -1.5, dy 2.0, scale 0.975, NCC 0.485), ΔE00 4.19 → chặn vì SSIM < 0.80. Type layer (SOFIA + 4 dòng) phủ < 50% bbox nên không phải component chữ: luật SSIM áp dụng."
+  },
+  {
+    "id": "PSD-036",
+    "title": "M1: icon rung Pause AS94 chỉ lệch 1 px nay ĐẠT (cách cũ chặn ở 0.73)",
+    "rules": [
+      "SX-131",
+      "M1"
+    ],
+    "origin": "Hiệu chỉnh M1 04/12 (minh họa ví dụ 1): mắt người thấy giống, cách cũ chặn nhầm",
+    "gate": "psd.fidelity_component",
+    "input": {
+      "kind": "pair",
+      "note": "a = demo Pause đã duyệt, b = render Photoshop của pause__production_v1.psd",
+      "path": [
+        "corpus:AS94/ui_art/as94/style/approvals/pause/ef92651488f1f5255aa077699c8160474e6d1e7d1d7b34f0e7037130f3644c90.png",
+        "corpus:AS94/ui_art/as94/export/psd/assets/pause__production_v1_check.png"
+      ],
+      "sha256": [
+        "ef92651488f1f5255aa077699c8160474e6d1e7d1d7b34f0e7037130f3644c90",
+        "795bdec45eefadfc0460465618f709bf8e652ecd6948a848300746fbbf1bc77d"
+      ]
+    },
+    "params": {
+      "metric": "M1 (người dùng chốt 04/12/2026): SSIM luma sau căn chỉnh (±4%, scale 0.95–1.05, NCC), ảnh ≤512 px, Gaussian σ1.5, hạ ½; + ΔE00 trung bình. Chặn SSIM < 0.80 hoặc ΔE > 10; review SSIM < 0.95 hoặc ΔE > 5.",
+      "components": {
+        "icon_vibrate": [
+          189,
+          1439,
+          314,
+          1539
+        ]
+      },
+      "bbox_source": "bbox layer icon_vibrate cấp gốc pause__production_v1.psd"
+    },
+    "expect": "pass",
+    "evidence": "Đo 04/12: SSIM RGB cũ 0.732 (< 0.80 → chặn nhầm). M1: căn dx -1, dy -1 → SSIM 0.995, ΔE00 1.02 → đạt."
+  },
+  {
+    "id": "PSD-037",
+    "title": "M1: đổi hue 90° một nút (SSIM độ sáng vẫn cao) phải CHẶN nhờ ΔE00",
+    "rules": [
+      "SX-131",
+      "M1"
+    ],
+    "origin": "Biến thể tổng hợp từ ảnh thật AS94 Reception: lỗi màu mà SSIM độ sáng không thấy (lý do M1 cộng ΔE00)",
+    "gate": "psd.fidelity_component",
+    "input": {
+      "kind": "pair",
+      "note": "crop 300x280 (0,180)-(300,460); b = composite PSD với nút orders xoay hue 90° theo alpha của group",
+      "path": [
+        "fixtures/psd/m1m2/as94_reception_orders__demo.png",
+        "fixtures/psd/m1m2/as94_reception_orders_hue90__psd_composite.png"
+      ],
+      "sha256": [
+        "b80e0b1020428558f2e2c4f7888c222df5d5d676d52fae5f0e55449f88b0a09a",
+        "2acc0ec9897dbf3bddf716c873bc1cbbf3fbb4ee4cab8ca3833b84c2a4691d23"
+      ]
+    },
+    "fixture_source": {
+      "how": "fixtures/psd/m1m2/sources.json (as94_reception_orders_hue90), dựng bằng script nháp mkfix.py"
+    },
+    "params": {
+      "metric": "M1 (người dùng chốt 04/12/2026): SSIM luma sau căn chỉnh (±4%, scale 0.95–1.05, NCC), ảnh ≤512 px, Gaussian σ1.5, hạ ½; + ΔE00 trung bình. Chặn SSIM < 0.80 hoặc ΔE > 10; review SSIM < 0.95 hoặc ΔE > 5.",
+      "components": {
+        "buttons_btn_orders": [
+          19,
+          38,
+          241,
+          242
+        ]
+      },
+      "bbox_source": "bbox group buttons_btn_orders (19,218,241,422) trừ gốc crop (0,180)"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "COMPONENT_BELOW_FLOOR",
+      "COMPONENT_DELTA_E_HIGH"
+    ],
+    "evidence": "Đo 04/12: SSIM RGB cũ 0.819 (cách cũ chỉ review). M1: SSIM 0.990 (độ sáng gần như không đổi), ΔE00 13.21 > 10 → chặn (COMPONENT_BELOW_FLOOR + COMPONENT_DELTA_E_HIGH), không có mép cắt."
+  },
+  {
+    "id": "PSD-038",
+    "title": "M2: thẻ Magnet Shotgun guns__v1 AS98 (vẽ lại pixel-art) khi brief khai fidelity_mode redraw → chỉ REVIEW, không chặn",
+    "rules": [
+      "SX-131",
+      "M2"
+    ],
+    "origin": "Hiệu chỉnh M2 04/12 (minh họa ví dụ 4): mắt người thấy đúng ý, vẽ lại nên chữ to hơn, súng lệch vài px",
+    "gate": "psd.fidelity_component",
+    "input": {
+      "kind": "pair",
+      "layout": "guns__v1",
+      "note": "crop 470x295 (440,330)-(910,625) của demo guns đã duyệt và composite lưu trong guns__v1.psd",
+      "path": [
+        "fixtures/psd/m1m2/as98_guns_card02__demo.png",
+        "fixtures/psd/m1m2/as98_guns_v1_card02__psd_composite.png"
+      ],
+      "sha256": [
+        "a4bd9db6c0b6bb5ce5f2b5e0e00d3e361b130b6e1a609a6c3d6086b07b0b61fd",
+        "e1105fbf097834e8831acab978325f320e1db5f0fe95eee5d231e6a8907fc2c9"
+      ],
+      "context": {
+        "brief": "fixtures/psd/m1m2/as98_brief_guns_v1_redraw.json"
+      }
+    },
+    "fixture_source": {
+      "how": "fixtures/psd/m1m2/sources.json (as98_guns_v1_card02); brief synthetic chỉ khai sources[].fidelity_mode = redraw cho guns__v1"
+    },
+    "params": {
+      "metric": "M1 + M2 (redraw: chặn SSIM < 0.45 hoặc ΔE00 > 25; review SSIM < 0.95 hoặc ΔE00 > 5)",
+      "components": {
+        "Card_02_magnet": [
+          43,
+          45,
+          425,
+          249
+        ]
+      },
+      "bbox_source": "bbox group Card_02_magnet (483,375,865,579) trừ gốc crop (440,330)",
+      "expect_verdict": "review"
+    },
+    "expect": "pass",
+    "evidence": "Đo 04/12: SSIM RGB cũ 0.557; M1 SSIM 0.663, ΔE00 7.61. Mode redraw (brief.sources[0].fidelity_mode): 0.663 ≥ 0.45 và ΔE ≤ 25 → review (ok, details.needs_review); details.fidelity.fidelity_mode = redraw."
+  },
+  {
+    "id": "PSD-039",
+    "title": "M2: cùng thẻ Magnet Shotgun nhưng brief KHÔNG khai redraw → CHẶN",
+    "rules": [
+      "SX-131",
+      "M1",
+      "M2"
+    ],
+    "origin": "Đối chứng PSD-038: chế độ vẽ lại chỉ có khi brief khai",
+    "gate": "psd.fidelity_component",
+    "input": {
+      "kind": "pair",
+      "layout": "guns__v1",
+      "path": [
+        "fixtures/psd/m1m2/as98_guns_card02__demo.png",
+        "fixtures/psd/m1m2/as98_guns_v1_card02__psd_composite.png"
+      ],
+      "sha256": [
+        "a4bd9db6c0b6bb5ce5f2b5e0e00d3e361b130b6e1a609a6c3d6086b07b0b61fd",
+        "e1105fbf097834e8831acab978325f320e1db5f0fe95eee5d231e6a8907fc2c9"
+      ]
+    },
+    "params": {
+      "metric": "M1 (người dùng chốt 04/12/2026): SSIM luma sau căn chỉnh (±4%, scale 0.95–1.05, NCC), ảnh ≤512 px, Gaussian σ1.5, hạ ½; + ΔE00 trung bình. Chặn SSIM < 0.80 hoặc ΔE > 10; review SSIM < 0.95 hoặc ΔE > 5.",
+      "components": {
+        "Card_02_magnet": [
+          43,
+          45,
+          425,
+          249
+        ]
+      }
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "COMPONENT_BELOW_FLOOR"
+    ],
+    "evidence": "Đo 04/12: M1 SSIM 0.663 < 0.80 (ΔE00 7.61) ở chế độ chuẩn → chặn; details.fidelity.fidelity_mode = standard."
+  },
+  {
+    "id": "PSD-040",
+    "title": "M2: ở chế độ redraw, thẻ bị thay bằng component khác vẫn CHẶN",
+    "rules": [
+      "SX-131",
+      "M2"
+    ],
+    "origin": "Biến thể tổng hợp từ PSD-038: vùng Card_02_magnet thay bằng group Weapon Preview của chính composite (thu nhỏ)",
+    "gate": "psd.fidelity_component",
+    "input": {
+      "kind": "pair",
+      "layout": "guns__v1",
+      "path": [
+        "fixtures/psd/m1m2/as98_guns_card02__demo.png",
+        "fixtures/psd/m1m2/as98_guns_v1_card02_swapped__psd_composite.png"
+      ],
+      "sha256": [
+        "a4bd9db6c0b6bb5ce5f2b5e0e00d3e361b130b6e1a609a6c3d6086b07b0b61fd",
+        "a9e832d48e77cb05dfcb40dd5e3dd63cb1a97c9584f355bfde50b5275e1aecc1"
+      ],
+      "context": {
+        "brief": "fixtures/psd/m1m2/as98_brief_guns_v1_redraw.json"
+      }
+    },
+    "fixture_source": {
+      "how": "fixtures/psd/m1m2/sources.json (as98_guns_v1_card02_swapped)"
+    },
+    "params": {
+      "metric": "M1 + M2 redraw",
+      "components": {
+        "Card_02_magnet": [
+          43,
+          45,
+          425,
+          249
+        ]
+      }
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "COMPONENT_BELOW_FLOOR"
+    ],
+    "evidence": "Đo 04/12 (mode redraw): SSIM 0.227 < 0.45, ΔE00 17.3 → chặn theo sàn redraw (cũng có CUT_EDGE ở mép vùng dán)."
+  },
+  {
+    "id": "PSD-041",
+    "title": "M1: dòng chữ đúng nội dung nhưng khác font (No Ads AS94) không bị chặn vì SSIM",
+    "rules": [
+      "SX-131",
+      "M1"
+    ],
+    "origin": "Dữ liệu thật AS94 no_ads: 'Ad removal is not available yet.' dựng bằng live text font khác demo",
+    "gate": "psd.fidelity_component",
+    "input": {
+      "kind": "pair",
+      "note": "a = demo No Ads đã duyệt, b = render Photoshop no_ads__production_v1; context.psd cho type layer",
+      "path": [
+        "corpus:AS94/ui_art/as94/style/approvals/no_ads/6f5df1c8183cfaca0a306f158253f4b8dd8f9b40ee79eb595d8a44b5d6d3dd2a.png",
+        "corpus:AS94/ui_art/as94/export/psd/assets/no_ads__production_v1_check.png"
+      ],
+      "sha256": [
+        "6f5df1c8183cfaca0a306f158253f4b8dd8f9b40ee79eb595d8a44b5d6d3dd2a",
+        "7f86acdef55ed859f57bd48d1e552f89f27dd9fdd5c9094573540e9fdf91b0f2"
+      ],
+      "context": {
+        "psd": "corpus:AS94/ui_art/as94/export/delivery/PSD/no_ads__production_v1.psd"
+      }
+    },
+    "params": {
+      "metric": "M1 (người dùng chốt 04/12/2026): SSIM luma sau căn chỉnh (±4%, scale 0.95–1.05, NCC), ảnh ≤512 px, Gaussian σ1.5, hạ ½; + ΔE00 trung bình. Chặn SSIM < 0.80 hoặc ΔE > 10; review SSIM < 0.95 hoặc ΔE > 5. Component chữ (type layer phủ > 50% bbox): SSIM không chặn; chặn khi ΔE > 10 hoặc OCR sai.",
+      "components": {
+        "Availability_message": [
+          229,
+          1006,
+          855,
+          1045
+        ]
+      },
+      "bbox_source": "bbox type layer Availability_message",
+      "expect_verdict": "review"
+    },
+    "expect": "pass",
+    "evidence": "Đo 04/12: SSIM RGB cũ 0.453; M1 SSIM 0.725 (< 0.80, sẽ chặn nếu không phải chữ), ΔE00 9.77 (≤ 10). Type layer phủ 100% bbox; OCR demo đọc 'Ad removal is not available yet.' = chữ trong PSD → match → review, không chặn."
   }
 ]

@@ -8,7 +8,7 @@
     "psd": "export/delivery/PSD/guns__v2.psd",
     "psd_sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d",
     "fidelity": {
-      "metric": "ssim_rgb per component (top-level groups and layers) vs the composite saved in the PSD",
+      "metric": "M1 (người dùng chốt 04/12/2026): SSIM luma sau căn chỉnh + ΔE00, theo component (top-level groups and layers) vs the composite saved in the PSD",
       "target": {
         "path": "export/qa/guns__v2/render_other_psd.png",
         "sha256": "2695f34ef53c3b527334768a8da423a6cb7a85c9a22e4f52b2005f036b7d9923"
@@ -55,7 +55,7 @@
           "ssim": 1.0
         },
         "Weapon Preview": {
-          "ssim": 0.9661
+          "ssim": 0.9628
         },
         "Tabs": {
           "ssim": 1.0

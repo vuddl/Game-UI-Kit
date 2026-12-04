@@ -1,0 +1,78 @@
+{
+ "as94_reception_orders_hue90": {
+  "crop_box_xyxy": [
+   0,
+   180,
+   300,
+   460
+  ],
+  "component_box_in_crop": [
+   19,
+   38,
+   241,
+   242
+  ],
+  "demo": {
+   "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\style\\approvals\\reception\\99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b.png",
+   "sha256": "b80e0b1020428558f2e2c4f7888c222df5d5d676d52fae5f0e55449f88b0a09a",
+   "file": "as94_reception_orders__demo.png"
+  },
+  "psd": {
+   "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\export\\delivery\\PSD\\reception__production_v1.psd",
+   "sha256": "2acc0ec9897dbf3bddf716c873bc1cbbf3fbb4ee4cab8ca3833b84c2a4691d23",
+   "composite": "saved composite (psd-tools topil)",
+   "file": "as94_reception_orders_hue90__psd_composite.png"
+  },
+  "edit": "hue +90° (OpenCV H +45 of 180) on the pixels of the buttons_btn_orders group, blended by the group alpha (psd-tools composite of the group); everything else = composite pixels"
+ },
+ "as98_guns_v1_card02": {
+  "crop_box_xyxy": [
+   440,
+   330,
+   910,
+   625
+  ],
+  "component_box_in_crop": [
+   43,
+   45,
+   425,
+   249
+  ],
+  "demo": {
+   "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\style\\approvals\\guns\\e365bb4204cfb29b72f10bad76f094c98a60e4f07c23bd9523a18dc3aff42298.png",
+   "sha256": "a4bd9db6c0b6bb5ce5f2b5e0e00d3e361b130b6e1a609a6c3d6086b07b0b61fd",
+   "file": "as98_guns_card02__demo.png"
+  },
+  "psd": {
+   "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\delivery\\PSD\\guns__v1.psd",
+   "sha256": "e1105fbf097834e8831acab978325f320e1db5f0fe95eee5d231e6a8907fc2c9",
+   "composite": "saved composite (psd-tools topil)",
+   "file": "as98_guns_v1_card02__psd_composite.png"
+  }
+ },
+ "as98_guns_v1_card02_swapped": {
+  "crop_box_xyxy": [
+   440,
+   330,
+   910,
+   625
+  ],
+  "component_box_in_crop": [
+   43,
+   45,
+   425,
+   249
+  ],
+  "demo": {
+   "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\style\\approvals\\guns\\e365bb4204cfb29b72f10bad76f094c98a60e4f07c23bd9523a18dc3aff42298.png",
+   "sha256": "a4bd9db6c0b6bb5ce5f2b5e0e00d3e361b130b6e1a609a6c3d6086b07b0b61fd",
+   "file": "as98_guns_card02__demo.png"
+  },
+  "psd": {
+   "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\delivery\\PSD\\guns__v1.psd",
+   "sha256": "a9e832d48e77cb05dfcb40dd5e3dd63cb1a97c9584f355bfde50b5275e1aecc1",
+   "file": "as98_guns_v1_card02_swapped__psd_composite.png"
+  },
+  "edit": "component box replaced by the Weapon Preview group [1295, 375, 1831, 1013] of the same composite, resized (INTER_AREA)"
+ }
+}

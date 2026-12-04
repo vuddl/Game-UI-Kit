@@ -1,0 +1,17 @@
+{
+ "_source": {
+  "synthetic": true,
+  "origin": "brief export AS98 rút gọn: chỉ khai fidelity_mode redraw cho guns__v1 (M2, người dùng chốt 04/12/2026)"
+ },
+ "form": "export",
+ "formats": [
+  "screen_psd"
+ ],
+ "sources": [
+  {
+   "screen": "guns",
+   "layout": "guns__v1",
+   "fidelity_mode": "redraw"
+  }
+ ]
+}

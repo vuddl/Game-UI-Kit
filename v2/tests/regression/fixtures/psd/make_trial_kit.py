@@ -334,7 +334,7 @@ def main() -> None:
     entry = {
         "psd": DELIVERED,
         "psd_sha256": doc.sha256,
-        "fidelity": {"metric": "ssim_rgb per component (top-level groups and layers) vs the composite saved in the PSD",
+        "fidelity": {"metric": "M1 (người dùng chốt 04/12/2026): SSIM luma sau căn chỉnh + ΔE00, theo component (top-level groups and layers) vs the composite saved in the PSD",
                      "target": dict(target), "render": dict(render)},
         "editability": {"trials": [
             {"component": FILL_LAYER, "property": "fill_color", "before": dict(render), "after": a_fill,

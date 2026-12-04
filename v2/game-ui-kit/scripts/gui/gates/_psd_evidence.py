@@ -21,7 +21,8 @@ SELF_DECLARED = ("verified", "structure_verified", "fidelity_verified", "editabi
                  "threshold_95_met", "quality_required", "reopened", "visual_reviewed_all",
                  "visual_reviewed", "reviewed", "qa_passed", "passed", "ok")
 
-FIDELITY_DEFAULTS = {"floor": 0.80, "review_below": 0.95}     # N6
+# M1 (user, 04/12/2026): SSIM luma aligned + mean ΔE00, see _fidelity.
+FIDELITY_DEFAULTS = {"floor": 0.80, "review_below": 0.95, "delta_e_block": 10.0, "delta_e_review": 5.0}
 EDIT_DEFAULTS = {"min_region_delta_e": 10.0}                   # SX-117 / SX-133
 
 
@@ -110,32 +111,53 @@ def cut_edge_reason(e: dict) -> str:
             f"approved image: opaque rectangular crop / object not rebuilt (cắt vuông, ảnh chữ nhật đục)")
 
 
-def component_verdicts(scores: dict[str, float], floor: float, review_below: float,
-                       blockers: dict[str, list[str]] | None = None) -> dict[str, dict]:
+def component_verdicts(measures: dict, th: dict, blockers: dict[str, list[str]] | None = None,
+                       texts: dict | None = None) -> dict[str, dict]:
     """One final verdict per component, all checks together (kết luận cuối):
     block   any blocker (a cut edge, a structural error of a layer in or over the
             component: SO_OPAQUE_RECT_CROP, RASTER_OVER_SHAPE, hidden text...), or
-            similarity < floor. A blocker wins over any score: a square cut is
-            never "review" (user, 04/12).
-    review  no blocker, floor <= similarity < review_below.
+            the M1 / M2 metric blocks (_fidelity.judge: SSIM < floor, ΔE00 >
+            delta_e_block, OCR reads another text). A blocker wins over any score:
+            a square cut is never "review" (user, 04/12).
+    review  no blocker, SSIM < review_below or ΔE00 > delta_e_review.
     pass    otherwise.
-    Components named only by a blocker (not measured) are listed too."""
+    measures: {name: {ssim, delta_e, ...}} from measure_components; th from
+    _fidelity.thresholds (mode standard / redraw); texts from
+    _fidelity.text_components with an `ocr` record. Components named only by a
+    blocker (not measured: skipped as < 0.1% of the canvas) are listed too."""
+    from . import _fidelity as F
+
     blockers = blockers or {}
+    texts = texts or {}
     out: dict[str, dict] = {}
-    for name in list(scores) + [n for n in blockers if n not in scores]:
-        s = scores.get(name)
+    for name in list(measures) + [n for n in blockers if n not in measures]:
+        m = measures.get(name)
+        verdict, why, metric_block = F.judge(m, th, texts.get(name))
         reasons = list(dict.fromkeys(blockers.get(name) or []))
-        if s is not None and s < floor:
-            reasons.append(f"similarity {s:.4f} < floor {floor}")
-        rec: dict = {"similarity": None if s is None else round(s, 4)}
-        if reasons:
-            rec.update(verdict="block", reasons=reasons)
-        elif s is not None and s < review_below:
-            rec.update(verdict="review", reasons=[f"floor {floor} <= similarity {s:.4f} < {review_below}"])
+        rec: dict = {"similarity": None if m is None else round(m["ssim"], 4),
+                     "delta_e": None if m is None else round(m["delta_e"], 2), "mode": th.get("mode", "standard")}
+        if name in texts:
+            rec["text"] = {k: v for k, v in texts[name].items() if k != "texts"}
+        if reasons or verdict == "block":
+            rec.update(verdict="block", reasons=reasons + (why if verdict == "block" else []),
+                       metric_block=metric_block)
+        elif verdict == "review":
+            rec.update(verdict="review", reasons=why)
         else:
             rec.update(verdict="pass", reasons=[])
         out[name] = rec
     return out
+
+
+def metric_lists(verdicts: dict[str, dict]) -> dict:
+    """below_floor (the metric itself blocks) / needs_review / passed, numbers
+    {ssim, delta_e}; needs_review never names a blocked component."""
+    def num(v):
+        return {"ssim": v["similarity"], "delta_e": v["delta_e"]}
+    return {"below_floor": {n: num(v) for n, v in verdicts.items() if v.get("metric_block")},
+            "needs_review": {n: num(v) for n, v in verdicts.items() if v["verdict"] == "review"},
+            "passed": {n: num(v) for n, v in verdicts.items()
+                       if v["verdict"] == "pass" and v["similarity"] is not None}}
 
 
 def verdict_lists(verdicts: dict[str, dict]) -> dict:
@@ -198,8 +220,18 @@ def component_boxes(doc, container_canvas_ratio: float = 0.9) -> dict[str, list[
     return out
 
 
-def measure_components(a: np.ndarray, b: np.ndarray, boxes: dict) -> dict[str, float]:
-    """SSIM RGB per component crop (boxes clipped to the image; < 3 px skipped)."""
+def measure_components(a: np.ndarray, b: np.ndarray, boxes: dict) -> tuple[dict, list]:
+    """Fidelity of each component, metric M1 (decided by the user 04/12/2026,
+    see _fidelity): a = approved demo, b = PSD composite / render / assembled
+    screen. Returns ({name: {ssim, delta_e, delta_e_p90, align, box}}, skipped)."""
+    from . import _fidelity as F
+
+    return F.measure_components(a, b, boxes)
+
+
+def identity_components(a: np.ndarray, b: np.ndarray, boxes: dict) -> dict[str, float]:
+    """SSIM RGB per component crop: an IDENTITY check (is this render the
+    composite of that PSD, >= 0.98), not a fidelity measure."""
     scores = {}
     for name, (x0, y0, x1, y1) in boxes.items():
         x0, y0 = max(0, int(x0)), max(0, int(y0))

@@ -28,10 +28,20 @@ Per delivered PSD layout (kit mode):
               (N11) does not count. A target that is the render itself (same
               sha256, or whole-image SSIM >= target_max_screen_ssim vs the PSD
               composite or the render) is rejected.
-  fidelity    SSIM is measured between the target and the composite saved IN the
-              delivered PSD (hash-bound), per component (E.component_boxes: top-level
-              groups and top-level layers, N6) and on the whole screen; graded
-              with N6. A separate render ({path, sha256}), when given, must match
+  fidelity    metric M1, decided by the user 04/12/2026 (_fidelity: SSIM of the luma
+              after aligning the demo ±4% / scale 0.95-1.05, cap 512 px, blur σ1.5,
+              half resolution, + mean ΔE00), between the target and the composite
+              saved IN the delivered PSD (hash-bound), per component
+              (E.component_boxes: top-level groups and top-level layers, N6;
+              components < 0.1% of the canvas not measured) and on the whole screen
+              (no alignment). Block SSIM < 0.80 or ΔE00 > 10, review SSIM < 0.95 or
+              ΔE00 > 5; a text component (type layers > 50% of it) is never blocked
+              by SSIM: ΔE00 or an OCR mismatch blocks it (OCR required). M2: when
+              briefs/export.json declares fidelity_mode "redraw" for the layout
+              (_fidelity.fidelity_mode) the block floor is SSIM < 0.45 / ΔE00 > 25;
+              rec.fidelity_mode says which mode and where it was read. The RGB
+              whole-image SSIM is kept only for the identity checks below.
+              A separate render ({path, sha256}), when given, must match
               that composite on EVERY component and on the whole screen
               (SSIM >= render_min_ssim) - a render that differs in one card is not
               of this PSD. Reported per-component numbers must name measured
@@ -113,8 +123,9 @@ all in EVIDENCE_DEFAULTS unless noted:
   ocr_min_confidence 0.6            OCR of the text trial
   mask alpha 128 (_layer_mask)      alpha level that counts as "the layer draws here"
   OCR padding max(8, h/2) and max(16, h) px around the text region (_measure_trial)
-Shared with other gates (_psd_evidence): floor 0.80 / review_below 0.95 are N6
-(decided); min_region_delta_e 10.0 is SX-117, proposed and NOT decided.
+Shared with other gates (_psd_evidence / _fidelity): the fidelity metric and its
+thresholds are M1 / M2 (decided by the user 04/12/2026); min_region_delta_e 10.0
+is SX-117, proposed and NOT decided.
 """
 
 from __future__ import annotations
@@ -131,6 +142,7 @@ import numpy as np
 from . import _psd_doc as D
 from . import _psd_evidence as E
 from . import _cut_edges as CE
+from . import _fidelity as F
 
 PSD_FORMATS = ("screen_psd", "components_psd")
 SPRITE_FORMATS = ("ui_kit",)
@@ -442,8 +454,7 @@ def approved_images(ctx: Ctx, layout: str) -> dict:
 # ---------------------------------------------------------------------------
 # fidelity, re-measured on the composite saved in the delivered PSD (B1, B3)
 # ---------------------------------------------------------------------------
-def _measure_fidelity(ctx: Ctx, doc: D.Doc, layout: str, fid: Any, p: dict,
-                      floor: float, review_below: float) -> dict:
+def _measure_fidelity(ctx: Ctx, doc: D.Doc, layout: str, fid: Any, p: dict, th: dict) -> dict:
     res: dict[str, Any] = {"measured": False, "missing": [], "unbound": [], "stale": []}
     block = fid if isinstance(fid, dict) else {}
     refs = {"target": _resolve(ctx, block, "target")}
@@ -479,10 +490,15 @@ def _measure_fidelity(ctx: Ctx, doc: D.Doc, layout: str, fid: Any, p: dict,
 
     def measure():
         boxes = E.component_boxes(doc, p["container_canvas_ratio"])
-        return boxes, E.measure_components(target, comp, boxes), E.screen_ssim(target, comp)
+        return (boxes, F.evaluate(target, comp, boxes, doc), E.screen_ssim(target, comp),
+                F.measure_screen(target, comp))
 
-    boxes, measured, screen = _MEASURE_CACHE.get_or(key, measure)
+    # M1 (user, 04/12/2026): one shared metric, _fidelity; the RGB screen SSIM is
+    # only the identity check "the target is the render".
+    boxes, ev, screen, screen_m1 = _MEASURE_CACHE.get_or(key, measure)
+    measured = ev["measures"]
     res["screen_ssim"] = round(screen, 4)
+    res["screen_m1"] = screen_m1
     same = [why for why, hit in (("target sha256 equals the render", "render" in refs and
                                   refs["render"].get("sha256") == t["sha256"]),
                                  ("target equals the PSD composite", screen >= p["target_max_screen_ssim"]))
@@ -497,7 +513,7 @@ def _measure_fidelity(ctx: Ctx, doc: D.Doc, layout: str, fid: Any, p: dict,
                                         "canvas": [doc.width, doc.height], "render": list(render.shape[1::-1])}
         else:
             rk = ("render", doc.sha256, r["sha256"], p["container_canvas_ratio"])
-            per, full = _MEASURE_CACHE.get_or(rk, lambda: (E.measure_components(render, comp, boxes),
+            per, full = _MEASURE_CACHE.get_or(rk, lambda: (E.identity_components(render, comp, boxes),
                                                            E.screen_ssim(render, comp)))
             low = {k: round(v, 4) for k, v in per.items() if v < p["render_min_ssim"]}
             res["render_vs_psd_composite"] = {"screen": round(full, 4), "min_component": round(min(per.values()), 4)
@@ -517,17 +533,23 @@ def _measure_fidelity(ctx: Ctx, doc: D.Doc, layout: str, fid: Any, p: dict,
         res["no_components"] = True
         return res
     res["measured"] = True
-    res["components"] = {k: round(v, 4) for k, v in measured.items()}
+    res["fidelity_metric"] = F.describe(th, th.get("source", ""))
+    res["thresholds"] = th
+    res["components"] = {k: round(v["ssim"], 4) for k, v in measured.items()}
+    res["component_measures"] = F.public_measures(measured)
+    res["text_components"] = ev["texts"]
+    res["skipped_small"] = ev["skipped"]
     # Cut edges (user, 04/12): a square crop pasted over the shape blocks the
     # component whatever its score (_cut_edges; thresholds chưa được người dùng chốt).
     cfg = dict(p.get("cut_edge") or CE.settings({}).items())
     ck = ("cut", doc.sha256, t["sha256"], p["container_canvas_ratio"], tuple(sorted(cfg.items())))
     res["cut_edges"] = _MEASURE_CACHE.get_or(ck, lambda: CE.scan(comp, target, boxes, cfg))
-    g = E.grade(measured, floor, review_below)
-    if screen < floor:
-        g["below_floor"]["(screen)"] = round(screen, 4)
-    elif screen < review_below:
-        g["needs_review"]["(screen)"] = round(screen, 4)
+    g = E.metric_lists(E.component_verdicts(res["component_measures"], th, None, ev["texts"]))
+    sv, _, sblock = F.judge(screen_m1, th)
+    if sblock:
+        g["below_floor"]["(screen)"] = {"ssim": screen_m1["ssim"], "delta_e": screen_m1["delta_e"]}
+    elif sv == "review":
+        g["needs_review"]["(screen)"] = {"ssim": screen_m1["ssim"], "delta_e": screen_m1["delta_e"]}
     res.update(g)
     reported = E.component_scores(block)
     res["reported"] = reported is not None
@@ -536,8 +558,8 @@ def _measure_fidelity(ctx: Ctx, doc: D.Doc, layout: str, fid: Any, p: dict,
         if unknown:
             res["unknown_components"] = unknown
         tol = p["fidelity_report_tolerance"]
-        mism = {k: {"reported": v, "measured": round(measured[k], 4)} for k, v in reported.items()
-                if k in measured and abs(v - measured[k]) > tol}
+        mism = {k: {"reported": v, "measured": round(measured[k]["ssim"], 4)} for k, v in reported.items()
+                if k in measured and abs(v - measured[k]["ssim"]) > tol}
         if mism:
             res["report_mismatch"] = mism
     return res
@@ -1180,6 +1202,7 @@ def component_blockers(doc: D.Doc, boxes: dict, cuts: dict, findings: list[dict]
 def assess_psd(ctx: Ctx, params: dict) -> dict:
     floor = float(params.get("floor", E.FIDELITY_DEFAULTS["floor"]))
     review_below = float(params.get("review_below", E.FIDELITY_DEFAULTS["review_below"]))
+    brief = ctx.brief if isinstance(ctx.brief, dict) else None
     min_de = float(params.get("min_region_delta_e", E.EDIT_DEFAULTS["min_region_delta_e"]))
     p = {k: type(v)(params.get(k, v)) for k, v in EVIDENCE_DEFAULTS.items()}
     p["cut_edge"] = tuple(sorted(CE.settings(params).items()))   # hashable: p is part of cache keys
@@ -1241,7 +1264,11 @@ def assess_psd(ctx: Ctx, params: dict) -> dict:
 
         # fidelity: prefer a block that names its target
         fid = next((f for f in fid_sources if isinstance(f, dict) and _ref(f, "target")[0]), fid_sources[0])
-        fr = _measure_fidelity(ctx, doc, layout, fid, p, floor, review_below)
+        # M2 (user, 04/12/2026): the brief may declare this layout "redraw"
+        mode, mode_source = F.fidelity_mode(brief, layout)
+        th = {**F.thresholds(mode, params), "source": mode_source}
+        rec["fidelity_mode"] = {"mode": mode, "source": mode_source}
+        fr = _measure_fidelity(ctx, doc, layout, fid, p, th)
         rec["fidelity"] = fr
         rec["composite_missing"] = bool(fr.get("composite_missing"))
         rec["fidelity_measured"] = (fr["measured"] and "render_not_of_psd" not in fr and not fr["stale"]
@@ -1276,8 +1303,8 @@ def assess_psd(ctx: Ctx, params: dict) -> dict:
         # it even when its similarity is in the review band or above.
         boxes = E.component_boxes(doc, p["container_canvas_ratio"])
         blockers, unmapped = component_blockers(doc, boxes, fr.get("cut_edges") or {}, findings)
-        scores = fr.get("components") or {} if fr["measured"] else {}
-        verdicts = E.component_verdicts(scores, floor, review_below, blockers)
+        scores = fr.get("component_measures") or {} if fr["measured"] else {}
+        verdicts = E.component_verdicts(scores, th, blockers, fr.get("text_components") or {})
         lists = E.verdict_lists(verdicts)
         rec["component_verdicts"] = verdicts
         rec["blocked_components"] = lists["blocked"]

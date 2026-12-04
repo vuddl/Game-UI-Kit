@@ -19,7 +19,6 @@ from ._data_common import (
     load_json,
     load_rgb,
     sobel_sum,
-    ssim_gray,
     context,
     pair_paths,
 )
@@ -210,74 +209,49 @@ def _regions(spec: dict, params: dict, size: tuple[int, int]) -> dict[str, tuple
     return clipped
 
 
-def _aligned(gc: np.ndarray, gr: np.ndarray, box: tuple[int, int, int, int], max_shift: int, top_k: int = 4):
-    """Best SSIM of the reference region against the candidate shifted by up to ±max_shift px.
-
-    Shifts are ranked by mean absolute difference; SSIM is computed for the
-    unshifted window and the top_k ranked shifts. Returns
-    (ssim, (dx, dy), candidate window, reference window); windows are cropped to
-    the part that stays inside the candidate image.
-    """
-    x0, y0, x1, y1 = box
-    h, w = gc.shape
-
-    def window(dx: int, dy: int):
-        cx0, cy0 = max(0, x0 + dx), max(0, y0 + dy)
-        cx1, cy1 = min(w, x1 + dx), min(h, y1 + dy)
-        if cx1 - cx0 < 2 or cy1 - cy0 < 2:
-            return None
-        a = gc[cy0:cy1, cx0:cx1]
-        b = gr[cy0 - dy:cy1 - dy, cx0 - dx:cx1 - dx]
-        return a, b
-
-    def mad(dx: int, dy: int) -> float:
-        wnd = window(dx, dy)
-        return float(np.abs(wnd[0] - wnd[1]).mean()) if wnd is not None else float("inf")
-
-    # Rank every shift by mean absolute difference (cheap), then take the best
-    # SSIM among the unshifted window and the few closest shifts.
-    shifts = [(dx, dy) for dy in range(-max_shift, max_shift + 1) for dx in range(-max_shift, max_shift + 1)]
-    ranked = sorted(shifts, key=lambda d: mad(*d))[:top_k]
-    best = (-2.0, 0, 0)
-    for dx, dy in dict.fromkeys([(0, 0), *ranked]):
-        wnd = window(dx, dy)
-        if wnd is not None:
-            best = max(best, (ssim_gray(*wnd), dx, dy))
-    s, dx, dy = best
-    a, b = window(dx, dy)
-    return s, (dx, dy), a, b
-
-
 @gate("composite.region_fidelity")
 @typed(exclude_families="str_list", extra_text_regions="dict", edge_ratio_range="number_pair", cut_edge="dict")
 def region_fidelity(spec, params):
     """Assembled screen vs approved image, measured per region, never globally (K2, N6).
 
     Regions come from the layout (input context `layout`, one per item box)
-    plus params `extra_text_regions` ([x0,y0,x1,y1]). Per region, grayscale,
-    after searching the candidate shift within ±max_shift_px (6) that gives the
-    best SSIM (an element moved by a few px is not missing content):
-    - Sobel edge-sum ratio below edge_ratio_range[0] (0.8) -> REGION_CONTENT_MISSING;
-      above range[1] (1.25) -> REGION_CONTENT_ADDED.
-    - aligned SSIM < ssim_floor (0.80): REGION_MISALIGNED when the best shift is
-      not zero and gained >= min_alignment_gain (0.02) over the unshifted SSIM
-      (content present but placed off and still too different), else
-      REGION_CONTENT_MISSING.
-    - aligned SSIM in [0.80, 0.95): passes, listed under details.needs_review
-      (REGION_NEEDS_REVIEW). A region that only reaches its score after a
-      shift is listed under details.misaligned (review code REGION_MISALIGNED,
-      not blocking, N6 decides).
-    - CUT_EDGE (blocks, whatever the SSIM): a long pixel-straight edge in the
-      candidate that the approved image does not have at that place (an opaque
-      rectangular crop pasted over a shape; method and thresholds, chưa được
-      người dùng chốt: _cut_edges). A blocked region is never in needs_review.
-    details.region_verdicts: one final verdict per region (pass / review /
-    block) with its reasons.
+    plus params `extra_text_regions` ([x0,y0,x1,y1]). Similarity is the shared
+    metric M1 decided by the user 04/12/2026 (_fidelity, same as
+    psd.fidelity_component and the delivery gates): SSIM of the luma after
+    aligning the approved image on the region (±4% of its sides, scale
+    0.95-1.05, NCC; replaces the old ±6 px gray search), cap 512 px, blur σ1.5,
+    half resolution, plus mean ΔE00 of the same pair. Regions < 0.1% of the
+    canvas are not measured. There is no PSD here, so no region counts as a text
+    component (the SSIM rule applies to every region: fail-safe).
+    M2: input.context.brief (briefs/export.json) declaring fidelity_mode "redraw"
+    for the layout (input.layout or the stem of context.layout) lowers the block
+    floor to SSIM < 0.45 / ΔE00 > 25 (review unchanged). Kept on top of M1, from
+    the old gate (structure checks, every mode):
+    - Sobel edge-sum ratio candidate / aligned reference below
+      edge_ratio_range[0] (0.8) -> REGION_CONTENT_MISSING; above range[1] (1.25)
+      -> REGION_CONTENT_ADDED (a label erased on a flat plaque keeps a fair SSIM
+      but loses its edges).
+    - M1 blocks (SSIM < floor or ΔE00 > delta_e_block): REGION_MISALIGNED when the
+      alignment moved the region and gained >= min_alignment_gain (0.02) over the
+      unaligned score, else REGION_CONTENT_MISSING.
+    - review (SSIM < 0.95 or ΔE00 > 5): passes, listed under details.needs_review
+      (REGION_NEEDS_REVIEW). A region that only reaches its score after alignment
+      is listed under details.misaligned (review code REGION_MISALIGNED, not
+      blocking).
+    - CUT_EDGE (blocks, whatever the score, every mode): a long pixel-straight edge
+      in the candidate that the approved image does not have at that place (an
+      opaque rectangular crop pasted over a shape; method and thresholds, chưa
+      được người dùng chốt: _cut_edges). A blocked region is never in needs_review.
+    params ssim_floor / ssim_review are floor / review_below; max_shift_px 0 turns
+    the alignment off. details.region_verdicts: one final verdict per region
+    (pass / review / block) with its reasons.
     Whole-image metrics are not used. Ad/guide placeholders (element family in
     params.exclude_families, default "guides/", or group containing
     "placeholder") are not UI regions. Input: pair [candidate, approved] (or one
     path plus `reference`).
     """
+    from . import _fidelity as F
+
     pair = pair_paths(spec, ("reference", "approved"))
     if pair is None:
         return GateResult.failed("REGION_REFERENCE_MISSING", note="input needs [candidate, approved image]")
@@ -288,36 +262,50 @@ def region_fidelity(spec, params):
     if not regions:
         return GateResult.failed("REGIONS_MISSING", note="no layout context and no extra regions")
 
-    floor = float(params.get("ssim_floor", 0.80))
-    review = float(params.get("ssim_review", 0.95))
+    fp = dict(params)
+    if "ssim_floor" in params:
+        fp["floor"] = params["ssim_floor"]
+    if "ssim_review" in params:
+        fp["review_below"] = params["ssim_review"]
+    mode, source = _region_mode(spec)
+    th = F.thresholds(mode, fp)
     lo, hi = (float(v) for v in params.get("edge_ratio_range", (0.8, 1.25)))
-    max_shift = int(params.get("max_shift_px", 6))
+    do_align = int(params.get("max_shift_px", 6)) > 0
     min_gain = float(params.get("min_alignment_gain", 0.02))
-    gc, gr = gray(cand), gray(ref)
+    P = F.Pair(ref, cand)
+    H, W = cand.shape[:2]
 
-    measures, missing, added, misaligned_fail, misaligned, needs_review = {}, [], [], [], [], []
+    measures, missing, added, misaligned_fail, misaligned, needs_review, skipped = {}, [], [], [], [], [], []
     for name, box in regions.items():
         x0, y0, x1, y1 = box
-        s0 = ssim_gray(gc[y0:y1, x0:x1], gr[y0:y1, x0:x1])
-        if s0 >= review or max_shift <= 0:
-            s, shift, a, b = s0, (0, 0), gc[y0:y1, x0:x1], gr[y0:y1, x0:x1]
-        else:
-            s, shift, a, b = _aligned(gc, gr, box, max_shift)
-        er_ref = sobel_sum(b)
-        ratio = sobel_sum(a) / er_ref if er_ref > 1e-6 else 1.0
-        shifted = shift != (0, 0) and s - s0 >= min_gain
-        measures[name] = {"ssim": round(s, 4), "ssim_unshifted": round(s0, 4), "shift": list(shift),
+        if (x1 - x0) * (y1 - y0) < F.M1["min_canvas_frac"] * W * H:
+            skipped.append(name)
+            continue
+        m0 = P.measure(box, align=False)
+        m = P.measure(box, align=True) if do_align else m0
+        if m0["ssim"] >= m["ssim"]:
+            m = m0
+        gc = gray(P.C[y0:y1, x0:x1])
+        gr = gray(np.clip(m["_patch"], 0, 255))
+        er_ref = sobel_sum(gr)
+        ratio = sobel_sum(gc) / er_ref if er_ref > 1e-6 else 1.0
+        moved = m is not m0 and (m["align"][0] != 0 or m["align"][1] != 0 or m["align"][2] != 1.0)
+        shifted = moved and m["ssim"] - m0["ssim"] >= min_gain
+        measures[name] = {"ssim": round(m["ssim"], 4), "delta_e": round(m["delta_e"], 2),
+                          "ssim_unaligned": round(m0["ssim"], 4), "align": m["align"],
                           "edge_ratio": round(ratio, 4), "box": [x0, y0, x1, y1]}
+        verdict, why, _ = F.judge(m, th)
+        measures[name]["metric"] = {"verdict": verdict, "reasons": why}
         if ratio < lo:
             missing.append(name)
         elif ratio > hi:
             added.append(name)
-        elif s < floor:
+        elif verdict == "block":
             (misaligned_fail if shifted else missing).append(name)
         else:
             if shifted:
                 misaligned.append(name)
-            if s < review:
+            if verdict == "review":
                 needs_review.append(name)
 
     cfg = CE.settings(params)
@@ -333,11 +321,13 @@ def region_fidelity(spec, params):
         for lst, why in ((missing, "REGION_CONTENT_MISSING"), (added, "REGION_CONTENT_ADDED"),
                          (misaligned_fail, "REGION_MISALIGNED")):
             if name in lst:
-                reasons.append(why)
+                metric = (measures.get(name) or {}).get("metric") or {}
+                reasons.append(why + (": " + "; ".join(metric["reasons"]) if metric.get("verdict") == "block" else
+                                      f": edge ratio {measures[name]['edge_ratio']}" if name in measures else ""))
         if reasons:
             verdicts[name] = {"verdict": "block", "reasons": reasons}
         elif name in needs_review:
-            verdicts[name] = {"verdict": "review", "reasons": ["REGION_NEEDS_REVIEW"]}
+            verdicts[name] = {"verdict": "review", "reasons": ["REGION_NEEDS_REVIEW"] + measures[name]["metric"]["reasons"]}
         else:
             verdicts[name] = {"verdict": "pass", "reasons": []}
     needs_review = [n for n in needs_review if verdicts[n]["verdict"] != "block"]
@@ -352,8 +342,9 @@ def region_fidelity(spec, params):
         codes.append("REGION_MISALIGNED")
     if cuts:
         codes.append("CUT_EDGE")
-    details = {"regions": measures, "missing": missing, "added": added, "misaligned_below_floor": misaligned_fail,
-               "misaligned": misaligned, "needs_review": needs_review, "max_shift_px": max_shift,
+    details = {"fidelity": F.describe(th, source), "regions": measures, "skipped_small": skipped,
+               "missing": missing, "added": added, "misaligned_below_floor": misaligned_fail,
+               "misaligned": misaligned, "needs_review": needs_review,
                "cut_edges": cuts, "region_verdicts": verdicts,
                "blocked": sorted(n for n, v in verdicts.items() if v["verdict"] == "block"),
                "cut_edge_thresholds": {**cfg, "status": CE.THRESHOLD_STATUS}}
@@ -363,3 +354,16 @@ def region_fidelity(spec, params):
     if codes:
         return GateResult.failed(*codes, **details)
     return GateResult.passed(**details)
+
+
+def _region_mode(spec) -> tuple[str, str]:
+    """M2: fidelity mode from input.context.brief for input.layout or the stem of
+    context.layout."""
+    from . import _fidelity as F
+
+    ctx = spec.get("context") or {}
+    brief = ctx.get("brief")
+    if not brief:
+        return "standard", "default (no brief in input.context)"
+    layout = spec.get("layout") or (Path(ctx["layout"]).stem if ctx.get("layout") else None)
+    return F.fidelity_mode(load_json(brief), layout)

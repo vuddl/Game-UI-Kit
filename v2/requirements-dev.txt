@@ -5,3 +5,4 @@ scikit-image
 imagehash
 rapidocr-onnxruntime
 pytest
+opencv-python

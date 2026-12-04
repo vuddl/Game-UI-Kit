@@ -240,7 +240,7 @@
     "expect_codes": [
       "REGION_CONTENT_MISSING"
     ],
-    "evidence": "Đo 04/12: MAE toàn ảnh 5.007/255 (pixel lệch >32: 5.79%), xấp xỉ bản ghép thật Album 5.064 vốn không mất nội dung; vùng title_label SSIM 0.406, tỷ lệ cạnh 0.005; vùng titles/title_pause_tools SSIM 0.890, tỷ lệ cạnh 0.782.",
+    "evidence": "Đo 04/12: MAE toàn ảnh 5.007/255 (pixel lệch >32: 5.79%), xấp xỉ bản ghép thật Album 5.064 vốn không mất nội dung; vùng title_label SSIM 0.406, tỷ lệ cạnh 0.005; vùng titles/title_pause_tools SSIM 0.890, tỷ lệ cạnh 0.782. | Đo lại theo M1 04/12 (region_fidelity dùng chung metric): title_label_PAUSE SSIM 0.072, ΔE00 26.7, tỷ lệ cạnh 0.002 → REGION_CONTENT_MISSING; titles/title_pause_tools SSIM 0.859, tỷ lệ cạnh 0.772 < 0.8 → REGION_CONTENT_MISSING. Vẫn fail.",
     "revision": "N6 (04/12): ssim_floor 0.70 -> 0.80 (dưới 0.80 chặn, 0.80–<0.95 needs_review). Layout vùng chuyển từ params.regions_from_layout sang input.context.layout để test harness resolve đường dẫn."
   },
   {
@@ -289,7 +289,7 @@
     },
     "expect": "pass",
     "expect_codes": [],
-    "evidence": "Đo 04/12: title_label SSIM 0.981, tỷ lệ cạnh 1.011; 13 vùng item có tỷ lệ cạnh 0.838–1.166; SSIM thấp nhất icon_close_pause 0.823 (≥ sàn 0.70, < 0.95 → review theo K2, không phải fail).",
+    "evidence": "Đo 04/12: title_label SSIM 0.981, tỷ lệ cạnh 1.011; 13 vùng item có tỷ lệ cạnh 0.838–1.166; SSIM thấp nhất icon_close_pause 0.823 (≥ sàn 0.70, < 0.95 → review theo K2, không phải fail). | Theo M1 04/12: title_label 0.998 / ΔE 0.89; thấp nhất icon_close_pause 0.897 (căn dy 1), popup_blue 0.935 / ΔE 3.7 → review; tỷ lệ cạnh 0.829–1.191. Đạt.",
     "revision": "N6 (04/12): ssim_floor 0.70 -> 0.80 (dưới 0.80 chặn, 0.80–<0.95 needs_review). Layout vùng chuyển từ params.regions_from_layout sang input.context.layout để test harness resolve đường dẫn."
   },
   {
@@ -328,7 +328,7 @@
     },
     "expect": "pass",
     "expect_codes": [],
-    "evidence": "Đo 04/12: 9 vùng item SSIM 0.9994–1.0000, pixel lệch >32 = 0; MAE toàn ảnh 0.301.",
+    "evidence": "Đo 04/12: 9 vùng item SSIM 0.9994–1.0000, pixel lệch >32 = 0; MAE toàn ảnh 0.301. | Theo M1 04/12: mọi vùng SSIM 1.000, ΔE ≤ 0.12. Đạt.",
     "revision": "N6 (04/12): ssim_floor 0.70 -> 0.80 (dưới 0.80 chặn, 0.80–<0.95 needs_review). Layout vùng chuyển từ params.regions_from_layout sang input.context.layout để test harness resolve đường dẫn."
   },
   {
@@ -1307,7 +1307,7 @@
     },
     "expect": "pass",
     "expect_codes": [],
-    "evidence": "Đo 04/12, SSIM xám chưa căn → sau căn (độ lệch dx,dy): icons/icon_close_settings 0.797 → 0.857 (1,1); labels/label_music 0.756 → 0.885 (1,1); labels/label_sound 0.749 → 0.951 (1,0); edge ratio 1.17/0.91/0.91 trong [0.8,1.25]. Mọi vùng sau căn ≥ 0.80 (thấp nhất 0.857) → đạt, 6 vùng vào misaligned (REGION_MISALIGNED, không chặn), 7 vùng needs_review. Trước khi sửa gate báo REGION_CONTENT_MISSING."
+    "evidence": "Đo 04/12, SSIM xám chưa căn → sau căn (độ lệch dx,dy): icons/icon_close_settings 0.797 → 0.857 (1,1); labels/label_music 0.756 → 0.885 (1,1); labels/label_sound 0.749 → 0.951 (1,0); edge ratio 1.17/0.91/0.91 trong [0.8,1.25]. Mọi vùng sau căn ≥ 0.80 (thấp nhất 0.857) → đạt, 6 vùng vào misaligned (REGION_MISALIGNED, không chặn), 7 vùng needs_review. Trước khi sửa gate báo REGION_CONTENT_MISSING. | Theo M1 04/12 (căn ±4%, scale): label_sound 0.963 → 0.998 (dx -1), label_music 0.968 → 0.989 (-1,-1), icon_close_settings 0.900 → 0.927 (scale 1.025); thấp nhất popup_blue 0.916 / ΔE 4.1 → review; không vùng nào chặn. Đạt."
   },
   {
     "id": "CMP-010",
@@ -1555,7 +1555,7 @@
     "expect_codes": [
       "CUT_EDGE"
     ],
-    "evidence": "Đo 04/12: SSIM xám sau căn 0.816 (trước đây: needs_review). Cạnh dọc x=267 (49 px) và cạnh ngang y=143 (80 px) của hai ảnh đục Coin_original / Add_currency, demo không có cạnh ở đó."
+    "evidence": "Đo 04/12: SSIM xám sau căn 0.816 (trước đây: needs_review). Cạnh dọc x=267 (49 px) và cạnh ngang y=143 (80 px) của hai ảnh đục Coin_original / Add_currency, demo không có cạnh ở đó. | Theo M1 04/12: Currency SSIM 0.815 / ΔE 3.26 (review theo điểm) nhưng CUT_EDGE → chặn."
   },
   {
     "id": "CMP-012",

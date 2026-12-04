@@ -289,34 +289,62 @@ def _component_boxes(spec, params) -> dict:
     return {}
 
 
+def _pair_mode(spec) -> tuple[str, str]:
+    """M2: fidelity mode from the export brief given as input.context.brief
+    (briefs/export.json); the layout is input.layout or the stem of context.psd."""
+    from . import _fidelity as F
+
+    ctx = spec.get("context") or {}
+    brief = ctx.get("brief")
+    if not brief:
+        return "standard", "default (no brief in input.context)"
+    layout = spec.get("layout") or (Path(ctx["psd"]).stem if ctx.get("psd") else None)
+    return F.fidelity_mode(E.read_json(brief), layout)
+
+
 @gate("psd.fidelity_component")
 @typed(components="dict", cut_edge="dict")
 @_safe
 def fidelity_component(spec, params):
     """K2 / N6 / SX-131: fidelity is judged per component, never on the whole screen.
 
-    pair input (approved demo, Photoshop render of the saved PSD): SSIM RGB
-    (skimage, data_range 255) on each component crop; boxes from params.components
-    or the top-level visible groups of context.psd (a group covering >= 0.9 of
-    the canvas is a container: its child groups are used instead).
+    pair input (approved demo, Photoshop render / composite of the saved PSD):
+    metric M1, decided by the user 04/12/2026 (_fidelity): SSIM of the luma after
+    aligning the demo (±4% of the component's sides, scale 0.95-1.05, NCC), on
+    crops capped to 512 px, blurred σ1.5 and halved, plus the mean ΔE00 of the
+    same aligned blurred pair. Boxes from params.components or the top-level
+    visible groups / layers of context.psd (a group covering >= 0.9 of the canvas
+    is a container: its children are used). Components < 0.1% of the canvas are
+    not measured. With context.psd (same canvas as the images) a component whose
+    type layers cover > 50% of it is a text component: OCR is required, SSIM
+    never blocks it, ΔE00 or an OCR mismatch does.
+    M2 (user, 04/12/2026): input.context.brief (briefs/export.json) may declare
+    fidelity_mode "redraw" for the layout (input.layout or context.psd stem):
+    block floor SSIM < 0.45 or ΔE00 > 25 instead of 0.80 / 10; review unchanged.
+    The mode used is in details.fidelity (fidelity_mode, fidelity_mode_source).
     json input (a fidelity/psd/delivery report): NEVER a pass (N1 of review 2):
     a number written in a report is not a measurement. The gate still reads the
     per-component numbers so declared negatives are reported, and always adds
     EVIDENCE_UNVERIFIABLE (re-measure with the pair input or the delivery gates).
-    COMPONENT_BELOW_FLOOR  a component < floor (N6: 0.80) -> blocks.
+    COMPONENT_BELOW_FLOOR  the metric blocks a component (SSIM < floor, ΔE00 >
+                           delta_e_block, or OCR reads another text) -> blocks;
+                           also COMPONENT_DELTA_E_HIGH / OCR_TEXT_MISMATCH.
     CUT_EDGE               pair input: a long pixel-straight edge in the render that
                            the demo does not have (an opaque rectangular crop pasted
                            over the shape, _cut_edges; thresholds chưa được người dùng
-                           chốt) -> blocks, whatever the score (user, 04/12: a square
-                           cut is never "review").
-    needs_review           floor <= score < review_below (0.95) and no blocker: ok,
-                           listed in details (never a blocked component).
+                           chốt) -> blocks in every mode, whatever the score (user,
+                           04/12: a square cut is never "review").
+    needs_review           SSIM < review_below (0.95) or ΔE00 > delta_e_review (5)
+                           and no blocker: ok, listed in details (never a blocked
+                           component).
     details.component_verdicts: one final verdict per component (pass / review /
     block) with its reasons, all checks together; details.blocked lists blocks.
     NO_COMPONENT_METRICS   json report with a screen lacking per-component numbers.
     NO_COMPONENTS          pair input without any component box.
     IMAGE_SIZE_MISMATCH    the two images differ in size.
     """
+    from . import _fidelity as F
+
     floor = float(params.get("floor", E.FIDELITY_DEFAULTS["floor"]))
     review_below = float(params.get("review_below", E.FIDELITY_DEFAULTS["review_below"]))
     if spec.get("kind") == "pair":
@@ -330,19 +358,24 @@ def fidelity_component(spec, params):
         boxes = _component_boxes(spec, params)
         if not boxes:
             return GateResult.failed("NO_COMPONENTS", note="no component boxes in params or context.psd")
-        scores = E.measure_components(a, b, boxes)
+        mode, source = _pair_mode(spec)
+        th = F.thresholds(mode, params)
+        psd = (spec.get("context") or {}).get("psd")
+        ev = F.evaluate(a, b, boxes, D.load(psd) if psd else None)
         cuts = CE.scan(b, a, boxes, CE.settings(params))
         verdicts = E.component_verdicts(
-            scores, floor, review_below, {n: [E.cut_edge_reason(e) for e in es] for n, es in cuts.items()})
+            ev["measures"], th, {n: [E.cut_edge_reason(e) for e in es] for n, es in cuts.items()}, ev["texts"])
         lists = E.verdict_lists(verdicts)
-        g = E.grade(scores, floor, review_below)
-        g["needs_review"] = {k: v for k, v in g["needs_review"].items() if k not in lists["blocked"]}
+        g = E.metric_lists(verdicts)
         full = E.ssim_rgb(a, b)
-        details = {"metric": "ssim_rgb per component crop", "floor": floor, "review_below": review_below,
-                   "full_screen_ssim": round(full, 4), **g, "cut_edges": cuts,
+        details = {"fidelity": F.describe(th, source), "floor": th["floor"], "review_below": th["review_below"],
+                   "components": F.public_measures(ev["measures"]), "skipped_small": ev["skipped"],
+                   "text_components": {n: {k: v for k, v in t.items()} for n, t in ev["texts"].items()},
+                   "full_screen_ssim_rgb": round(full, 4), **g, "cut_edges": cuts,
                    "cut_edge_thresholds": {**CE.settings(params), "status": CE.THRESHOLD_STATUS},
                    "component_verdicts": verdicts, "blocked": lists["blocked"]}
-        codes = (["COMPONENT_BELOW_FLOOR"] if g["below_floor"] else []) + (["CUT_EDGE"] if cuts else [])
+        reasons = [r for v in verdicts.values() if v.get("metric_block") for r in v["reasons"]]
+        codes = (["COMPONENT_BELOW_FLOOR"] if g["below_floor"] else [])             + (["COMPONENT_DELTA_E_HIGH"] if any(r.startswith("ΔE00") for r in reasons) else [])             + (["OCR_TEXT_MISMATCH"] if any(r.startswith("OCR_TEXT_MISMATCH") for r in reasons) else [])             + (["CUT_EDGE"] if cuts else [])
         if codes:
             return GateResult.failed(*codes, **details)
         return GateResult.passed(**details)
