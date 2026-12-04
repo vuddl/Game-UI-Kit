@@ -14,6 +14,7 @@ from ._params import typed
 from . import _psd_checks as C
 from . import _psd_doc as D
 from . import _psd_evidence as E
+from . import _cut_edges as CE
 
 
 AD_PLACEHOLDER_REGEX = r"\b(banner|mrec|interstitial)[\s_-]*ads?\b|\b(ads?|banner|mrec)[\s_-]*placeholder\b"
@@ -289,7 +290,7 @@ def _component_boxes(spec, params) -> dict:
 
 
 @gate("psd.fidelity_component")
-@typed(components="dict")
+@typed(components="dict", cut_edge="dict")
 @_safe
 def fidelity_component(spec, params):
     """K2 / N6 / SX-131: fidelity is judged per component, never on the whole screen.
@@ -303,7 +304,15 @@ def fidelity_component(spec, params):
     per-component numbers so declared negatives are reported, and always adds
     EVIDENCE_UNVERIFIABLE (re-measure with the pair input or the delivery gates).
     COMPONENT_BELOW_FLOOR  a component < floor (N6: 0.80) -> blocks.
-    needs_review           floor <= score < review_below (0.95): ok, listed in details.
+    CUT_EDGE               pair input: a long pixel-straight edge in the render that
+                           the demo does not have (an opaque rectangular crop pasted
+                           over the shape, _cut_edges; thresholds chưa được người dùng
+                           chốt) -> blocks, whatever the score (user, 04/12: a square
+                           cut is never "review").
+    needs_review           floor <= score < review_below (0.95) and no blocker: ok,
+                           listed in details (never a blocked component).
+    details.component_verdicts: one final verdict per component (pass / review /
+    block) with its reasons, all checks together; details.blocked lists blocks.
     NO_COMPONENT_METRICS   json report with a screen lacking per-component numbers.
     NO_COMPONENTS          pair input without any component box.
     IMAGE_SIZE_MISMATCH    the two images differ in size.
@@ -322,12 +331,20 @@ def fidelity_component(spec, params):
         if not boxes:
             return GateResult.failed("NO_COMPONENTS", note="no component boxes in params or context.psd")
         scores = E.measure_components(a, b, boxes)
+        cuts = CE.scan(b, a, boxes, CE.settings(params))
+        verdicts = E.component_verdicts(
+            scores, floor, review_below, {n: [E.cut_edge_reason(e) for e in es] for n, es in cuts.items()})
+        lists = E.verdict_lists(verdicts)
         g = E.grade(scores, floor, review_below)
+        g["needs_review"] = {k: v for k, v in g["needs_review"].items() if k not in lists["blocked"]}
         full = E.ssim_rgb(a, b)
         details = {"metric": "ssim_rgb per component crop", "floor": floor, "review_below": review_below,
-                   "full_screen_ssim": round(full, 4), **g}
-        if g["below_floor"]:
-            return GateResult.failed("COMPONENT_BELOW_FLOOR", **details)
+                   "full_screen_ssim": round(full, 4), **g, "cut_edges": cuts,
+                   "cut_edge_thresholds": {**CE.settings(params), "status": CE.THRESHOLD_STATUS},
+                   "component_verdicts": verdicts, "blocked": lists["blocked"]}
+        codes = (["COMPONENT_BELOW_FLOOR"] if g["below_floor"] else []) + (["CUT_EDGE"] if cuts else [])
+        if codes:
+            return GateResult.failed(*codes, **details)
         return GateResult.passed(**details)
 
     report = E.read_json(_psd_path(spec))

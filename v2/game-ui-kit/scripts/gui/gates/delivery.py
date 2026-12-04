@@ -175,7 +175,7 @@ def _sprite_codes(s: dict, codes: list, gate_name: str) -> None:
 
 # ---------------------------------------------------------------------------
 @gate("delivery.qa_evidence")
-@typed(formats="str_list", sprite_params="dict")
+@typed(formats="str_list", sprite_params="dict", cut_edge="dict", instance_groups="list")
 @_safe
 def qa_evidence(spec, params):
     """N9 / SX-049 / SX-143: every delivered item is backed by a real, bound,
@@ -250,7 +250,7 @@ def qa_evidence(spec, params):
 
 # ---------------------------------------------------------------------------
 @gate("delivery.quality_gate")
-@typed(formats="str_list", sprite_params="dict")
+@typed(formats="str_list", sprite_params="dict", cut_edge="dict", instance_groups="list")
 @_safe
 def quality_gate(spec, params):
     """K2 / SX-136 / SX-143: block packaging until PSD quality is measured and met.
@@ -308,7 +308,21 @@ def quality_gate(spec, params):
     QA_UNBOUND / QA_STALE        psd_sha256 (or an image sha256) missing / differs.
                                  PSD_HASH_MISMATCH is kept for a stale psd_sha256.
     PSD_STATIC_CHECK_FAILED      delivered PSD fails psd.hidden_editable_text,
-                                 psd.material_over_shape or psd.effects_baked.
+                                 psd.material_over_shape, psd.effects_baked or
+                                 psd.smart_object_crop_only (psd.truncated_by_mask
+                                 too when params.instance_groups is given).
+    CUT_EDGE                     a component of the PSD composite has a long
+                                 pixel-straight edge the approved demo does not have
+                                 (opaque rectangular crop over the shape; _cut_edges,
+                                 thresholds chưa được người dùng chốt, params.cut_edge).
+    COMPONENT_BLOCKED            a component's final verdict is block: below floor,
+                                 CUT_EDGE, or a layer in it / over it fails a structural
+                                 check (SO_OPAQUE_RECT_CROP, RASTER_OVER_SHAPE, hidden
+                                 text...). details.component_verdicts =
+                                 {layout: {component: {verdict pass|review|block,
+                                 reasons, similarity}}}; details.needs_review never
+                                 names a blocked component (user, 04/12: a square cut is
+                                 never "review").
     QUALITY_NEEDS_REVIEW         the delivery declares quality_status != "pass"
                                  (a declared negative is believed; a declared pass is not
                                  needed and not trusted).
@@ -340,8 +354,14 @@ def quality_gate(spec, params):
     if _has_psd(ctx):
         layouts = P.assess_psd(ctx, params)
         details["psd"] = layouts
-        review = {}
+        review, verdicts = {}, {}
         for lay, r in layouts.items():
+            if r.get("component_verdicts") is not None:
+                verdicts[lay] = r["component_verdicts"]
+            if r.get("cut_edges"):
+                codes.append("CUT_EDGE")
+            if r.get("blocked_components"):
+                codes.append("COMPONENT_BLOCKED")
             below = r.get("below_floor") or r.get("reported_below_floor")
             if not r.get("fidelity_measured") or below:
                 codes.append("PSD_FIDELITY_NOT_VERIFIED")
@@ -362,6 +382,11 @@ def quality_gate(spec, params):
                 codes.append("DELIVERED_FILE_MISSING")
             if r.get("static_failures"):
                 codes.append("PSD_STATIC_CHECK_FAILED")
+        if verdicts:
+            # one final verdict per component: {layout: {component: {verdict, reasons}}}
+            details["component_verdicts"] = verdicts
+            details["blocked_components"] = {lay: r["blocked_components"] for lay, r in layouts.items()
+                                             if r.get("blocked_components")}
         if review:
             details["needs_review"] = review
             if params.get("block_on_review"):

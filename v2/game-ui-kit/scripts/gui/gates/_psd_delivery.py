@@ -67,6 +67,19 @@ Per delivered PSD layout (kit mode):
                 the type layer's mask. The bbox mean (measured_delta_e) is still
                 what a reported region_delta_e_mean is compared with.
 
+  verdict     per component one final verdict, all checks together
+              (component_verdicts: {name: {verdict pass|review|block, reasons,
+              similarity}}): block when the component is below floor, has a
+              CUT_EDGE (a long pixel-straight edge in the composite that the
+              approved demo does not have: an opaque rectangular crop, _cut_edges),
+              or a layer in it / placed over it fails a structural check
+              (SO_OPAQUE_RECT_CROP, RASTER_OVER_SHAPE, HIDDEN_TYPE_LAYER, and
+              truncated_by_mask codes when params.instance_groups is given);
+              a layer maps to the component whose group path holds it, else to
+              the components its bbox overlaps by >= 50% (either way). review
+              only without a blocker; needs_review never names a blocked
+              component (user, 04/12: a square cut is never "review").
+
 A report JSON without a kit has no files to measure: it is never accepted
 (evidence_unverifiable); declared negatives in it are still believed.
 Context entries whose name is a kit-relative path (contains "/") mount an
@@ -117,6 +130,7 @@ import numpy as np
 
 from . import _psd_doc as D
 from . import _psd_evidence as E
+from . import _cut_edges as CE
 
 PSD_FORMATS = ("screen_psd", "components_psd")
 SPRITE_FORMATS = ("ui_kit",)
@@ -504,6 +518,11 @@ def _measure_fidelity(ctx: Ctx, doc: D.Doc, layout: str, fid: Any, p: dict,
         return res
     res["measured"] = True
     res["components"] = {k: round(v, 4) for k, v in measured.items()}
+    # Cut edges (user, 04/12): a square crop pasted over the shape blocks the
+    # component whatever its score (_cut_edges; thresholds chưa được người dùng chốt).
+    cfg = dict(p.get("cut_edge") or CE.settings({}).items())
+    ck = ("cut", doc.sha256, t["sha256"], p["container_canvas_ratio"], tuple(sorted(cfg.items())))
+    res["cut_edges"] = _MEASURE_CACHE.get_or(ck, lambda: CE.scan(comp, target, boxes, cfg))
     g = E.grade(measured, floor, review_below)
     if screen < floor:
         g["below_floor"]["(screen)"] = round(screen, 4)
@@ -1052,21 +1071,110 @@ def _measure_trial(ctx: Ctx, doc: D.Doc, t: Any, p: dict, min_de: float) -> dict
 
 
 # ---------------------------------------------------------------------------
-def static_checks(path: Path) -> dict:
-    """psd-tools checks of a delivered PSD with the decided defaults."""
+STATIC_GATES = ("psd.hidden_editable_text", "psd.material_over_shape", "psd.effects_baked",
+                "psd.smart_object_crop_only")
+
+
+def static_run(path: Path, params: dict | None = None) -> tuple[dict, list[dict], bool]:
+    """psd-tools checks of a delivered PSD with the decided defaults.
+
+    Returns (failures {gate: codes}, findings, complete): findings are the layers
+    each failing gate names ({gate, code, layer, doc, by}); complete is False
+    when a gate listed fewer layers than it found (details are capped), so not
+    every finding could be attributed to a component. psd.truncated_by_mask
+    runs only when params.instance_groups is given (it needs the families)."""
     from . import psd as G
 
     spec = {"kind": "psd", "path": path}
-    out = {}
-    for name, fn, params in (
-        ("psd.hidden_editable_text", G.hidden_editable_text, {}),
-        ("psd.material_over_shape", G.material_over_shape, {}),
-        ("psd.effects_baked", G.effects_baked, {}),
-    ):
-        r = fn(spec, params)
-        if not r.ok:
-            out[name] = r.codes
+    params = params or {}
+    runs = [("psd.hidden_editable_text", G.hidden_editable_text, {}),
+            ("psd.material_over_shape", G.material_over_shape, {}),
+            ("psd.effects_baked", G.effects_baked, {}),
+            ("psd.smart_object_crop_only", G.smart_object_crop_only, {})]
+    if params.get("instance_groups"):
+        runs.append(("psd.truncated_by_mask", G.truncated_by_mask, {"instance_groups": params["instance_groups"]}))
+    failures, findings, complete = {}, [], True
+    for name, fn, gp in runs:
+        r = fn(spec, gp)
+        if r.ok:
+            continue
+        failures[name] = r.codes
+        d = r.details
+        if name == "psd.hidden_editable_text":
+            for h in d.get("hidden") or []:
+                findings.append({"gate": name, "code": "HIDDEN_TYPE_LAYER", "layer": h["name"]})
+            complete &= len(d.get("hidden") or []) >= int(d.get("type_hidden") or 0)
+        elif name == "psd.material_over_shape":
+            for h in d.get("shapes") or []:
+                findings.append({"gate": name, "code": "RASTER_OVER_SHAPE", "layer": h["shape"], "doc": h["doc"],
+                                 "by": list(h.get("by") or [])})
+            complete &= len(d.get("shapes") or []) >= int(d.get("covered_shapes") or 0)
+        elif name == "psd.smart_object_crop_only":
+            for c in d.get("crops") or []:
+                findings.append({"gate": name, "code": "SO_OPAQUE_RECT_CROP", "layer": c["layer"]})
+            complete &= len(d.get("crops") or []) >= int(d.get("opaque_rect_crops") or 0)
+        elif name == "psd.truncated_by_mask":
+            for c in d.get("cut_at_edge") or []:
+                findings.append({"gate": name, "code": "ASSET_CUT_AT_CANVAS_EDGE", "layer": c["layer"]})
+            for fam in d.get("families") or []:
+                for o in fam.get("outliers") or []:
+                    findings.append({"gate": name, "code": "INSTANCE_SIZE_MISMATCH", "layer": o["layer"]})
+        # psd.effects_baked judges the whole file: no layer to attribute
+    return failures, findings, complete
+
+
+def static_checks(path: Path) -> dict:
+    """psd-tools checks of a delivered PSD with the decided defaults: {gate: codes}."""
+    return static_run(path)[0]
+
+
+def _component_of(doc: D.Doc, boxes: dict, layer_path: str, where: str | None = None) -> list[str]:
+    """Components (keys of E.component_boxes) a layer belongs to or lies over:
+    the component whose group path is the layer's path or a parent of it;
+    otherwise every component its bbox covers >= 50% of, or that covers >= 50%
+    of it (a raster placed over a component from outside its group)."""
+    if where and where != doc.where:   # a layer of an embedded PSB: use the placed Smart Object
+        host = next((x for x, d in doc.embedded() if d.where == where), None)
+        if host is None:
+            return []
+        layer_path = host.path
+    keys = [k for k in boxes if layer_path == re.sub(r"#\d+$", "", k)
+            or layer_path.startswith(re.sub(r"#\d+$", "", k) + "/")]
+    if keys:
+        return keys
+    x = next((y for y in doc.layers if y.path == layer_path), None)
+    if x is None:
+        return []
+    lb = D.inter(x.bbox, doc.canvas)
+    la = D.area(lb)
+    if la <= 0:
+        return []
+    out = []
+    for k, b in boxes.items():
+        ia = D.area(D.inter(lb, tuple(b)))
+        if ia and (ia >= 0.5 * la or ia >= 0.5 * D.area(tuple(b))):
+            out.append(k)
     return out
+
+
+def component_blockers(doc: D.Doc, boxes: dict, cuts: dict, findings: list[dict]) -> tuple[dict, list[dict]]:
+    """{component: [reasons]} from cut edges and structural findings, and the
+    findings no component could be given (they still fail the layout)."""
+    out: dict[str, list[str]] = {}
+    for name, es in (cuts or {}).items():
+        out.setdefault(name, []).extend(E.cut_edge_reason(e) for e in es)
+    unmapped = []
+    for f in findings:
+        layers = [(f["layer"], f.get("doc"))] + [(b, f.get("doc")) for b in f.get("by") or []]
+        hit = False
+        for lp, where in layers:
+            for k in _component_of(doc, boxes, lp, where):
+                role = "" if lp == f["layer"] else f" (over {f['layer']})"
+                out.setdefault(k, []).append(f"{f['code']}: {lp}{role} [{f['gate']}]")
+                hit = True
+        if not hit:
+            unmapped.append(f)
+    return {k: list(dict.fromkeys(v)) for k, v in out.items()}, unmapped
 
 
 def assess_psd(ctx: Ctx, params: dict) -> dict:
@@ -1074,6 +1182,7 @@ def assess_psd(ctx: Ctx, params: dict) -> dict:
     review_below = float(params.get("review_below", E.FIDELITY_DEFAULTS["review_below"]))
     min_de = float(params.get("min_region_delta_e", E.EDIT_DEFAULTS["min_region_delta_e"]))
     p = {k: type(v)(params.get(k, v)) for k, v in EVIDENCE_DEFAULTS.items()}
+    p["cut_edge"] = tuple(sorted(CE.settings(params).items()))   # hashable: p is part of cache keys
     run_static = bool(params.get("static_checks", True))
     psd_map = dict(E.public_items(ctx.psd_report or {}))
     deliv_fid = E.fidelity_entries(ctx.delivery) if ctx.delivery else {}
@@ -1159,8 +1268,24 @@ def assess_psd(ctx: Ctx, params: dict) -> dict:
                                     + (["psd"] if rec["hash"] == "unbound" else [])))
         rec["stale"] = sorted(set(fr["stale"] + [k for t in tr for k in t.get("stale", [])]
                                   + (["psd"] if rec["hash"] == "stale" else [])))
+        findings, complete = [], True
         if run_static:
-            rec["static_failures"] = static_checks(path)
+            rec["static_failures"], findings, complete = static_run(path, params)
+        # One final verdict per component, all checks together (user, 04/12): a
+        # cut edge or a structural error of a layer in / over the component blocks
+        # it even when its similarity is in the review band or above.
+        boxes = E.component_boxes(doc, p["container_canvas_ratio"])
+        blockers, unmapped = component_blockers(doc, boxes, fr.get("cut_edges") or {}, findings)
+        scores = fr.get("components") or {} if fr["measured"] else {}
+        verdicts = E.component_verdicts(scores, floor, review_below, blockers)
+        lists = E.verdict_lists(verdicts)
+        rec["component_verdicts"] = verdicts
+        rec["blocked_components"] = lists["blocked"]
+        rec["cut_edges"] = fr.get("cut_edges") or {}
+        if unmapped or not complete:
+            rec["structural_unattributed"] = {"findings": unmapped, "details_capped": not complete}
+        if fr["measured"]:
+            rec["needs_review"] = {k: v for k, v in fr["needs_review"].items() if k not in lists["blocked"]}
         out[layout] = rec
     return out
 

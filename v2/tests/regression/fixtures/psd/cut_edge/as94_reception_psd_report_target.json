@@ -1,0 +1,16 @@
+{
+  "_source": {
+    "synthetic": true,
+    "note": "psd_report viết tay cho ca DLV-057: chỉ thêm fidelity.target = demo Reception đã duyệt (style/approvals/reception, sha256 = tên file) để gate đo lại composite lưu trong PSD giao theo từng component. Không có thử sửa (editability) nên ca vẫn fail các mã thiếu bằng chứng; ca chỉ kiểm kết luận theo component.",
+    "psd_sha256_measured": "2026-12-04"
+  },
+  "reception__production_v1": {
+    "psd_sha256": "bc1559f0e05dd2b0b500c8200c6f7cbde8dc56ba9d0b7f7fdbe017f1f3cead3c",
+    "fidelity": {
+      "target": {
+        "path": "style/approvals/reception/99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b.png",
+        "sha256": "99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b"
+      }
+    }
+  }
+}

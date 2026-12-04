@@ -1,0 +1,80 @@
+{
+ "as94_reception_currency": {
+  "crop_box_xyxy": [
+   0,
+   0,
+   400,
+   200
+  ],
+  "demo": {
+   "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\style\\approvals\\reception\\99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b.png",
+   "sha256": "99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b",
+   "crop": "as94_reception_currency__demo.png",
+   "crop_sha256": "b927bc6713c3690a6b3e14b553175ed2bb2f41792e1b30e05d51c61d6d8214dd"
+  },
+  "psd": {
+   "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\export\\delivery\\PSD\\reception__production_v1.psd",
+   "sha256": "bc1559f0e05dd2b0b500c8200c6f7cbde8dc56ba9d0b7f7fdbe017f1f3cead3c",
+   "composite": "saved composite (psd-tools topil, Maximize Compatibility)",
+   "crop": "as94_reception_currency__psd_composite.png",
+   "crop_sha256": "c3cc7a7a69a77bfbf92c48e3bc6470643124c3fe7fa4dbbbe832df3772991b92"
+  }
+ },
+ "as39_main_menu_topbar": {
+  "crop_box_xyxy": [
+   1100,
+   0,
+   1670,
+   160
+  ],
+  "demo": {
+   "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS39\\ui_art\\hungry_worm\\inputs\\export\\screens\\316081ba2a_main_menu_approved_02.png",
+   "sha256": "316081ba2a7d50f1a778594adc0eafa6532b16219355422bf03a315f26089f91",
+   "crop": "as39_main_menu_topbar__demo.png",
+   "crop_sha256": "62527ef1e98cddfc558df5af7d9c548ac2096942eb3c8344f0b1981873e0e02c"
+  },
+  "psd": {
+   "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS39\\ui_art\\hungry_worm\\export\\delivery\\PSD\\main_menu__v1.psd",
+   "sha256": "444a27e3ef43c2d828fb79b0b076c03067b06f37de3e40c95c2936eb22f72144",
+   "composite": "saved composite (psd-tools topil, Maximize Compatibility)",
+   "crop": "as39_main_menu_topbar__psd_composite.png",
+   "crop_sha256": "dd39caf184b7855354b95d7f14edf27b2de7b0d54b067614e1e30b8997329c5d"
+  }
+ },
+ "colleague_as94_pause_popup": {
+  "crop_box_xyxy": [
+   120,
+   1060,
+   990,
+   1840
+  ],
+  "demo": {
+   "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\style\\approvals\\pause\\ef92651488f1f5255aa077699c8160474e6d1e7d1d7b34f0e7037130f3644c90.png",
+   "sha256": "ef92651488f1f5255aa077699c8160474e6d1e7d1d7b34f0e7037130f3644c90",
+   "crop": "colleague_as94_pause_popup__demo.png",
+   "crop_sha256": "6915f2289058f59867711b4457ec6073c7bd017a4e51db3a63e6abe115b340a0"
+  },
+  "psd": {
+   "path": "D:\\HONGLANH\\AS94\\Pause-screen.psd",
+   "sha256": "1554df44e65c059860174da3db72aebd48d54d6974a669ac5657256aa00a50dd",
+   "composite": "saved composite (psd-tools topil, Maximize Compatibility)",
+   "crop": "colleague_as94_pause_popup__psd_composite.png",
+   "crop_sha256": "1ad8f56650d59ed81c25a3cd92ce4750b7bafba934e63d150913d42ae4aed1b8"
+  }
+ },
+ "as39_main_menu_topbar__synthetic_plus_crop_pasted": {
+  "made_from": [
+   "as39_main_menu_topbar__psd_composite.png",
+   "as39_main_menu_topbar__demo.png",
+   "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS39\\ui_art\\hungry_worm\\export\\delivery\\PSD\\main_menu__v1.psd"
+  ],
+  "recipe": "crop [177, 31, 274, 132] (crop coords) of the composite replaced by the full composite at +300 px down, -600 px left; then demo pixels [193, 47, 258, 116] (plus button bbox + 4 px, opaque, with its background) pasted back",
+  "pasted_box_xyxy": [
+   193,
+   47,
+   258,
+   116
+  ],
+  "sha256": "624ca5b0f38279104cd1a8c66975fd8a007e74f8f08ec56495e2d7fdba87a8b7"
+ }
+}

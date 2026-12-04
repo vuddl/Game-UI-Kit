@@ -1500,5 +1500,174 @@
     "expect_codes": [
       "EXPORT_QA_UNVERIFIED"
     ]
+  },
+  {
+    "id": "CMP-011",
+    "title": "Bản ghép Reception: thanh tiền có coin và nút + cắt vuông phải chặn (CUT_EDGE), không chỉ review",
+    "rules": [
+      "SX-102",
+      "SX-118"
+    ],
+    "origin": "Phản hồi người dùng 04/12: \"sai hoàn toàn như thế mà vẫn chấm là đưa tôi review làm gì? cái đó phải chấm không đạt luôn\"",
+    "gate": "composite.region_fidelity",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/psd/cut_edge/as94_reception_currency__psd_composite.png",
+        "fixtures/psd/cut_edge/as94_reception_currency__demo.png"
+      ],
+      "sha256": [
+        "c3cc7a7a69a77bfbf92c48e3bc6470643124c3fe7fa4dbbbe832df3772991b92",
+        "b927bc6713c3690a6b3e14b553175ed2bb2f41792e1b30e05d51c61d6d8214dd"
+      ]
+    },
+    "fixture_source": {
+      "crop_box_xyxy": [
+        0,
+        0,
+        400,
+        200
+      ],
+      "demo": {
+        "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\style\\approvals\\reception\\99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b.png",
+        "sha256": "99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b"
+      },
+      "psd": {
+        "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\export\\delivery\\PSD\\reception__production_v1.psd",
+        "sha256": "bc1559f0e05dd2b0b500c8200c6f7cbde8dc56ba9d0b7f7fdbe017f1f3cead3c"
+      },
+      "how": "crop PNG nguyên pixel (PIL crop, PNG không nén mất), composite = ảnh Photoshop lưu trong PSD; dựng bằng script nháp mkfix.py, ghi trong fixtures/psd/cut_edge/sources.json"
+    },
+    "params": {
+      "extra_text_regions": {
+        "Currency": [
+          47,
+          39,
+          330,
+          143
+        ]
+      },
+      "ssim_floor": 0.8,
+      "ssim_review": 0.95,
+      "note": "CUT_EDGE: ngưỡng _cut_edges chưa được người dùng chốt (mặc định)"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "CUT_EDGE"
+    ],
+    "evidence": "Đo 04/12: SSIM xám sau căn 0.816 (trước đây: needs_review). Cạnh dọc x=267 (49 px) và cạnh ngang y=143 (80 px) của hai ảnh đục Coin_original / Add_currency, demo không có cạnh ở đó."
+  },
+  {
+    "id": "CMP-012",
+    "title": "Kiểm soát: thanh tiền và nút tròn AS39 dựng đúng không bị báo mép cắt",
+    "rules": [
+      "SX-102"
+    ],
+    "origin": "Đối chứng cho CMP-011 (cùng cặp ảnh với PSD-032)",
+    "gate": "composite.region_fidelity",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/psd/cut_edge/as39_main_menu_topbar__psd_composite.png",
+        "fixtures/psd/cut_edge/as39_main_menu_topbar__demo.png"
+      ],
+      "sha256": [
+        "dd39caf184b7855354b95d7f14edf27b2de7b0d54b067614e1e30b8997329c5d",
+        "62527ef1e98cddfc558df5af7d9c548ac2096942eb3c8344f0b1981873e0e02c"
+      ]
+    },
+    "fixture_source": {
+      "crop_box_xyxy": [
+        1100,
+        0,
+        1670,
+        160
+      ],
+      "demo": {
+        "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS39\\ui_art\\hungry_worm\\inputs\\export\\screens\\316081ba2a_main_menu_approved_02.png",
+        "sha256": "316081ba2a7d50f1a778594adc0eafa6532b16219355422bf03a315f26089f91"
+      },
+      "psd": {
+        "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS39\\ui_art\\hungry_worm\\export\\delivery\\PSD\\main_menu__v1.psd",
+        "sha256": "444a27e3ef43c2d828fb79b0b076c03067b06f37de3e40c95c2936eb22f72144"
+      },
+      "how": "crop PNG nguyên pixel (PIL crop, PNG không nén mất), composite = ảnh Photoshop lưu trong PSD; dựng bằng script nháp mkfix.py, ghi trong fixtures/psd/cut_edge/sources.json"
+    },
+    "params": {
+      "extra_text_regions": {
+        "bars": [
+          58,
+          50,
+          445,
+          111
+        ],
+        "buttons": [
+          197,
+          51,
+          449,
+          112
+        ],
+        "buttons_2": [
+          462,
+          38,
+          542,
+          123
+        ]
+      },
+      "ssim_floor": 0.8,
+      "ssim_review": 0.95,
+      "note": "CUT_EDGE: ngưỡng _cut_edges chưa được người dùng chốt (mặc định)"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Đo 04/12: SSIM xám bars 0.943, buttons 0.918, buttons_2 0.864 (review), không cạnh cắt."
+  },
+  {
+    "id": "CMP-013",
+    "title": "Biến thể tổng hợp: crop chữ nhật đục của nút + dán lên nền khác bị chặn dù vùng giống demo tuyệt đối",
+    "rules": [
+      "SX-102",
+      "SX-118"
+    ],
+    "origin": "Đo độ nhạy (cùng mẫu với PSD-034)",
+    "gate": "composite.region_fidelity",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/psd/cut_edge/as39_main_menu_topbar__synthetic_plus_crop_pasted.png",
+        "fixtures/psd/cut_edge/as39_main_menu_topbar__demo.png"
+      ],
+      "sha256": [
+        "624ca5b0f38279104cd1a8c66975fd8a007e74f8f08ec56495e2d7fdba87a8b7",
+        "62527ef1e98cddfc558df5af7d9c548ac2096942eb3c8344f0b1981873e0e02c"
+      ]
+    },
+    "fixture_source": {
+      "synthetic": true,
+      "recipe": "crop [177, 31, 274, 132] (crop coords) of the composite replaced by the full composite at +300 px down, -600 px left; then demo pixels [193, 47, 258, 116] (plus button bbox + 4 px, opaque, with its background) pasted back",
+      "made_from": [
+        "as39_main_menu_topbar__psd_composite.png",
+        "as39_main_menu_topbar__demo.png",
+        "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS39\\ui_art\\hungry_worm\\export\\delivery\\PSD\\main_menu__v1.psd"
+      ]
+    },
+    "params": {
+      "extra_text_regions": {
+        "pasted_plus": [
+          193,
+          47,
+          258,
+          116
+        ]
+      },
+      "ssim_floor": 0.8,
+      "ssim_review": 0.95,
+      "note": "CUT_EDGE: ngưỡng _cut_edges chưa được người dùng chốt (mặc định)"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "CUT_EDGE"
+    ],
+    "evidence": "Đo 04/12: SSIM vùng 1.0, 4 cạnh thẳng của crop không có trong demo."
   }
 ]

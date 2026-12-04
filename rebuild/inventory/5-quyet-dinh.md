@@ -73,9 +73,11 @@ Trả lời form quyết định. Mã câu hỏi theo [0-tong-quan.md](0-tong-qu
 | Mã | Quyết định |
 |---|---|
 | M1 | **Chưa trả lời.** Đổi cách đo độ giống sang SSIM độ sáng sau căn chỉnh, trên ảnh làm mờ, cộng ΔE00 (chặn > 10, review > 5)? |
-| M2 | **Chưa trả lời.** Màn vẽ lại hẳn (pixel-art AS98): thêm chế độ "vẽ lại" khai trong brief, hay giữ chặn và người dùng duyệt từng màn? |
-| M3 | **Chưa trả lời.** Runner tin cậy (script tạo bằng chứng, ngưỡng khóa, bản ghi duyệt chỉ do bước hỏi người dùng ghi), hay giữ như hiện tại? |
+| M2 | Màn vẽ lại hẳn (ví dụ pixel-art AS98): brief khai chế độ "vẽ lại". Ở chế độ này chỉ chặn khi lệch rất nặng (SSIM độ sáng sau căn chỉnh < 0.45 hoặc ΔE00 > 25); còn lại đưa người dùng xem. Lỗi cấu trúc (cắt vuông, cắt không sạch, material đè, cắt cụt...) vẫn luôn chặn. |
+| M3 | Runner tin cậy: bằng chứng QA (render Photoshop, thử sửa) do script của skill tạo ra; bản ghi "đã duyệt" chỉ được ghi lúc người dùng bấm chốt trong form; ngưỡng đã chốt bị khóa, params của agent chỉ được siết, không được nới. Làm ở bước dựng lệnh. |
 | M4 | Cấm sinh mặc định cả `_pressed` lẫn `_disabled`; chỉ làm khi brief hoặc demo yêu cầu. |
 | M5 | Dải đồng màu ở giữa component giãn được dài tối đa 32 px (thay ngưỡng 16 px agent tự đặt). |
 | M6 | Mỗi PSD giao cần tối thiểu 1 lần thử đổi màu fill và 1 lần thử đổi chữ. |
 | M7 | Các ngưỡng kỹ thuật còn lại (OCR, căn chỉnh, alpha, dung sai px…) giữ làm mặc định, ghi rõ "chưa chốt" để chỉnh sau khi chạy thật. |
+
+| Phản hồi 04/12 | Lỗi cắt không sạch / cắt vuông / không dựng lại đối tượng (ví dụ coin và nút + của thanh tiền Reception AS94 bị cắt nguyên hình vuông) là lỗi CHẶN, không bao giờ chỉ đưa người dùng xem. Kết luận theo component phải gộp mọi phép kiểm. |

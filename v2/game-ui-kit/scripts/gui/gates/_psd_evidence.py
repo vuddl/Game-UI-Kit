@@ -100,6 +100,52 @@ def grade(scores: dict[str, float], floor: float, review_below: float) -> dict:
             "passed": {k: round(v, 4) for k, v in scores.items() if v >= review_below}}
 
 
+def cut_edge_reason(e: dict) -> str:
+    """One line for a cut edge found by _cut_edges (details / report tables)."""
+    if e["orientation"] == "horizontal":
+        where = f"y={e['at'] + 1}, x {e['span'][0]}-{e['span'][1]}"
+    else:
+        where = f"x={e['at'] + 1}, y {e['span'][0]}-{e['span'][1]}"
+    return (f"CUT_EDGE: straight {e['orientation']} cut edge at {where} ({e['length']} px) not in the "
+            f"approved image: opaque rectangular crop / object not rebuilt (cắt vuông, ảnh chữ nhật đục)")
+
+
+def component_verdicts(scores: dict[str, float], floor: float, review_below: float,
+                       blockers: dict[str, list[str]] | None = None) -> dict[str, dict]:
+    """One final verdict per component, all checks together (kết luận cuối):
+    block   any blocker (a cut edge, a structural error of a layer in or over the
+            component: SO_OPAQUE_RECT_CROP, RASTER_OVER_SHAPE, hidden text...), or
+            similarity < floor. A blocker wins over any score: a square cut is
+            never "review" (user, 04/12).
+    review  no blocker, floor <= similarity < review_below.
+    pass    otherwise.
+    Components named only by a blocker (not measured) are listed too."""
+    blockers = blockers or {}
+    out: dict[str, dict] = {}
+    for name in list(scores) + [n for n in blockers if n not in scores]:
+        s = scores.get(name)
+        reasons = list(dict.fromkeys(blockers.get(name) or []))
+        if s is not None and s < floor:
+            reasons.append(f"similarity {s:.4f} < floor {floor}")
+        rec: dict = {"similarity": None if s is None else round(s, 4)}
+        if reasons:
+            rec.update(verdict="block", reasons=reasons)
+        elif s is not None and s < review_below:
+            rec.update(verdict="review", reasons=[f"floor {floor} <= similarity {s:.4f} < {review_below}"])
+        else:
+            rec.update(verdict="pass", reasons=[])
+        out[name] = rec
+    return out
+
+
+def verdict_lists(verdicts: dict[str, dict]) -> dict:
+    """blocked / needs_review / passed name lists of component_verdicts (needs_review
+    never names a blocked component)."""
+    return {"blocked": sorted(n for n, v in verdicts.items() if v["verdict"] == "block"),
+            "needs_review": sorted(n for n, v in verdicts.items() if v["verdict"] == "review"),
+            "passed": sorted(n for n, v in verdicts.items() if v["verdict"] == "pass")}
+
+
 def ssim_rgb(a: np.ndarray, b: np.ndarray) -> float:
     from skimage.metrics import structural_similarity
 

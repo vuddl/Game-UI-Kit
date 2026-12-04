@@ -292,7 +292,11 @@ def _measured_qa(assessed: dict, layouts: list[str], below: list, details: dict)
                          "editability_verified": bool(r.get("editability_verified")),
                          "components": fr.get("components"), "below_floor": r.get("below_floor"),
                          "target_approved": fr.get("target_approved"), "hash": r.get("hash"),
-                         "trials": [t.get("status") for t in r.get("trials") or []]}
+                         "trials": [t.get("status") for t in r.get("trials") or []],
+                         "component_verdicts": r.get("component_verdicts"),
+                         "blocked_components": r.get("blocked_components")}
+        if r.get("blocked_components") and stem in details.get("needs_review", []):
+            details["needs_review"] = [s for s in details["needs_review"] if s != stem]
         if r.get("below_floor") and not any(stem in b for b in below):
             below.append({stem: r["below_floor"]})
         if fr.get("report_mismatch") or fr.get("unknown_components"):

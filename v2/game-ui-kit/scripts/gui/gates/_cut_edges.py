@@ -1,0 +1,242 @@
+"""Straight cut edges: an opaque rectangular crop pasted over a shape.
+
+Shared by psd.fidelity_component (pair), composite.region_fidelity and the
+delivery fidelity measure (_psd_delivery). A similarity score cannot tell "a
+little different" from "the coin was cut out as a square with its background":
+the crop keeps most pixels right, so SSIM / ΔE stay in the review band
+(user, 04/12: "sai hoàn toàn như thế mà vẫn chấm là đưa tôi review làm gì? cái
+đó phải chấm không đạt luôn"). A cut leaves what a drawn shape never has: a
+long, pixel-straight horizontal or vertical step in the candidate where the
+approved image has no edge at all.
+
+Method (per component box, candidate vs reference, same size):
+  1. align: integer shift of the reference within ±align_max_shift px that
+     minimises the mean absolute luma difference on the box;
+  2. across every horizontal / vertical pixel boundary of the box (padded by
+     box_pad px so a crop whose edge is the bbox edge is seen): the mean colour
+     of the k = 2 px on each side and the step = max over RGB of their difference;
+  3. a boundary pixel is a cut pixel when the candidate step >= min_step, is
+     the largest step across the line there (a curve's tangent moves off a
+     straight line within a few px; a cut stays on it), and the reference step
+     within ±ref_tolerance_px across the line (after alignment) is <
+     ref_max_ratio x the candidate step;
+  4. cut pixels along one row (column), joined over gaps <= max_gap_px, form a
+     run; a run of length >= max(min_len_px, min_len_ratio x the component's
+     side parallel to it) is a CUT_EDGE, unless it is a displaced edge: on >=
+     parallel_max_share of the run the reference has the same edge (step >=
+     parallel_min_ratio x the candidate step, same colour within
+     max(min_step, parallel_color_ratio x step) on at least one side) at one
+     offset (±1) within ±parallel_px. That is a rebuilt shape drawn a few px off
+     or a re-typeset stroke, judged by the similarity score, not a cut. A cut a
+     few px outside a straight frame is still a cut: neither side has the
+     frame's colours. Runs on neighbouring lines (<= 2 px) are one edge.
+
+Thresholds set here, NOT decided by the user (chưa được người dùng chốt),
+calibrated 04/12 on the composites of AS94 album/pause/no_ads/reception, AS39
+main_menu and the colleague PSDs D:/HONGLANH/AS94 (Album, No-Ads, Pause) against
+their approved demos, plus synthetic opaque crops of every component pasted on
+other content of the same screen:
+  min_len_ratio 0.25, min_len_px 16, ref_tolerance_px 2, min_step 24 (0..255),
+  ref_max_ratio 0.35, align_max_shift 4, box_pad 3, max_gap_px 2,
+  parallel_px 16, parallel_min_ratio 0.5, parallel_max_share 0.6,
+  parallel_color_ratio 0.3.
+Override with params.cut_edge = {name: value}.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+
+CUT_EDGE_DEFAULTS = {
+    "min_len_ratio": 0.25,
+    "min_len_px": 16,
+    "ref_tolerance_px": 2,
+    "min_step": 24.0,
+    "ref_max_ratio": 0.35,
+    "align_max_shift": 4,
+    "box_pad": 3,
+    "max_gap_px": 2,
+    "parallel_px": 16,
+    "parallel_min_ratio": 0.5,
+    "parallel_max_share": 0.6,
+    "parallel_color_ratio": 0.3,
+}
+THRESHOLD_STATUS = "chưa được người dùng chốt"
+_K = 2  # px averaged on each side of a boundary
+
+
+def settings(params: dict | None) -> dict:
+    """CUT_EDGE_DEFAULTS overridden by params.cut_edge (a dict), typed like the defaults."""
+    over = (params or {}).get("cut_edge") or {}
+    if not isinstance(over, dict):
+        raise TypeError("params.cut_edge must be an object")
+    return {k: type(v)(over.get(k, v)) for k, v in CUT_EDGE_DEFAULTS.items()}
+
+
+def _luma(x: np.ndarray) -> np.ndarray:
+    return x[..., 0] * 0.299 + x[..., 1] * 0.587 + x[..., 2] * 0.114
+
+
+def _align(c: np.ndarray, r: np.ndarray, box, m: int) -> tuple[int, int]:
+    """Shift (dx, dy) of the reference that best matches the candidate on the box."""
+    x0, y0, x1, y1 = box
+    h, w = c.shape[:2]
+    if m <= 0:
+        return 0, 0
+    lc = _luma(c[y0:y1, x0:x1])
+    best = (np.inf, 0, 0)
+    for dy in range(-m, m + 1):
+        for dx in range(-m, m + 1):
+            if y0 + dy < 0 or x0 + dx < 0 or y1 + dy > h or x1 + dx > w:
+                continue
+            d = float(np.abs(lc - _luma(r[y0 + dy:y1 + dy, x0 + dx:x1 + dx])).mean())
+            if d < best[0] - 1e-9 or (abs(d - best[0]) <= 1e-9 and abs(dx) + abs(dy) < abs(best[1]) + abs(best[2])):
+                best = (d, dx, dy)
+    return best[1], best[2]
+
+
+def _steps(a: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Across the boundary between rows i and i+1 (i = 0..n-2): the mean colour
+    of the _K rows before and after it, and the step = max over channels of
+    |after - before|. Boundaries without _K rows on both sides get step 0."""
+    n, w = a.shape[:2]
+    before = np.zeros((max(n - 1, 0), w, a.shape[2]), np.float32)
+    after = np.zeros_like(before)
+    if n >= 2 * _K:
+        cs = np.pad(np.cumsum(a, axis=0, dtype=np.float64), ((1, 0), (0, 0), (0, 0)))
+        i = np.arange(_K - 1, n - _K)
+        after[i] = (cs[i + 1 + _K] - cs[i + 1]) / _K
+        before[i] = (cs[i + 1] - cs[i + 1 - _K]) / _K
+    step = np.abs(after - before).max(axis=-1)
+    if n >= 2 * _K:
+        step[:_K - 1] = 0
+        step[n - _K:] = 0
+    return step, before, after
+
+
+def _runs(mask_line: np.ndarray, gap: int) -> list[tuple[int, int]]:
+    idx = np.flatnonzero(mask_line)
+    if idx.size == 0:
+        return []
+    runs, s, p = [], idx[0], idx[0]
+    for v in idx[1:]:
+        if v - p > gap + 1:
+            runs.append((int(s), int(p) + 1))
+            s = v
+        p = v
+    runs.append((int(s), int(p) + 1))
+    return runs
+
+
+def _shift_max(a: np.ndarray, d: int) -> np.ndarray:
+    """max over offsets -d..d along axis 0 (out-of-range rows count 0)."""
+    out = a.copy()
+    n = a.shape[0]
+    for k in range(1, d + 1):
+        out[k:] = np.maximum(out[k:], a[:n - k])
+        out[:n - k] = np.maximum(out[:n - k], a[k:])
+    return out
+
+
+def _horizontal_cuts(c: np.ndarray, r: np.ndarray, x0: int, x1: int, b_lo: int, b_hi: int,
+                     s: dict) -> list[dict]:
+    """Horizontal cut edges of crop `c` (reference `r`, aligned, same crop):
+    boundaries b in [b_lo, b_hi), pixels x in [x0, x1) of the crop."""
+    sc, bc, ac = _steps(c)       # (rows-1, cols): across boundary b (between rows b, b+1)
+    sr, br, ar = _steps(r)
+    n = sc.shape[0]
+    tol, par = s["ref_tolerance_px"], s["parallel_px"]
+    # non-maximum suppression across the line: a straight cut is the sharpest
+    # boundary right there; the tangent of a curve moves off it within a few px
+    up = np.vstack([sc[1:], np.zeros((1, sc.shape[1]))])
+    dn = np.vstack([np.zeros((1, sc.shape[1])), sc[:-1]])
+    peak = (sc >= up) & (sc >= dn)
+    rmax = _shift_max(sr, tol)
+    hit = (sc >= s["min_step"]) & peak & (rmax < s["ref_max_ratio"] * sc)
+    need = max(int(s["min_len_px"]), int(np.ceil(s["min_len_ratio"] * (x1 - x0))))
+    found = []
+    for b in range(max(0, b_lo), min(n, b_hi)):
+        for a0, a1 in _runs(hit[b, x0:x1], int(s["max_gap_px"])):
+            if a1 - a0 < need:
+                continue
+            xs = np.arange(x0 + a0, x0 + a1)
+            seg = sc[b, xs]
+            # a displaced straight edge (a rebuilt shape drawn a few px off, a
+            # re-typeset stroke) has the same straight edge in the reference at
+            # ONE offset along most of the run; a cut does not (at most the
+            # curved outline of the object it was cut around).
+            # Same edge = strong step AND the same colour on at least one side
+            # (a cut a few px outside a straight frame is not the frame's edge:
+            # neither side has the frame's colours).
+            lo, hi = max(0, b - par), min(n, b + par + 1)
+            ctol = np.maximum(s["min_step"], s["parallel_color_ratio"] * seg)
+            same = (sr[lo:hi, xs] >= s["parallel_min_ratio"] * seg)                 & ((np.abs(br[lo:hi, xs] - bc[b, xs]).max(axis=-1) <= ctol)
+                   | (np.abs(ar[lo:hi, xs] - ac[b, xs]).max(axis=-1) <= ctol))
+            win = np.where(same, sr[lo:hi, xs], -1.0)
+            arg = win.argmax(axis=0) + lo - b
+            strong = same.any(axis=0)
+            parallel = 0.0
+            if strong.any():
+                offs = arg[strong]
+                vals, cnt = np.unique(offs, return_counts=True)
+                mode = vals[cnt.argmax()]
+                parallel = float((np.abs(offs - mode) <= 1).sum()) / len(xs)
+            if parallel >= s["parallel_max_share"]:
+                continue
+            found.append({"b": b, "a0": int(x0 + a0), "a1": int(x0 + a1), "step": float(np.median(seg)),
+                          "ratio": float(np.median(rmax[b, xs] / np.maximum(seg, 1e-6))),
+                          "parallel_share": round(parallel, 3), "need": need})
+    found.sort(key=lambda e: -e["step"] * (e["a1"] - e["a0"]))
+    kept: list[dict] = []
+    for e in found:   # one edge per straight line
+        if any(abs(e["b"] - k["b"]) <= 2 and min(e["a1"], k["a1"]) > max(e["a0"], k["a0"]) for k in kept):
+            continue
+        kept.append(e)
+    return sorted(kept, key=lambda e: (e["b"], e["a0"]))
+
+
+def find_cut_edges(cand: np.ndarray, ref: np.ndarray, box, cfg: dict | None = None) -> list[dict]:
+    """Straight cut edges of `cand` inside `box` ([x0, y0, x1, y1]) that `ref`
+    does not have. Both images RGB, same shape. Returns one dict per edge:
+    orientation (horizontal / vertical), at (boundary between pixel `at` and
+    `at`+1, image coordinates), span [from, to), length, min_length, candidate
+    step (median), reference/candidate step ratio (median), parallel_share,
+    ref_shift (the shift applied to the reference)."""
+    s = {k: type(v)((cfg or {}).get(k, v)) for k, v in CUT_EDGE_DEFAULTS.items()}
+    h, w = cand.shape[:2]
+    x0, y0, x1, y1 = (int(v) for v in box)
+    x0, y0, x1, y1 = max(0, x0), max(0, y0), min(w, x1), min(h, y1)
+    if x1 - x0 < 3 or y1 - y0 < 3:
+        return []
+    c = cand.astype(np.float32)
+    r = ref.astype(np.float32)
+    dx, dy = _align(c, r, (x0, y0, x1, y1), s["align_max_shift"])
+    rs = np.zeros_like(r)   # the reference moved by (dx, dy) over the candidate
+    sy0, sy1 = max(0, -dy), min(h, h - dy)
+    sx0, sx1 = max(0, -dx), min(w, w - dx)
+    rs[sy0:sy1, sx0:sx1] = r[sy0 + dy:sy1 + dy, sx0 + dx:sx1 + dx]
+    pad = s["box_pad"]
+    m = pad + max(s["ref_tolerance_px"], s["parallel_px"]) + _K + 1
+    X0, Y0, X1, Y1 = max(0, x0 - m), max(0, y0 - m), min(w, x1 + m), min(h, y1 + m)
+    cc, rr = c[Y0:Y1, X0:X1], rs[Y0:Y1, X0:X1]
+    out: list[dict] = []
+    for orient, cw, rw, a0, a1, b0, b1, base_b in (
+            ("horizontal", cc, rr, x0 - X0, x1 - X0, y0 - Y0, y1 - Y0, Y0),
+            ("vertical", cc.transpose(1, 0, 2), rr.transpose(1, 0, 2), y0 - Y0, y1 - Y0, x0 - X0, x1 - X0, X0)):
+        base_a = X0 if orient == "horizontal" else Y0
+        for e in _horizontal_cuts(cw, rw, a0, a1, b0 - pad - 1, b1 + pad, s):
+            out.append({"orientation": orient, "at": base_b + e["b"],
+                        "span": [base_a + e["a0"], base_a + e["a1"]], "length": e["a1"] - e["a0"],
+                        "min_length": e["need"], "step": round(e["step"], 1), "ref_ratio": round(e["ratio"], 3),
+                        "parallel_share": e["parallel_share"], "ref_shift": [dx, dy]})
+    return out
+
+
+def scan(cand: np.ndarray, ref: np.ndarray, boxes: dict, cfg: dict | None = None) -> dict[str, list[dict]]:
+    """find_cut_edges on every box; only boxes with an edge are returned."""
+    out = {}
+    for name, box in boxes.items():
+        e = find_cut_edges(cand, ref, box, cfg)
+        if e:
+            out[name] = e
+    return out

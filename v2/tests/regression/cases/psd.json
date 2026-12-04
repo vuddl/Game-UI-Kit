@@ -3234,5 +3234,279 @@
     ],
     "evidence": "brief synthetic khai formats [screen_psd, unity, zip]; unity, zip không kiểm được.",
     "required": true
+  },
+  {
+    "id": "PSD-031",
+    "title": "Reception AS94: coin và nút + cắt vuông (crop chữ nhật đục đè lên shape) phải CHẶN, không phải review",
+    "rules": [
+      "SX-118",
+      "SX-131",
+      "K2"
+    ],
+    "origin": "Phản hồi người dùng 04/12 về thanh tiền Reception: \"sai hoàn toàn như thế mà vẫn chấm là đưa tôi review làm gì? cái đó phải chấm không đạt luôn\"",
+    "gate": "psd.fidelity_component",
+    "input": {
+      "kind": "pair",
+      "note": "a = demo đã duyệt, b = composite lưu trong PSD giao (crop 400x200 góc trái trên)",
+      "path": [
+        "fixtures/psd/cut_edge/as94_reception_currency__demo.png",
+        "fixtures/psd/cut_edge/as94_reception_currency__psd_composite.png"
+      ],
+      "sha256": [
+        "b927bc6713c3690a6b3e14b553175ed2bb2f41792e1b30e05d51c61d6d8214dd",
+        "c3cc7a7a69a77bfbf92c48e3bc6470643124c3fe7fa4dbbbe832df3772991b92"
+      ]
+    },
+    "fixture_source": {
+      "crop_box_xyxy": [
+        0,
+        0,
+        400,
+        200
+      ],
+      "demo": {
+        "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\style\\approvals\\reception\\99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b.png",
+        "sha256": "99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b"
+      },
+      "psd": {
+        "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\export\\delivery\\PSD\\reception__production_v1.psd",
+        "sha256": "bc1559f0e05dd2b0b500c8200c6f7cbde8dc56ba9d0b7f7fdbe017f1f3cead3c"
+      },
+      "how": "crop PNG nguyên pixel (PIL crop, PNG không nén mất), composite = ảnh Photoshop lưu trong PSD; dựng bằng script nháp mkfix.py, ghi trong fixtures/psd/cut_edge/sources.json"
+    },
+    "params": {
+      "floor": 0.8,
+      "review_below": 0.95,
+      "components": {
+        "Currency": [
+          47,
+          39,
+          330,
+          143
+        ]
+      },
+      "bbox_source": "bbox group Currency cấp gốc của reception__production_v1.psd",
+      "note": "CUT_EDGE: ngưỡng _cut_edges chưa được người dùng chốt (mặc định)"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "CUT_EDGE"
+    ],
+    "evidence": "Đo 04/12: SSIM RGB Currency 0.811 (vùng review, trước đây chỉ đưa review). Dò mép cắt: cạnh dọc x=267, y 65-114 (49 px, bước 217, demo không có cạnh: tỷ lệ 0.05) = mép trái ảnh Add_currency 56x69 đục; cạnh ngang y=143, x 71-151 (80 px) = đáy ảnh Coin_original 104x104 đục. psd.smart_object_crop_only báo cùng hai layer (SO_OPAQUE_RECT_CROP)."
+  },
+  {
+    "id": "PSD-032",
+    "title": "Kiểm soát: thanh coin/gem và nút + tròn dựng bằng shape (AS39 main_menu) không bị bắt mép cắt",
+    "rules": [
+      "SX-131"
+    ],
+    "origin": "Đối chứng cho PSD-031: cùng loại component (coin, nút + tròn, nút settings) dựng đúng ở màn khác",
+    "gate": "psd.fidelity_component",
+    "input": {
+      "kind": "pair",
+      "note": "a = ảnh nguồn export đã duyệt, b = composite lưu trong main_menu__v1.psd (crop 570x160 góc phải trên)",
+      "path": [
+        "fixtures/psd/cut_edge/as39_main_menu_topbar__demo.png",
+        "fixtures/psd/cut_edge/as39_main_menu_topbar__psd_composite.png"
+      ],
+      "sha256": [
+        "62527ef1e98cddfc558df5af7d9c548ac2096942eb3c8344f0b1981873e0e02c",
+        "dd39caf184b7855354b95d7f14edf27b2de7b0d54b067614e1e30b8997329c5d"
+      ]
+    },
+    "fixture_source": {
+      "crop_box_xyxy": [
+        1100,
+        0,
+        1670,
+        160
+      ],
+      "demo": {
+        "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS39\\ui_art\\hungry_worm\\inputs\\export\\screens\\316081ba2a_main_menu_approved_02.png",
+        "sha256": "316081ba2a7d50f1a778594adc0eafa6532b16219355422bf03a315f26089f91"
+      },
+      "psd": {
+        "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS39\\ui_art\\hungry_worm\\export\\delivery\\PSD\\main_menu__v1.psd",
+        "sha256": "444a27e3ef43c2d828fb79b0b076c03067b06f37de3e40c95c2936eb22f72144"
+      },
+      "how": "crop PNG nguyên pixel (PIL crop, PNG không nén mất), composite = ảnh Photoshop lưu trong PSD; dựng bằng script nháp mkfix.py, ghi trong fixtures/psd/cut_edge/sources.json"
+    },
+    "params": {
+      "floor": 0.8,
+      "review_below": 0.95,
+      "components": {
+        "bars": [
+          58,
+          50,
+          445,
+          111
+        ],
+        "buttons": [
+          197,
+          51,
+          449,
+          112
+        ],
+        "buttons_2": [
+          462,
+          38,
+          542,
+          123
+        ]
+      },
+      "bbox_source": "bbox group bars, buttons, buttons_2 của main_menu__v1.psd trừ gốc crop (1100, 0)",
+      "note": "CUT_EDGE: ngưỡng _cut_edges chưa được người dùng chốt (mặc định)"
+    },
+    "expect": "pass",
+    "evidence": "Đo 04/12: SSIM bars 0.941, buttons 0.918, buttons_2 0.845 (review), không cạnh cắt nào (nút + và settings là shape gốc, thanh là shape)."
+  },
+  {
+    "id": "PSD-033",
+    "title": "Kiểm soát: nút đóng tròn, nút Home tròn, slider trong PSD Pause của đồng nghiệp không bị bắt mép cắt",
+    "rules": [
+      "SX-131"
+    ],
+    "origin": "Đối chứng cho PSD-031: PSD đồng nghiệp D:/HONGLANH/AS94/Pause-screen.psd (mẫu đúng)",
+    "gate": "psd.fidelity_component",
+    "input": {
+      "kind": "pair",
+      "note": "a = demo Pause đã duyệt, b = composite lưu trong Pause-screen.psd (crop 870x780 vùng popup)",
+      "path": [
+        "fixtures/psd/cut_edge/colleague_as94_pause_popup__demo.png",
+        "fixtures/psd/cut_edge/colleague_as94_pause_popup__psd_composite.png"
+      ],
+      "sha256": [
+        "6915f2289058f59867711b4457ec6073c7bd017a4e51db3a63e6abe115b340a0",
+        "1ad8f56650d59ed81c25a3cd92ce4750b7bafba934e63d150913d42ae4aed1b8"
+      ]
+    },
+    "fixture_source": {
+      "crop_box_xyxy": [
+        120,
+        1060,
+        990,
+        1840
+      ],
+      "demo": {
+        "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\style\\approvals\\pause\\ef92651488f1f5255aa077699c8160474e6d1e7d1d7b34f0e7037130f3644c90.png",
+        "sha256": "ef92651488f1f5255aa077699c8160474e6d1e7d1d7b34f0e7037130f3644c90"
+      },
+      "psd": {
+        "path": "D:\\HONGLANH\\AS94\\Pause-screen.psd",
+        "sha256": "1554df44e65c059860174da3db72aebd48d54d6974a669ac5657256aa00a50dd"
+      },
+      "how": "crop PNG nguyên pixel (PIL crop, PNG không nén mất), composite = ảnh Photoshop lưu trong PSD; dựng bằng script nháp mkfix.py, ghi trong fixtures/psd/cut_edge/sources.json"
+    },
+    "params": {
+      "floor": 0.8,
+      "review_below": 0.95,
+      "components": {
+        "Close button": [
+          728,
+          19,
+          836,
+          129
+        ],
+        "Home button": [
+          30,
+          545,
+          263,
+          763
+        ],
+        "Music slider": [
+          80,
+          131,
+          766,
+          238
+        ]
+      },
+      "bbox_source": "bbox group Close button / Home button / Music slider (02 Pause popup) trừ gốc crop (120, 1060)",
+      "note": "CUT_EDGE: ngưỡng _cut_edges chưa được người dùng chốt (mặc định)"
+    },
+    "expect": "pass",
+    "evidence": "Đo 04/12: SSIM Close 0.879, Home 0.855, Music slider 0.853 (review vì dựng lại), không cạnh cắt nào."
+  },
+  {
+    "id": "PSD-034",
+    "title": "Biến thể tổng hợp: dán crop chữ nhật đục của nút + (kèm nền demo) lên nền khác phải CHẶN dù SSIM = 1.0",
+    "rules": [
+      "SX-118",
+      "K2"
+    ],
+    "origin": "Đo độ nhạy cho phản hồi 04/12 \"sai hoàn toàn như thế mà vẫn chấm là đưa tôi review làm gì? cái đó phải chấm không đạt luôn\"; mẫu tổng hợp từ cặp ảnh PSD-032",
+    "gate": "psd.fidelity_component",
+    "input": {
+      "kind": "pair",
+      "note": "a = ảnh nguồn export đã duyệt, b = composite AS39 đã dán crop đục (fixtures/psd/cut_edge/sources.json: recipe)",
+      "path": [
+        "fixtures/psd/cut_edge/as39_main_menu_topbar__demo.png",
+        "fixtures/psd/cut_edge/as39_main_menu_topbar__synthetic_plus_crop_pasted.png"
+      ],
+      "sha256": [
+        "62527ef1e98cddfc558df5af7d9c548ac2096942eb3c8344f0b1981873e0e02c",
+        "624ca5b0f38279104cd1a8c66975fd8a007e74f8f08ec56495e2d7fdba87a8b7"
+      ]
+    },
+    "fixture_source": {
+      "synthetic": true,
+      "recipe": "crop [177, 31, 274, 132] (crop coords) of the composite replaced by the full composite at +300 px down, -600 px left; then demo pixels [193, 47, 258, 116] (plus button bbox + 4 px, opaque, with its background) pasted back",
+      "made_from": [
+        "as39_main_menu_topbar__psd_composite.png",
+        "as39_main_menu_topbar__demo.png",
+        "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS39\\ui_art\\hungry_worm\\export\\delivery\\PSD\\main_menu__v1.psd"
+      ]
+    },
+    "params": {
+      "floor": 0.8,
+      "review_below": 0.95,
+      "components": {
+        "pasted_plus": [
+          193,
+          47,
+          258,
+          116
+        ]
+      },
+      "note": "CUT_EDGE: ngưỡng _cut_edges chưa được người dùng chốt (mặc định)"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "CUT_EDGE"
+    ],
+    "evidence": "Đo 04/12: SSIM pasted_plus 1.0 (crop chính là pixel demo) nhưng 4 cạnh của crop là đoạn thẳng có bước màu mạnh mà demo không có."
+  },
+  {
+    "id": "DLV-057",
+    "title": "Kit AS94 đo fidelity Reception theo demo đã duyệt: Currency phải có kết luận cuối = block (cắt vuông + Smart Object đục), không nằm trong needs_review",
+    "rules": [
+      "K2",
+      "SX-118",
+      "SX-143"
+    ],
+    "origin": "Phản hồi người dùng 04/12: \"sai hoàn toàn như thế mà vẫn chấm là đưa tôi review làm gì? cái đó phải chấm không đạt luôn\"",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "corpus:AS94/ui_art/as94",
+      "sha256": null,
+      "context": {
+        "psd_report": "fixtures/psd/cut_edge/as94_reception_psd_report_target.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "note": "CUT_EDGE: ngưỡng _cut_edges chưa được người dùng chốt (mặc định)"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "CUT_EDGE",
+      "COMPONENT_BLOCKED",
+      "PSD_STATIC_CHECK_FAILED"
+    ],
+    "evidence": "Đo 04/12: composite lưu trong reception__production_v1.psd (sha bc1559f0…) so demo 99d63bb5…: Currency SSIM 0.811 (vùng review) nhưng có 2 cạnh cắt; psd.smart_object_crop_only: Currency/Coin_original, Currency/Add_currency là crop chữ nhật đục. Kết luận theo component kiểm thêm ở tests/test_component_verdict.py."
   }
 ]

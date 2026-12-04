@@ -8,6 +8,7 @@ import numpy as np
 
 from . import GateResult, gate
 from ._params import typed
+from . import _cut_edges as CE
 from ._data_common import (
     gray,
     hex_rgb,
@@ -248,7 +249,7 @@ def _aligned(gc: np.ndarray, gr: np.ndarray, box: tuple[int, int, int, int], max
 
 
 @gate("composite.region_fidelity")
-@typed(exclude_families="str_list", extra_text_regions="dict", edge_ratio_range="number_pair")
+@typed(exclude_families="str_list", extra_text_regions="dict", edge_ratio_range="number_pair", cut_edge="dict")
 def region_fidelity(spec, params):
     """Assembled screen vs approved image, measured per region, never globally (K2, N6).
 
@@ -266,6 +267,12 @@ def region_fidelity(spec, params):
       (REGION_NEEDS_REVIEW). A region that only reaches its score after a
       shift is listed under details.misaligned (review code REGION_MISALIGNED,
       not blocking, N6 decides).
+    - CUT_EDGE (blocks, whatever the SSIM): a long pixel-straight edge in the
+      candidate that the approved image does not have at that place (an opaque
+      rectangular crop pasted over a shape; method and thresholds, chưa được
+      người dùng chốt: _cut_edges). A blocked region is never in needs_review.
+    details.region_verdicts: one final verdict per region (pass / review /
+    block) with its reasons.
     Whole-image metrics are not used. Ad/guide placeholders (element family in
     params.exclude_families, default "guides/", or group containing
     "placeholder") are not UI regions. Input: pair [candidate, approved] (or one
@@ -313,6 +320,29 @@ def region_fidelity(spec, params):
             if s < review:
                 needs_review.append(name)
 
+    cfg = CE.settings(params)
+    cuts = {}
+    for name, box in regions.items():
+        e = CE.find_cut_edges(cand, ref, box, cfg)
+        if e:
+            cuts[name] = e
+    verdicts = {}
+    for name in regions:
+        reasons = [f"CUT_EDGE: straight {e['orientation']} edge at {e['at'] + 1} "
+                   f"({e['length']} px) not in the approved image (opaque rectangular crop)" for e in cuts.get(name, [])]
+        for lst, why in ((missing, "REGION_CONTENT_MISSING"), (added, "REGION_CONTENT_ADDED"),
+                         (misaligned_fail, "REGION_MISALIGNED")):
+            if name in lst:
+                reasons.append(why)
+        if reasons:
+            verdicts[name] = {"verdict": "block", "reasons": reasons}
+        elif name in needs_review:
+            verdicts[name] = {"verdict": "review", "reasons": ["REGION_NEEDS_REVIEW"]}
+        else:
+            verdicts[name] = {"verdict": "pass", "reasons": []}
+    needs_review = [n for n in needs_review if verdicts[n]["verdict"] != "block"]
+    misaligned = [n for n in misaligned if verdicts[n]["verdict"] != "block"]
+
     codes = []
     if missing:
         codes.append("REGION_CONTENT_MISSING")
@@ -320,8 +350,13 @@ def region_fidelity(spec, params):
         codes.append("REGION_CONTENT_ADDED")
     if misaligned_fail:
         codes.append("REGION_MISALIGNED")
+    if cuts:
+        codes.append("CUT_EDGE")
     details = {"regions": measures, "missing": missing, "added": added, "misaligned_below_floor": misaligned_fail,
-               "misaligned": misaligned, "needs_review": needs_review, "max_shift_px": max_shift}
+               "misaligned": misaligned, "needs_review": needs_review, "max_shift_px": max_shift,
+               "cut_edges": cuts, "region_verdicts": verdicts,
+               "blocked": sorted(n for n, v in verdicts.items() if v["verdict"] == "block"),
+               "cut_edge_thresholds": {**cfg, "status": CE.THRESHOLD_STATUS}}
     review_codes = (["REGION_NEEDS_REVIEW"] if needs_review else []) + (["REGION_MISALIGNED"] if misaligned else [])
     if review_codes:
         details["review_codes"] = review_codes
