@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from . import GateResult, gate
+from ._params import typed
 from ._data_common import (
     gray,
     hex_rgb,
@@ -247,6 +248,7 @@ def _aligned(gc: np.ndarray, gr: np.ndarray, box: tuple[int, int, int, int], max
 
 
 @gate("composite.region_fidelity")
+@typed(exclude_families="str_list", extra_text_regions="dict", edge_ratio_range="number_pair")
 def region_fidelity(spec, params):
     """Assembled screen vs approved image, measured per region, never globally (K2, N6).
 

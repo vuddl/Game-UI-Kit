@@ -49,20 +49,57 @@ Per delivered PSD layout (kit mode):
               (mean ΔE00 <= outside_max_delta_e and >= outside_min_equal_fraction of
               pixels within it). The component is one shape/type layer (or a group
               holding one) with its own bbox < component_max_canvas_ratio of the
-              canvas; a name matching several layers is ambiguous. Inside the
-              region the change is measured: ΔE00 >= min_region_delta_e, or for a
-              text trial OCR reads expected_text.
+              canvas; a name matching several layers is ambiguous.
+              C3 (review 3):
+              - the component must be visible with opacity > 0 in the delivered
+                PSD, ancestors included, and so must every layer whose property
+                changed, before and after (else EDIT_COMPONENT_HIDDEN);
+              - in a fill/text trial nothing else may change inside the component:
+                visibility, opacity, fill opacity, blend, layer style (effects),
+                bbox beyond bbox_tolerance_px, raster/Smart Object content, text in
+                a fill trial, fill in a text trial (else EDIT_EXTRA_CHANGES);
+              - a solid fill counts as changed only when the two colours differ by
+                ΔE00 >= fill_min_color_delta;
+              - a fill trial is measured on the alpha mask of the layer(s) whose
+                fill changed (mask_delta_e, alpha >= 128, before or after), not on
+                the component bbox: ΔE00 >= min_region_delta_e. A text trial needs
+                OCR to read expected_text, after_psd to hold it, and a change on
+                the type layer's mask. The bbox mean (measured_delta_e) is still
+                what a reported region_delta_e_mean is compared with.
 
 A report JSON without a kit has no files to measure: it is never accepted
 (evidence_unverifiable); declared negatives in it are still believed.
 Context entries whose name is a kit-relative path (contains "/") mount an
 external file into the kit (e.g. a corpus PSD as export/delivery/PSD/x.psd).
 
-Thresholds set here and NOT yet decided by the user (chưa được người dùng chốt):
-target_max_screen_ssim 0.999, render_min_ssim 0.98 (now per component),
-after_min_ssim 0.98, outside_max_delta_e 2.0, outside_min_equal_fraction 0.99,
-component_max_canvas_ratio 0.5, bbox_tolerance_px 2, fill_min_color_delta 1.0
-(RGB units of the shape's fill colour).
+Thresholds set here and NOT yet decided by the user (chưa được người dùng chốt),
+all in EVIDENCE_DEFAULTS unless noted:
+  fidelity_report_tolerance 0.01    |reported - measured| component SSIM allowed
+  render_min_ssim 0.98              external render vs the PSD composite, per
+                                    component and whole screen (B3)
+  target_max_screen_ssim 0.999      target at least this close to the composite /
+                                    render is the render itself
+  container_canvas_ratio 0.9        a top-level group covering >= 90% of the canvas
+                                    is a container: its children are components
+  after_min_ssim 0.98               trial after image vs after_psd composite and
+                                    before image vs delivered composite (screen and
+                                    region SSIM)
+  before_max_delta_e 2.0            before image vs delivered composite in the region
+  delta_e_tolerance_abs 1.0 / _rel 0.10  |reported - measured| trial ΔE allowed
+  outside_max_delta_e 2.0           outside the component: mean ΔE00 and per-pixel
+                                    "equal" limit
+  outside_min_equal_fraction 0.99   share of outside pixels within that limit
+  component_max_canvas_ratio 0.5    a trial component is one part, not the screen
+  bbox_tolerance_px 2               Photoshop re-save moves vector bboxes by 1 px
+  fill_min_color_delta 10.0         ΔE00 between the solid fill colours before/after
+                                    (C3; same level as min_region_delta_e)
+  trial_min_component_overlap 0.5   share of a reported trial bbox on the component
+  min_trials 1                      valid trials needed per layout
+  ocr_min_confidence 0.6            OCR of the text trial
+  mask alpha 128 (_layer_mask)      alpha level that counts as "the layer draws here"
+  OCR padding max(8, h/2) and max(16, h) px around the text region (_measure_trial)
+Shared with other gates (_psd_evidence): floor 0.80 / review_below 0.95 are N6
+(decided); min_region_delta_e 10.0 is SX-117, proposed and NOT decided.
 """
 
 from __future__ import annotations
@@ -97,7 +134,7 @@ EVIDENCE_DEFAULTS = {
     "outside_min_equal_fraction": 0.99,  # ... and share of pixels with ΔE00 <= outside_max_delta_e
     "component_max_canvas_ratio": 0.5,   # a trial component is one part, not the screen
     "bbox_tolerance_px": 2,              # Photoshop re-save moves vector bboxes by 1 px
-    "fill_min_color_delta": 1.0,
+    "fill_min_color_delta": 10.0,        # ΔE00 between the solid fill colours before/after (C3)
     "trial_min_component_overlap": 0.5,  # share of a reported trial bbox inside the component
     "container_canvas_ratio": 0.9,
     "min_trials": 1,
@@ -535,6 +572,38 @@ def _component_problem(doc: D.Doc, x: D.L, max_ratio: float) -> str | None:
     return None
 
 
+def _canon(v: Any, depth: int = 0) -> Any:
+    """A psd-tools descriptor as plain, comparable values (str() of a
+    descriptor carries object addresses, so two equal styles never compare
+    equal). Floats are rounded to 4 decimals (Photoshop re-saves them)."""
+    if depth > 30:
+        return "..."
+    if v is None or isinstance(v, (bool, int, str, bytes)):
+        return v
+    if isinstance(v, float):
+        return round(v, 4)
+    items = getattr(v, "items", None)
+    if callable(items):
+        try:
+            body = tuple((_canon(k, depth + 1), _canon(x, depth + 1)) for k, x in items())
+        except Exception:
+            body = repr(type(v))
+        return (type(v).__name__, _canon(getattr(v, "classID", None), depth + 1), body)
+    if isinstance(v, (list, tuple)) or (hasattr(v, "__iter__") and hasattr(v, "__len__")
+                                        and not hasattr(v, "__attrs_attrs__")):
+        try:
+            return tuple(_canon(x, depth + 1) for x in v)
+        except Exception:
+            return repr(type(v))
+    fields = getattr(v, "__attrs_attrs__", None)
+    if fields is not None:
+        return (type(v).__name__,) + tuple((f.name, _canon(getattr(v, f.name, None), depth + 1)) for f in fields)
+    val = getattr(v, "value", None)
+    if val is not None and val is not v:
+        return (type(v).__name__, _canon(val, depth + 1))
+    return (type(v).__name__, repr(v) if " at 0x" not in repr(v) else None)
+
+
 def _fill_of(x: D.L):
     from psd_tools.constants import Tag
 
@@ -548,7 +617,7 @@ def _fill_of(x: D.L):
         except Exception:
             d = None
         if d is not None:
-            return str(d)
+            return _canon(d)
     return None
 
 
@@ -574,10 +643,84 @@ def _bbox_close(a, b, tol: int) -> bool:
     return all(abs(int(u) - int(v)) <= tol for u, v in zip(a, b))
 
 
+def _fill_opacity(x: D.L):
+    try:
+        return int(x.layer.fill_opacity)
+    except Exception:
+        return None
+
+
+def _effects_sig(x: D.L):
+    """The layer-style descriptor (lfx2/lmfx) as text, or None when it has none."""
+    from psd_tools.constants import Tag
+
+    try:
+        tb = x.layer.tagged_blocks
+    except Exception:
+        return None
+    for tag in (Tag.OBJECT_BASED_EFFECTS_LAYER_INFO, Tag.OBJECT_BASED_EFFECTS_LAYER_INFO_V1,
+                Tag.OBJECT_BASED_EFFECTS_LAYER_INFO_V0):
+        try:
+            d = tb.get_data(tag)
+        except Exception:
+            d = None
+        if d is not None:
+            return _canon(d)
+    return None
+
+
+def _content_sig(x: D.L):
+    """Pixel content of a raster leaf: the Smart Object's embedded bytes, or the
+    layer's own pixels. None for shapes/type (compared by fill/text)."""
+    try:
+        if x.kind == "smartobject":
+            data = x.layer.smart_object.data
+            return hashlib.sha256(data).hexdigest() if data else None
+        if x.kind == "pixel":
+            im = x.layer.topil()
+            return hashlib.sha256(im.tobytes()).hexdigest() if im is not None else None
+    except Exception:
+        return "unreadable"
+    return None
+
+
+def fill_delta_e(ra, rb) -> float:
+    """CIEDE2000 between two solid fill colours (RGB 0..255)."""
+    a = np.asarray(ra, float).reshape(1, 1, 3)
+    b = np.asarray(rb, float).reshape(1, 1, 3)
+    return float(_lab_delta_map(a, b)[0, 0])
+
+
+def _own_changes(a: D.L, b: D.L) -> list[str]:
+    """Layer attributes that a fill/text trial must leave alone."""
+    diffs = []
+    if a.visible != b.visible:
+        diffs.append("visibility")
+    if a.opacity != b.opacity:
+        diffs.append("opacity")
+    if _fill_opacity(a) != _fill_opacity(b):
+        diffs.append("fill opacity")
+    if a.blend != b.blend:
+        diffs.append("blend")
+    if a.fx != b.fx or _effects_sig(a) != _effects_sig(b):
+        diffs.append("effects")
+    return diffs
+
+
 def compare_trees(before: D.Doc, after: D.Doc, comp: D.L, kind: str, p: dict) -> dict:
-    """Layer-tree diff of the delivered PSD and the PSD saved after the edit."""
+    """Layer-tree diff of the delivered PSD and the PSD saved after the edit.
+
+    C3 (review 3): in a fill/text trial the only change allowed inside the
+    component is the named property of its layers. Any other change inside it
+    (visibility, opacity, fill opacity, blend, effects, bbox beyond
+    bbox_tolerance_px, raster/Smart Object content, text in a fill trial, fill
+    in a text trial) is listed in `extra_changes`. A fill counts as changed only
+    when the two solid colours differ by ΔE00 >= fill_min_color_delta (a
+    gradient/pattern fill: any change). `property_layers` are the layers whose
+    property changed (their alpha is where the trial is measured)."""
     tol = int(p["bbox_tolerance_px"])
-    out: dict[str, Any] = {"outside_changes": [], "property_changed": False, "changes": []}
+    out: dict[str, Any] = {"outside_changes": [], "property_changed": False, "changes": [],
+                           "extra_changes": [], "property_layers": [], "hidden_property_layers": []}
     if (before.width, before.height) != (after.width, after.height):
         out["structure"] = "canvas size differs"
         return out
@@ -587,6 +730,18 @@ def compare_trees(before: D.Doc, after: D.Doc, comp: D.L, kind: str, p: dict) ->
     inside = {comp.z} | ({d.z for d in _descendants(before, comp)} if comp.is_group else set())
     pref = comp.parents
     ancestors = {x.z for x in before.groups() if pref[:len(x.parents) + 1] == x.parents + [x.name]}
+    strict = kind in ("fill", "text")
+
+    def extra(layer: D.L, what: list[str], **kw) -> None:
+        out["extra_changes"].append({"layer": layer.path, "changed": what, **kw})
+
+    def prop(a: D.L, b: D.L, **kw) -> None:
+        out["property_changed"] = True
+        out["property_layers"].append(a.z)
+        out["changes"].append({"layer": a.path, **kw})
+        if not (a.visible and a.opacity > 0 and b.visible and b.opacity > 0):
+            out["hidden_property_layers"].append(a.path)
+
     for a, b in zip(before.layers, after.layers):
         if a.path != b.path or a.kind != b.kind or a.is_group != b.is_group:
             out["structure"] = f"layer {a.path} ({a.kind}) -> {b.path} ({b.kind})"
@@ -602,24 +757,48 @@ def compare_trees(before: D.Doc, after: D.Doc, comp: D.L, kind: str, p: dict) ->
         if a.z in inside:
             if diffs:
                 out["changes"].append({"layer": a.path, "changed": diffs})
+            if strict:
+                own = _own_changes(a, b)
+                if own:
+                    extra(a, own)
             if a.is_group:
                 continue
+            fa, fb = (_fill_of(a), _fill_of(b)) if a.kind == "shape" else (None, None)
+            ta, tb_ = (_text_of(a), _text_of(b)) if a.kind == "type" else (None, None)
+            fill_moved = fa != fb
+            text_moved = ta is not None and tb_ is not None and ta != tb_
+            if strict and a.kind in ("pixel", "smartobject") and _content_sig(a) != _content_sig(b):
+                extra(a, ["content"])
             if kind == "fill" and a.kind == "shape":
-                fa, fb = _fill_of(a), _fill_of(b)
                 ra, rb = _fill_rgb(a), _fill_rgb(b)
-                if fa != fb and (ra is None or rb is None or
-                                 max(abs(u - v) for u, v in zip(ra, rb)) >= p["fill_min_color_delta"]):
-                    out["property_changed"] = True
-                    out["changes"].append({"layer": a.path, "fill": [ra, rb] if ra and rb else "changed"})
+                if fill_moved:
+                    de = fill_delta_e(ra, rb) if ra and rb else None
+                    if de is None or de >= p["fill_min_color_delta"]:
+                        prop(a, b, fill=[ra, rb] if ra and rb else "changed",
+                             fill_delta_e00=round(de, 2) if de is not None else None)
+                    else:
+                        out["changes"].append({"layer": a.path, "fill": [ra, rb], "fill_delta_e00": round(de, 2),
+                                               "below": p["fill_min_color_delta"]})
                 if moved:
                     out["outside_changes"].append({"layer": a.path, "changed": ["bbox (fill trial)"],
                                                    "before": list(a.bbox), "after": list(b.bbox)})
+                    extra(a, ["bbox"], before=list(a.bbox), after=list(b.bbox))
+            elif kind == "fill":
+                if text_moved:
+                    extra(a, ["text"], text=[ta, tb_])
+                if moved:
+                    extra(a, ["bbox"], before=list(a.bbox), after=list(b.bbox))
             elif kind == "text" and a.kind == "type":
-                ta, tb_ = _text_of(a), _text_of(b)
-                if ta is not None and tb_ is not None and ta != tb_:
-                    out["property_changed"] = True
-                    out["changes"].append({"layer": a.path, "text": [ta, tb_]})
+                if text_moved:
+                    prop(a, b, text=[ta, tb_])
                     out.setdefault("texts_after", []).append(tb_)
+                elif moved:   # a changed text may change its own bbox; an unchanged one may not
+                    extra(a, ["bbox"], before=list(a.bbox), after=list(b.bbox))
+            elif kind == "text":
+                if fill_moved:
+                    extra(a, ["fill"])
+                if moved:
+                    extra(a, ["bbox"], before=list(a.bbox), after=list(b.bbox))
             elif kind == "size" and moved:
                 if (a.bbox[2] - a.bbox[0], a.bbox[3] - a.bbox[1]) != (b.bbox[2] - b.bbox[0], b.bbox[3] - b.bbox[1]):
                     out["property_changed"] = True
@@ -659,6 +838,30 @@ def _outside_equal(b: np.ndarray, a: np.ndarray, region, p: dict) -> dict:
             "equal_fraction": round(1.0 - big / max(n, 1), 5), "pixels": n}
 
 
+def _layer_mask(doc: D.Doc, x: D.L, thr: int = 128) -> np.ndarray:
+    """Canvas-size mask of where layer x draws (alpha >= thr; the layer bbox
+    when its pixels cannot be rendered)."""
+    return doc.mask_in(x, doc.canvas, thr)
+
+
+def _mask_delta(before: D.Doc, after: D.Doc, zs: list[int], cb: np.ndarray, ca: np.ndarray,
+                p: dict) -> tuple[float, int]:
+    """Mean ΔE00 between the two composites on the union of the changed layers'
+    alpha (before and after). 0 when no layer property changed."""
+    if not zs:
+        return 0.0, 0
+    mask = np.zeros(cb.shape[:2], bool)
+    for z in zs:
+        mask |= _layer_mask(before, before.layers[z])
+        if z < len(after.layers):
+            mask |= _layer_mask(after, after.layers[z])
+    n = int(mask.sum())
+    if n == 0:
+        return 0.0, 0
+    de = _lab_delta_map(cb[mask].reshape(-1, 1, 3).astype(float), ca[mask].reshape(-1, 1, 3).astype(float))
+    return round(float(de.mean()), 2), n
+
+
 def _measure_trial(ctx: Ctx, doc: D.Doc, t: Any, p: dict, min_de: float) -> dict:
     """status: valid | unverified (cannot be measured) | invalid (measured, not a real edit)."""
     if not isinstance(t, dict):
@@ -683,6 +886,11 @@ def _measure_trial(ctx: Ctx, doc: D.Doc, t: Any, p: dict, min_de: float) -> dict
             if prob:
                 why.append(prob)
                 rec["component_invalid"] = True
+            elif not comp.visible or comp.opacity <= 0:
+                # C3: an edit of a hidden component shows nothing of the delivered PSD.
+                rec["component_hidden"] = True
+                mismatch.append(f"component {comp.path} is hidden in the delivered PSD "
+                                f"(visible={comp.visible}, opacity={comp.opacity}, ancestors included)")
     kind = _property_kind(t.get("property"))
     if kind is None:
         why.append(f"property {t.get('property')!r} is not one of fill/text/size/position")
@@ -732,6 +940,8 @@ def _measure_trial(ctx: Ctx, doc: D.Doc, t: Any, p: dict, min_de: float) -> dict
         m["outside"] = _outside_equal(comp_before, comp_after, region, p)
         m["delta_e"] = round(_lab_delta(comp_before[y0:y1, x0:x1].astype(float),
                                         comp_after[y0:y1, x0:x1].astype(float)), 2)
+        m["mask_delta_e"], m["mask_pixels"] = _mask_delta(doc, after_doc, tree.get("property_layers") or [],
+                                                          comp_before, comp_after, p)
         m["ocr"] = None
         if exp:
             # OCR needs a margin around the glyphs (strokes/shadows reach past the
@@ -754,9 +964,17 @@ def _measure_trial(ctx: Ctx, doc: D.Doc, t: Any, p: dict, min_de: float) -> dict
         rec.update(status="unverified", why=["OCR engine failed on the after composite"])
         return rec
     tree = m["tree"]
-    rec.update(region=m["region"], measured_delta_e=m["delta_e"], after_vs_after_psd=m["after_vs_after_psd"],
+    rec.update(region=m["region"], measured_delta_e=m["delta_e"], mask_delta_e=m["mask_delta_e"],
+               mask_pixels=m["mask_pixels"], after_vs_after_psd=m["after_vs_after_psd"],
                before_vs_delivered=m["before_vs_delivered"], outside=m["outside"],
                psd_changes=tree.get("changes"), after_psd_sha256=after_doc.sha256)
+    if kind in ("fill", "text") and tree.get("extra_changes"):
+        rec["extra_changes"] = tree["extra_changes"][:10]
+        mismatch.append(f"after_psd changes more than the {kind} inside {comp.path}: "
+                        f"{len(tree['extra_changes'])} other change(s)")
+    if tree.get("hidden_property_layers"):
+        rec["component_hidden"] = True
+        mismatch.append(f"the changed layer(s) are hidden: {tree['hidden_property_layers'][:5]}")
     if tree.get("structure"):
         rec["psd_outside_changed"] = True
         mismatch.append(f"after_psd layer tree differs from the delivered PSD: {tree['structure']}")
@@ -798,7 +1016,11 @@ def _measure_trial(ctx: Ctx, doc: D.Doc, t: Any, p: dict, min_de: float) -> dict
         rec["reported_delta_e"] = reported
         if abs(reported - de) > tol:
             mismatch.append(f"reported ΔE {reported} != measured {de} (tol {tol:.2f})")
-    valid = de >= min_de
+    # C3: a fill trial is measured on the alpha of the layer(s) whose fill changed,
+    # not on the bbox of the whole component.
+    valid = (m["mask_delta_e"] if kind == "fill" else de) >= min_de
+    if kind == "fill" and m["mask_delta_e"] < min_de:
+        rec["why"] = [f"ΔE00 on the changed layer's mask {m['mask_delta_e']} < {min_de}"]
     if kind == "text":
         if not exp:
             valid = False
@@ -814,7 +1036,7 @@ def _measure_trial(ctx: Ctx, doc: D.Doc, t: Any, p: dict, min_de: float) -> dict
                 mismatch.append(f"reported ocr_after {got!r} but OCR reads {joined!r}")
             if tree["property_changed"] and not in_psd:
                 mismatch.append(f"after_psd text is not {exp!r}")
-            valid = read_ok and in_psd and de > 0
+            valid = read_ok and in_psd and de > 0 and m["mask_delta_e"] > 0
     if mismatch:
         rec.update(status="invalid", mismatch=mismatch)
     elif not valid:
@@ -852,6 +1074,8 @@ def assess_psd(ctx: Ctx, params: dict) -> dict:
     psd_map = dict(E.public_items(ctx.psd_report or {}))
     deliv_fid = E.fidelity_entries(ctx.delivery) if ctx.delivery else {}
     fid_map = E.fidelity_entries(ctx.fidelity_report) if ctx.fidelity_report else {}
+    source_sha = {s.get("layout"): s.get("sha256") for s in (ctx.brief or {}).get("sources") or []
+                  if isinstance(s, dict) and s.get("layout")} if isinstance(ctx.brief, dict) else {}
     out = {}
     for layout in ctx.psd_layouts():
         entry = E.find_for_layout(psd_map, layout)
@@ -859,6 +1083,13 @@ def assess_psd(ctx: Ctx, params: dict) -> dict:
         rec: dict[str, Any] = {"report_entry": entry is not None}
         fid_sources = [(entry or {}).get("fidelity"), E.find_for_layout(deliv_fid, layout),
                        E.find_for_layout(fid_map, layout)]
+        # the QA must be of the export source recorded in the brief (S3: moved here
+        # from data.export_quality_report so both gates share one rule)
+        want = source_sha.get(layout)
+        got = [f.get("source_sha256") or f.get("target_sha256") for f in fid_sources if isinstance(f, dict)]
+        wrong = sorted({g for g in got if g and want and g != want})
+        if wrong:
+            rec["wrong_source"] = {"brief_source_sha256": want, "qa_sha256": wrong}
         reported = next((E.component_scores(f) for f in fid_sources if E.component_scores(f) is not None), None)
         rec["component_metrics_reported"] = reported is not None
         ed_src = entry if entry is not None and "editability" in entry else \
@@ -912,7 +1143,7 @@ def assess_psd(ctx: Ctx, params: dict) -> dict:
         rec["unverified_trials"] = sum(t["status"] == "unverified" for t in tr)
         for flag in ("trial_mismatch", "component_unknown", "component_ambiguous", "component_invalid",
                      "after_psd_missing", "psd_outside_changed", "property_not_changed", "after_not_of_psd",
-                     "before_not_of_psd", "property_unsupported"):
+                     "before_not_of_psd", "property_unsupported", "extra_changes", "component_hidden"):
             src = "mismatch" if flag == "trial_mismatch" else flag
             rec[f"trial_{flag}" if not flag.startswith("trial_") else flag] = sum(bool(t.get(src)) for t in tr)
         rec["editability_verified"] = rec["valid_trials"] >= p["min_trials"] and not rec["unverified_trials"] \

@@ -67,3 +67,15 @@ Trả lời form quyết định. Mã câu hỏi theo [0-tong-quan.md](0-tong-qu
 | N11 | Trạng thái chốt mâu thuẫn (có ảnh chốt nhưng ghi in_review): lỗi, chặn. |
 | N12 | Layout khác setup không phải lỗi nếu khớp ảnh nguồn export và được ghi rõ trong brief. |
 | N13 | Backdrop popup đạt khi ≥ 99% pixel nằm trong ±1 của parent × 0.2 và độ chi tiết giữ ≥ 0.9. |
+
+## Quyết định đo và chặn (04/12/2026, sau hiệu chỉnh trên dữ liệu thật)
+
+| Mã | Quyết định |
+|---|---|
+| M1 | **Chưa trả lời.** Đổi cách đo độ giống sang SSIM độ sáng sau căn chỉnh, trên ảnh làm mờ, cộng ΔE00 (chặn > 10, review > 5)? |
+| M2 | **Chưa trả lời.** Màn vẽ lại hẳn (pixel-art AS98): thêm chế độ "vẽ lại" khai trong brief, hay giữ chặn và người dùng duyệt từng màn? |
+| M3 | **Chưa trả lời.** Runner tin cậy (script tạo bằng chứng, ngưỡng khóa, bản ghi duyệt chỉ do bước hỏi người dùng ghi), hay giữ như hiện tại? |
+| M4 | Cấm sinh mặc định cả `_pressed` lẫn `_disabled`; chỉ làm khi brief hoặc demo yêu cầu. |
+| M5 | Dải đồng màu ở giữa component giãn được dài tối đa 32 px (thay ngưỡng 16 px agent tự đặt). |
+| M6 | Mỗi PSD giao cần tối thiểu 1 lần thử đổi màu fill và 1 lần thử đổi chữ. |
+| M7 | Các ngưỡng kỹ thuật còn lại (OCR, căn chỉnh, alpha, dung sai px…) giữ làm mặc định, ghi rõ "chưa chốt" để chỉnh sau khi chạy thật. |

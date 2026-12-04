@@ -52,6 +52,11 @@ def merged(defaults: dict, params: dict | None) -> dict:
     out = dict(defaults)
     for k, v in (params or {}).items():
         if k in defaults:
+            # S6 (review 3): a list default (blend_modes...) given as a string or a
+            # mapping would be iterated as characters/keys; refuse it (PARAMS_INVALID).
+            if isinstance(defaults[k], list) and v is not None and not (
+                    isinstance(v, (list, tuple)) and all(isinstance(x, str) for x in v)):
+                raise TypeError(f"param {k} must be a list of strings, got {type(v).__name__}")
             out[k] = v
     return out
 

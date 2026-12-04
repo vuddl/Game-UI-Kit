@@ -12,6 +12,11 @@ re-measures them from the files (see _psd_delivery for the full method and
 the thresholds not yet decided by the user). A report JSON without a kit is
 never a pass (EVIDENCE_UNVERIFIABLE).
 N9: quality checks always run; there is no opt-in flag.
+One definition of a valid QA report (review 3, S2/S3): quality_gate. qa_evidence
+runs quality_gate too (same spec, params) and fails with QUALITY_GATE_FAILED
+when it fails; data.export_quality_report passes exactly when quality_gate
+passes. A runner may call any of them; it should still run both delivery gates
+to get every code.
 Formats other than screen_psd / components_psd / ui_kit cannot be verified
 yet and fail closed (UNSUPPORTED_FORMAT_UNVERIFIED).
 
@@ -31,6 +36,9 @@ What a valid QA report looks like (kit mode, per delivered PSD layout):
          "bbox": [x0, y0, x1, y1]}]}}}               # optional, must lie on the component
   plus an approval record of the screen (briefs/mockup/demos.json ...) whose
   approved image sha256 is the target's.
+  A trial component is visible (opacity > 0, ancestors included) in the
+  delivered PSD, and a fill/text trial's after_psd changes only that property
+  inside it (C3, review 3); components is optional.
   ui_kit: export/sprite_quality_report.json {"elements": {"<name>": {
      "pixel_sha256": "...", "visual_review": {"preview": {"path", "sha256"},
      "reviewed_at": "...", "sprite_sha256": "..."}}}}; the sprite gates run on
@@ -44,6 +52,7 @@ from __future__ import annotations
 import functools
 
 from . import GateResult, gate
+from ._params import typed
 from . import _psd_checks as C
 from . import _psd_delivery as P
 from . import _psd_doc as D
@@ -99,6 +108,8 @@ def _common(ctx: P.Ctx, codes: list, details: dict) -> None:
 
 
 def _binding_codes(r: dict, codes: list) -> None:
+    if r.get("wrong_source"):
+        codes.append("QA_WRONG_SOURCE")
     if r.get("unbound"):
         codes.append("QA_UNBOUND")
     if r.get("stale"):
@@ -134,6 +145,8 @@ _TRIAL_CODES = (
     ("trial_after_not_of_psd", "EDIT_IMAGE_NOT_OF_PSD"),
     ("trial_before_not_of_psd", "EDIT_IMAGE_NOT_OF_PSD"),
     ("trial_property_unsupported", "EDIT_PROPERTY_UNSUPPORTED"),
+    ("trial_extra_changes", "EDIT_EXTRA_CHANGES"),
+    ("trial_component_hidden", "EDIT_COMPONENT_HIDDEN"),
 )
 
 
@@ -162,6 +175,7 @@ def _sprite_codes(s: dict, codes: list, gate_name: str) -> None:
 
 # ---------------------------------------------------------------------------
 @gate("delivery.qa_evidence")
+@typed(formats="str_list", sprite_params="dict")
 @_safe
 def qa_evidence(spec, params):
     """N9 / SX-049 / SX-143: every delivered item is backed by a real, bound,
@@ -189,7 +203,13 @@ def qa_evidence(spec, params):
     UNSUPPORTED_FORMAT_UNVERIFIED  a delivered format this gate cannot check
     TARGET_NOT_APPROVED / TARGET_IS_RENDER / PSD_COMPOSITE_MISSING / COMPONENT_AMBIGUOUS
     EDIT_* / SPRITE_QA_FAILED / UNLISTED_DELIVERY_FILE / UNDECLARED_FORMAT /
-    NO_LAYOUTS / NO_SPRITES / FORMATS_CONFLICT   as in delivery.quality_gate
+    NO_LAYOUTS / NO_SPRITES / FORMATS_CONFLICT / QA_WRONG_SOURCE / EDIT_EXTRA_CHANGES /
+    EDIT_COMPONENT_HIDDEN   as in delivery.quality_gate
+    QUALITY_GATE_FAILED      delivery.quality_gate (run here with the same spec and
+                             params) fails: details.quality_gate lists its codes.
+    S2 (review 3): qa_evidence passes only when quality_gate passes too, so the
+    runner may call either; data.export_quality_report gives the quality_gate
+    verdict as well (one definition of a valid QA report).
     """
     ctx = P.Ctx(spec, params)
     codes, details = [], {"formats": ctx.formats, "ignored_flags": ctx.ignored_flags()}
@@ -217,12 +237,20 @@ def qa_evidence(spec, params):
         s = P.assess_sprites(ctx, params)
         details["sprites"] = s
         _sprite_codes(s, codes, "qa_evidence")
+    # S2 (review 3): evidence that is real but below the quality bar is not a
+    # pass either. qa_evidence also runs quality_gate (same spec and params) and
+    # fails when it fails, so a runner that calls only one of them cannot ship.
+    qg = quality_gate(spec, params)
+    details["quality_gate"] = {"ok": qg.ok, "codes": qg.codes}
+    if not qg.ok:
+        codes.append("QUALITY_GATE_FAILED")
     codes = list(dict.fromkeys(codes))
     return GateResult.failed(*codes, **details) if codes else GateResult.passed(**details)
 
 
 # ---------------------------------------------------------------------------
 @gate("delivery.quality_gate")
+@typed(formats="str_list", sprite_params="dict")
 @_safe
 def quality_gate(spec, params):
     """K2 / SX-136 / SX-143: block packaging until PSD quality is measured and met.
@@ -262,6 +290,15 @@ def quality_gate(spec, params):
     EDIT_IMAGE_NOT_OF_PSD        after image != after_psd composite, or before image
                                  != delivered composite (SSIM < 0.98 / ΔE > 2).
     EDIT_PROPERTY_UNSUPPORTED    property not one of fill/text/size/position.
+    EDIT_EXTRA_CHANGES           a fill/text trial changes something else inside the
+                                 component: visibility, opacity, fill opacity, blend,
+                                 effects, bbox (> 2 px), raster/Smart Object content,
+                                 text in a fill trial, fill in a text trial (C3).
+    EDIT_COMPONENT_HIDDEN        the trial component (ancestors included) is hidden or
+                                 at opacity 0 in the delivered PSD, or the layer whose
+                                 property changed is hidden before/after (C3).
+    QA_WRONG_SOURCE              the fidelity block's source_sha256/target_sha256 is not
+                                 the export source recorded in briefs/export.json sources.
     EDIT_COMPONENT_UNKNOWN       a trial names a component that is not in the PSD.
     COMPONENT_AMBIGUOUS          the component name matches several layers.
     EDIT_COMPONENT_INVALID       not a shape/type layer (or group holding one), or its
@@ -335,6 +372,7 @@ def quality_gate(spec, params):
 
 # ---------------------------------------------------------------------------
 @gate("delivery.background_scope")
+@typed(formats="str_list")
 @_safe
 def background_scope(spec, params):
     """SX-088: when the export brief chose background "redraw", the delivered PSDs

@@ -13,6 +13,7 @@ import statistics
 from pathlib import Path
 
 from . import GateResult, gate
+from ._params import typed
 from ._data_common import first_path, is_box, item_box, item_name, layout_items, load_json, sha256_file
 
 
@@ -90,6 +91,7 @@ def _crosses(box: list[float], viewports: list[dict]) -> bool:
 
 
 @gate("layout.same_component_same_size")
+@typed(families="str_list", reference_instances="str_list", boxes_key="str")
 def same_component_same_size(spec, params):
     """Instances of one component share one size (SX-057, N8).
 
@@ -173,6 +175,7 @@ def _ad_box(data: dict, ad: str, canvas_w: float) -> list[float] | None:
 
 
 @gate("layout.ads_reserved")
+@typed(required_body_side_margins="number_pair", ad="str")
 def ads_reserved(spec, params):
     """Ad space is reserved first; the UI is not shrunk to fit what is left (SX-071, TK-061).
 

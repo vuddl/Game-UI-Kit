@@ -21,6 +21,7 @@ from pathlib import Path
 import numpy as np
 
 from . import GateResult, gate
+from ._params import typed
 from ._sprite_util import (
     alpha_bbox,
     as_paths,
@@ -69,6 +70,7 @@ def _first_word(s: str) -> str:
 
 
 @gate("sprite.unrequested_states")
+@typed(forbidden_states="str_list", state_suffixes="str_list", skip_dirs="str_list", requested_states="str_list")
 def unrequested_states(spec, params):
     """SX-059/SX-060, K3: no state sprite in `forbidden_states` unless requested.
 
@@ -180,6 +182,7 @@ _TEXT_LIKE_ROLES = ["lettering", "label", "logo", "title_art", "text", "caption"
 
 
 @gate("sprite.alpha_specks")
+@typed(exempt_roles="str_list", declared_role="str")
 def alpha_specks(spec, params):
     """SX-040, N2: no stray faint alpha specks.
 
@@ -232,6 +235,7 @@ _NEEDS_TRANSPARENCY = ["icon", "currency_icon", "symbol", "slider_thumb", "item"
 
 
 @gate("sprite.opaque_background")
+@typed(roles_require_transparency="str_list", declared_role="str")
 def opaque_background(spec, params):
     """SX-038: roles that must be cut out (icon, item, thumb...) have transparency.
 
@@ -289,6 +293,7 @@ def _large_components(rgba: np.ndarray, min_fraction: float) -> list[float]:
 
 
 @gate("sprite.composite_parts")
+@typed(free_form_roles="str_list", text_roles="str_list", expected_parts="list", single_char_skip_roles="str_list", declared_role="str")
 def composite_parts(spec, params):
     """SX-051: one resource, one role (track, fill, thumb, icon, text... are separate).
 
@@ -447,6 +452,7 @@ def _component_key(p: Path, params: dict, kit: Path | None, strip: re.Pattern) -
 
 
 @gate("sprite.truncated_by_mask")
+@typed(instance_groups="list_of_lists", forbidden_name_regex="str", instance_suffix_regex="str")
 def truncated_by_mask(spec, params):
     """SX-055/SX-057: no sprite cut by a scroll mask or viewport.
 
@@ -518,6 +524,7 @@ def truncated_by_mask(spec, params):
 
 
 @gate("sprite.near_duplicate_masters")
+@typed(screens="str_list")
 def near_duplicate_masters(spec, params):
     """SX-023/SX-141, S3, N3: near-identical sprites share one master.
 
@@ -612,6 +619,7 @@ def _ocr_kwargs(params: dict, role: str | None) -> dict:
 
 
 @gate("sprite.baked_text")
+@typed(allowed_roles="str_list", text_roles="str_list", single_char_skip_roles="str_list", labels="dict", label="str", declared_role="str")
 def baked_text(spec, params):
     """SX-052, N10: no text baked into UI sprites; plain text is never a sprite.
 
@@ -799,6 +807,7 @@ def _nearest_upscale_factor(rgba: np.ndarray) -> int:
 
 
 @gate("sprite.optimal_size")
+@typed(stretchable_axes="axes", max_placement="number_pair", element="str")
 def optimal_size(spec, params):
     """SX-039, S2, N4: sprite size matches its largest placement.
 

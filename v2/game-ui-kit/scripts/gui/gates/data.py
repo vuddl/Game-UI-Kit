@@ -13,6 +13,7 @@ import re
 from pathlib import Path
 
 from . import GateResult, gate
+from ._params import typed
 from ._data_common import (
     clauses,
     context,
@@ -46,6 +47,7 @@ def _screen_sources(screen: dict) -> list[str]:
 
 
 @gate("data.reference_roles_per_source")
+@typed(capture_prefixes="str_list")
 def reference_roles_per_source(spec, params):
     """Each reference source carries its own role; no role stamped on a whole screen (TK-100, TK-104).
 
@@ -138,40 +140,43 @@ def _ignored_numbers(block, prefix: str = "") -> list[str]:
 
 
 @gate("data.export_quality_report")
+@typed(qa_sources="str_list", not_counted="str_list", formats="str_list")
 def export_quality_report(spec, params):
-    """Every delivered screen has per-component QA numbers (N9, N6).
+    """Every delivered screen has QA that delivery.quality_gate accepts (N9, N6).
 
-    Delivered = a file exists under export/delivery, or the delivery report
-    (or input context `delivery_listing`) lists one; the run status in
-    .gui/state.json does not matter. Each delivered PSD/PSB stem, plus
-    delivery_report.layouts when anything was delivered, needs per-component
-    similarity numbers (`_psd_evidence.component_scores`: a `components` block)
-    in export/psd_report.json[<layout>].fidelity, export/fidelity_report.json
-    or delivery_report.fidelity (keys may be the screen name, SX-097).
-    Whole-screen numbers, `ui_region_ssim` and `regions` do not count; they
-    are listed under details.ignored_numbers.
-    - delivered layout without per-component numbers -> EXPORT_QA_MISSING
-    - a component < floor (0.80) -> EXPORT_QA_BELOW_FLOOR
+    S3 (review 3): one definition of a valid QA report. When anything is
+    delivered, this gate runs delivery.quality_gate itself on the same kit
+    (same reports, same file mounts; floor/review passed as floor/review_below)
+    and passes exactly when it passes. The codes below only say, in export
+    terms, why it failed; details.delivery_quality_gate holds the delivery
+    codes. A kit without a `components` block that quality_gate accepts
+    (components are optional there) passes here; a format quality_gate
+    cannot check (unity, zip...) fails here too.
+
+    Delivered = a file exists under export/delivery (or is mounted there), or
+    the delivery report (or input context `delivery_listing`, an export-only
+    input for fixtures without the large files) lists one; the run status in
+    .gui/state.json does not matter. Reports are read as delivery reads them
+    (kit files, overridden by context psd_report / delivery_report /
+    fidelity_report / brief).
+    When quality_gate fails:
+    - a delivered layout with no per-component numbers in any report
+      (`_psd_evidence.component_scores`) -> EXPORT_QA_MISSING
+    - a reported or measured component < floor (0.80) -> EXPORT_QA_BELOW_FLOOR
     - QA target sha differs from the export source sha -> EXPORT_QA_WRONG_SOURCE
-    - run marked done but nothing delivered -> EXPORT_DELIVERY_MISSING
-    Components in [0.80, 0.95) pass but are listed under needs_review.
-    Nothing delivered and not claimed done -> pass (no export yet).
-
-    N1 (review 2): a number written in a report is not QA. Every delivered
-    layout is also judged by the delivery gates' own assessment
-    (_psd_delivery.assess_psd: the same code as delivery.quality_gate, one
-    source of truth), which re-measures fidelity on the delivered PSD's saved
-    composite against the approved demo and re-runs the edit trials:
-    - the delivered PSD is not in the kit (only listed), so nothing can be
-      measured -> EXPORT_QA_UNVERIFIABLE
-    - the PSD is there but fidelity / edit trials cannot be verified
-      -> EXPORT_QA_UNVERIFIED (details.assessment holds the reasons)
-    - a measured component below floor -> EXPORT_QA_BELOW_FLOOR
+    - the delivered PSD is not in the kit (only listed) -> EXPORT_QA_UNVERIFIABLE
     - reported numbers disagree with the measurement or name components the
       PSD does not have -> EXPORT_QA_MISMATCH
-    File mounts in input context (kit-relative name with "/") work as in the
-    delivery gates.
+    - always -> EXPORT_QA_UNVERIFIED (the delivery is not verified)
+    Whole-screen numbers, `ui_region_ssim` and `regions` never count as
+    per-component QA; they are listed under details.ignored_numbers.
+    A delivered layout listed only (delivery_listing / delivery_report.files)
+    and not in the kit fails in both gates (delivery: DELIVERED_FILE_MISSING).
+    Nothing delivered: run marked done -> EXPORT_DELIVERY_MISSING; otherwise
+    pass (no export yet: there is no delivery for quality_gate to judge).
     """
+    from . import _psd_delivery as P
+    from . import delivery as DG
     from ._psd_evidence import component_scores, find_for_layout
 
     kit = first_path(spec["path"])
@@ -180,10 +185,13 @@ def export_quality_report(spec, params):
     state = load_json_opt(kit / ".gui" / "state.json") or {}
     run = ((state.get("runs") or {}).get("export")) or {}
 
-    brief = load_json_opt(kit / "briefs" / "export.json") or {}
-    delivery = load_json_opt(kit / "export" / "delivery_report.json") or {}
-    psd_report = load_json_opt(kit / "export" / "psd_report.json") or {}
-    fid_report = load_json_opt(kit / "export" / "fidelity_report.json") or {}
+    # the same report sources as the delivery gates
+    dspec = {"path": kit, "context": dict(spec.get("context") or {})}
+    ctx = P.Ctx(dspec, {})
+    brief = ctx.brief if isinstance(ctx.brief, dict) else {}
+    delivery = ctx.delivery if isinstance(ctx.delivery, dict) else {}
+    psd_report = ctx.psd_report if isinstance(ctx.psd_report, dict) else {}
+    fid_report = ctx.fidelity_report if isinstance(ctx.fidelity_report, dict) else {}
     delivery_fid = delivery.get("fidelity") if isinstance(delivery.get("fidelity"), dict) else {}
 
     by_source = _delivered_files(kit, delivery, spec)
@@ -245,36 +253,32 @@ def export_quality_report(spec, params):
         if run.get("status") == "done":
             return GateResult.failed("EXPORT_DELIVERY_MISSING", note="export marked done but nothing delivered", **details)
         return GateResult.passed(note="nothing delivered yet", **details)
-    unverifiable, unverified, mismatch = _measured_qa(kit, spec, layouts, floor, review, below, details)
+
+    qg = DG.quality_gate(dspec, {"floor": floor, "review_below": review})
+    details["delivery_quality_gate"] = {"ok": qg.ok, "codes": qg.codes}
+    unverifiable, mismatch = _measured_qa(qg.details.get("psd") or {}, layouts, below, details)
+    if qg.ok and not unverifiable:
+        return GateResult.passed(**details)
     codes = []
     if missing:
         codes.append("EXPORT_QA_MISSING")
     if below:
         codes.append("EXPORT_QA_BELOW_FLOOR")
-    if wrong_source:
+    if wrong_source or "QA_WRONG_SOURCE" in qg.codes:
         codes.append("EXPORT_QA_WRONG_SOURCE")
     if unverifiable:
         codes.append("EXPORT_QA_UNVERIFIABLE")
-    if unverified:
-        codes.append("EXPORT_QA_UNVERIFIED")
+    codes.append("EXPORT_QA_UNVERIFIED")
     if mismatch:
         codes.append("EXPORT_QA_MISMATCH")
-    if codes:
-        return GateResult.failed(*codes, missing=missing, below_floor=below, wrong_source=wrong_source,
-                                 unverifiable=unverifiable, unverified=unverified, mismatch=mismatch, **details)
-    return GateResult.passed(**details)
+    return GateResult.failed(*codes, missing=missing, below_floor=below, wrong_source=wrong_source,
+                             unverifiable=unverifiable, mismatch=mismatch, **details)
 
 
-def _measured_qa(kit: Path, spec: dict, layouts: list[str], floor: float, review: float,
-                 below: list, details: dict) -> tuple[list, list, list]:
-    """Re-measure every delivered layout with delivery's assess_psd (N1)."""
-    from . import _psd_delivery as P
-
-    ctx_spec = {"path": kit, "context": {k: v for k, v in (spec.get("context") or {}).items()
-                                         if "/" in str(k) or "\\" in str(k)}}
-    ctx = P.Ctx(ctx_spec, {})
-    assessed = P.assess_psd(ctx, {"floor": floor, "review_below": review, "static_checks": False})
-    unverifiable, unverified, mismatch, summary = [], [], [], {}
+def _measured_qa(assessed: dict, layouts: list[str], below: list, details: dict) -> tuple[list, list]:
+    """Summarise quality_gate's per-layout assessment (delivery's assess_psd) for
+    the delivered layouts: (not in the kit, reported numbers disagreeing)."""
+    unverifiable, mismatch, summary = [], [], {}
     for stem in layouts:
         r = assessed.get(stem)
         if r is None:
@@ -289,14 +293,12 @@ def _measured_qa(kit: Path, spec: dict, layouts: list[str], floor: float, review
                          "components": fr.get("components"), "below_floor": r.get("below_floor"),
                          "target_approved": fr.get("target_approved"), "hash": r.get("hash"),
                          "trials": [t.get("status") for t in r.get("trials") or []]}
-        if not r.get("fidelity_measured") or not r.get("editability_verified") or r.get("hash") != "ok":
-            unverified.append(stem)
         if r.get("below_floor") and not any(stem in b for b in below):
             below.append({stem: r["below_floor"]})
         if fr.get("report_mismatch") or fr.get("unknown_components"):
             mismatch.append(stem)
     details["assessment"] = summary
-    return unverifiable, unverified, mismatch
+    return unverifiable, mismatch
 
 
 # ------------------------------------------------------ canvas matches setup
@@ -371,6 +373,7 @@ def _approval_claims(kit: Path, screen: str) -> list[str]:
 
 
 @gate("data.approval_record")
+@typed(screen="str")
 def approval_record(spec, params):
     """An approved screen has one consistent, verifiable approval record (QT-150, N11).
 
@@ -388,11 +391,22 @@ def approval_record(spec, params):
       (demos approval, confirmed.json entry with matching hash, approvals snapshot)
       -> APPROVAL_RECORD_MISSING
     - confirmed.json hash differs from the file -> CONFIRMED_HASH_STALE
+    - params.screen that the kit knows nothing about (not in demos.json,
+      confirmed.json, style/approvals/, no briefs/mockup/<screen>.json, no state
+      claim) -> SCREEN_NOT_FOUND (S6, review 3: never a pass)
     """
     kit = first_path(spec["path"])
     image_root = context(spec, "image_root") or kit
     screen = params.get("screen")
+    if screen is not None and not screen:
+        return GateResult.failed("PARAMS_INVALID", note="params.screen is empty")
     if screen:
+        # S6 (review 3): a screen the kit knows nothing about has no record to
+        # check; it is not a pass.
+        known = _known_screens(kit, image_root)
+        brief = kit / "briefs" / "mockup" / f"{screen}.json"
+        if screen not in known and not brief.is_file() and not _approval_claims(kit, str(screen)):
+            return GateResult.failed("SCREEN_NOT_FOUND", screen=screen, known_screens=known)
         codes, details = _approval_one(kit, image_root, str(screen))
         return GateResult.failed(*codes, **details) if codes else GateResult.passed(**details)
 
@@ -498,6 +512,7 @@ def _approval_one(kit: Path, image_root: Path, screen: str) -> tuple[list[str], 
 # --------------------------------------------- wireframe kept apart (Q5, G1)
 
 @gate("data.wireframe_path_separate")
+@typed(wireframe_dir="str", mockup_dir="str", wireframe_item_key="str")
 def wireframe_path_separate(spec, params):
     """Wireframe layouts live in their own folder and are never overwritten (Q5, G1).
 
@@ -579,6 +594,7 @@ def _select(data, selector: str):
 
 
 @gate("data.export_key_consistent")
+@typed(artifacts="str_list")
 def export_key_consistent(spec, params):
     """Every export artifact is keyed by the same layout stem (SX-127, G10).
 

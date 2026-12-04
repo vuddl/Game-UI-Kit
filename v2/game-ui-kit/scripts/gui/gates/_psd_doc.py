@@ -4,7 +4,7 @@ Reads a PSD once with psd-tools and exposes a flat, z-ordered list of layers
 with the facts the gates need (effective visibility, clipping base, effects,
 alpha masks on demand, embedded PSB documents). Never writes the file.
 
-Documents are cached in memory: (path, mtime_ns, size) -> sha256 -> Doc, so
+Documents are cached in memory by content sha256 (file_sha) -> Doc, so
 cases that share a file (or byte-identical copies, e.g. export/psd and
 export/delivery/PSD) are parsed once. The Doc cache is an LRU of
 DOC_CACHE_SIZE documents (a parsed PSD with its pixels can take hundreds of
@@ -44,21 +44,32 @@ def sha256_file(path: Path) -> str:
 
 
 DOC_CACHE_SIZE = max(1, int(os.environ.get("GUIKIT_PSD_DOC_CACHE", "6")))  # env override for batch runs
-_SHA_BY_STAT: dict[tuple[str, int, int], str] = {}
+_SHA_BY_STAT: dict[tuple, str] = {}
 _DOC_BY_SHA: "OrderedDict[str, Doc]" = OrderedDict()
 
 
+SHA_CACHE_MIN_BYTES = 16 << 20   # smaller files are always hashed again
+
+
 def file_sha(path: Path) -> str:
+    """sha256 of a file. Files under SHA_CACHE_MIN_BYTES (images, reports,
+    most PSDs) are hashed on every call: a rewrite that keeps size and mtime
+    (os.utime) cannot serve a stale hash (review 3, Nhỏ). Larger files are
+    cached by (path, size, mtime_ns, ctime_ns, inode); ctime is the inode change
+    time on POSIX and cannot be set back by the writer (on Windows it is the
+    creation time, which a rewrite in place keeps)."""
     p = Path(path).resolve()
     st = p.stat()
-    key = (str(p).lower(), st.st_mtime_ns, st.st_size)
+    if st.st_size < SHA_CACHE_MIN_BYTES:
+        return sha256_file(p)
+    key = (str(p).lower(), st.st_mtime_ns, st.st_size, st.st_ctime_ns, st.st_ino)
     if key not in _SHA_BY_STAT:
         _SHA_BY_STAT[key] = sha256_file(p)
     return _SHA_BY_STAT[key]
 
 
 def load(path: Path) -> "Doc":
-    """Open a PSD/PSB (cached by path+mtime, then by content hash)."""
+    """Open a PSD/PSB (cached by content hash, see file_sha)."""
     from psd_tools import PSDImage
 
     sha = file_sha(path)

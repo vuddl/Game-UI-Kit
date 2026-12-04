@@ -48,6 +48,10 @@ function applyEdit(doc, e) {
         layer.textItem.contents = e.text;
     } else if (e.op === "move") {
         layer.translate(new UnitValue(e.dx, "px"), new UnitValue(e.dy, "px"));
+    } else if (e.op === "opacity") {
+        layer.opacity = e.value;
+    } else if (e.op === "visible") {
+        layer.visible = e.value;
     } else {
         throw new Error("unknown op " + e.op);
     }

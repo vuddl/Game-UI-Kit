@@ -1,0 +1,16 @@
+{
+  "_source": {
+    "synthetic": true,
+    "variant": "S3: brief khai thêm unity, zip (không kiểm được)"
+  },
+  "form": "export",
+  "formats": [
+    "screen_psd",
+    "unity",
+    "zip"
+  ],
+  "layouts": [
+    "guns__v2"
+  ],
+  "background": "redraw"
+}

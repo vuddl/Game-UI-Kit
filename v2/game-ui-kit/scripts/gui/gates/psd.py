@@ -10,6 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import GateResult, gate
+from ._params import typed
 from . import _psd_checks as C
 from . import _psd_doc as D
 from . import _psd_evidence as E
@@ -46,6 +47,7 @@ def _safe(fn):
 
 # ---------------------------------------------------------------------------
 @gate("psd.hidden_editable_text")
+@typed(allow_hidden_type_regex="str")
 @_safe
 def hidden_editable_text(spec, params):
     """SX-121/SX-052: live text must be visible type layers.
@@ -83,6 +85,7 @@ def hidden_editable_text(spec, params):
 
 # ---------------------------------------------------------------------------
 @gate("psd.material_over_shape")
+@typed(material_params="dict", blend_modes="str_list")
 @_safe
 def material_over_shape(spec, params):
     """SX-117 / N7: material rasters above a visible shape must not cover >= 50%
@@ -118,6 +121,7 @@ def material_over_shape(spec, params):
 
 # ---------------------------------------------------------------------------
 @gate("psd.effects_baked")
+@typed(material_params="dict", surface_name_regex="str")
 @_safe
 def effects_baked(spec, params):
     """SX-116/SX-117: depth and lighting must be live layer effects on shapes,
@@ -162,6 +166,7 @@ def effects_baked(spec, params):
 
 # ---------------------------------------------------------------------------
 @gate("psd.smart_object_crop_only")
+@typed(window_name_regex="str")
 @_safe
 def smart_object_crop_only(spec, params):
     """SX-118/SX-120: a Smart Object must hold isolated artwork, not an opaque
@@ -208,6 +213,7 @@ def smart_object_crop_only(spec, params):
 
 # ---------------------------------------------------------------------------
 @gate("psd.truncated_by_mask")
+@typed(instance_groups="list", forbid_name_regex="str")
 @_safe
 def truncated_by_mask(spec, params):
     """SX-055/SX-057 / N8: repeated instances of one component keep the same size;
@@ -283,6 +289,7 @@ def _component_boxes(spec, params) -> dict:
 
 
 @gate("psd.fidelity_component")
+@typed(components="dict")
 @_safe
 def fidelity_component(spec, params):
     """K2 / N6 / SX-131: fidelity is judged per component, never on the whole screen.

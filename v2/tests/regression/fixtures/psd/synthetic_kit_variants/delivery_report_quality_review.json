@@ -1,0 +1,20 @@
+{
+  "_source": {
+    "synthetic": true,
+    "origin": "Dựng bằng make_trial_kit.py: Photoshop 2027 thật chạy trên BẢN SAO của AS98 guns__v2.psd (render, ảnh/PSD sau khi đổi fill một shape và đổi chữ một type layer, demo = bản sao sửa chữ mô tả rồi xuất PNG). Bản ghi duyệt demo, brief và psd_report là synthetic (viết tay bằng script).",
+    "variant": "S2: delivery report khai quality_status 'needs_review' (một phủ định tự khai được tin)"
+  },
+  "version": 1,
+  "formats": [
+    "screen_psd"
+  ],
+  "layouts": [
+    "guns__v2"
+  ],
+  "files": [
+    "export/delivery/PSD/guns__v2.psd"
+  ],
+  "quality_status": "needs_review",
+  "background_redraw_complete": true,
+  "warnings": []
+}

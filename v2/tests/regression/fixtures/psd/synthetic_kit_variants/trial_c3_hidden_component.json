@@ -1,0 +1,38 @@
+{
+  "_source": {
+    "synthetic": true,
+    "origin": "Dựng bằng make_trial_kit.py: Photoshop 2027 thật chạy trên BẢN SAO của AS98 guns__v2.psd (render, ảnh/PSD sau khi đổi fill một shape và đổi chữ một type layer, demo = bản sao sửa chữ mô tả rồi xuất PNG). Bản ghi duyệt demo, brief và psd_report là synthetic (viết tay bằng script). Trial C3: file Photoshop riêng (c3_*).",
+    "variant": "C3/F4: PSD giao = bản có Card_01_arc/price_gem/silhouette bị ẩn (c3_hidden_delivered.psd); after_psd bật hiện và tô đỏ"
+  },
+  "guns__v2": {
+    "psd": "export/delivery/PSD/guns__v2.psd",
+    "psd_sha256": "70cac0418897c80a79408f120c59b1283676b2f1919225bb7201428a17499361",
+    "fidelity": {
+      "metric": "ssim_rgb per component (top-level groups and layers) vs the composite saved in the PSD",
+      "target": {
+        "path": "style/concepts/guns__approved.png",
+        "sha256": "ac4421bd5e55bc684f6af3765324094a2b989a738afd4bc2e7386bdf25218852"
+      }
+    },
+    "editability": {
+      "trials": [
+        {
+          "component": "Card_01_arc/price_gem/silhouette",
+          "property": "fill_color",
+          "before": {
+            "path": "export/qa/guns__v2/c3_hidden_delivered.png",
+            "sha256": "11ac3c1c0f82c6de2c7e2a01a2c1dd07a23d466ea9cc9699f0bdcef8fbdfe61d"
+          },
+          "after": {
+            "path": "export/qa/guns__v2/c3_hidden_shown_red.png",
+            "sha256": "281f92331efdaf6b46239c80c0c699fd2f09278f366f67527580d14a12aa240e"
+          },
+          "after_psd": {
+            "path": "export/qa/guns__v2/c3_hidden_shown_red.psd",
+            "sha256": "e6c5b72a810448eab75d7a74462f42830ff1ecf9a103712a48ead5297d453954"
+          }
+        }
+      ]
+    }
+  }
+}

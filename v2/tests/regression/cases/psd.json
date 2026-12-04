@@ -816,7 +816,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua",
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua",
       "static_checks": true
     },
     "expect": "fail",
@@ -848,7 +848,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -878,7 +878,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -924,11 +924,12 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "pass",
     "evidence": "Đo bằng gate 04/12 (make_trial_kit.py): psd_sha256 khớp guns__v2.psd; target = demo đã duyệt (sha ac4421bd5e55…, khớp demos.json + snapshot), SSIM toàn màn với composite lưu trong PSD 0.9944 (<0.999, không trùng render); 15 component (group + layer cấp gốc), thấp nhất Weapon Preview 0.9661; render Photoshop trùng composite (mọi component 1.0). Trial fill Card_01_arc/card_face: after_psd chỉ đổi fill (104,82,224)->(235,70,40), ΔE00 vùng 29.65, ngoài vùng ΔE 0; trial text Header/title_GUNS: after_psd đổi chữ GUNS->ARMORY, OCR đọc 'ARMORY', ΔE 42.37, ngoài vùng 99.96% pixel trùng.",
-    "revision": "04/12 (C2): input cũ là JSON giả lập ghi sẵn số (synthetic_pass_psd_report.json), không có file để đo; cổng mới không bao giờ cho JSON đơn lẻ đạt. Chuyển sang kit tự đo được; JSON cũ thành ca fail DLV-021. | 04/12 (rà soát 2, B1/B2/B3): fixture cũ do make_synthetic_kit.py dựng (target trùng render, after vẽ bằng PIL) hợp thức hóa lỗi; dựng lại bằng Photoshop thật (make_trial_kit.py), thêm after_psd cho trial, target = demo đã duyệt khác render; context gắn thêm 2 after_psd."
+    "revision": "04/12 (C2): input cũ là JSON giả lập ghi sẵn số (synthetic_pass_psd_report.json), không có file để đo; cổng mới không bao giờ cho JSON đơn lẻ đạt. Chuyển sang kit tự đo được; JSON cũ thành ca fail DLV-021. | 04/12 (rà soát 2, B1/B2/B3): fixture cũ do make_synthetic_kit.py dựng (target trùng render, after vẽ bằng PIL) hợp thức hóa lỗi; dựng lại bằng Photoshop thật (make_trial_kit.py), thêm after_psd cho trial, target = demo đã duyệt khác render; context gắn thêm 2 after_psd. | 04/12 (rà soát 3, S8): thêm required: true — thiếu file ngoài repo thì FAIL (không skip), kèm cách dựng lại.",
+    "required": true
   },
   {
     "id": "DLV-010",
@@ -968,11 +969,12 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "pass",
     "evidence": "Đo bằng gate 04/12 (make_trial_kit.py): psd_sha256 khớp guns__v2.psd; target = demo đã duyệt (sha ac4421bd5e55…, khớp demos.json + snapshot), SSIM toàn màn với composite lưu trong PSD 0.9944 (<0.999, không trùng render); 15 component (group + layer cấp gốc), thấp nhất Weapon Preview 0.9661; render Photoshop trùng composite (mọi component 1.0). Trial fill Card_01_arc/card_face: after_psd chỉ đổi fill (104,82,224)->(235,70,40), ΔE00 vùng 29.65, ngoài vùng ΔE 0; trial text Header/title_GUNS: after_psd đổi chữ GUNS->ARMORY, OCR đọc 'ARMORY', ΔE 42.37, ngoài vùng 99.96% pixel trùng.",
-    "revision": "04/12 (C2): input cũ là delivery report + psd report JSON giả lập; chuyển sang kit synthetic_kit + context delivery_report để cổng đo lại được. Lý do cũ (cần context psd_report) vẫn giữ: psd_report nằm trong kit. | 04/12 (rà soát 2, B1/B2/B3): fixture cũ do make_synthetic_kit.py dựng (target trùng render, after vẽ bằng PIL) hợp thức hóa lỗi; dựng lại bằng Photoshop thật (make_trial_kit.py), thêm after_psd cho trial, target = demo đã duyệt khác render; context gắn thêm 2 after_psd."
+    "revision": "04/12 (C2): input cũ là delivery report + psd report JSON giả lập; chuyển sang kit synthetic_kit + context delivery_report để cổng đo lại được. Lý do cũ (cần context psd_report) vẫn giữ: psd_report nằm trong kit. | 04/12 (rà soát 2, B1/B2/B3): fixture cũ do make_synthetic_kit.py dựng (target trùng render, after vẽ bằng PIL) hợp thức hóa lỗi; dựng lại bằng Photoshop thật (make_trial_kit.py), thêm after_psd cho trial, target = demo đã duyệt khác render; context gắn thêm 2 after_psd. | 04/12 (rà soát 3, S8): thêm required: true — thiếu file ngoài repo thì FAIL (không skip), kèm cách dựng lại.",
+    "required": true
   },
   {
     "id": "DLV-005",
@@ -1034,7 +1036,8 @@
     },
     "expect": "pass",
     "evidence": "Đo bằng gate 04/12 (make_trial_kit.py): psd_sha256 khớp guns__v2.psd; target = demo đã duyệt (sha ac4421bd5e55…, khớp demos.json + snapshot), SSIM toàn màn với composite lưu trong PSD 0.9944 (<0.999, không trùng render); 15 component (group + layer cấp gốc), thấp nhất Weapon Preview 0.9661; render Photoshop trùng composite (mọi component 1.0). Trial fill Card_01_arc/card_face: after_psd chỉ đổi fill (104,82,224)->(235,70,40), ΔE00 vùng 29.65, ngoài vùng ΔE 0; trial text Header/title_GUNS: after_psd đổi chữ GUNS->ARMORY, OCR đọc 'ARMORY', ΔE 42.37, ngoài vùng 99.96% pixel trùng.",
-    "revision": "04/12 (C2): input cũ là JSON giả lập; chuyển sang kit tự đo được. JSON cũ thành ca fail DLV-022. (Lần đổi trước: N9 bỏ cờ quality_required.) | 04/12 (rà soát 2, B1/B2/B3): fixture cũ do make_synthetic_kit.py dựng (target trùng render, after vẽ bằng PIL) hợp thức hóa lỗi; dựng lại bằng Photoshop thật (make_trial_kit.py), thêm after_psd cho trial, target = demo đã duyệt khác render; context gắn thêm 2 after_psd."
+    "revision": "04/12 (C2): input cũ là JSON giả lập; chuyển sang kit tự đo được. JSON cũ thành ca fail DLV-022. (Lần đổi trước: N9 bỏ cờ quality_required.) | 04/12 (rà soát 2, B1/B2/B3): fixture cũ do make_synthetic_kit.py dựng (target trùng render, after vẽ bằng PIL) hợp thức hóa lỗi; dựng lại bằng Photoshop thật (make_trial_kit.py), thêm after_psd cho trial, target = demo đã duyệt khác render; context gắn thêm 2 after_psd. | 04/12 (rà soát 3, S8): thêm required: true — thiếu file ngoài repo thì FAIL (không skip), kèm cách dựng lại.",
+    "required": true
   },
   {
     "id": "DLV-007",
@@ -1306,7 +1309,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -1352,7 +1355,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -1398,7 +1401,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -1444,7 +1447,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -1490,7 +1493,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -1536,7 +1539,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -1582,7 +1585,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -1629,7 +1632,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -1675,7 +1678,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -1703,7 +1706,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -1778,7 +1781,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -1934,7 +1937,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -1981,7 +1984,8 @@
     },
     "expect": "pass",
     "evidence": "guns__v2.psd: layer phủ canvas duy nhất là shape 'background' (-1,-1,1921,1081); không có pixel/SO raster >= 90% canvas. psd-tools, 04/12.",
-    "revision": "04/12 (rà soát 2, B1/B2/B3): fixture cũ do make_synthetic_kit.py dựng (target trùng render, after vẽ bằng PIL) hợp thức hóa lỗi; dựng lại bằng Photoshop thật (make_trial_kit.py), thêm after_psd cho trial, target = demo đã duyệt khác render; context gắn thêm 2 after_psd."
+    "revision": "04/12 (rà soát 2, B1/B2/B3): fixture cũ do make_synthetic_kit.py dựng (target trùng render, after vẽ bằng PIL) hợp thức hóa lỗi; dựng lại bằng Photoshop thật (make_trial_kit.py), thêm after_psd cho trial, target = demo đã duyệt khác render; context gắn thêm 2 after_psd. | 04/12 (rà soát 3, S8): thêm required: true — thiếu file ngoài repo thì FAIL (không skip), kèm cách dựng lại.",
+    "required": true
   },
   {
     "id": "DLV-029",
@@ -2021,7 +2025,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -2069,7 +2073,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -2117,7 +2121,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -2164,7 +2168,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -2212,7 +2216,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -2259,7 +2263,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -2306,7 +2310,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -2354,7 +2358,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -2401,7 +2405,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -2454,7 +2458,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -2583,7 +2587,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -2630,7 +2634,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -2677,7 +2681,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -2773,7 +2777,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -2819,7 +2823,7 @@
       "floor": 0.8,
       "review_below": 0.95,
       "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -2934,5 +2938,301 @@
       "EVIDENCE_UNVERIFIABLE"
     ],
     "evidence": "{'album': {'fidelity': {'components': {'anything': 0.99}}}}: không có file nào để đo."
+  },
+  {
+    "id": "DLV-051",
+    "title": "Trial fill hợp lệ giả: fill chỉ đổi +2 (không thấy), thay đổi nhìn thấy là opacity group = 0",
+    "rules": [
+      "SX-143",
+      "K2"
+    ],
+    "origin": "Rà soát 3 (2026-12-04) mục C3, tấn công atk2.py f3/f4 làm lại bằng Photoshop thật: make_trial_kit.py --c3-only (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd); psd_report là biến thể synthetic của kit đạt.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_c3_fill_tiny_group_opacity0.json",
+        "export/qa/guns__v2/c3_tiny_fill_group_opacity0.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/c3_tiny_fill_group_opacity0.psd"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "after_psd_c3": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/c3_tiny_fill_group_opacity0.psd",
+        "sha256": "7a34db6f627925ccec5f23cf4a19d6fc3c57c2240eb061ed6f33d74867098d74"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EDIT_EXTRA_CHANGES",
+      "EDIT_PROPERTY_NOT_CHANGED",
+      "PSD_EDITABILITY_NOT_VERIFIED"
+    ],
+    "evidence": "Đo bằng gate 04/12: trial component group Card_01_arc, property fill_color; after_psd (Photoshop) đổi fill card_face (104,82,224)->(106,82,224), ΔE00 giữa hai màu fill 0.32 (< 10), và opacity group Card_01_arc 255->0 (13 layer trong group đổi opacity hiệu dụng). ΔE00 vùng bbox group 37.6 (gate cũ coi là hợp lệ).",
+    "required": true
+  },
+  {
+    "id": "DLV-052",
+    "title": "Trial trên component đang ẩn trong PSD giao; after_psd bật hiện và tô đỏ",
+    "rules": [
+      "SX-143",
+      "K2"
+    ],
+    "origin": "Rà soát 3 (2026-12-04) mục C3, tấn công atk2.py f3/f4 làm lại bằng Photoshop thật: make_trial_kit.py --c3-only (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd); psd_report là biến thể synthetic của kit đạt.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/c3_hidden_delivered.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_c3_hidden_component.json",
+        "export/qa/guns__v2/c3_hidden_shown_red.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/c3_hidden_shown_red.psd"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "delivered_c3": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/c3_hidden_delivered.psd",
+        "sha256": "70cac0418897c80a79408f120c59b1283676b2f1919225bb7201428a17499361"
+      },
+      "after_psd_c3": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/c3_hidden_shown_red.psd",
+        "sha256": "e6c5b72a810448eab75d7a74462f42830ff1ecf9a103712a48ead5297d453954"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EDIT_COMPONENT_HIDDEN",
+      "EDIT_EXTRA_CHANGES",
+      "PSD_EDITABILITY_NOT_VERIFIED"
+    ],
+    "evidence": "Đo bằng gate 04/12: PSD giao = bản sao guns__v2 với Card_01_arc/price_gem/silhouette ẩn (Photoshop); after_psd = bản sao với layer đó hiện, fill (18,220,243)->(255,0,0) (ΔE00 62.6). Component ẩn trong PSD giao, after_psd đổi visibility của nó; ΔE00 trên mask 16.9 (gate cũ cho PASS).",
+    "required": true
+  },
+  {
+    "id": "DLV-053",
+    "title": "Trial text trên group nhưng after_psd đổi fill (không đổi chữ)",
+    "rules": [
+      "SX-143",
+      "K2"
+    ],
+    "origin": "Rà soát 3 (2026-12-04) mục C3 (trial text/fill phải chỉ đổi đúng thuộc tính nêu). Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_c3_text_trial_fill_changed.json"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EDIT_EXTRA_CHANGES",
+      "EDIT_PROPERTY_NOT_CHANGED",
+      "PSD_EDITABILITY_NOT_VERIFIED"
+    ],
+    "evidence": "trial component Card_01_arc, property text, expected_text ARMORY, after_psd = after_fill_card_face.psd: fill card_face đổi (ΔE00 45.8), không type layer nào trong group đổi chữ. Đo bằng gate 04/12.",
+    "required": true
+  },
+  {
+    "id": "DLV-054",
+    "title": "Kit Photoshop thật đạt khi psd_report không có khối components (components là tùy chọn)",
+    "rules": [
+      "SX-143",
+      "SX-049"
+    ],
+    "origin": "Rà soát 3 mục S3. Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/fidelity_no_components.json"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "pass",
+    "evidence": "Như DLV-004 nhưng psd_report bỏ fidelity.components: gate tự đo 15 component (thấp nhất Weapon Preview 0.9661), 2 trial hợp lệ (fill: ΔE00 trên mask card_face 30.39; text: OCR ARMORY). Cùng input: DAT-033.",
+    "required": true
+  },
+  {
+    "id": "DLV-055",
+    "title": "qa_evidence không đạt khi quality_gate không đạt (delivery report khai quality_status needs_review)",
+    "rules": [
+      "SX-143",
+      "N9"
+    ],
+    "origin": "Rà soát 3 mục S2 (qa_evidence PASS trong khi quality_gate FAIL). Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.qa_evidence",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "delivery_report": "fixtures/psd/synthetic_kit_variants/delivery_report_quality_review.json"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      }
+    },
+    "params": {
+      "decision": "S2: qa_evidence chạy luôn quality_gate (cùng spec, params) và fail khi nó fail"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "QUALITY_GATE_FAILED"
+    ],
+    "evidence": "Bằng chứng QA đủ (như DLV-006) nhưng delivery report khai quality_status 'needs_review': quality_gate báo QUALITY_NEEDS_REVIEW; qa_evidence cũ vẫn PASS.",
+    "required": true
+  },
+  {
+    "id": "DLV-056",
+    "title": "Kit khai format unity/zip trong brief: quality_gate không đạt (cặp với DAT-034)",
+    "rules": [
+      "SX-137",
+      "SX-143"
+    ],
+    "origin": "Rà soát 3 mục S3. Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "brief": "fixtures/psd/synthetic_kit_variants/brief_unity_zip.json"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      }
+    },
+    "params": {
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10: đề xuất SX-117, chưa chốt; hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "UNSUPPORTED_FORMAT_UNVERIFIED"
+    ],
+    "evidence": "brief synthetic khai formats [screen_psd, unity, zip]; unity, zip không kiểm được.",
+    "required": true
   }
 ]

@@ -10,6 +10,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from . import GateResult, gate
+from ._params import typed
 from ._data_common import first_path, load_json_opt
 
 _DEFAULT_MARKERS = (
@@ -82,6 +83,7 @@ def no_done_with_pending_question(spec, params):
 
 
 @gate("flow.single_question_record")
+@typed(legacy_pending_markers="str_list", question_record="str")
 def single_question_record(spec, params):
     """A pending question exists only in the question record (Q2, G4).
 

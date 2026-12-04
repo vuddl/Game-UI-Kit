@@ -30,10 +30,21 @@ run in another installation (app.path check). Photoshop must not ask before
 running scripts (PSUserConfig.txt `WarnRunningScripts 0`); this script never
 changes that preference: it stops and says so (S6: the user decides).
 
+C3 attack fixtures (review 3), also made by Photoshop on the same copy:
+  c3_tiny_fill_group_opacity0.psd/png  fill of FILL_LAYER moved by +2 on red
+                        (invisible) and its group set to opacity 0 (the visible change)
+  c3_hidden_delivered.psd/png  HIDDEN_LAYER hidden: stands for a delivered PSD in
+                        which the trial component is not visible
+  c3_hidden_shown_red.psd/png  HIDDEN_LAYER (visible, as in the source) with a red
+                        fill: the after_psd of a trial on the hidden component
+  and variants trial_c3_* of the passing report that use them.
+
 Run (from v2/):
   .venv\\Scripts\\python.exe tests/regression/fixtures/psd/make_trial_kit.py <delivered guns__v2.psd>
-      [--photoshop "C:/Program Files/Adobe/Adobe Photoshop 2027/Photoshop.exe"] [--reuse]
+      [--photoshop "C:/Program Files/Adobe/Adobe Photoshop 2027/Photoshop.exe"] [--reuse] [--c3-only]
 --reuse skips Photoshop when its outputs already exist in PSD_DIR.
+--c3-only (re)builds only the C3 attack fixtures and their variants; the rest
+of the kit (and every sha256 recorded in the cases) is left as it is.
 """
 
 from __future__ import annotations
@@ -76,6 +87,8 @@ FILL_RGB = [235, 70, 40]
 TEXT_LAYER = "Header/title_GUNS"         # a type layer
 NEW_TEXT = "ARMORY"
 DEMO_EDIT = {"op": "text", "layer": "Weapon Preview/description", "text": "Reach level 12 to unlock"}
+HIDDEN_LAYER = "Card_01_arc/price_gem/silhouette"   # a small shape inside the fill trial's card
+C3_FILL_STEP = 2.0                        # +2 on red: below any visible difference
 OTHER_PSD_NAME = "guns__v1.psd"          # same-size PSD next to the source, for the A4 attack image
 
 ORIGIN = ("Dựng bằng make_trial_kit.py: Photoshop 2027 thật chạy trên BẢN SAO của AS98 guns__v2.psd "
@@ -190,6 +203,88 @@ def photoshop_outputs(source: Path, exe: Path, reuse: bool) -> dict:
     return o
 
 
+def c3_outputs(source: Path, exe: Path, reuse: bool) -> dict:
+    """Photoshop outputs of the C3 attacks (review 3), on the same source copy."""
+    PSD_DIR.mkdir(parents=True, exist_ok=True)
+    copy_path = PSD_DIR / "source_copy.psd"
+    if not copy_path.is_file() or sha(copy_path) != sha(source):
+        shutil.copyfile(source, copy_path)
+    names = ("c3_tiny_fill_group_opacity0", "c3_hidden_delivered", "c3_hidden_shown_red")
+    o = {f"{n}_{ext}": PSD_DIR / f"{n}.{ext}" for n in names for ext in ("psd", "png")}
+    if reuse and all(p.is_file() for p in o.values()):
+        o["photoshop"] = "reused"
+        return o
+    doc = D.load(copy_path)
+    face = next(x for x in doc.layers if x.path == FILL_LAYER)
+    tiny = [round(v) for v in P._fill_rgb(face)]
+    tiny[0] = min(255, tiny[0] + C3_FILL_STEP)
+    group = FILL_LAYER.split("/")[0]
+    cfg = {"source": copy_path.as_posix(), "jobs": [
+        {"name": names[0], "edits": [{"op": "fill", "layer": FILL_LAYER, "rgb": tiny},
+                                     {"op": "opacity", "layer": group, "value": 0}],
+         "psd": o[f"{names[0]}_psd"].as_posix(), "png": o[f"{names[0]}_png"].as_posix()},
+        {"name": names[1], "edits": [{"op": "visible", "layer": HIDDEN_LAYER, "value": False}],
+         "psd": o[f"{names[1]}_psd"].as_posix(), "png": o[f"{names[1]}_png"].as_posix()},
+        {"name": names[2], "edits": [{"op": "fill", "layer": HIDDEN_LAYER, "rgb": [255, 0, 0]}],
+         "psd": o[f"{names[2]}_psd"].as_posix(), "png": o[f"{names[2]}_png"].as_posix()},
+    ]}
+    r = run_photoshop(exe, cfg)
+    if sha(copy_path) != sha(source):
+        raise SystemExit("the source copy changed during the Photoshop run")
+    o["photoshop"] = {"version": r.get("photoshop"), "app_path": r.get("app_path")}
+    return o
+
+
+def build_c3_variants(o3: dict, report: dict, render: dict, a_fill: dict, psd_fill: dict) -> dict:
+    """Variants of the passing report for the C3 attacks; returns facts to print."""
+    def variant(name: str, why: str, fn) -> None:
+        rep = copy.deepcopy(report)
+        fn(rep[LAYOUT])
+        rep["_source"] = {"synthetic": True, "origin": ORIGIN + " Trial C3: file Photoshop riêng (c3_*).",
+                          "variant": why}
+        write(VAR / f"{name}.json", rep)
+
+    group = FILL_LAYER.split("/")[0]
+    f3_png = copy_in(o3["c3_tiny_fill_group_opacity0_png"], f"{QA}/c3_tiny_fill_group_opacity0.png")
+    f3_psd = {"path": f"{QA}/c3_tiny_fill_group_opacity0.psd", "sha256": sha(o3["c3_tiny_fill_group_opacity0_psd"])}
+    variant("trial_c3_fill_tiny_group_opacity0",
+            f"C3/F3: trial fill trên group {group}: fill {FILL_LAYER} chỉ +{C3_FILL_STEP:g} kênh đỏ (không thấy), "
+            f"thay đổi nhìn thấy là opacity group = 0",
+            lambda e: e["editability"].__setitem__("trials", [{
+                "component": group, "property": "fill_color", "before": dict(render), "after": f3_png,
+                "after_psd": f3_psd}]))
+    hid_png = copy_in(o3["c3_hidden_delivered_png"], f"{QA}/c3_hidden_delivered.png")
+    red_png = copy_in(o3["c3_hidden_shown_red_png"], f"{QA}/c3_hidden_shown_red.png")
+    red_psd = {"path": f"{QA}/c3_hidden_shown_red.psd", "sha256": sha(o3["c3_hidden_shown_red_psd"])}
+
+    def hidden(e):
+        e["psd_sha256"] = sha(o3["c3_hidden_delivered_psd"])
+        e["fidelity"].pop("render", None)
+        e["fidelity"].pop("components", None)
+        e["editability"]["trials"] = [{"component": HIDDEN_LAYER, "property": "fill_color",
+                                       "before": hid_png, "after": red_png, "after_psd": red_psd}]
+    variant("trial_c3_hidden_component",
+            f"C3/F4: PSD giao = bản có {HIDDEN_LAYER} bị ẩn (c3_hidden_delivered.psd); after_psd bật hiện và tô đỏ",
+            hidden)
+    variant("trial_c3_text_trial_fill_changed",
+            f"C3: trial text trên group {group} nhưng after_psd là PSD đổi fill {FILL_LAYER} (không đổi chữ)",
+            lambda e: e["editability"].__setitem__("trials", [{
+                "component": group, "property": "text", "before": dict(render), "after": a_fill,
+                "after_psd": psd_fill, "expected_text": "ARMORY"}]))
+    return {"c3_psd_sha256": {p.name: sha(p) for k, p in o3.items() if k.endswith("_psd")},
+            "photoshop": o3["photoshop"]}
+
+
+def c3_only(source: Path, exe: Path, reuse: bool) -> None:
+    """Rebuild only the C3 fixtures from the kit as it is (no other file changes)."""
+    o3 = c3_outputs(source, exe, reuse)
+    report = json.loads((KIT / "export" / "psd_report.json").read_text(encoding="utf-8"))
+    t_fill = report[LAYOUT]["editability"]["trials"][0]
+    out = build_c3_variants(o3, report, dict(report[LAYOUT]["fidelity"]["render"]), dict(t_fill["after"]),
+                            dict(t_fill["after_psd"]))
+    print(json.dumps(out, ensure_ascii=False, indent=1, default=str))
+
+
 # ---------------------------------------------------------------------------
 def rgb(p: Path) -> np.ndarray:
     with Image.open(p) as im:
@@ -201,9 +296,14 @@ def main() -> None:
     ap.add_argument("source", help="the delivered PSD (AS98 export/delivery/PSD/guns__v2.psd)")
     ap.add_argument("--photoshop", default=DEFAULT_PS)
     ap.add_argument("--reuse", action="store_true")
+    ap.add_argument("--c3-only", action="store_true")
     a = ap.parse_args()
     source = Path(a.source)
+    if a.c3_only:
+        c3_only(source, Path(a.photoshop), a.reuse)
+        return
     o = photoshop_outputs(source, Path(a.photoshop), a.reuse)
+    o3 = c3_outputs(source, Path(a.photoshop), a.reuse)
 
     for d in (KIT, VAR, EMPTY_KIT, SPRITE_KIT):
         if d.exists() and d != VAR:
@@ -287,6 +387,13 @@ def main() -> None:
             lambda e: e["editability"]["trials"][0]["after"].__setitem__("path", f"{QA}/deleted_after.png"))
     variant("trial_unknown_component", "trial fill: component 'x' không có trong PSD",
             lambda e: e["editability"]["trials"][0].__setitem__("component", "x"))
+    variant("fidelity_no_components", "S3: bỏ khối components (tùy chọn theo docstring delivery); mọi thứ khác giữ",
+            lambda e: e["fidelity"].pop("components"))
+    write(VAR / "delivery_report_quality_review.json", {
+        "_source": {"synthetic": True, "origin": ORIGIN,
+                    "variant": "S2: delivery report khai quality_status 'needs_review' (một phủ định tự khai được tin)"},
+        "version": 1, "formats": ["screen_psd"], "layouts": [LAYOUT], "files": [DELIVERED],
+        "quality_status": "needs_review", "background_redraw_complete": True, "warnings": []})
     variant("psd_sha_missing", "bỏ psd_sha256", lambda e: e.pop("psd_sha256"))
     variant("psd_sha_stale", "psd_sha256 của file khác", lambda e: e.__setitem__("psd_sha256", "0" * 64))
 
@@ -357,8 +464,13 @@ def main() -> None:
             lambda e: e["fidelity"].__setitem__("render", half_ref))
     variant("target_render_half_card", "A10 gốc: render = target = ảnh sửa nửa Card_09",
             lambda e: e["fidelity"].update(render=half_ref, target=dict(half_ref)))
+    c3_facts = build_c3_variants(o3, report, render, a_fill, psd_fill)
     write(VAR / "brief_ui_kit_only.json", {"_source": {"synthetic": True, "variant": "A6: brief chỉ khai ui_kit"},
                                            "form": "export", "formats": ["ui_kit"], "background": "image"})
+    write(VAR / "brief_unity_zip.json", {"_source": {"synthetic": True,
+                                                    "variant": "S3: brief khai thêm unity, zip (không kiểm được)"},
+                                        "form": "export", "formats": ["screen_psd", "unity", "zip"],
+                                        "layouts": [LAYOUT], "background": "redraw"})
     write(VAR / "sprite_report_empty.json", {"_source": {"synthetic": True, "variant": "A6"}, "elements": {}})
     write(VAR / "delivery_report_lists_one.json", {
         "_source": {"synthetic": True, "variant": "A5: chỉ liệt kê guns__v2 trong khi export/delivery còn PSD khác"},
@@ -383,6 +495,7 @@ def main() -> None:
 
     print(json.dumps({
         "photoshop": o["photoshop"],
+        "c3": c3_facts,
         "psd_dir": str(PSD_DIR),
         "psd_sha256": {p.name: sha(p) for p in (o["fill_psd"], o["text_psd"], o["nocomp_psd"])},
         "screen_ssim_target_vs_composite": fr["screen_ssim"],
