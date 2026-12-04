@@ -18,7 +18,8 @@
       "allow_hidden_type_regex": null,
       "raster_in_place_min_iou": 0.5,
       "min_visible_type": 1,
-      "visibility": "effective (layer và mọi group cha)"
+      "visibility": "effective (layer và mọi group cha)",
+      "allow_hidden_type_regex_note": "null = mặc định AD_PLACEHOLDER_REGEX của gate (\\b(banner|mrec|interstitial)[\\s_-]*ads?\\b|\\b(ads?|banner|mrec)[\\s_-]*placeholder\\b); \"\" tắt miễn trừ"
     },
     "expect": "fail",
     "expect_codes": [
@@ -45,7 +46,8 @@
       "allow_hidden_type_regex": null,
       "raster_in_place_min_iou": 0.5,
       "min_visible_type": 1,
-      "visibility": "effective (layer và mọi group cha)"
+      "visibility": "effective (layer và mọi group cha)",
+      "allow_hidden_type_regex_note": "null = mặc định AD_PLACEHOLDER_REGEX của gate (\\b(banner|mrec|interstitial)[\\s_-]*ads?\\b|\\b(ads?|banner|mrec)[\\s_-]*placeholder\\b); \"\" tắt miễn trừ"
     },
     "expect": "pass",
     "evidence": "30/30 type layer hiển thị, 0 ẩn (bản delivery; bản export/psd khác hash có 31/31). psd-tools, 04/12."
@@ -68,7 +70,8 @@
       "allow_hidden_type_regex": null,
       "raster_in_place_min_iou": 0.5,
       "min_visible_type": 1,
-      "visibility": "effective (layer và mọi group cha)"
+      "visibility": "effective (layer và mọi group cha)",
+      "allow_hidden_type_regex_note": "null = mặc định AD_PLACEHOLDER_REGEX của gate (\\b(banner|mrec|interstitial)[\\s_-]*ads?\\b|\\b(ads?|banner|mrec)[\\s_-]*placeholder\\b); \"\" tắt miễn trừ"
     },
     "expect": "pass",
     "evidence": "6/6 type layer hiển thị, 0 ẩn. psd-tools, 04/12."
@@ -886,43 +889,22 @@
   },
   {
     "id": "DLV-004",
-    "title": "Report giả lập đạt: fidelity theo component + thử sửa thật + quality pass",
+    "title": "Kit giả lập đạt: PSD thật + render/demo + ảnh thử sửa, cổng tự đo lại mọi số",
     "rules": [
       "SX-143"
     ],
-    "origin": "synthetic (dẫn xuất từ fixture AS94, liệt kê trường đã đổi trong _source)",
+    "origin": "synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
     "gate": "delivery.quality_gate",
     "input": {
-      "kind": "json",
-      "path": "fixtures/psd/synthetic_pass_psd_report.json",
-      "sha256": null
-    },
-    "params": {
-      "formats": [
-        "screen_psd"
-      ],
-      "floor": 0.8,
-      "review_below": 0.95,
-      "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
-    },
-    "expect": "pass",
-    "evidence": "Mọi layout fidelity_verified=true, editability_verified=true, có editability.trials (fill_color, ΔE vùng 18.4), fidelity theo component SSIM 0.962. Không phải dữ liệu thật: chưa có bản giao nào đạt cổng mới."
-  },
-  {
-    "id": "DLV-010",
-    "title": "Delivery report giả lập đạt: quality pass, nền redraw xong, fidelity theo component",
-    "rules": [
-      "SX-143"
-    ],
-    "origin": "synthetic (dẫn xuất từ as94_delivery_report_excerpt.json, trường đổi liệt kê trong _source)",
-    "gate": "delivery.quality_gate",
-    "input": {
-      "kind": "json",
-      "path": "fixtures/psd/synthetic_pass_delivery_report.json",
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
       "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
       "context": {
-        "psd_report": "fixtures/psd/synthetic_pass_psd_report.json"
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd"
       }
     },
     "params": {
@@ -935,8 +917,42 @@
       "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "pass",
-    "evidence": "quality_status=pass, fidelity_verified=true, editability_verified=true, background_redraw_complete=true, warnings=[]. Không phải dữ liệu thật.",
-    "revision": "Thêm context psd_report: delivery report chỉ là manifest, không chứa bằng chứng thử sửa; theo K2 cổng đòi report editability đo được thay vì cờ editability_verified (siết chặt, không làm yếu)."
+    "evidence": "Đo bằng gate 04/12: psd_sha256 khớp guns__v2.psd; render khớp composite lưu trong PSD (SSIM 1.0); 13 component = group cấp gốc (Header, Equipped, Card_01..09, Weapon Preview, Tabs), SSIM đo lại 1.0 khớp số report; trial fill card_face bbox [44,373,445,576] ΔE00 đo 38.02 (report 38.02), trial text title_GUNS bbox [135,49,312,98] OCR đọc 'ARMORY' = expected_text, ΔE 31.22.",
+    "revision": "04/12 (C2): input cũ là JSON giả lập ghi sẵn số (synthetic_pass_psd_report.json), không có file để đo; cổng mới không bao giờ cho JSON đơn lẻ đạt. Chuyển sang kit tự đo được; JSON cũ thành ca fail DLV-021."
+  },
+  {
+    "id": "DLV-010",
+    "title": "Kit giả lập đạt có delivery report: quality pass, nền redraw, file giao liệt kê, mọi số đo lại được",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "delivery_report": "fixtures/psd/synthetic_kit_delivery_report.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "pass",
+    "evidence": "Đo bằng gate 04/12: psd_sha256 khớp guns__v2.psd; render khớp composite lưu trong PSD (SSIM 1.0); 13 component = group cấp gốc (Header, Equipped, Card_01..09, Weapon Preview, Tabs), SSIM đo lại 1.0 khớp số report; trial fill card_face bbox [44,373,445,576] ΔE00 đo 38.02 (report 38.02), trial text title_GUNS bbox [135,49,312,98] OCR đọc 'ARMORY' = expected_text, ΔE 31.22. delivery_report liệt kê export/delivery/PSD/guns__v2.psd, quality_status=pass.",
+    "revision": "04/12 (C2): input cũ là delivery report + psd report JSON giả lập; chuyển sang kit synthetic_kit + context delivery_report để cổng đo lại được. Lý do cũ (cần context psd_report) vẫn giữ: psd_report nằm trong kit."
   },
   {
     "id": "DLV-005",
@@ -965,26 +981,30 @@
   },
   {
     "id": "DLV-006",
-    "title": "Gói giao giả lập có report QA đo được cho mọi layout",
+    "title": "Kit giả lập có report QA đo lại được (gắn sha, render, ảnh thử sửa) cho layout giao",
     "rules": [
       "SX-143"
     ],
-    "origin": "synthetic (AS94 brief + quality_required=true)",
+    "origin": "synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
     "gate": "delivery.qa_evidence",
     "input": {
-      "kind": "json",
-      "path": "fixtures/psd/synthetic_pass_delivery_report.json",
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
       "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
       "context": {
-        "psd_report": "fixtures/psd/synthetic_pass_psd_report.json"
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd"
       }
     },
     "params": {
       "decision": "N9"
     },
     "expect": "pass",
-    "evidence": "4 layout trong delivery report; psd_report giả lập có fidelity theo component (SSIM 0.962) và editability.trials (fill_color, ΔE vùng 18.4) cho cả 4. Không phải dữ liệu thật.",
-    "revision": "N9 bỏ cờ quality_required: ca cũ đạt nhờ cờ quality_required=true; nay đạt nhờ có report QA đo được. Đổi gate -> delivery.qa_evidence, input brief -> delivery report + psd_report."
+    "evidence": "Đo bằng gate 04/12: psd_sha256 khớp guns__v2.psd; render khớp composite lưu trong PSD (SSIM 1.0); 13 component = group cấp gốc (Header, Equipped, Card_01..09, Weapon Preview, Tabs), SSIM đo lại 1.0 khớp số report; trial fill card_face bbox [44,373,445,576] ΔE00 đo 38.02 (report 38.02), trial text title_GUNS bbox [135,49,312,98] OCR đọc 'ARMORY' = expected_text, ΔE 31.22.",
+    "revision": "04/12 (C2): input cũ là JSON giả lập; chuyển sang kit tự đo được. JSON cũ thành ca fail DLV-022. (Lần đổi trước: N9 bỏ cờ quality_required.)"
   },
   {
     "id": "DLV-007",
@@ -1079,5 +1099,717 @@
       "QA_EVIDENCE_MISSING"
     ],
     "evidence": "briefs/export.json quality_required=true; export/psd_report.json main_menu__v1 có verified=true, reopened=true, fidelity.regions (full_screen 0.972, spin_panel 0.916...) theo vùng tự chọn, không có số theo component và không có khóa editability; delivery_report giao export/delivery/PSD/main_menu__v1.psd (sha256 444a27e3... trùng psd_sha256). Đọc 04/12."
+  },
+  {
+    "id": "PSD-025",
+    "title": "Album-screen đồng nghiệp: minh họa đặt trong khung ảnh card không phải material",
+    "rules": [
+      "SX-117",
+      "SX-120"
+    ],
+    "origin": "Rà soát 2026-12-04 mục S2 (báo nhầm RASTER_OVER_SHAPE trên Rug/Jacket Artwork window)",
+    "gate": "psd.material_over_shape",
+    "input": {
+      "kind": "psd",
+      "path": "abs:D:/HONGLANH/AS94/Album-screen.psd",
+      "sha256": "8f8ab5d45a7d5e25835b546b1a751dcf495c4bd55ad2e9aad7874ac134f7c0d0"
+    },
+    "params": {
+      "min_coverage": 0.5,
+      "raster_alpha": 200,
+      "occluder_alpha": 200,
+      "min_layer_opacity": 128,
+      "blend_modes": [
+        "NORMAL",
+        "PASS_THROUGH"
+      ],
+      "min_shape_visible_px": 200,
+      "skip_shape_canvas_ratio": 0.9,
+      "window_name_regex": "window|viewport|mask",
+      "window_requires_no_fx": true,
+      "z_order": "global (raster ở group khác nằm trên vẫn tính)",
+      "include_embedded_psd": true,
+      "coverage_definition": "tỷ lệ pixel shape còn thấy (shape alpha>=128 trừ shape khác phía trên alpha>=200) bị raster alpha>=200 phía trên che; raster clip vào shape khác bị giới hạn trong mask của shape đó",
+      "decision": "N7: shape bị raster che >= 50% là lỗi",
+      "material_definition": "raster là material của shape khi IoU bbox >= 0.9 hoặc phủ >= 50% viền ngoài shape (dải 4% cạnh ngắn, >= 2 px); độ phủ = hợp các material",
+      "note": "giữ window_requires_no_fx=true để ca này kiểm tiêu chí material, không dựa vào miễn trừ theo tên window"
+    },
+    "expect": "pass",
+    "evidence": "Rug artwork phủ 0.505 vùng Artwork window nhưng IoU bbox 0.571, phủ viền 0.0; Jacket 0.503, IoU 0.517, viền 0.0; Denim 0.444, IoU 0.464, viền 0.085. Khung window có effect. SO PSB 'PLAY/REPLAY/LOCKED surface' (nội dung native) phủ Frame 0.39–0.41, nay tính là lớp che native. psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-026",
+    "title": "Album AS94: thiếu instance_groups thì không được cho qua",
+    "rules": [
+      "SX-055",
+      "SX-057"
+    ],
+    "origin": "Rà soát 2026-12-04 mục S1 (PSD-018 bỏ instance_groups thì PASS)",
+    "gate": "psd.truncated_by_mask",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS94/ui_art/as94/export/psd/album__production_v1.psd",
+      "sha256": "cbdf25b2a21144e0651a179f3153a55b515d656a59754c6598bfb76a5dacbbb8"
+    },
+    "params": {
+      "size_tolerance": 0.05,
+      "canvas_edge_px": 0,
+      "forbid_name_regex": "_partial$",
+      "decision": "S1: thiếu dữ kiện quyết định thì fail-closed"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "INSTANCE_GROUPS_MISSING"
+    ],
+    "evidence": "Cùng file PSD-018 (card teddy/jacket cắt cụt 387x221 so với 387x377); gate cũ trả ok=True khi params không có instance_groups (đã chạy 04/12)."
+  },
+  {
+    "id": "PSD-027",
+    "title": "No Ads Offers AS98: type layer 'BANNER AD' ẩn là chỗ giữ quảng cáo, không phải chữ bị tắt",
+    "rules": [
+      "SX-121"
+    ],
+    "origin": "Rà soát 2026-12-04 mục Nhỏ 5",
+    "gate": "psd.hidden_editable_text",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/no_ads_offers__v1.psd",
+      "sha256": "c897e0f98577358683b835d8881333f411fa35d066568c1911dedf345b9bd499"
+    },
+    "params": {
+      "raster_in_place_min_iou": 0.5,
+      "min_visible_type": 1,
+      "allow_hidden_type_regex_note": "không truyền: dùng mặc định AD_PLACEHOLDER_REGEX"
+    },
+    "expect": "pass",
+    "evidence": "28 type layer, 27 bật; layer ẩn duy nhất 'Banner Ad/BANNER AD' (text 'BANNER AD'). Gate cũ báo HIDDEN_TYPE_LAYER. psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-028",
+    "title": "Pre-fight Upgrades AS98: HUD pixel-art nhiều shape phẳng nhỏ, bề mặt lớn có effect",
+    "rules": [
+      "SX-116",
+      "SX-117"
+    ],
+    "origin": "Rà soát 2026-12-04 mục S4 (báo nhầm EFFECTS_RATIO_LOW, ratio 0.105)",
+    "gate": "psd.effects_baked",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/pre_fight_upgrades__v1.psd",
+      "sha256": "9669705de42d2bba4d6dcd6a71596dadfff14b91a62e887d18dee6a78631418e"
+    },
+    "params": {
+      "min_effective_fx_shape_ratio": 0.3,
+      "max_hidden_fx_shape_ratio": 0.1,
+      "hidden_coverage": 0.5,
+      "min_visible_shapes": 5,
+      "definition": "effective = shape hiển thị có effect bật VÀ không bị raster che >= hidden_coverage (xem psd.material_over_shape); ratio = effective / shape hiển thị; hidden = shape có effect bị che / shape có effect",
+      "include_embedded_psd": true,
+      "surface_min_canvas_ratio": 0.005,
+      "surface_note": "S4: chỉ tính shape bề mặt (bbox >= 0.5% canvas); ngưỡng chưa được người dùng chốt"
+    },
+    "expect": "pass",
+    "evidence": "277 shape hiển thị, 29 có effect (0.105); 227 shape < 0.2% canvas là mảnh icon pixel-art (gear_icon, stat_icon). Shape bề mặt (>= 0.5% canvas): 22, có effect 17 (0.77). psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-029",
+    "title": "Shop AS98: icon dựng bằng nhiều shape phẳng không làm hỏng tỉ lệ effect",
+    "rules": [
+      "SX-116",
+      "SX-117"
+    ],
+    "origin": "Rà soát 2026-12-04 mục S4 (báo nhầm EFFECTS_RATIO_LOW, ratio 0.247)",
+    "gate": "psd.effects_baked",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/shop__v1.psd",
+      "sha256": "4cc8f1c96c3ac2a20635c3c7f484a24895345b01d4a31014a27ad4a62c824161"
+    },
+    "params": {
+      "min_effective_fx_shape_ratio": 0.3,
+      "max_hidden_fx_shape_ratio": 0.1,
+      "hidden_coverage": 0.5,
+      "min_visible_shapes": 5,
+      "definition": "effective = shape hiển thị có effect bật VÀ không bị raster che >= hidden_coverage (xem psd.material_over_shape); ratio = effective / shape hiển thị; hidden = shape có effect bị che / shape có effect",
+      "include_embedded_psd": true,
+      "surface_min_canvas_ratio": 0.005,
+      "surface_note": "S4: chỉ tính shape bề mặt (bbox >= 0.5% canvas); ngưỡng chưa được người dùng chốt"
+    },
+    "expect": "pass",
+    "evidence": "166 shape hiển thị, 41 có effect (0.247). Shape bề mặt (>= 0.5% canvas): 78, có effect 31 (0.40). psd-tools, 04/12."
+  },
+  {
+    "id": "DLV-012",
+    "title": "Số SSIM tự ghi bị sửa lệch số đo",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/fidelity_number_edited.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "FIDELITY_REPORT_MISMATCH"
+    ],
+    "evidence": "Report ghi Header ssim 0.9, gate đo lại 1.0 (lệch > 0.01). Kit đạt DLV-004 chỉ đổi một số này."
+  },
+  {
+    "id": "DLV-013",
+    "title": "Report fidelity nêu component không có trong PSD",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/fidelity_unknown_component.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "FIDELITY_COMPONENT_UNKNOWN"
+    ],
+    "evidence": "Thêm components.anything=0.99; PSD guns__v2 không có group cấp gốc 'anything'."
+  },
+  {
+    "id": "DLV-014",
+    "title": "Report fidelity chỉ có số, không có render/demo để đo lại",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/fidelity_without_images.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "PSD_FIDELITY_NOT_VERIFIED"
+    ],
+    "evidence": "Bỏ fidelity.render và fidelity.target; số component vẫn 1.0 nhưng không đo lại được."
+  },
+  {
+    "id": "DLV-015",
+    "title": "Số ΔE của trial tự ghi bị sửa",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_delta_e_edited.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EDIT_TRIAL_MISMATCH"
+    ],
+    "evidence": "Trial fill card_face report ΔE 42, gate đo lại 38.02 từ before/after (lệch > max(1, 10%))."
+  },
+  {
+    "id": "DLV-016",
+    "title": "Trial đổi chữ khai OCR sai với ảnh after",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_ocr_edited.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EDIT_TRIAL_MISMATCH"
+    ],
+    "evidence": "Report khai expected_text=ocr_after='SHOP'; OCR ảnh after trong bbox [135,49,312,98] đọc 'ARMORY'."
+  },
+  {
+    "id": "DLV-017",
+    "title": "Ảnh after của trial đã bị xóa",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_image_deleted.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "PSD_EDITABILITY_NOT_VERIFIED"
+    ],
+    "evidence": "Trial fill trỏ after tới export/qa/guns__v2/deleted_after.png (không tồn tại); số ΔE tự ghi không được tin."
+  },
+  {
+    "id": "DLV-018",
+    "title": "Trial nêu component không có trong PSD",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_unknown_component.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EDIT_COMPONENT_UNKNOWN",
+      "PSD_EDITABILITY_NOT_VERIFIED"
+    ],
+    "evidence": "Trial fill component 'x'; PSD không có layer/group tên 'x'."
+  },
+  {
+    "id": "DLV-019",
+    "title": "Report QA không gắn psd_sha256",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "gate": "delivery.qa_evidence",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/psd_sha_missing.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "QA_UNBOUND"
+    ],
+    "evidence": "Bỏ psd_sha256 khỏi entry guns__v2; gate cũ để hash_match=None và cho qua (review C2)."
+  },
+  {
+    "id": "DLV-020",
+    "title": "psd_sha256 trong report là của file khác",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "gate": "delivery.qa_evidence",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/psd_sha_stale.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "QA_STALE"
+    ],
+    "evidence": "psd_sha256 = 000…0, file giao f7235b99…"
+  },
+  {
+    "id": "DLV-021",
+    "title": "JSON report giả lập không kèm kit không bao giờ đạt",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/psd/synthetic_pass_psd_report.json",
+      "sha256": null
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EVIDENCE_UNVERIFIABLE",
+      "PSD_FIDELITY_NOT_VERIFIED",
+      "PSD_EDITABILITY_NOT_VERIFIED"
+    ],
+    "evidence": "Input cũ của DLV-004: synthetic_pass_psd_report.json ghi sẵn SSIM 0.962 và ΔE 18.4, không có file nào để đo."
+  },
+  {
+    "id": "DLV-022",
+    "title": "Delivery report + psd report JSON giả lập không kèm kit không bao giờ đạt",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "gate": "delivery.qa_evidence",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/psd/synthetic_pass_delivery_report.json",
+      "sha256": null,
+      "context": {
+        "psd_report": "fixtures/psd/synthetic_pass_psd_report.json"
+      }
+    },
+    "params": {
+      "decision": "N9"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EVIDENCE_UNVERIFIABLE",
+      "QA_EVIDENCE_MISSING"
+    ],
+    "evidence": "Input cũ của DLV-006 (JSON giả lập, 4 layout AS94 không có file giao)."
+  },
+  {
+    "id": "DLV-023",
+    "title": "Format giao không kiểm được (unity, zip) thì không đạt",
+    "rules": [
+      "SX-137",
+      "SX-143"
+    ],
+    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd"
+      }
+    },
+    "params": {
+      "formats": [
+        "unity",
+        "zip"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "UNSUPPORTED_FORMAT_UNVERIFIED"
+    ],
+    "evidence": "Rà soát S1: kit formats=[unity, zip] làm qa_evidence/quality_gate/background_scope đều PASS."
+  },
+  {
+    "id": "DLV-024",
+    "title": "qa_evidence: format unity/zip fail-closed",
+    "rules": [
+      "SX-137",
+      "SX-143"
+    ],
+    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "gate": "delivery.qa_evidence",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd"
+      }
+    },
+    "params": {
+      "formats": [
+        "unity",
+        "zip"
+      ],
+      "decision": "N9"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "UNSUPPORTED_FORMAT_UNVERIFIED"
+    ],
+    "evidence": "Như DLV-023 với delivery.qa_evidence."
+  },
+  {
+    "id": "DLV-025",
+    "title": "background_scope: format unity/zip fail-closed",
+    "rules": [
+      "SX-088",
+      "SX-137"
+    ],
+    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "gate": "delivery.background_scope",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd"
+      }
+    },
+    "params": {
+      "formats": [
+        "unity",
+        "zip"
+      ],
+      "background_min_canvas_ratio": 0.9
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "UNSUPPORTED_FORMAT_UNVERIFIED"
+    ],
+    "evidence": "Như DLV-023 với delivery.background_scope (brief chọn redraw, PSD đạt)."
+  },
+  {
+    "id": "DLV-026",
+    "title": "background_scope thiếu brief thì không đạt",
+    "rules": [
+      "SX-088"
+    ],
+    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "gate": "delivery.background_scope",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/psd/synthetic_pass_delivery_report.json",
+      "sha256": null
+    },
+    "params": {
+      "background_min_canvas_ratio": 0.9
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "BRIEF_MISSING"
+    ],
+    "evidence": "Delivery report giả lập không có brief; gate cũ trả ok=True vì choice=None (rà soát S1)."
+  },
+  {
+    "id": "DLV-027",
+    "title": "Report giả của bản rà soát: số tự ghi, component không có, không sha, không ảnh",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/reviewer_fake_report.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "QA_UNBOUND",
+      "PSD_FIDELITY_NOT_VERIFIED",
+      "PSD_EDITABILITY_NOT_VERIFIED",
+      "EDIT_COMPONENT_UNKNOWN"
+    ],
+    "evidence": "Tái hiện đúng kit giả mục C2: guns__v2.psd thật + fidelity.components={anything:0.99} + trial {component:x, delta_e:42}; gate cũ cho qa_evidence và quality_gate đều True."
+  },
+  {
+    "id": "DLV-028",
+    "title": "Kit giả lập chọn nền redraw: nền là shape, không có raster phủ canvas",
+    "rules": [
+      "SX-088"
+    ],
+    "origin": "synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "gate": "delivery.background_scope",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd"
+      }
+    },
+    "params": {
+      "background_min_canvas_ratio": 0.9,
+      "decision": "SX-088; N5"
+    },
+    "expect": "pass",
+    "evidence": "guns__v2.psd: layer phủ canvas duy nhất là shape 'background' (-1,-1,1921,1081); không có pixel/SO raster >= 90% canvas. psd-tools, 04/12."
   }
 ]

@@ -55,6 +55,8 @@ def reference_roles_per_source(spec, params):
     A non-capture source must have its own role in `source_roles` (screen or
     brief level). A non-capture source without a role under a screen-level
     role -> REFERENCE_ROLE_SCREEN_LEVEL; with no role at all -> REFERENCE_ROLE_MISSING.
+    A per-screen brief (top-level "screen") is checked as one entry; a brief
+    with no screen entry at all -> REFERENCE_SOURCES_MISSING.
     """
     brief = load_json(first_path(spec["path"]))
     prefixes = tuple(params.get("capture_prefixes", ["captures/"]))
@@ -63,6 +65,10 @@ def reference_roles_per_source(spec, params):
 
     screens = [s for s in brief.get("screens") or [] if isinstance(s, dict)]
     screens += [s for s in brief.get("prototype") or [] if isinstance(s, dict)]
+    if not screens and isinstance(brief.get("screen"), str):
+        screens = [brief]  # a per-screen brief (briefs/mockup/<screen>.json) is its own entry
+    if not screens:
+        return GateResult.failed("REFERENCE_SOURCES_MISSING", note="brief has no screens/prototype entries to check")
     screen_level, no_role = [], []
     for s in screens:
         roles = s.get("source_roles") if isinstance(s.get("source_roles"), dict) else {}
@@ -89,70 +95,114 @@ def reference_roles_per_source(spec, params):
 
 # --------------------------------------------------- export quality report (N9)
 
-def _numeric_scores(fid: dict) -> dict[str, float]:
-    """Per-region similarity scores in a fidelity record (whole-screen excluded)."""
-    scores: dict[str, float] = {}
-    if not isinstance(fid, dict):
-        return scores
-    regions = fid.get("regions")
-    if isinstance(regions, dict):
-        for k, v in regions.items():
-            if isinstance(v, (int, float)) and not isinstance(v, bool) and "full" not in k:
-                scores[k] = float(v)
-    for k, v in fid.items():
-        if (
-            isinstance(v, (int, float))
-            and not isinstance(v, bool)
-            and "ssim" in k
-            and "full" not in k
-            and 0.0 <= v <= 1.0
-        ):
-            scores[k] = float(v)
-    return scores
+_PSD_EXT = (".psd", ".psb")
+
+
+def _delivered_files(kit: Path, delivery: dict, spec: dict) -> dict[str, list[str]]:
+    """Delivered files by source: on disk under export/delivery, listed in the
+    delivery report, and (fixtures without the large files) a listing given as
+    input context `delivery_listing` ({"files": [path | {"path": ...}]})."""
+    out: dict[str, list[str]] = {}
+    d = kit / "export" / "delivery"
+    if d.is_dir():
+        out["disk"] = sorted(str(p.relative_to(kit)).replace("\\", "/") for p in d.rglob("*") if p.is_file())
+    listed = [f for f in delivery.get("files") or [] if isinstance(f, str)]
+    if listed:
+        out["delivery_report"] = listed
+    listing_path = context(spec, "delivery_listing")
+    if listing_path is not None:
+        listing = load_json_opt(listing_path) or {}
+        files = listing.get("files") if isinstance(listing, dict) else listing
+        names = [f.get("path") if isinstance(f, dict) else f for f in files or []]
+        out["listing"] = [n for n in names if isinstance(n, str)]
+    return out
+
+
+def _ignored_numbers(block, prefix: str = "") -> list[str]:
+    """Numeric similarity-like fields of a fidelity block that are not per component."""
+    out: list[str] = []
+    if not isinstance(block, dict):
+        return out
+    for k, v in block.items():
+        if k == "components":
+            continue
+        if isinstance(v, (int, float)) and not isinstance(v, bool) and 0.0 <= v <= 1.0:
+            out.append(prefix + str(k))
+        elif isinstance(v, dict):
+            out += _ignored_numbers(v, f"{prefix}{k}.")
+    return out
 
 
 @gate("data.export_quality_report")
 def export_quality_report(spec, params):
-    """Quality check always runs; an export is not complete without its QA record (N9, N6).
+    """Every delivered screen has per-component QA numbers (N9, N6).
 
-    There is no `quality_required` switch any more. When the export run is
-    marked done (.gui/state.json runs.export.status == "done"), every layout of
-    the latest export (export/delivery_report.json layouts, else
-    briefs/export.json layouts) needs per-region similarity scores in
-    export/psd_report.json[<layout>].fidelity or export/fidelity_report.json[<layout>]
-    (whole-screen scores do not count).
-    - no scores for a delivered layout -> EXPORT_QA_MISSING
-    - a score < floor (0.80) -> EXPORT_QA_BELOW_FLOOR
-    - QA source sha differs from the export source sha -> EXPORT_QA_WRONG_SOURCE
-    Scores in [0.80, 0.95) pass but are listed under needs_review. An export
-    not marked done passes (work in progress), with the same measures reported.
+    Delivered = a file exists under export/delivery, or the delivery report
+    (or input context `delivery_listing`) lists one; the run status in
+    .gui/state.json does not matter. Each delivered PSD/PSB stem, plus
+    delivery_report.layouts when anything was delivered, needs per-component
+    similarity numbers (`_psd_evidence.component_scores`: a `components` block)
+    in export/psd_report.json[<layout>].fidelity, export/fidelity_report.json
+    or delivery_report.fidelity (keys may be the screen name, SX-097).
+    Whole-screen numbers, `ui_region_ssim` and `regions` do not count; they
+    are listed under details.ignored_numbers.
+    - delivered layout without per-component numbers -> EXPORT_QA_MISSING
+    - a component < floor (0.80) -> EXPORT_QA_BELOW_FLOOR
+    - QA target sha differs from the export source sha -> EXPORT_QA_WRONG_SOURCE
+    - run marked done but nothing delivered -> EXPORT_DELIVERY_MISSING
+    Components in [0.80, 0.95) pass but are listed under needs_review.
+    Nothing delivered and not claimed done -> pass (no export yet).
     """
+    from ._psd_evidence import component_scores, find_for_layout
+
     kit = first_path(spec["path"])
     floor = float(params.get("floor", 0.80))
     review = float(params.get("review", 0.95))
     state = load_json_opt(kit / ".gui" / "state.json") or {}
     run = ((state.get("runs") or {}).get("export")) or {}
-    claimed_done = run.get("status") == "done"
 
     brief = load_json_opt(kit / "briefs" / "export.json") or {}
     delivery = load_json_opt(kit / "export" / "delivery_report.json") or {}
-    layouts = list(delivery.get("layouts") or brief.get("layouts") or [])
     psd_report = load_json_opt(kit / "export" / "psd_report.json") or {}
     fid_report = load_json_opt(kit / "export" / "fidelity_report.json") or {}
+    delivery_fid = delivery.get("fidelity") if isinstance(delivery.get("fidelity"), dict) else {}
+
+    by_source = _delivered_files(kit, delivery, spec)
+    files = sorted({f for fs in by_source.values() for f in fs})
+    layouts = list(dict.fromkeys(Path(f).stem for f in files if f.lower().endswith(_PSD_EXT)))
+    if files:
+        layouts += [str(x) for x in delivery.get("layouts") or [] if str(x) not in layouts]
+
     source_sha = {
         s.get("layout"): s.get("sha256")
         for s in brief.get("sources") or []
         if isinstance(s, dict) and s.get("layout")
     }
 
-    missing, below, wrong_source, needs_review, measures = [], [], [], [], {}
+    def public(d: dict) -> dict:
+        return {k: v for k, v in d.items() if not str(k).startswith("_")} if isinstance(d, dict) else {}
+
+    missing, below, wrong_source, needs_review, measures, ignored = [], [], [], [], {}, {}
     for stem in layouts:
-        records = [r for r in ((psd_report.get(stem) or {}).get("fidelity"), fid_report.get(stem)) if isinstance(r, dict)]
+        entry = find_for_layout(public(psd_report), stem)
+        blocks = {
+            "psd_report": entry.get("fidelity") if isinstance(entry, dict) else None,
+            "fidelity_report": find_for_layout(public(fid_report), stem),
+            "delivery_report.fidelity": find_for_layout(public(delivery_fid), stem),
+        }
         scores: dict[str, float] = {}
-        for r in records:
-            scores.update(_numeric_scores(r))
-            qa_src = r.get("source_sha256") or r.get("target_sha256")
-            if qa_src and source_sha.get(stem) and qa_src != source_sha[stem]:
+        for src, block in blocks.items():
+            if not isinstance(block, dict):
+                continue
+            comp = component_scores(block)
+            if comp:
+                for k, v in comp.items():
+                    scores[k] = min(v, scores.get(k, v))
+            skipped = _ignored_numbers(block)
+            if skipped:
+                ignored.setdefault(stem, {})[src] = skipped
+            qa_src = block.get("source_sha256") or block.get("target_sha256")
+            if qa_src and source_sha.get(stem) and qa_src != source_sha[stem] and stem not in wrong_source:
                 wrong_source.append(stem)
         measures[stem] = scores
         if not scores:
@@ -166,14 +216,16 @@ def export_quality_report(spec, params):
 
     details = {
         "export_status": run.get("status"),
+        "delivered_files": by_source,
         "layouts": layouts,
-        "scores": measures,
+        "component_scores": measures,
+        "ignored_numbers": ignored,
         "needs_review": needs_review,
     }
-    if not layouts and claimed_done:
-        return GateResult.failed("EXPORT_QA_MISSING", note="export done but no exported layouts recorded", **details)
-    if not claimed_done:
-        return GateResult.passed(note="export not marked done", missing=missing, below_floor=below, **details)
+    if not files:
+        if run.get("status") == "done":
+            return GateResult.failed("EXPORT_DELIVERY_MISSING", note="export marked done but nothing delivered", **details)
+        return GateResult.passed(note="nothing delivered yet", **details)
     codes = []
     if missing:
         codes.append("EXPORT_QA_MISSING")
@@ -261,8 +313,9 @@ def _approval_claims(kit: Path, screen: str) -> list[str]:
 def approval_record(spec, params):
     """An approved screen has one consistent, verifiable approval record (QT-150, N11).
 
-    Kit input, params.screen. Reads briefs/mockup/demos.json, briefs/mockup/<screen>.json,
-    mockups/confirmed.json, style/approvals/<screen>/; images under input
+    Kit input, params.screen. Without it every screen named in demos.json,
+    confirmed.json or style/approvals/ is checked (none found -> PARAMS_MISSING).
+    Reads briefs/mockup/demos.json, briefs/mockup/<screen>.json, mockups/confirmed.json, style/approvals/<screen>/; images under input
     context `image_root` (default: the kit).
     - approved image missing / sha256 differs -> APPROVED_IMAGE_MISSING / APPROVED_IMAGE_HASH_MISMATCH
     - snapshot missing or not that sha -> APPROVAL_SNAPSHOT_MISSING
@@ -276,8 +329,41 @@ def approval_record(spec, params):
     - confirmed.json hash differs from the file -> CONFIRMED_HASH_STALE
     """
     kit = first_path(spec["path"])
-    screen = params["screen"]
     image_root = context(spec, "image_root") or kit
+    screen = params.get("screen")
+    if screen:
+        codes, details = _approval_one(kit, image_root, str(screen))
+        return GateResult.failed(*codes, **details) if codes else GateResult.passed(**details)
+
+    screens = _known_screens(kit, image_root)
+    if not screens:
+        return GateResult.failed("PARAMS_MISSING", note="no params.screen and no screen found in the kit records")
+    per_screen, all_codes = {}, []
+    for name in screens:
+        codes, details = _approval_one(kit, image_root, name)
+        per_screen[name] = {"codes": codes, **details}
+        all_codes += [c for c in codes if c not in all_codes]
+    if all_codes:
+        return GateResult.failed(*all_codes, screens=per_screen)
+    return GateResult.passed(screens=per_screen)
+
+
+def _known_screens(kit: Path, image_root: Path) -> list[str]:
+    names: list[str] = []
+    demos = load_json_opt(kit / "briefs" / "mockup" / "demos.json") or {}
+    names += [s["screen"] for s in demos.get("screens") or [] if isinstance(s, dict) and isinstance(s.get("screen"), str)]
+    confirmed = load_json_opt(kit / "mockups" / "confirmed.json") or {}
+    for section in ("wireframe", "screens"):
+        sec = confirmed.get(section)
+        if isinstance(sec, dict):
+            names += [str(k) for k in sec]
+    approvals = image_root / "style" / "approvals"
+    if approvals.is_dir():
+        names += [p.name for p in approvals.iterdir() if p.is_dir()]
+    return list(dict.fromkeys(names))
+
+
+def _approval_one(kit: Path, image_root: Path, screen: str) -> tuple[list[str], dict]:
     codes: list[str] = []
     details: dict = {"screen": screen}
 
@@ -345,10 +431,7 @@ def approval_record(spec, params):
     details["claims"] = claims
     if claims and not has_record:
         add("APPROVAL_RECORD_MISSING")
-
-    if codes:
-        return GateResult.failed(*codes, **details)
-    return GateResult.passed(**details)
+    return codes, details
 
 
 # --------------------------------------------- wireframe kept apart (Q5, G1)
@@ -362,11 +445,15 @@ def wireframe_path_separate(spec, params):
     - a confirmed wireframe (mockups/confirmed.json "wireframe") whose file now
       hashes differently -> WIREFRAME_LAYOUT_OVERWRITTEN; whose file sits in
       mockup_dir -> WIREFRAME_IN_MOCKUPS_DIR; missing -> WIREFRAME_LAYOUT_MISSING
+    - neither folder exists (nothing to inspect) -> WIREFRAME_UNVERIFIED
     """
     kit = first_path(spec["path"])
     wf_dir = kit / params.get("wireframe_dir", "wireframes/").strip("/")
     mk_dir = kit / params.get("mockup_dir", "mockups/").strip("/")
     key = params.get("wireframe_item_key", "wf")
+    if not wf_dir.is_dir() and not mk_dir.is_dir():
+        return GateResult.failed("WIREFRAME_UNVERIFIED", note="neither the wireframe nor the mockup folder exists",
+                                 wireframe_dir=str(wf_dir), mockup_dir=str(mk_dir))
 
     codes: list[str] = []
     in_mockups = {}

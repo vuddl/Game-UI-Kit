@@ -181,33 +181,167 @@ def ocr_engine():
 _ALNUM = re.compile(r"[0-9A-Za-z]")
 
 
-def ocr_text(rgba: np.ndarray, backgrounds=((128, 128, 128), (0, 0, 0)), min_conf: float = 0.6) -> list[dict]:
-    """Run OCR on the sprite composited over each background.
+def _iou(a, b) -> float:
+    ix = max(0, min(a[2], b[2]) - max(a[0], b[0]))
+    iy = max(0, min(a[3], b[3]) - max(a[1], b[1]))
+    inter = ix * iy
+    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return inter / union if union > 0 else 0.0
 
-    Keeps detections with confidence >= min_conf that contain at least one
-    letter or digit (lone symbols like '+' or a star are not text).
+
+def ocr_text(
+    rgba: np.ndarray,
+    backgrounds=((128, 128, 128), (0, 0, 0)),
+    min_conf: float = 0.6,
+    min_chars: int = 2,
+    single_char_min_conf: float = 0.85,
+    single_char_classes: str = "digit",
+    require_all_backgrounds: bool = False,
+) -> list[dict]:
+    """Run OCR on the sprite composited over each background; return text hits.
+
+    A detection is a hit when it holds:
+    - at least `min_chars` (2) letters/digits with confidence >= `min_conf`, on
+      any background; or
+    - exactly one letter/digit of an allowed class (`single_char_classes`:
+      "digit", "alnum"; default digit) with confidence >= `single_char_min_conf`
+      (0.85) on EVERY background, same character, overlapping boxes.
+    With `require_all_backgrounds`, multi-character hits must also be read on
+    every background (same place). Lone symbols ('+', star) are never text. A single letter is usually an icon
+    glyph read as text (X of a close icon, a bump read as 'C'), hence digits
+    only by default; that default is not a user-approved threshold.
     """
     eng = ocr_engine()
-    found: list[dict] = []
     im = Image.fromarray(rgba, "RGBA")
+    per_bg: list[list[dict]] = []
     for bg in backgrounds:
         canvas = Image.new("RGBA", im.size, (*bg, 255))
         canvas.alpha_composite(im)
         arr = np.asarray(canvas.convert("RGB"))[..., ::-1].copy()
         result, _ = eng(arr)
+        dets = []
         for box, text, conf in result or []:
-            conf = float(conf)
-            if conf < min_conf or not _ALNUM.search(text):
+            n = len(_ALNUM.findall(text))
+            if n == 0:
                 continue
             pts = np.array(box, dtype=float)
-            found.append(
+            dets.append(
                 {
                     "text": text,
-                    "confidence": round(conf, 3),
+                    "chars": n,
+                    "confidence": round(float(conf), 3),
                     "box": [int(pts[:, 0].min()), int(pts[:, 1].min()), int(pts[:, 0].max()), int(pts[:, 1].max())],
                     "background": list(bg),
                 }
             )
-        if found:
-            break
+        per_bg.append(dets)
+        if not require_all_backgrounds and any(d["chars"] >= min_chars and d["confidence"] >= min_conf for d in dets):
+            break  # a multi-character hit needs no second background
+
+    def multi(d):
+        return d["chars"] >= min_chars and d["confidence"] >= min_conf
+
+    found: list[dict] = []
+    for dets in per_bg:
+        for d in dets:
+            if not multi(d):
+                continue
+            if require_all_backgrounds and not all(
+                any(multi(o) and _iou(o["box"], d["box"]) > 0.3 for o in other) for other in per_bg
+            ):
+                continue
+            if not any(f["text"] == d["text"] and _iou(f["box"], d["box"]) > 0.5 for f in found):
+                found.append(d)
+    if found or len(per_bg) < len(backgrounds):
+        return found
+    for d in per_bg[0]:
+        if d["chars"] != 1 or d["confidence"] < single_char_min_conf:
+            continue
+        ch = _ALNUM.findall(d["text"])[0]
+        if single_char_classes == "digit" and not ch.isdigit():
+            continue
+        if all(
+            any(o["chars"] == 1 and _ALNUM.findall(o["text"])[0].upper() == ch.upper()
+                and o["confidence"] >= single_char_min_conf and _iou(o["box"], d["box"]) > 0.3 for o in other)
+            for other in per_bg[1:]
+        ):
+            found.append({**d, "single_char": True})
     return found
+
+
+# ---------------------------------------------------------------- kit context
+
+# Kit category folders (manifest key `<category>/<name>`, file
+# `elements/<category>/<name>.png`) and the role they imply. Categories not
+# listed give no role.
+CATEGORY_ROLE = {
+    "labels": "label", "label": "label", "texts": "text", "captions": "caption",
+    "titles": "title_art", "lettering": "lettering", "logos": "logo",
+    "icons": "icon", "items": "item", "symbols": "symbol",
+    "art": "art", "illustrations": "illustration", "portraits": "portrait", "avatars": "avatar",
+    "backgrounds": "background", "badges": "badge", "decor": "decor", "materials": "material",
+    "buttons": "button", "controls": "control", "cards": "card", "panels": "panel",
+    "popups": "popup", "bars": "bar", "frames": "frame", "ribbons": "ribbon",
+    "navigation": "navigation", "offers": "offer",
+}
+
+
+def find_kit(spec: dict, png: Path | None = None, max_up: int = 6) -> Path | None:
+    """The kit a sprite belongs to: `context.kit`, else the nearest ancestor
+    folder of the PNG holding a manifest.json."""
+    ctx = spec.get("context") or {}
+    if ctx.get("kit"):
+        return Path(ctx["kit"])
+    if png is not None:
+        d = Path(png).resolve().parent
+        for _ in range(max_up):
+            if (d / "manifest.json").is_file():
+                return d
+            if d.parent == d:
+                break
+            d = d.parent
+    return None
+
+
+def manifest_elements(kit: Path | None) -> dict:
+    if kit is None or not (Path(kit) / "manifest.json").is_file():
+        return {}
+    try:
+        data = read_json(Path(kit) / "manifest.json")
+    except (ValueError, OSError):
+        return {}
+    els = data.get("elements", {}) if isinstance(data, dict) else {}
+    return els if isinstance(els, dict) else {}
+
+
+def element_for(png: Path, kit: Path | None) -> tuple[str | None, dict]:
+    """Manifest key and entry whose `file` is this PNG (same path under the kit,
+    or the PNG path ends with the entry's relative `file`)."""
+    png = Path(png)
+    tail = png.as_posix().lower()
+    for key, el in manifest_elements(kit).items():
+        f = el.get("file") if isinstance(el, dict) else None
+        if not f:
+            continue
+        rel = Path(f).as_posix().lower().lstrip("./")
+        if tail.endswith("/" + rel) or tail == rel:
+            return key, el
+    return None, {}
+
+
+def infer_role(png: Path, params: dict, kit: Path | None) -> tuple[str | None, str]:
+    """(role, source). Order: params.declared_role; manifest entry `role`; the
+    manifest key category; the `elements/<category>/` folder of the file."""
+    if params.get("declared_role"):
+        return params["declared_role"], "params"
+    key, el = element_for(png, kit)
+    if el.get("role"):
+        return str(el["role"]), "manifest.role"
+    if key and "/" in key:
+        cat = key.split("/", 1)[0].lower()
+        if cat in CATEGORY_ROLE:
+            return CATEGORY_ROLE[cat], f"manifest key {key}"
+    parent = Path(png).parent
+    if parent.parent.name.lower() == "elements" and parent.name.lower() in CATEGORY_ROLE:
+        return CATEGORY_ROLE[parent.name.lower()], f"folder elements/{parent.name}"
+    return None, "unknown"

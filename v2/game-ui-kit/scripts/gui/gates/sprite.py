@@ -5,6 +5,12 @@ of Paths; extra `{path, sha256}` keys and `context` arrive resolved. Facts a
 pixel cannot tell (role, placement, requested states, screen names) come from
 `params` or from kit data (manifest, mockup layouts, briefs), never from file
 names of a particular sample. Self-declared flags are never trusted.
+
+Role: `params.declared_role`, else inferred from the kit the PNG belongs to
+(`context.kit` or the nearest ancestor with manifest.json; manifest key
+category or the `elements/<category>/` folder). When a fact that decides the
+verdict is still unknown, the gate fails with a `*_UNVERIFIED` code instead of
+passing (fail-closed).
 """
 
 from __future__ import annotations
@@ -19,9 +25,13 @@ from ._sprite_util import (
     alpha_bbox,
     as_paths,
     components,
+    element_for,
+    find_kit,
     fraction_in_bins,
     hue_clusters,
+    infer_role,
     load_rgba,
+    manifest_elements,
     longest_run,
     margins,
     ocr_text,
@@ -60,16 +70,26 @@ def _first_word(s: str) -> str:
 
 @gate("sprite.unrequested_states")
 def unrequested_states(spec, params):
-    """SX-059/SX-060, K3: no state sprite (`_disabled`, `_pressed`...) unless requested.
+    """SX-059/SX-060, K3: no state sprite in `forbidden_states` unless requested.
 
-    Scans manifest element keys, their `file` names and PNGs under the kit for
-    a name ending in one of `params.state_suffixes`. The state is requested only
-    if it is in `params.requested_states` or in a `states`/`requested_states`
-    list of any kit brief (states shown in the demo count, per K3).
-    Threshold: zero unrequested state sprites.
+    `forbidden_states` defaults to ["disabled", "pressed"]. K3 only forbids
+    `disabled`; `pressed` stays in the default until the user decides
+    (legacy `state_suffixes`, e.g. "_disabled", is read as the same list).
+    Scans manifest element keys, their `file` names and PNGs under the kit
+    (skipping `skip_dirs`, default inputs/ and captures/: source material, not
+    output) for a name ending in `_<state>` (optionally `_<n>`). The state is
+    requested if it is in `params.requested_states` or in a
+    `states`/`requested_states` list of any kit brief (states shown in the
+    demo count, per K3). Threshold: zero unrequested state sprites.
     """
     kit = _kit_dir(spec)
-    suffixes = [s.lower() for s in params.get("state_suffixes", ["_disabled", "_pressed"])]
+    if params.get("forbidden_states") is not None:
+        states = [str(s).lower().lstrip("_") for s in params["forbidden_states"]]
+    elif params.get("state_suffixes") is not None:
+        states = [str(s).lower().lstrip("_") for s in params["state_suffixes"]]
+    else:
+        states = ["disabled", "pressed"]
+    skip = {d.lower() for d in params.get("skip_dirs", ["inputs", "captures"])}
     requested = {_first_word(s) for s in params.get("requested_states", [])}
     for f in sorted((kit / "briefs").rglob("*.json")) if (kit / "briefs").is_dir() else []:
         try:
@@ -82,27 +102,28 @@ def unrequested_states(spec, params):
                     requested |= {_first_word(s) for s in data[key]}
 
     names: set[str] = set()
-    manifest = kit / "manifest.json"
-    if manifest.is_file():
-        for key, el in read_json(manifest).get("elements", {}).items():
-            names.add(key.rsplit("/", 1)[-1])
-            if isinstance(el, dict) and el.get("file"):
-                names.add(Path(el["file"]).stem)
+    for key, el in manifest_elements(kit).items():
+        names.add(key.rsplit("/", 1)[-1])
+        if isinstance(el, dict) and el.get("file"):
+            names.add(Path(el["file"]).stem)
     for png in kit.rglob("*.png"):
+        rel = png.relative_to(kit).parts[:-1]
+        if any(part.lower() in skip for part in rel):
+            continue
         names.add(png.stem)
 
     offenders = []
     for name in sorted(names):
         low = name.lower()
-        for suf in suffixes:
-            if re.search(re.escape(suf) + r"(_\d+)?$", low):
-                state = suf.lstrip("_")
+        for state in states:
+            if re.search("_" + re.escape(state) + r"(_\d+)?$", low):
                 if state not in requested:
                     offenders.append({"name": name, "state": state})
                 break
     if offenders:
-        return GateResult.failed("STATE_NOT_REQUESTED", offenders=offenders, requested=sorted(requested))
-    return GateResult.passed(scanned=len(names), requested=sorted(requested))
+        return GateResult.failed("STATE_NOT_REQUESTED", offenders=offenders, requested=sorted(requested),
+                                 forbidden_states=states)
+    return GateResult.passed(scanned=len(names), requested=sorted(requested), forbidden_states=states)
 
 
 # ---------------------------------------------------- canvas_multiple_of_4
@@ -155,6 +176,9 @@ def trim_margin(spec, params):
 # -------------------------------------------------------------- alpha_specks
 
 
+_TEXT_LIKE_ROLES = ["lettering", "label", "logo", "title_art", "text", "caption"]
+
+
 @gate("sprite.alpha_specks")
 def alpha_specks(spec, params):
     """SX-040, N2: no stray faint alpha specks.
@@ -162,17 +186,21 @@ def alpha_specks(spec, params):
     Connected components of alpha > alpha_threshold (8-connected). A speck is a
     component, other than the largest, with area < `min_component_area_px` (64)
     and max alpha <= `speck_max_alpha` (32). Any speck fails. Lettering/label
-    roles (`exempt_roles`, matched against `declared_role`) are skipped.
+    roles (`exempt_roles`) are skipped (N2); the role comes from
+    `declared_role` or the kit (labels/, titles/, lettering/ are text roles).
+    An unknown role is not exempt.
     """
-    role = params.get("declared_role")
-    if role and role in params.get("exempt_roles", ["lettering", "label", "logo", "title_art", "text"]):
-        return GateResult.passed(skipped=f"role {role} exempt (N2)")
+    exempt = params.get("exempt_roles", _TEXT_LIKE_ROLES)
     thr = int(params.get("alpha_threshold", 0))
     min_area = int(params.get("min_component_area_px", 64))
     max_alpha = int(params.get("speck_max_alpha", 32))
     conn = int(params.get("connectivity", 8))
-    bad = []
+    bad, skipped = [], []
     for p in as_paths(spec["path"]):
+        role, src = infer_role(p, params, find_kit(spec, p))
+        if role and role in exempt:
+            skipped.append({"file": p.name, "role": role, "role_source": src})
+            continue
         rgba = load_rgba(p)
         alpha = rgba[..., 3]
         labels, n = components(alpha > thr, conn)
@@ -190,79 +218,132 @@ def alpha_specks(spec, params):
             if i != body and a < min_area and m <= max_alpha
         ]
         if specks:
-            bad.append({"file": p.name, "components": n, "specks": len(specks),
+            bad.append({"file": p.name, "role": role, "components": n, "specks": len(specks),
                         "speck_area_total": sum(s["area"] for s in specks), "samples": specks[:12]})
     if bad:
-        return GateResult.failed("ALPHA_SPECKS", sprites=bad)
-    return GateResult.passed()
+        return GateResult.failed("ALPHA_SPECKS", sprites=bad, exempt=skipped)
+    return GateResult.passed(exempt=skipped)
 
 
 # --------------------------------------------------------- opaque_background
+
+
+_NEEDS_TRANSPARENCY = ["icon", "currency_icon", "symbol", "slider_thumb", "item"]
 
 
 @gate("sprite.opaque_background")
 def opaque_background(spec, params):
     """SX-038: roles that must be cut out (icon, item, thumb...) have transparency.
 
-    Applies when `declared_role` is in `roles_require_transparency`. Fail if
-    the fraction of alpha==0 pixels < `min_transparent_fraction` (0.01) or all
-    four corner pixels have alpha > `corner_alpha_max` (0): a rectangle of
-    screen background was cropped with the part.
+    Opaque = fraction of alpha==0 pixels < `min_transparent_fraction` (0.01)
+    or all four corner pixels have alpha > `corner_alpha_max` (0): a rectangle
+    of screen background was cropped with the part.
+    - OPAQUE_BACKGROUND: opaque and the role is in `roles_require_transparency`.
+    - OPAQUE_BACKGROUND_UNVERIFIED: opaque and the role is unknown (neither
+      declared nor found in the kit); a transparent sprite passes either way.
     """
-    role = params.get("declared_role")
-    needs = params.get("roles_require_transparency", [])
-    if role not in needs:
-        return GateResult.passed(skipped=f"role {role!r} does not require transparency")
+    needs = params.get("roles_require_transparency", _NEEDS_TRANSPARENCY)
     min_frac = float(params.get("min_transparent_fraction", 0.01))
     corner_max = int(params.get("corner_alpha_max", 0))
-    bad = []
+    bad, unknown, info = [], [], []
     for p in as_paths(spec["path"]):
+        role, src = infer_role(p, params, find_kit(spec, p))
         a = load_rgba(p)[..., 3]
         frac = float((a == 0).mean())
         corners = [int(a[0, 0]), int(a[0, -1]), int(a[-1, 0]), int(a[-1, -1])]
-        if frac < min_frac or all(c > corner_max for c in corners):
-            bad.append({"file": p.name, "transparent_fraction": round(frac, 4), "corner_alpha": corners})
-    if bad:
-        return GateResult.failed("OPAQUE_BACKGROUND", sprites=bad)
-    return GateResult.passed()
+        row = {"file": p.name, "role": role, "role_source": src,
+               "transparent_fraction": round(frac, 4), "corner_alpha": corners}
+        info.append(row)
+        if not (frac < min_frac or all(c > corner_max for c in corners)):
+            continue
+        if role is None:
+            unknown.append(row)
+        elif role in needs:
+            bad.append(row)
+    codes = (["OPAQUE_BACKGROUND"] if bad else []) + (["OPAQUE_BACKGROUND_UNVERIFIED"] if unknown else [])
+    if codes:
+        return GateResult.failed(*codes, sprites=bad, role_unknown=unknown)
+    return GateResult.passed(sprites=info)
 
 
 # ----------------------------------------------------------- composite_parts
 
-_SURFACE_ROLES = ["button_body", "toggle_track", "track", "fill", "slider_fill", "slider_track",
-                  "frame", "panel", "popup", "bar_frame", "ribbon", "card_frame"]
+# Roles whose single drawing may hold several colours and separate strokes
+# (a multicolour icon, a speaker with sound waves, letters of a word). For
+# them hue families and blobs are not parts; baked text still is.
+_FREE_FORM_ROLES = ["icon", "item", "symbol", "currency_icon", "art", "illustration", "portrait",
+                    "avatar", "logo", "lettering", "title_art", "label", "text", "caption",
+                    "background", "badge", "decor", "material"]
+
+
+def _large_components(rgba: np.ndarray, min_fraction: float) -> list[float]:
+    from scipy import ndimage
+
+    vis = rgba[..., 3] >= 128
+    n_vis = int(vis.sum())
+    labels, n = components(vis, 8)
+    if n_vis == 0 or n == 0:
+        return []
+    areas = ndimage.sum_labels(np.ones(vis.shape), labels, np.arange(1, n + 1)) / n_vis
+    return sorted((round(float(a), 3) for a in areas if a >= min_fraction), reverse=True)
 
 
 @gate("sprite.composite_parts")
 def composite_parts(spec, params):
     """SX-051: one resource, one role (track, fill, thumb, icon, text... are separate).
 
-    Hue families: saturated pixels (S>=90, V>=80) binned by 15 degrees; touching
-    bins >= 2% merge, a family counts if it holds >= `min_part_fraction` (10%)
-    of visible pixels.
-    - COMPOSITE_SPRITE: role is a multi-part widget (`expected_parts` longer
-      than `max_roles_per_sprite`) exported as one sprite; or a surface role
-      (`surface_roles`) whose pixels split into >= 2 hue families.
+    The verdict comes from pixels; `expected_parts` is only a hint of what to
+    look for and is reported next to what was measured. Separate parts:
+    - hue families: saturated pixels (S>=90, V>=80) in 15-degree bins; touching
+      bins >= 2% merge; a family counts if it holds >= `min_part_fraction`
+      (10%) of visible pixels;
+    - large blobs: 8-connected components of alpha>=128, each >= 10%;
+    - text: OCR text (rules of `_sprite_util.ocr_text`, read on both grey and
+      black) on a role outside `text_roles`, covering < `text_coverage_max`
+      (0.8) of the sprite, so text plus a body.
+    For roles in `free_form_roles` (icons, art, lettering...) colours and blobs
+    belong to one drawing and only text counts. Every role is measured.
+    - COMPOSITE_SPRITE: >= 2 separate parts measured on a known role.
+    - COMPOSITE_UNVERIFIED: >= 2 parts measured but the role is unknown (not
+      declared, not in the kit), so colour/blobs may be one drawing.
     - FOREIGN_PART_IN_SPRITE (pair input: sprite, sibling part): pixels in the
       sibling's dominant hue family exceed `foreign_part_max_fraction` (0.01)
       of the sprite, and that family is not the sprite's own main family.
     """
     paths = as_paths(spec["path"])
     rgba = load_rgba(paths[0])
-    role = params.get("declared_role")
-    max_roles = int(params.get("max_roles_per_sprite", 1))
+    role, role_src = infer_role(paths[0], params, find_kit(spec, paths[0]))
     min_part = float(params.get("min_part_fraction", 0.10))
+    free_form = params.get("free_form_roles", _FREE_FORM_ROLES)
+    text_roles = params.get("text_roles", ["label", "text", "caption", "lettering", "title_art", "logo"])
+    cover_max = float(params.get("text_coverage_max", 0.8))
+    use_ocr = bool(params.get("ocr", True))
     clusters = hue_clusters(rgba, min_mass=min_part)
-    codes, details = [], {"role": role, "hue_families": clusters}
-
-    parts = params.get("expected_parts") or []
-    surfaces = params.get("surface_roles", _SURFACE_ROLES)
-    if len(parts) > max_roles:
-        codes.append("COMPOSITE_SPRITE")
-        details["reason"] = f"role {role!r} has {len(parts)} parts {parts} in one sprite; measured {len(clusters)} hue families"
-    elif role in surfaces and len(clusters) >= 2:
-        codes.append("COMPOSITE_SPRITE")
-        details["reason"] = f"surface role {role!r} holds {len(clusters)} hue families"
+    blobs = _large_components(rgba, min_part)
+    shape_parts = role not in free_form  # None (unknown) is measured strictly
+    evidence = []
+    if shape_parts and len(clusters) >= 2:
+        evidence.append(f"{len(clusters)} hue families")
+    if shape_parts and len(blobs) >= 2:
+        evidence.append(f"{len(blobs)} large blobs")
+    text = []
+    if use_ocr and not evidence and role not in text_roles:
+        vis = rgba[..., 3] >= 128
+        hits = ocr_text(rgba, min_conf=float(params.get("min_ocr_confidence", 0.6)), require_all_backgrounds=True)
+        if hits:
+            boxed = np.zeros_like(vis)
+            for h in hits:
+                x0, y0, x1, y1 = h["box"]
+                boxed[max(y0, 0):y1 + 1, max(x0, 0):x1 + 1] = True
+            coverage = float((vis & boxed).sum()) / max(int(vis.sum()), 1)
+            text = [h["text"] for h in hits]
+            if coverage < cover_max:
+                evidence.append(f"text {text} on a {role or 'unknown'} body (coverage {coverage:.2f})")
+    details = {"role": role, "role_source": role_src, "hue_families": clusters, "large_blobs": blobs,
+               "text": text, "evidence": evidence, "expected_parts_hint": params.get("expected_parts") or []}
+    codes = []
+    if evidence:
+        codes.append("COMPOSITE_SPRITE" if role is not None else "COMPOSITE_UNVERIFIED")
 
     if len(paths) > 1:
         max_foreign = float(params.get("foreign_part_max_fraction", 0.01))
@@ -304,53 +385,131 @@ def _edge_fill(alpha: np.ndarray, rows: int) -> dict[str, list[float]]:
     }
 
 
+_EDGE_LINE = {"top": (slice(0, 1), slice(None)), "bottom": (slice(-1, None), slice(None)),
+              "left": (slice(None), slice(0, 1)), "right": (slice(None), slice(-1, None))}
+
+
+def _edge_outlined(rgba: np.ndarray, edge: str, band: int, tol: float) -> float:
+    """Fraction of the edge's outermost line whose colour matches the sprite's
+    own outline (median colour of silhouette border pixels off that edge).
+
+    A designed flat side (the back of a speaker icon) carries the same stroke
+    as the rest of the silhouette; a mask cut slices through interior colours.
+    """
+    from scipy import ndimage
+
+    box = alpha_bbox(rgba)
+    x0, y0, x1, y1 = box
+    c = rgba[y0:y1, x0:x1].astype(float)
+    vis = c[..., 3] >= 128
+    border = vis & ~ndimage.binary_erosion(vis, border_value=0)
+    off = np.ones_like(vis)
+    k = band
+    off[{"top": (slice(0, k), slice(None)), "bottom": (slice(-k, None), slice(None)),
+         "left": (slice(None), slice(0, k)), "right": (slice(None), slice(-k, None))}[edge]] = False
+    ref = border & off
+    line = np.zeros_like(vis)
+    line[_EDGE_LINE[edge]] = True
+    line &= vis
+    if not ref.any() or not line.any():
+        return 0.0
+    outline = np.median(c[ref][:, :3], axis=0)
+    d = np.linalg.norm(c[line][:, :3] - outline, axis=1)
+    return float((d <= tol).mean())
+
+
+_INSTANCE_KEYS = ("component", "instance_of", "master", "derived_from")
+
+
+def _component_key(p: Path, params: dict, kit: Path | None, strip: re.Pattern) -> str | None:
+    """Which component a sprite is an instance of: `params.instance_groups`
+    (list of lists of file names/stems), else a manifest field
+    (component/instance_of/master/derived_from), else the stem without a
+    trailing `_partial` or state suffix (`instance_suffix_regex`). A numeric
+    suffix is NOT stripped: sliced layers (leaf_001, leaf_002) are different
+    things; numbered instances need instance_groups or the manifest."""
+    for i, group in enumerate(params.get("instance_groups") or []):
+        if p.name in group or p.stem in group:
+            return f"group{i}"
+    _, el = element_for(p, kit)
+    for k in _INSTANCE_KEYS:
+        if el.get(k):
+            return f"manifest:{el[k]}"
+    base = p.stem.lower()
+    while True:
+        new = strip.sub("", base)
+        if new == base or not new:
+            break
+        base = new
+    return f"name:{base}"
+
+
 @gate("sprite.truncated_by_mask")
 def truncated_by_mask(spec, params):
     """SX-055/SX-057: no sprite cut by a scroll mask or viewport.
 
     For every sprite in the set:
     - PARTIAL_NAME: stem matches `forbidden_name_regex` (`_partial`).
-    - TRUNCATED_BY_MASK: the outermost `straight_cut_rows` (3) rows/cols of an
-      edge are all >= `straight_cut_min_width_fraction` (0.95) filled while the
-      opposite edge is not (a straight cut against a shaped edge); or, when the
-      set holds other instances of the same component, the sprite's content is
-      smaller than the largest instance on one axis by more than 2 px.
+    - TRUNCATED_BY_MASK, straight cut: the outermost `straight_cut_rows` (3)
+      rows/cols of an edge are all >= `straight_cut_min_width_fraction` (0.95)
+      filled while the opposite edge is not, and fewer than
+      `outlined_edge_min_fraction` (0.8) of the edge line matches the
+      sprite's outline colour (within `outline_color_tolerance`, 48 RGB): a
+      flat side drawn with the outline is design, not a cut. The 0.8 / 48
+      values are not user-approved thresholds.
+    - TRUNCATED_BY_MASK, short instance: among sprites of the SAME component
+      (see `_component_key`), content smaller than the largest instance on one
+      axis by more than 2 px. Different components are never compared.
     """
     paths = as_paths(spec["path"])
     rx = re.compile(params.get("forbidden_name_regex", r"_partial(_|$)"))
+    strip = re.compile(params.get("instance_suffix_regex", r"(_partial|_disabled|_pressed|_normal|_hover|_selected)$"))
     frac = float(params.get("straight_cut_min_width_fraction", 0.95))
     rows = int(params.get("straight_cut_rows", 3))
+    outl_min = float(params.get("outlined_edge_min_fraction", 0.8))
+    tol = float(params.get("outline_color_tolerance", 48))
     same_size = bool(params.get("instances_same_component_same_size", True))
     data = []
     for p in paths:
-        a = load_rgba(p)[..., 3]
-        box = alpha_bbox(np.dstack([a] * 4))
-        data.append((p, a, box))
-    max_w = max((b[2] - b[0] for _, _, b in data if b), default=0)
-    max_h = max((b[3] - b[1] for _, _, b in data if b), default=0)
+        rgba = load_rgba(p)
+        box = alpha_bbox(rgba)
+        key = _component_key(p, params, find_kit(spec, p), strip)
+        data.append((p, rgba, box, key))
+    groups: dict[str, list] = {}
+    for p, _, box, key in data:
+        if box:
+            groups.setdefault(key, []).append(box)
     opposite = {"top": "bottom", "bottom": "top", "left": "right", "right": "left"}
     partial, truncated = [], []
-    for p, a, box in data:
+    for p, rgba, box, key in data:
         if rx.search(p.stem):
             partial.append(p.name)
         if box is None:
             continue
+        a = rgba[..., 3]
         fill = _edge_fill(a, rows)
-        cut = [e for e in fill if min(fill[e]) >= frac and min(fill[opposite[e]]) < frac]
+        flat = [e for e in fill if min(fill[e]) >= frac and min(fill[opposite[e]]) < frac]
+        outlined = {e: round(_edge_outlined(rgba, e, rows, tol), 3) for e in flat}
+        cut = [e for e in flat if outlined[e] < outl_min]
         w, h = box[2] - box[0], box[3] - box[1]
         short = []
-        if same_size and len(data) > 1:
+        peers = groups.get(key, [])
+        if same_size and len(peers) > 1:
+            max_w = max(b[2] - b[0] for b in peers)
+            max_h = max(b[3] - b[1] for b in peers)
             if max_w - w > 2:
                 short.append(f"width {w} < {max_w}")
             if max_h - h > 2:
                 short.append(f"height {h} < {max_h}")
         if cut or short:
-            truncated.append({"file": p.name, "straight_edges": cut, "shorter_than_instances": short,
+            truncated.append({"file": p.name, "component": key, "straight_edges": cut,
+                              "flat_edges_outlined": outlined, "shorter_than_instances": short,
                               "edge_fill": {e: [round(v, 3) for v in fill[e]] for e in fill}})
     codes = (["TRUNCATED_BY_MASK"] if truncated else []) + (["PARTIAL_NAME"] if partial else [])
+    details = {"components": {k: len(v) for k, v in groups.items()}}
     if codes:
-        return GateResult.failed(*codes, truncated=truncated, partial_names=partial)
-    return GateResult.passed()
+        return GateResult.failed(*codes, truncated=truncated, partial_names=partial, **details)
+    return GateResult.passed(**details)
 
 
 # ------------------------------------------------------ near_duplicate_masters
@@ -364,8 +523,11 @@ def near_duplicate_masters(spec, params):
       `phash_max_distance` (6/64). pHash: crop bbox(alpha>=128), resize
       128x128 LANCZOS, over grey 128, grayscale, imagehash.phash 64-bit.
     - PER_SCREEN_COPY: after stripping a trailing `_<screen>` (screens from
-      `params.screens`, longest first), two or more files share the same
-      function name, i.e. the same function was cropped per screen.
+      `params.screens`, else the kit's mockup names `<screen>__*.json`,
+      longest first), two or more files share the same function name, i.e.
+      the same function was cropped per screen.
+    - PER_SCREEN_UNVERIFIED: no screen list from params or kit, so the name
+      rule could not run.
     """
     paths = as_paths(spec["path"])
     max_d = int(params.get("phash_max_distance", 6))
@@ -377,7 +539,13 @@ def near_duplicate_masters(spec, params):
             if d <= max_d:
                 pairs.append({"a": hashes[i][0].name, "b": hashes[j][0].name, "phash_distance": d})
 
-    screens = sorted((s.lower() for s in params.get("screens", [])), key=len, reverse=True)
+    screens = [s.lower() for s in params.get("screens", [])]
+    if not screens:
+        kit = find_kit(spec, paths[0] if paths else None)
+        if kit is not None and (kit / "mockups").is_dir():
+            screens = sorted({f.stem.split("__")[0].lower() for f in (kit / "mockups").glob("*.json")})
+    screens_known = bool(screens)
+    screens = sorted(screens, key=len, reverse=True)
     groups: dict[str, list[tuple[str, str]]] = {}
     for p in paths:
         stem = p.stem.lower()
@@ -390,6 +558,8 @@ def near_duplicate_masters(spec, params):
     copies = {b: [n for n, _ in members] for b, members in groups.items()
               if len(members) >= 2 and any(s for _, s in members)}
     codes = (["NEAR_DUPLICATE_NO_MASTER"] if pairs else []) + (["PER_SCREEN_COPY"] if copies else [])
+    if not screens_known:
+        codes.append("PER_SCREEN_UNVERIFIED")
     if codes:
         return GateResult.failed(*codes, near_pairs=pairs, per_screen=copies)
     return GateResult.passed(files=len(paths))
@@ -402,23 +572,30 @@ def near_duplicate_masters(spec, params):
 def baked_text(spec, params):
     """SX-052, N10: no text baked into UI sprites; plain text is never a sprite.
 
-    OCR (rapidocr_onnxruntime) on the sprite over grey, then black; a hit is a
-    detection with confidence >= `min_ocr_confidence` (0.6) holding a letter or
-    digit. Roles in `allowed_roles` (lettering, logo, title art) may hold text
-    but must carry an English `label` (else LETTERING_WITHOUT_LABEL).
+    OCR (rapidocr_onnxruntime) on the sprite over grey and black. A hit
+    (`_sprite_util.ocr_text`): >= 2 letters/digits with confidence >=
+    `min_ocr_confidence` (0.6); or one digit with confidence >=
+    `single_char_min_conf` (0.85) seen on both backgrounds. Role from
+    `declared_role` or the kit; an unknown role is held to the strictest rule.
+    Roles in `allowed_roles` (lettering, logo, title art) may hold text but
+    must carry an English `label` (else LETTERING_WITHOUT_LABEL).
     - BAKED_TEXT: any hit on another role.
     - TEXT_EXPORTED_AS_SPRITE: role in `text_roles`, or text boxes cover >=
       `text_coverage_max` (0.8) of the visible pixels.
     """
-    role = params.get("declared_role")
     allowed = params.get("allowed_roles", ["art", "lettering", "logo", "title_art"])
     text_roles = params.get("text_roles", ["label", "text", "caption", "description"])
     min_conf = float(params.get("min_ocr_confidence", 0.6))
+    one_conf = float(params.get("single_char_min_conf", 0.85))
+    one_cls = str(params.get("single_char_classes", "digit"))
     cover_max = float(params.get("text_coverage_max", 0.8))
     codes, report = [], []
+    roles = {}
     for p in as_paths(spec["path"]):
+        role, src = infer_role(p, params, find_kit(spec, p))
+        roles[p.name] = {"role": role, "source": src}
         rgba = load_rgba(p)
-        hits = ocr_text(rgba, min_conf=min_conf)
+        hits = ocr_text(rgba, min_conf=min_conf, single_char_min_conf=one_conf, single_char_classes=one_cls)
         if not hits:
             continue
         if role in allowed:
@@ -435,11 +612,11 @@ def baked_text(spec, params):
         codes.append("BAKED_TEXT")
         if role in text_roles or coverage >= cover_max:
             codes.append("TEXT_EXPORTED_AS_SPRITE")
-        report.append({"file": p.name, "hits": hits, "text_coverage": round(coverage, 3)})
+        report.append({"file": p.name, "role": role, "hits": hits, "text_coverage": round(coverage, 3)})
     codes = list(dict.fromkeys(codes))
     if codes:
-        return GateResult.failed(*codes, role=role, sprites=report)
-    return GateResult.passed(role=role, sprites=report)
+        return GateResult.failed(*codes, roles=roles, sprites=report)
+    return GateResult.passed(roles=roles, sprites=report)
 
 
 # ---------------------------------------------------------- nineslice_approved
@@ -518,19 +695,39 @@ def nineslice_approved(spec, params):
 # --------------------------------------------------------------- optimal_size
 
 
-def _max_placement(spec, params):
-    """`params.max_placement` [w, h], or the largest w/h of `params.element`
-    across kit layouts (`context.kit`)."""
-    if params.get("max_placement"):
-        w, h = params["max_placement"]
-        return int(w), int(h), "params"
-    kit = (spec.get("context") or {}).get("kit")
-    element = params.get("element")
-    if kit and element:
-        ws = [(int(i.get("w", 0)), int(i.get("h", 0))) for _, i in _layout_items(Path(kit)) if i["element"] == element]
-        if ws:
-            return max(w for w, _ in ws), max(h for _, h in ws), "layouts"
-    return None
+def _placement_from_kit(spec, params, png: Path):
+    """(w, h, element, kit, layouts) of the largest placement of this sprite's
+    element across kit mockup layouts, or None. Element: `params.element`,
+    else the manifest entry whose file is the PNG."""
+    kit = find_kit(spec, png)
+    if kit is None:
+        return None
+    element = params.get("element") or element_for(png, kit)[0]
+    if not element:
+        return None
+    # Elements derived from this one (manifest `derived_from`) are drawn from
+    # the same pixels, so their placements count too.
+    family = {element} | {k for k, el in manifest_elements(kit).items()
+                          if isinstance(el, dict) and el.get("derived_from") == element}
+    items = [i for _, i in _layout_items(kit) if i["element"] in family]
+    sizes = [(int(i.get("w", 0)), int(i.get("h", 0))) for i in items]
+    if not sizes:
+        return None
+    return max(w for w, _ in sizes), max(h for _, h in sizes), element, kit, items
+
+
+def _stretch_from_kit(element: str, kit: Path, items: list[dict]) -> str:
+    """Axes a 9-slice placement stretches: layouts use mode 'nine' and the
+    manifest nine_slice has left/right (x) or top/bottom (y) borders."""
+    if not any(i.get("mode") == "nine" for i in items):
+        return ""
+    ns = (manifest_elements(kit).get(element) or {}).get("nine_slice") or {}
+    axes = ""
+    if ns.get("left") or ns.get("right"):
+        axes += "x"
+    if ns.get("top") or ns.get("bottom"):
+        axes += "y"
+    return axes
 
 
 def _nearest_upscale_factor(rgba: np.ndarray) -> int:
@@ -551,12 +748,21 @@ def _nearest_upscale_factor(rgba: np.ndarray) -> int:
 def optimal_size(spec, params):
     """SX-039, S2, N4: sprite size matches its largest placement.
 
-    Non-stretchable axes (all axes minus `stretchable_axes`):
-    - OVERSIZED: sprite / max placement > `oversize_max_ratio` (1.5) — blocking.
-    - UPSCALED_IN_PLACEMENT: placement > sprite x `upscale_max_ratio` (1.0).
+    Largest placement: `params.max_placement` [w, h], else the largest w/h of
+    the sprite's element (and elements `derived_from` it) across the kit's
+    mockup layouts (element from `params.element` or the manifest). Without one the size cannot be judged:
+    PLACEMENT_UNVERIFIED. Stretchable axes: `params.stretchable_axes`, else
+    from the kit (9-slice placements), else none.
+    Non-stretchable axes:
+    - OVERSIZED: sprite / max placement > `oversize_max_ratio` (1.5) on any
+      axis — blocking.
+    - UPSCALED_IN_PLACEMENT: on any axis, placement > sprite x
+      `upscale_max_ratio` (1.0), i.e. the smallest sprite/placement ratio
+      < 1 / upscale_max_ratio.
     Stretchable axes: NOT_COMPACT_STRETCH if a run of identical rows/cols
     (max neighbour diff <= 8) exceeds `max_uniform_stretch_run_px` (16): the
-    9-slice centre should be minimal, not baked at display width.
+    9-slice centre should be minimal, not baked at display width. The value
+    16 is self-set, not yet confirmed by the user.
     UPSCALED: with a source image (pair input), sprite content bbox / source
     content bbox > `upscale_max_ratio` (2 px tolerance per axis); without one,
     the sprite is an exact nearest-neighbour 2-4x block upscale.
@@ -566,14 +772,29 @@ def optimal_size(spec, params):
     h, w = rgba.shape[:2]
     up_max = float(params.get("upscale_max_ratio", 1.0))
     over_max = float(params.get("oversize_max_ratio", 1.5))
-    stretch = str(params.get("stretchable_axes", "") or "").lower()
     codes, details = [], {"size": [w, h]}
 
-    place = _max_placement(spec, params)
+    stretch = params.get("stretchable_axes")
+    place = None
+    if params.get("max_placement"):
+        pw, ph = params["max_placement"]
+        place = (int(pw), int(ph))
+        details["placement_source"] = "params"
+    else:
+        found = _placement_from_kit(spec, params, paths[0])
+        if found:
+            pw, ph, element, kit, items = found
+            place = (pw, ph)
+            details["placement_source"] = f"kit layouts ({element})"
+            if stretch is None:
+                stretch = _stretch_from_kit(element, kit, items)
+                details["stretch_source"] = "kit"
+    stretch = str(stretch or "").lower()
+    details["stretchable_axes"] = stretch
+
     if place:
-        pw, ph, src = place
+        pw, ph = place
         details["max_placement"] = [pw, ph]
-        details["placement_source"] = src
         ratios = {}
         if "x" not in stretch and pw:
             ratios["x"] = w / pw
@@ -583,8 +804,10 @@ def optimal_size(spec, params):
         if ratios:
             if max(ratios.values()) > over_max:
                 codes.append("OVERSIZED")
-            if max(ratios.values()) * up_max < 1.0:
+            if min(ratios.values()) * up_max < 1.0:
                 codes.append("UPSCALED_IN_PLACEMENT")
+    else:
+        codes.append("PLACEMENT_UNVERIFIED")
 
     run_max = int(params.get("max_uniform_stretch_run_px", 16))
     a = rgba.astype(np.int16)

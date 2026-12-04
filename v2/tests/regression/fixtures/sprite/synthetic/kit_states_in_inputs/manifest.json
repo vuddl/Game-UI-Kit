@@ -1,0 +1,5 @@
+{
+  "elements": {
+    "buttons/btn_close": {"file": "elements/buttons/btn_close.png", "width": 82, "height": 85}
+  }
+}

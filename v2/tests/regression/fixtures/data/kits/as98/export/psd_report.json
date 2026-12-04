@@ -1,0 +1,453 @@
+{
+  "settings__v1": {
+    "psd": "export/psd/settings__v1.psd",
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "status": "verified: reopened and rendered in selected Photoshop",
+    "verified": true,
+    "psd_sha256": "ea85e086e3dd01c68471520b3a400e1ad04c7517b4085d4970b1c1b39d87d78c",
+    "layout_sha256": "073c05cc2143f4aaf5be82e3fba7a9845c104f56425baa4d19f01becd6aae950",
+    "layers": {
+      "shape": 34,
+      "text": 8,
+      "smart": 1,
+      "raster": 0,
+      "effects": 27
+    },
+    "font": "Jersey25-Regular",
+    "fonts_not_installed": [],
+    "warnings": [
+      "Popup đã vẽ lại và căn đối xứng theo yêu cầu; Jersey 25 là font thay thế gần mẫu, không phải xác nhận font gốc.",
+      "Mặt gradient sạch và icon native là bản dựng lại, có khác biệt với texture/chi tiết của ảnh gốc; không tuyên bố độ giống 95%.",
+      "Chỉ xác minh 1920x1080. Nền parent giữ nguyên Smart Object; các chữ trong nền lịch sử thuộc ảnh nền, chữ popup/MREC là live text."
+    ],
+    "fidelity": {
+      "reference_ssim_full": 0.9250709692735165,
+      "reference_ssim_popup": 0.6765180037963766,
+      "backdrop_mae": 0.0,
+      "scope": "Reconstruction with explicit user-authorized shape redraw, symmetry changes and local font substitution",
+      "actual_photoshop_render": "export/psd/assets/settings__v1_reopened.png",
+      "reopened_layer_proof": "export/psd/assets/settings_native/reopened_layers.json"
+    },
+    "generated_images": 0
+  },
+  "settings__v2": {
+    "psd": "export/psd/settings__v2.psd",
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "verified": true,
+    "status": "reopened and rendered in Photoshop 2027",
+    "psd_sha256": "a2f4bca334a31e7e199b302dce9803dad9580fcd45e7ecce77e1830aec135437",
+    "layout_sha256": "e47e66ac27c10c8139ee189fd632afb0005b138361c583ed9dda7d02fd6bf250",
+    "layers": {
+      "shape": 53,
+      "text": 8,
+      "smart": 1,
+      "raster": 0
+    },
+    "font": "Jersey25-Regular",
+    "fonts_not_installed": [],
+    "generated_images": 0,
+    "warnings": [],
+    "fidelity": {
+      "scope": "Authorized new button treatment from supplied reference; exact old-button fidelity not applicable",
+      "outside_buttons_changed_pixels": 0,
+      "live_text_unchanged": true,
+      "live_text_count": 8,
+      "actual_render": "export/psd/assets/settings_buttons_v2/after.png",
+      "layer_proof": "export/psd/assets/settings_buttons_v2/reopened_proof.json"
+    },
+    "buttons": [
+      {
+        "group": "btn_close",
+        "box": [
+          1658,
+          287,
+          1732,
+          357
+        ],
+        "depth": 7,
+        "palette": "red",
+        "shape_layers": 6
+      },
+      {
+        "group": "toggle_on",
+        "box": [
+          1560,
+          425,
+          1696,
+          497
+        ],
+        "depth": 8,
+        "palette": "gold",
+        "shape_layers": 6
+      },
+      {
+        "group": "btn_restore_purchases",
+        "box": [
+          992,
+          686,
+          1436,
+          784
+        ],
+        "depth": 10,
+        "palette": "gold",
+        "shape_layers": 6
+      },
+      {
+        "group": "btn_join_us",
+        "box": [
+          1454,
+          684,
+          1730,
+          786
+        ],
+        "depth": 8,
+        "palette": "purple",
+        "shape_layers": 6
+      }
+    ]
+  },
+  "guns__v1": {
+    "psd": "export/psd/guns__v1.psd",
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "verified": true,
+    "status": "reopened and rendered in Photoshop 2027",
+    "psd_sha256": "d30ff15cd7a8a77d07e925abc3b5bbbf01abb3927351daee9aa46851c10e9eec",
+    "layout_sha256": "9e7476961235edd78bd0ccb6329a627eed2f2b10fcb3f9dd82c23b9ef3e484fb",
+    "layers": {
+      "shape": 116,
+      "text": 29,
+      "smart": 21,
+      "raster": 0,
+      "effects": 94
+    },
+    "font": "Jersey25-Regular",
+    "fonts_not_installed": [],
+    "generated_images": 1,
+    "source_components": {
+      "psd": "export/delivery/PSD/settings__v2.psd",
+      "sha256": "6e01bd48e977626d260797c77be57ff91649658ab5a907580ec5125251460b81",
+      "reused_templates": {
+        "header": 1,
+        "purple/outline_black": 4,
+        "purple/lower_wall": 4,
+        "purple/face_bevel_rim": 4,
+        "purple/face": 4,
+        "purple/highlight_top": 4,
+        "socket": 11,
+        "bag": 1,
+        "row": 10,
+        "outer": 1,
+        "rim": 1,
+        "body": 1
+      }
+    },
+    "fidelity": {
+      "scope": "Guns approved layout with explicitly requested Settings v2 component materials and new missing assets",
+      "reference_ssim": 0.6560864086568675,
+      "actual_photoshop_render": "export/psd/assets/guns_native/guns__v1_reopened.png",
+      "proof": "export/psd/assets/guns_native/reopened_proof.json"
+    },
+    "warnings": [
+      "Jersey 25 và vật liệu Settings v2 thay cho chữ/texture của ảnh Guns; không xác nhận giống pixel 95%.",
+      "Sprite đúng màu runtime tách từ board master, giữ trong Smart Object và phóng đồng đều theo phong cách pixel; không tăng chi tiết gốc.",
+      "Xuất trạng thái Special Weapons như demo Guns đã chốt, chỉ kiểm tra ở 1920x1080."
+    ]
+  },
+  "guns__v2": {
+    "psd": "export/psd/guns__v2.psd",
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "verified": true,
+    "status": "reopened and rendered in selected Photoshop",
+    "psd_sha256": "885565da0c62c2b70754e85f94f2153ea34dbe775ab688dcc885e14d76da1ce6",
+    "layout_sha256": "da6a89666a83b4e63161d0b44c4bb7f77c001397a8ba47ccba37558cd9707463",
+    "layers": {
+      "shape": 117,
+      "text": 31,
+      "smart": 23,
+      "raster": 0,
+      "effects": 91
+    },
+    "font": "Jersey25-Regular",
+    "fonts_not_installed": [],
+    "generated_images": 0,
+    "warnings": [],
+    "fidelity": {
+      "scope": "Layout and currency/tab revision from latest user-edited Guns PSD",
+      "guides": {
+        "left": 40,
+        "right": 40,
+        "top": 40,
+        "bottom": 60
+      },
+      "tab_widths": [
+        430,
+        430
+      ],
+      "currency_types": [
+        "gems_with_add",
+        "gears"
+      ],
+      "preserved_other_text_layers": 25,
+      "source_unchanged": true,
+      "layer_proof": "export/psd/assets/guns_layout_v2/reopened_proof.json",
+      "actual_photoshop_render": "export/psd/assets/guns_layout_v2/reopened.png"
+    }
+  },
+  "shop__v1": {
+    "verified": true,
+    "psd": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\delivery\\PSD\\shop__v1.psd",
+    "user_copy": "D:\\HONGLANH\\AS98\\shop__v1.psd",
+    "psd_sha256": "4cc8f1c96c3ac2a20635c3c7f484a24895345b01d4a31014a27ad4a62c824161",
+    "layers": {
+      "shape": 166,
+      "text": 24,
+      "smart": 0,
+      "raster": 0,
+      "groups": 29,
+      "effects": 74
+    },
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "font": "Jersey25-Regular",
+    "source_component_psd": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\shop_no_ads\\guns_user_source.psd",
+    "source_sha256": "16c0c8c053ba7bdd785060e68f4fb66429b19dc82da30a353e8a5f630a03809f",
+    "native_ui": true,
+    "background": "Native background from source PSD",
+    "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\shop_no_ads\\shop__v1_reopened.png",
+    "verification": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\shop_no_ads\\verification.json",
+    "warnings": []
+  },
+  "pre_fight_upgrades__v1": {
+    "verified": true,
+    "psd": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\delivery\\PSD\\pre_fight_upgrades__v1.psd",
+    "user_copy": "D:\\HONGLANH\\AS98\\pre_fight_upgrades__v1.psd",
+    "psd_sha256": "9669705de42d2bba4d6dcd6a71596dadfff14b91a62e887d18dee6a78631418e",
+    "layers": {
+      "shape": 277,
+      "text": 22,
+      "smart": 1,
+      "raster": 0,
+      "groups": 29,
+      "effects": 54
+    },
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "font": "Jersey25-Regular",
+    "source_component_psd": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\shop_no_ads\\guns_user_source.psd",
+    "source_sha256": "16c0c8c053ba7bdd785060e68f4fb66429b19dc82da30a353e8a5f630a03809f",
+    "native_ui": true,
+    "background": "Existing background image as embedded Smart Object",
+    "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\shop_no_ads\\pre_fight_upgrades__v1_reopened.png",
+    "verification": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\shop_no_ads\\verification.json",
+    "warnings": []
+  },
+  "no_ads_offers__v1": {
+    "verified": true,
+    "psd": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\delivery\\PSD\\no_ads_offers__v1.psd",
+    "user_copy": "D:\\HONGLANH\\AS98\\no_ads_offers__v1.psd",
+    "psd_sha256": "c897e0f98577358683b835d8881333f411fa35d066568c1911dedf345b9bd499",
+    "layers": {
+      "shape": 299,
+      "text": 28,
+      "smart": 1,
+      "raster": 0,
+      "groups": 33,
+      "effects": 70
+    },
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "font": "Jersey25-Regular",
+    "source_component_psd": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\shop_no_ads\\guns_user_source.psd",
+    "source_sha256": "16c0c8c053ba7bdd785060e68f4fb66429b19dc82da30a353e8a5f630a03809f",
+    "native_ui": true,
+    "background": "Existing background image as embedded Smart Object",
+    "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\shop_no_ads\\no_ads_offers__v1_reopened.png",
+    "verification": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\shop_no_ads\\verification.json",
+    "warnings": []
+  },
+  "defeat__v1": {
+    "verified": true,
+    "psd": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\delivery\\PSD\\defeat__v1.psd",
+    "user_copy": "D:\\HONGLANH\\AS98\\defeat__v1.psd",
+    "psd_sha256": "f42d301bfe6bebdcbeb9a7a2b3c196a7b8d12a2d084ad986ec41649574bee65c",
+    "layers": {
+      "shape": 65,
+      "text": 9,
+      "smart": 1,
+      "raster": 0,
+      "effects": 21,
+      "groups": 12
+    },
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "font": "Jersey25-Regular",
+    "source_components": {
+      "no_ads": {
+        "source": "D:\\HONGLANH\\AS98\\no_ads.psd",
+        "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\no_ads_source.psd",
+        "sha256": "88c5e31772e0808172a7e45d2ac752ad51b4c8e8e95aca77b3001af1d1bd4016"
+      },
+      "button": {
+        "source": "D:\\HONGLANH\\AS98\\button.psd",
+        "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\button_source.psd",
+        "sha256": "b6cab9bf7337729b1afae7653c7ed10d8829673dbd5e74a8e88c60cbc4ae116e"
+      },
+      "guns": {
+        "source": "D:\\HONGLANH\\AS98\\guns.psd",
+        "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\guns_source.psd",
+        "sha256": "16c0c8c053ba7bdd785060e68f4fb66429b19dc82da30a353e8a5f630a03809f"
+      },
+      "shop": {
+        "source": "D:\\HONGLANH\\AS98\\shop.psd",
+        "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\shop_source.psd",
+        "sha256": "56a2e5f03030557f7e611977899b76d9d96a0b9db8d477e49208fe0727593c29"
+      }
+    },
+    "generated_images": 0,
+    "native_ui": true,
+    "background": "Existing Results background embedded unchanged",
+    "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\defeat__v1_reopened.png",
+    "verification": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\verification.json",
+    "warnings": [
+      "Dựng lại chi tiết trang trí bằng shape và live text theo font/vật liệu nguồn; không xác nhận trùng pixel với demo."
+    ]
+  },
+  "level_complete__v1": {
+    "verified": true,
+    "psd": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\delivery\\PSD\\level_complete__v1.psd",
+    "user_copy": "D:\\HONGLANH\\AS98\\level_complete__v1.psd",
+    "psd_sha256": "86b93ff00a9f97797661b036621b568bb170d4f77678ab05446cdedd61f8ff80",
+    "layers": {
+      "shape": 121,
+      "text": 14,
+      "smart": 1,
+      "raster": 0,
+      "effects": 80,
+      "groups": 17
+    },
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "font": "Jersey25-Regular",
+    "source_components": {
+      "no_ads": {
+        "source": "D:\\HONGLANH\\AS98\\no_ads.psd",
+        "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\no_ads_source.psd",
+        "sha256": "88c5e31772e0808172a7e45d2ac752ad51b4c8e8e95aca77b3001af1d1bd4016"
+      },
+      "button": {
+        "source": "D:\\HONGLANH\\AS98\\button.psd",
+        "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\button_source.psd",
+        "sha256": "b6cab9bf7337729b1afae7653c7ed10d8829673dbd5e74a8e88c60cbc4ae116e"
+      },
+      "guns": {
+        "source": "D:\\HONGLANH\\AS98\\guns.psd",
+        "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\guns_source.psd",
+        "sha256": "16c0c8c053ba7bdd785060e68f4fb66429b19dc82da30a353e8a5f630a03809f"
+      },
+      "shop": {
+        "source": "D:\\HONGLANH\\AS98\\shop.psd",
+        "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\shop_source.psd",
+        "sha256": "56a2e5f03030557f7e611977899b76d9d96a0b9db8d477e49208fe0727593c29"
+      }
+    },
+    "generated_images": 0,
+    "native_ui": true,
+    "background": "Existing Results background embedded unchanged",
+    "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\level_complete__v1_reopened.png",
+    "verification": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\verification.json",
+    "warnings": [
+      "Dựng lại chi tiết trang trí bằng shape và live text theo font/vật liệu nguồn; không xác nhận trùng pixel với demo."
+    ]
+  },
+  "weapon_unlocked__v1": {
+    "verified": true,
+    "psd": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\delivery\\PSD\\weapon_unlocked__v1.psd",
+    "user_copy": "D:\\HONGLANH\\AS98\\weapon_unlocked__v1.psd",
+    "psd_sha256": "9dc1d5e4751c725800d1f7fa23ea9f636006339da9adb01e9cbdedcff9cc31b6",
+    "layers": {
+      "shape": 135,
+      "text": 5,
+      "smart": 1,
+      "raster": 0,
+      "effects": 89,
+      "groups": 19
+    },
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "font": "Jersey25-Regular",
+    "source_components": {
+      "no_ads": {
+        "source": "D:\\HONGLANH\\AS98\\no_ads.psd",
+        "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\no_ads_source.psd",
+        "sha256": "88c5e31772e0808172a7e45d2ac752ad51b4c8e8e95aca77b3001af1d1bd4016"
+      },
+      "button": {
+        "source": "D:\\HONGLANH\\AS98\\button.psd",
+        "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\button_source.psd",
+        "sha256": "b6cab9bf7337729b1afae7653c7ed10d8829673dbd5e74a8e88c60cbc4ae116e"
+      },
+      "guns": {
+        "source": "D:\\HONGLANH\\AS98\\guns.psd",
+        "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\guns_source.psd",
+        "sha256": "16c0c8c053ba7bdd785060e68f4fb66429b19dc82da30a353e8a5f630a03809f"
+      },
+      "shop": {
+        "source": "D:\\HONGLANH\\AS98\\shop.psd",
+        "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\shop_source.psd",
+        "sha256": "56a2e5f03030557f7e611977899b76d9d96a0b9db8d477e49208fe0727593c29"
+      }
+    },
+    "generated_images": 0,
+    "native_ui": true,
+    "background": "Existing Results background embedded unchanged",
+    "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\weapon_unlocked__v1_reopened.png",
+    "verification": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\verification.json",
+    "warnings": [
+      "Dựng lại chi tiết trang trí bằng shape và live text theo font/vật liệu nguồn; không xác nhận trùng pixel với demo."
+    ]
+  }
+}

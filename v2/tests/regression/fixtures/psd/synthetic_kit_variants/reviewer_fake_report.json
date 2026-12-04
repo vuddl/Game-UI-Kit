@@ -1,0 +1,23 @@
+{
+  "_source": {
+    "synthetic": true,
+    "origin": "Bản rà soát 2026-12-04-gates-review-1.md mục C2: report giả gồm số fidelity tự ghi cho component không tồn tại và trial tự khai ΔE, không có psd_sha256, không có ảnh render/before/after. Gate cũ cho qa_evidence và quality_gate đều True."
+  },
+  "guns__v2": {
+    "psd": "export/delivery/PSD/guns__v2.psd",
+    "fidelity": {
+      "components": {
+        "anything": 0.99
+      }
+    },
+    "editability": {
+      "trials": [
+        {
+          "component": "x",
+          "property": "fill_color",
+          "delta_e": 42
+        }
+      ]
+    }
+  }
+}

@@ -181,12 +181,18 @@ def ads_reserved(spec, params):
     [l, r]: body width must equal canvas_w - l - r and left edge equal l within
     max(4 px, 2%) -> narrower = UI_DOWNSCALED_FOR_AD, else UI_MARGIN_MISMATCH.
     Without required margins: actual_render.uniform_scale < 0.98 ->
-    UI_DOWNSCALED_FOR_AD. An ad box (ads.<ad>_box, or <ad>_size centred with
-    actual_render.<ad>_bottom) overlapping any ui_box -> AD_UI_OVERLAP.
+    UI_DOWNSCALED_FOR_AD; no uniform_scale recorded -> UI_SCALE_UNVERIFIED.
+    An ad box (ads.<ad>_box, or <ad>_size centred with actual_render.<ad>_bottom)
+    overlapping any ui_box -> AD_UI_OVERLAP; no ad box to check (and overlap
+    not allowed) -> AD_BOX_UNVERIFIED. No ads.placement -> ADS_PLACEMENT_UNVERIFIED;
+    a placement without this ad passes (no ad on the screen).
     """
     data = load_json(first_path(spec["path"]))
     ad = params.get("ad", "mrec")
-    placement = str((data.get("ads") or {}).get("placement", "")).lower()
+    ads = data.get("ads")
+    if not isinstance(ads, dict) or not isinstance(ads.get("placement"), str):
+        return GateResult.failed("ADS_PLACEMENT_UNVERIFIED", note="measurement has no ads.placement")
+    placement = ads["placement"].lower()
     details: dict = {"placement": placement}
     if ad not in placement:
         return GateResult.passed(note=f"no {ad} on this screen", **details)
@@ -214,12 +220,16 @@ def ads_reserved(spec, params):
     elif params.get("forbid_fit_to_remaining_space_downscale", True):
         scale = (data.get("actual_render") or {}).get("uniform_scale")
         details["uniform_scale"] = scale
-        if isinstance(scale, (int, float)) and scale < 0.98:
+        if not isinstance(scale, (int, float)) or isinstance(scale, bool):
+            codes.append("UI_SCALE_UNVERIFIED")
+        elif scale < float(params.get("min_uniform_scale", 0.98)):
             codes.append("UI_DOWNSCALED_FOR_AD")
 
     box = _ad_box(data, ad, canvas_w)
     details["ad_box"] = box
-    if box is not None and not params.get("ad_ui_overlap_allowed", False):
+    if box is None and not params.get("ad_ui_overlap_allowed", False):
+        codes.append("AD_BOX_UNVERIFIED")
+    elif box is not None and not params.get("ad_ui_overlap_allowed", False):
         hit = [k for k, v in ui_boxes.items() if _overlap(box, v)]
         if hit:
             codes.append("AD_UI_OVERLAP")

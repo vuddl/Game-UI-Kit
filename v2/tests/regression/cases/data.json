@@ -439,7 +439,7 @@
   },
   {
     "id": "DAT-005",
-    "title": "Export AS94 chưa done và có QA đo số cho 4/4 layout: không lỗi dù brief không có quality_required",
+    "title": "Export AS94 đã bàn giao 4 PSD nhưng QA chỉ có SSIM cả vùng UI, không có số theo component",
     "rules": [
       "SX-049",
       "SX-143"
@@ -455,15 +455,23 @@
       "floor": 0.8,
       "review": 0.95,
       "qa_sources": [
-        "export/psd_report.json:<layout>.fidelity",
-        "export/fidelity_report.json:<layout>"
+        "export/psd_report.json:<layout>.fidelity.components",
+        "export/fidelity_report.json:<layout>.components",
+        "export/delivery_report.json:fidelity.<layout>.components"
       ],
-      "done_signal": ".gui/state.json runs.export.status == done"
+      "delivered_signal": "file under export/delivery, delivery_report.files or input.context.delivery_listing (runs.export.status không dùng)",
+      "not_counted": [
+        "full_screen_ssim",
+        "ui_region_ssim",
+        "regions"
+      ]
     },
-    "expect": "pass",
-    "expect_codes": [],
-    "evidence": "Đo 04/12: state.runs.export.status=active (step 'Export chưa hoàn tất'); delivery_report.layouts 4 stem; psd_report[<stem>].fidelity.ui_region_ssim album 0.884, reception 0.879, pause 0.925, no_ads 0.868 (≥0.80, <0.95 → needs_review); delivery_report.quality_status=needs_review. Ca cũ (cờ quality_required vắng) đo trên briefs/export.json: khóa gốc form, submitted, answers, formats, source, layouts, photoshop, background.",
-    "revision": "N9 (04/12): bỏ cờ quality_required, kiểm tra chất lượng luôn chạy. Cờ vắng không còn là lỗi; AS94 đã chạy QA và không tự đánh dấu export done nên trạng thái đúng theo quy tắc mới → expect fail→pass. Gate data.quality_required_present thay bằng data.export_quality_report; ca lỗi của quy tắc mới là DAT-006."
+    "expect": "fail",
+    "expect_codes": [
+      "EXPORT_QA_MISSING"
+    ],
+    "evidence": "Đo 04/12: delivery_report.files có 4 PSD (export/delivery/PSD/album, no_ads, pause, reception __production_v1.psd) và step state ghi 'Đã tạo và bàn giao 4 PSD' dù runs.export.status=active; psd_report[<stem>].fidelity, fidelity_report[<screen>], delivery_report.fidelity[<screen>] chỉ có full_screen_ssim và ui_region_ssim (album 0.884, reception 0.879, pause 0.925, no_ads 0.868; ui_region là hình chữ nhật bao cả popup, reception là cả màn [0,0,1080,1920]); không có khối components. delivery.qa_evidence trên cùng kit corpus: QA_EVIDENCE_MISSING.",
+    "revision": "N9 (04/12): bỏ cờ quality_required, kiểm tra chất lượng luôn chạy. Cờ vắng không còn là lỗi; AS94 đã chạy QA và không tự đánh dấu export done nên trạng thái đúng theo quy tắc mới → expect fail→pass. Gate data.quality_required_present thay bằng data.export_quality_report; ca lỗi của quy tắc mới là DAT-006. | C3 (rà soát 1, 04/12): 'đã giao' = có file trong export/delivery hoặc delivery report liệt kê file, không theo runs.export.status; chỉ số theo component (_psd_evidence.component_scores) mới là QA, ui_region_ssim/regions/full_screen không tính. AS94 đã giao (file có thật) mà không có QA theo component → expect pass→fail EXPORT_QA_MISSING (trả lại kỳ vọng lỗi; bản pass trước dựa vào status=active và tính ui_region_ssim là sai)."
   },
   {
     "id": "DAT-006",
@@ -476,28 +484,37 @@
     "gate": "data.export_quality_report",
     "input": {
       "kind": "kit",
-      "path": "corpus:AS98/ui_art/as98",
-      "sha256": null
+      "path": "fixtures/data/kits/as98",
+      "sha256": null,
+      "context": {
+        "delivery_listing": "fixtures/data/listings/as98_export_delivery.json"
+      }
     },
     "params": {
       "floor": 0.8,
       "review": 0.95,
       "qa_sources": [
-        "export/psd_report.json:<layout>.fidelity",
-        "export/fidelity_report.json:<layout>"
+        "export/psd_report.json:<layout>.fidelity.components",
+        "export/fidelity_report.json:<layout>.components",
+        "export/delivery_report.json:fidelity.<layout>.components"
       ],
-      "done_signal": ".gui/state.json runs.export.status == done"
+      "delivered_signal": "file under export/delivery, delivery_report.files or input.context.delivery_listing (runs.export.status không dùng)",
+      "not_counted": [
+        "full_screen_ssim",
+        "ui_region_ssim",
+        "regions"
+      ]
     },
     "expect": "fail",
     "expect_codes": [
       "EXPORT_QA_MISSING"
     ],
-    "evidence": "Đo 04/12 trên corpus AS98: state.runs.export.status=done (finished 2026-12-03T11:28:03); export/delivery_report.json layouts=[defeat__v1, level_complete__v1, weapon_unlocked__v1]; psd_report của 3 layout không có khóa fidelity (chỉ verified=true tự khai, warnings 'không xác nhận trùng pixel với demo'); không có export/fidelity_report.json; briefs/export.json không có quality_required.",
-    "revision": "N9 (04/12): cờ quality_required bị bỏ; ca viết lại theo ý mới — export không được coi là hoàn tất nếu thiếu report QA. Input đổi từ briefs/export.json sang thư mục kit corpus (cần state + export reports, fixture không có export/)."
+    "evidence": "Đo 04/12 trên corpus AS98 (fixture chép nguyên byte export/psd_report.json sha a57155c9…, export/delivery_report.json sha a45effad…, .gui/*, briefs/export.json): export/delivery có 10 PSD (listing: defeat, guns v1/v2, level_complete, no_ads_offers, pre_fight_upgrades, settings v1/v2, shop, weapon_unlocked); delivery_report.layouts=[defeat__v1, level_complete__v1, weapon_unlocked__v1]; psd_report không có khối components cho layout nào (chỉ verified=true tự khai; guns__v1 có reference_ssim 0.656 toàn ảnh); không có export/fidelity_report.json. delivery.qa_evidence trên corpus: QA_EVIDENCE_MISSING.",
+    "revision": "N9 (04/12): cờ quality_required bị bỏ; ca viết lại theo ý mới — export không được coi là hoàn tất nếu thiếu report QA. Input đổi từ briefs/export.json sang thư mục kit corpus (cần state + export reports, fixture không có export/). | S10 (rà soát 1, 04/12): input chuyển từ corpus sang fixture tối thiểu kits/as98 (thêm export/psd_report.json, export/delivery_report.json chép nguyên byte) + listings/as98_export_delivery.json (đường dẫn, kích thước, sha256 của 68 file trong export/delivery, không chép PSD) để ca chạy không cần corpus. C3 (rà soát 1, 04/12): 'đã giao' = có file trong export/delivery hoặc delivery report liệt kê file, không theo runs.export.status; chỉ số theo component (_psd_evidence.component_scores) mới là QA, ui_region_ssim/regions/full_screen không tính."
   },
   {
     "id": "DAT-007",
-    "title": "Export AS39 done kèm QA độ giống theo từng vùng cho layout đã giao",
+    "title": "Export AS39 đã giao main_menu nhưng QA chỉ có SSIM theo vùng màn hình, không theo component",
     "rules": [
       "SX-049"
     ],
@@ -512,15 +529,23 @@
       "floor": 0.8,
       "review": 0.95,
       "qa_sources": [
-        "export/psd_report.json:<layout>.fidelity",
-        "export/fidelity_report.json:<layout>"
+        "export/psd_report.json:<layout>.fidelity.components",
+        "export/fidelity_report.json:<layout>.components",
+        "export/delivery_report.json:fidelity.<layout>.components"
       ],
-      "done_signal": ".gui/state.json runs.export.status == done"
+      "delivered_signal": "file under export/delivery, delivery_report.files or input.context.delivery_listing (runs.export.status không dùng)",
+      "not_counted": [
+        "full_screen_ssim",
+        "ui_region_ssim",
+        "regions"
+      ]
     },
-    "expect": "pass",
-    "expect_codes": [],
-    "evidence": "state.runs.export.status=done; delivery_report.layouts=[main_menu__v1]; psd_report.main_menu__v1.fidelity.regions mode_cards 0.990, profile 0.971, reward_panel 0.951, skins_panel 0.928, spin_panel 0.916, shop_panel 0.945 (≥0.80; 3 vùng <0.95 → needs_review); fidelity.source_sha256 = briefs/export.json sources[0].sha256 (316081ba…).",
-    "revision": "N9 (04/12): gate đổi sang data.export_quality_report; kỳ vọng pass giữ nguyên, không còn dựa vào cờ quality_required."
+    "expect": "fail",
+    "expect_codes": [
+      "EXPORT_QA_MISSING"
+    ],
+    "evidence": "Đo 04/12: delivery_report.files=[export/delivery/Fonts/Nunito-Black.ttf, export/delivery/PSD/main_menu__v1.psd]; psd_report.main_menu__v1.fidelity chỉ có khối regions (full_screen 0.972, mode_cards 0.990, profile 0.971, reward_panel 0.951, skins_panel 0.928, spin_panel 0.916, shop_panel 0.945) — vùng chữ nhật của màn, không phải component/group PSD; không có khối components. delivery.qa_evidence trên corpus AS39: QA_EVIDENCE_MISSING.",
+    "revision": "N9 (04/12): gate đổi sang data.export_quality_report; kỳ vọng pass giữ nguyên, không còn dựa vào cờ quality_required. | C3 (rà soát 1, 04/12): 'đã giao' = có file trong export/delivery hoặc delivery report liệt kê file, không theo runs.export.status; chỉ số theo component (_psd_evidence.component_scores) mới là QA, ui_region_ssim/regions/full_screen không tính. AS39 chỉ có số theo vùng màn (regions) → expect pass→fail EXPORT_QA_MISSING. Ca pass của gate chuyển sang DAT-028 (synthetic có khối components)."
   },
   {
     "id": "DAT-008",
@@ -1147,5 +1172,172 @@
       "CANVAS_SIZE_MISMATCH"
     ],
     "evidence": "layout.size=[1670,941] ≠ setup.size=[1920,1080]; không có export source nào cho stem main_menu__v1."
+  },
+  {
+    "id": "DAT-028",
+    "title": "Export đã giao kèm số QA theo từng component, tất cả ≥ 0.80",
+    "rules": [
+      "SX-049",
+      "SX-143"
+    ],
+    "origin": "synthetic từ fixture AS39 (kits/as39): briefs/export.json và export/delivery_report.json chép nguyên; export/psd_report.json đổi fidelity.regions thành fidelity.components (bỏ full_screen, làm tròn 4 số). Không có kit thật nào trong corpus có số theo component (đã kiểm AS39/AS94/AS98 04/12).",
+    "gate": "data.export_quality_report",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/data/kits/syn_export_qa_components",
+      "sha256": null
+    },
+    "params": {
+      "floor": 0.8,
+      "review": 0.95,
+      "qa_sources": [
+        "export/psd_report.json:<layout>.fidelity.components",
+        "export/fidelity_report.json:<layout>.components",
+        "export/delivery_report.json:fidelity.<layout>.components"
+      ],
+      "delivered_signal": "file under export/delivery, delivery_report.files or input.context.delivery_listing (runs.export.status không dùng)",
+      "not_counted": [
+        "full_screen_ssim",
+        "ui_region_ssim",
+        "regions"
+      ]
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "delivery_report.files có main_menu__v1.psd; components mode_cards 0.9895, profile 0.9711, reward_panel 0.9513, skins_panel 0.9285, spin_panel 0.9163, shop_panel 0.9454 (≥0.80; 3 cái <0.95 → needs_review). Gate này chỉ kiểm sổ sách QA; đo lại số và thử sửa là việc của delivery.quality_gate/qa_evidence (vẫn FAIL trên kit này vì không có edit trial và file PSD)."
+  },
+  {
+    "id": "DAT-029",
+    "title": "Export đã giao có một component dưới ngưỡng 0.80",
+    "rules": [
+      "SX-049",
+      "SX-143"
+    ],
+    "origin": "synthetic như DAT-028, components.spin_panel đặt 0.7412.",
+    "gate": "data.export_quality_report",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/data/kits/syn_export_qa_below_floor",
+      "sha256": null
+    },
+    "params": {
+      "floor": 0.8,
+      "review": 0.95,
+      "qa_sources": [
+        "export/psd_report.json:<layout>.fidelity.components",
+        "export/fidelity_report.json:<layout>.components",
+        "export/delivery_report.json:fidelity.<layout>.components"
+      ],
+      "delivered_signal": "file under export/delivery, delivery_report.files or input.context.delivery_listing (runs.export.status không dùng)",
+      "not_counted": [
+        "full_screen_ssim",
+        "ui_region_ssim",
+        "regions"
+      ]
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EXPORT_QA_BELOW_FLOOR"
+    ],
+    "evidence": "components.spin_panel 0.7412 < 0.80 (N6); các component khác như DAT-028."
+  },
+  {
+    "id": "DAT-030",
+    "title": "Đo chừa chỗ quảng cáo không ghi tỷ lệ thu nhỏ và không có lề yêu cầu: không được tự cho qua",
+    "rules": [
+      "SX-071",
+      "TK-061"
+    ],
+    "origin": "Rà soát 1 S1 (layout.py cho qua khi thiếu actual_render.uniform_scale). Dữ liệu thật AS94 briefs/mockup/pause__concept_1__measurements.json, gọi không kèm required_body_side_margins.",
+    "gate": "layout.ads_reserved",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/data/kits/as94/briefs/mockup/pause__concept_1__measurements.json",
+      "sha256": null
+    },
+    "params": {
+      "ad": "mrec",
+      "forbid_fit_to_remaining_space_downscale": true,
+      "ad_ui_overlap_allowed": false
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "UI_SCALE_UNVERIFIED"
+    ],
+    "evidence": "actual_render không có khóa uniform_scale (chỉ có uniform_scale_from_fixed_width 0.910, là tỷ lệ dựng theo bề rộng cố định, không phải tỷ lệ thu nhỏ vì quảng cáo); không có lề yêu cầu → thiếu dữ kiện quyết định."
+  },
+  {
+    "id": "CMP-009",
+    "title": "Bản ghép Settings AS94 lệch 1 px so với bản chốt: không được báo mất nội dung",
+    "rules": [
+      "SX-102",
+      "SX-101"
+    ],
+    "origin": "Rà soát 1 S9 (ảnh scratchpad review/settings_regions.png: MUSIC, SOUND, nút X giống nhau, chỉ lệch vị trí). Dữ liệu thật AS94 (ảnh >2 MB, tham chiếu corpus).",
+    "gate": "composite.region_fidelity",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "corpus:AS94/ui_art/as94/preview/mockups/settings__production_v1.png",
+        "corpus:AS94/ui_art/as94/style/concepts/settings__approved.png"
+      ],
+      "sha256": [
+        "746d52568ab00672db1c4ae4194f15b6feba40b4e6337a3f67f4e7dd903115f1",
+        "9466b3373353d9b5dc8e649c080245c1184cf1f8408adf13aec5bef5d2d0a6a1"
+      ],
+      "context": {
+        "layout": "fixtures/data/kits/as94/mockups/settings__production_v1.json"
+      }
+    },
+    "params": {
+      "extra_text_regions": {},
+      "ssim_floor": 0.8,
+      "ssim_review": 0.95,
+      "edge_ratio_range": [
+        0.8,
+        1.25
+      ],
+      "max_shift_px": 6,
+      "min_alignment_gain": 0.02,
+      "global_metrics_ignored": true,
+      "review_is_not_failure": true
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Đo 04/12, SSIM xám chưa căn → sau căn (độ lệch dx,dy): icons/icon_close_settings 0.797 → 0.857 (1,1); labels/label_music 0.756 → 0.885 (1,1); labels/label_sound 0.749 → 0.951 (1,0); edge ratio 1.17/0.91/0.91 trong [0.8,1.25]. Mọi vùng sau căn ≥ 0.80 (thấp nhất 0.857) → đạt, 6 vùng vào misaligned (REGION_MISALIGNED, không chặn), 7 vùng needs_review. Trước khi sửa gate báo REGION_CONTENT_MISSING."
+  },
+  {
+    "id": "CMP-010",
+    "title": "Backdrop đúng parent và hệ số nhưng bị nén lại JPEG q90",
+    "rules": [
+      "SX-102"
+    ],
+    "origin": "synthetic từ fixture CMP-004 (backdrop/as98_parent_hud_no_banner_dim80__crop.png, đã đúng ×0.2) mã hóa JPEG quality 90 rồi giải mã, lưu PNG. Rà soát 1 nhỏ 2: JPEG q90 bị chẩn đoán nhầm PARENT_MISMATCH.",
+    "gate": "composite.popup_backdrop",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/data/backdrop/synthetic_dim80_jpeg_q90__crop.png",
+        "fixtures/data/backdrop/as98_parent_hud_no_banner__crop.png"
+      ],
+      "sha256": [
+        null,
+        null
+      ]
+    },
+    "params": {
+      "dim_opacity": 0.8,
+      "dim_color": "#000000",
+      "tolerance_per_channel": 1,
+      "min_fraction_within_tolerance": 0.99,
+      "blur_allowed": false,
+      "min_highfreq_ratio": 0.9,
+      "noise_tolerance_per_channel": 8
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "BACKDROP_PIXEL_NOISE"
+    ],
+    "evidence": "Đo 04/12: 65.2% pixel trong ±1 (N13 cần 99% → lỗi), 99.49% trong ±8; hệ số 0.2002; Laplacian ratio 1.024; 99.99% pixel khớp mô hình k·parent → đúng parent, sai do nén."
   }
 ]

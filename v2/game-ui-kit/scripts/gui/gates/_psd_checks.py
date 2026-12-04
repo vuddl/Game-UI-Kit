@@ -26,8 +26,22 @@ MATERIAL_DEFAULTS = {
     "min_shape_visible_px": 200,
     "skip_shape_canvas_ratio": 0.9,
     "window_name_regex": "window|viewport|mask",
-    "window_requires_no_fx": True,
+    "window_requires_no_fx": False,
     "include_embedded_psd": True,
+    # A raster counts as the shape's *material* (a texture pasted over it) when
+    # its bbox matches the shape (IoU >= material_min_bbox_iou) or it covers
+    # >= material_min_rim_coverage of the shape's outer rim (a band
+    # rim_width_ratio * min(w, h) px wide, at least 2 px). Content placed
+    # inside a frame (an illustration in a card window) does neither.
+    # Not decided by the user: 0.2 sits between content in a frame (rim
+    # coverage <= 0.085, D:/HONGLANH/AS94 Album-screen) and materials seen in
+    # AS94/AS39 (0.26 .. 1.0).
+    "material_min_bbox_iou": 0.9,
+    "material_min_rim_coverage": 0.2,
+    "rim_width_ratio": 0.04,
+    # An embedded PSB built natively (see Doc.so_native) occludes like a shape;
+    # it is not a raster material.
+    "native_so_raster_ratio": 0.5,
 }
 
 
@@ -47,16 +61,27 @@ def _is_window(doc: Doc, s: L, p: dict) -> bool:
     rx = compile_re(p.get("window_name_regex"))
     if rx is None or not rx.search(s.name):
         return False
-    return not (p.get("window_requires_no_fx", True) and s.fx_inherited)
+    return not (p.get("window_requires_no_fx", False) and s.fx_inherited)
+
+
+def _rim(mask: np.ndarray, ratio: float) -> np.ndarray:
+    """Outer band of a mask: pixels within k px of its edge (k = ratio * short side, >= 2)."""
+    from scipy import ndimage
+
+    h, w = mask.shape
+    k = max(2, int(round(ratio * min(h, w))))
+    dist = ndimage.distance_transform_cdt(np.pad(mask, 1), metric="chessboard")[1:-1, 1:-1]
+    return mask & (dist <= k)
 
 
 # ---------------------------------------------------------------------------
 # raster over shape (N7)
 # ---------------------------------------------------------------------------
 def raster_over_shape(doc: Doc, params: dict | None = None) -> dict:
-    """For every visible shape: how much of its still-visible area each raster
-    layer above it (global z-order) covers. Coverage per pair; a raster clipped
-    to another base is limited to that base's mask."""
+    """For every visible shape: which raster layers above it (global z-order)
+    are its material, and how much of its still-visible area they cover
+    together (union). A raster clipped to another base is limited to that
+    base's mask. Shapes and native embedded PSBs above it occlude it first."""
     p = merged(MATERIAL_DEFAULTS, params)
     key = _key("ros", p)
     if key in doc.memo:
@@ -64,6 +89,7 @@ def raster_over_shape(doc: Doc, params: dict | None = None) -> dict:
     blends = {b.upper() for b in p["blend_modes"]}
     canvas_area = doc.width * doc.height
     leaves = doc.leaves()
+    native = {x.z for x in leaves if x.kind == "smartobject" and doc.so_native(x, p["native_so_raster_ratio"])}
     shapes_out = []
     for i, s in enumerate(leaves):
         if s.kind != "shape" or not s.visible or s.opacity == 0:
@@ -73,38 +99,53 @@ def raster_over_shape(doc: Doc, params: dict | None = None) -> dict:
             continue
         if area(inter(sb, doc.canvas)) >= p["skip_shape_canvas_ratio"] * canvas_area:
             continue
-        own = doc.mask_in(s, sb, p["shape_alpha"])
-        if not own.any():
+        full = doc.mask_in(s, sb, p["shape_alpha"])
+        if not full.any():
             continue
+        own = full.copy()
         above = [l for l in leaves[i + 1:] if l.visible and l.opacity >= p["min_layer_opacity"]
                  and area(inter(sb, l.bbox)) > 0]
         for l in above:
-            if l.kind == "shape":
+            if l.kind == "shape" or l.z in native:
                 own &= ~doc.mask_in(l, sb, p["occluder_alpha"])
         vis = int(own.sum())
         if vis < p["min_shape_visible_px"]:
             continue
+        rim = rim_px = None
         pairs = []
         union = np.zeros_like(own)
+        union_all = np.zeros_like(own)
         for l in above:
-            if l.kind not in RASTER_KINDS or l.blend not in blends:
+            if l.kind not in RASTER_KINDS or l.z in native or l.blend not in blends:
                 continue
             m = doc.mask_in(l, sb, p["raster_alpha"])
             base = l.clip_base
             if base is not None and base is not s:
                 m &= doc.mask_in(base, sb, p["shape_alpha"])
             hit = m & own
-            cov = float(hit.sum() / vis)
-            if cov <= 0:
+            n = int(hit.sum())
+            if n <= 0:
                 continue
-            union |= hit
-            pairs.append({"raster": l.path, "coverage": round(cov, 3), "clipped_to_shape": base is s})
-        pairs.sort(key=lambda r: -r["coverage"])
+            cov = n / vis
+            b_iou = iou(sb, l.bbox)
+            if rim is None:
+                rim = _rim(full, p["rim_width_ratio"]) & own
+                rim_px = int(rim.sum())
+            rim_cov = float((hit & rim).sum() / rim_px) if rim_px else 0.0
+            material = b_iou >= p["material_min_bbox_iou"] or rim_cov >= p["material_min_rim_coverage"]
+            union_all |= hit
+            if material:
+                union |= hit
+            pairs.append({"raster": l.path, "coverage": round(cov, 3), "rim_coverage": round(rim_cov, 3),
+                          "bbox_iou": round(b_iou, 3), "material": material, "clipped_to_shape": base is s})
+        pairs.sort(key=lambda r: (not r["material"], -r["coverage"]))
         shapes_out.append({
             "shape": s.path, "z": s.z, "fx": s.fx_inherited, "visible_px": vis,
+            "canvas_ratio": round(area(inter(sb, doc.canvas)) / canvas_area, 5),
             "window_exempt": _is_window(doc, s, p),
-            "max_coverage": pairs[0]["coverage"] if pairs else 0.0,
-            "union_coverage": round(float(union.sum() / vis), 3),
+            "coverage": round(float(union.sum() / vis), 3),          # material union (N7 measure)
+            "max_coverage": max((r["coverage"] for r in pairs if r["material"]), default=0.0),
+            "any_raster_coverage": round(float(union_all.sum() / vis), 3),
             "pairs": pairs[:5],
         })
     res = {"where": doc.where, "shapes": shapes_out}
@@ -125,7 +166,7 @@ def covered_shapes(doc: Doc, params: dict | None = None, threshold: float | None
     hits = []
     for d in docs_for(doc, p["include_embedded_psd"]):
         for s in raster_over_shape(d, p)["shapes"]:
-            if s["max_coverage"] >= thr and not s["window_exempt"]:
+            if s["coverage"] >= thr and not s["window_exempt"]:
                 hits.append({"doc": d.where, **s})
     return hits
 
@@ -133,25 +174,49 @@ def covered_shapes(doc: Doc, params: dict | None = None, threshold: float | None
 # ---------------------------------------------------------------------------
 # effects on shapes
 # ---------------------------------------------------------------------------
+def _outer_ratio(doc: Doc, root: Doc, placed: dict) -> float:
+    """Share of the outer canvas that one pixel of `doc` represents (embedded
+    docs are scaled by their placed bbox)."""
+    if doc is root:
+        return 1.0 / (root.width * root.height)
+    pb = placed.get(doc.where)
+    pa = area(inter(pb, root.canvas)) if pb else 0
+    return (pa / (doc.width * doc.height)) / (root.width * root.height) if pa else 0.0
+
+
 def shape_effects(doc: Doc, hidden_coverage: float, material_params: dict | None = None,
-                  include_embedded: bool = True) -> dict:
+                  include_embedded: bool = True, surface_min_canvas_ratio: float = 0.0,
+                  surface_name_regex: str | None = None) -> dict:
+    """Count *surface* shapes and how many carry live effects.
+
+    A surface is a visible shape whose bbox covers >= surface_min_canvas_ratio
+    of the outer canvas (embedded PSB shapes scaled by their placement), or
+    whose path matches surface_name_regex. Small flat shapes (pixel-art icon
+    parts, dividers) are not surfaces and are not counted either way."""
     p = merged(MATERIAL_DEFAULTS, material_params)
-    total = fx_shapes = hidden = 0
+    rx = compile_re(surface_name_regex)
+    placed = {d.where: l.bbox for l, d in doc.embedded()} if include_embedded else {}
+    total = fx_shapes = hidden = all_shapes = 0
     hidden_names = []
     per_doc = []
     for d in docs_for(doc, include_embedded):
         cov = {s["z"]: s for s in raster_over_shape(d, p)["shapes"]}
-        vis = [x for x in d.leaves() if x.kind == "shape" and x.visible and x.opacity > 0]
+        unit = _outer_ratio(d, doc, placed)
+        shapes = [x for x in d.leaves() if x.kind == "shape" and x.visible and x.opacity > 0]
+        vis = [x for x in shapes
+               if area(inter(x.bbox, d.canvas)) * unit >= surface_min_canvas_ratio or (rx and rx.search(x.path))]
         fx = [x for x in vis if x.fx_inherited]
-        hid = [x for x in fx if x.z in cov and cov[x.z]["max_coverage"] >= hidden_coverage
+        hid = [x for x in fx if x.z in cov and cov[x.z]["coverage"] >= hidden_coverage
                and not cov[x.z]["window_exempt"]]
+        all_shapes += len(shapes)
         total += len(vis)
         fx_shapes += len(fx)
         hidden += len(hid)
         label = "" if d is doc else d.where.split(">>")[-1] + ">>"
         hidden_names += [label + x.path for x in hid]
-        per_doc.append({"doc": d.where, "visible_shapes": len(vis), "fx_shapes": len(fx), "fx_hidden": len(hid)})
-    return {"visible_shapes": total, "fx_shapes": fx_shapes, "fx_hidden": hidden,
+        per_doc.append({"doc": d.where, "shapes": len(shapes), "surface_shapes": len(vis), "fx_shapes": len(fx),
+                        "fx_hidden": len(hid)})
+    return {"all_visible_shapes": all_shapes, "visible_shapes": total, "fx_shapes": fx_shapes, "fx_hidden": hidden,
             "effective": fx_shapes - hidden, "hidden_names": hidden_names[:20], "per_doc": per_doc}
 
 

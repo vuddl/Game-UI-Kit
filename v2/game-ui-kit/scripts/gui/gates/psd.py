@@ -9,26 +9,52 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import numpy as np
-
 from . import GateResult, gate
 from . import _psd_checks as C
 from . import _psd_doc as D
 from . import _psd_evidence as E
 
 
+AD_PLACEHOLDER_REGEX = r"\b(banner|mrec|interstitial)[\s_-]*ads?\b|\b(ads?|banner|mrec)[\s_-]*placeholder\b"
+
+
+class InputError(Exception):
+    """Missing or malformed input/params: the gate fails closed with PARAMS_INVALID."""
+
+
 def _psd_path(spec) -> Path:
-    p = spec["path"]
-    return p[0] if isinstance(p, list) else p
+    p = (spec or {}).get("path") if isinstance(spec, dict) else None
+    if isinstance(p, list):
+        p = p[0] if p else None
+    if p is None:
+        raise InputError("input.path missing")
+    return Path(p)
+
+
+def _safe(fn):
+    """Missing keys or wrong types in spec/params give ok=False, never an exception."""
+    import functools
+
+    @functools.wraps(fn)
+    def run(spec, params):
+        try:
+            return fn(spec, params or {})
+        except (InputError, KeyError, TypeError, IndexError) as e:
+            return GateResult.failed("PARAMS_INVALID", error=f"{type(e).__name__}: {e}")
+    return run
 
 
 # ---------------------------------------------------------------------------
 @gate("psd.hidden_editable_text")
+@_safe
 def hidden_editable_text(spec, params):
     """SX-121/SX-052: live text must be visible type layers.
 
     HIDDEN_TYPE_LAYER  a type layer is hidden (layer or any parent group), unless
-                       its name matches params.allow_hidden_type_regex.
+                       its name matches params.allow_hidden_type_regex. Absent or
+                       null = AD_PLACEHOLDER_REGEX (hidden "BANNER AD" / "MREC
+                       placeholder" text is a reserved ad slot, not lost live
+                       text); "" disables the allowance.
     TEXT_AS_ARTWORK    a hidden type layer has a visible raster/Smart Object in its
                        place (bbox IoU >= raster_in_place_min_iou, default 0.5).
     NO_VISIBLE_TYPE    the file has type layers but fewer than min_visible_type
@@ -36,7 +62,8 @@ def hidden_editable_text(spec, params):
     """
     doc = D.load(_psd_path(spec))
     min_iou = float(params.get("raster_in_place_min_iou", 0.5))
-    allow = D.compile_re(params.get("allow_hidden_type_regex"))
+    allow_rx = params.get("allow_hidden_type_regex")
+    allow = D.compile_re(AD_PLACEHOLDER_REGEX if allow_rx is None else allow_rx)
     t = C.type_layers(doc, min_iou)
     hidden = [h for h in t["hidden"] if not (allow and allow.search(h["name"].split("/")[-1]))]
     in_place = [h for h in hidden if h["raster_in_place"]]
@@ -47,23 +74,32 @@ def hidden_editable_text(spec, params):
         codes.append("TEXT_AS_ARTWORK")
     if t["total"] and t["visible"] < int(params.get("min_visible_type", 1)):
         codes.append("NO_VISIBLE_TYPE")
+    allowed = [h["name"] for h in t["hidden"] if h not in hidden]
     details = {"type_total": t["total"], "type_visible": t["visible"], "type_hidden": len(hidden),
-               "hidden": hidden[:20], "text_as_artwork": len(in_place)}
+               "hidden": hidden[:20], "text_as_artwork": len(in_place), "allowed_hidden": allowed[:20],
+               "allow_hidden_type_regex": allow.pattern if allow else None}
     return GateResult.failed(*codes, **details) if codes else GateResult.passed(**details)
 
 
 # ---------------------------------------------------------------------------
 @gate("psd.material_over_shape")
+@_safe
 def material_over_shape(spec, params):
-    """SX-117 / N7: a raster layer above a visible shape must not cover >= 50%
+    """SX-117 / N7: material rasters above a visible shape must not cover >= 50%
     (min_coverage) of the shape's still-visible area.
 
-    Measured in global z-order: shape alpha >= 128 minus shapes above it
-    (alpha >= occluder_alpha), then each raster above (opacity >= min_layer_opacity,
-    blend in blend_modes, alpha >= raster_alpha; if clipped to another base, limited
-    to that base) is intersected. Shapes covering >= skip_shape_canvas_ratio of the
-    canvas and window shapes (name matches window_name_regex and no effects) are
-    exempt: a picture clipped into a window is the intended use (SX-120).
+    Measured in global z-order: shape alpha >= 128 minus shapes and native
+    embedded PSBs above it (alpha >= occluder_alpha). Each raster above
+    (opacity >= min_layer_opacity, blend in blend_modes, alpha >= raster_alpha,
+    layer mask applied; if clipped to another base, limited to that base) is a
+    *material* of the shape when its bbox IoU with the shape >= 0.9
+    (material_min_bbox_iou) or it covers >= 0.2 (material_min_rim_coverage, not
+    yet decided by the user) of the shape's outer rim. Coverage = union of all material rasters (several
+    pieces add up). Content placed inside a frame (an illustration in a card
+    window, not touching its rim) is not material.
+    Exempt: shapes covering >= skip_shape_canvas_ratio of the canvas, and window
+    shapes (name matches window_name_regex; window_requires_no_fx is off by
+    default) where a picture clipped in is the intended use (SX-120).
     Embedded PSB smart objects are checked too (include_embedded_psd).
     Code RASTER_OVER_SHAPE.
     """
@@ -71,32 +107,46 @@ def material_over_shape(spec, params):
     hits = C.covered_shapes(doc, params)
     details = {"min_coverage": C.merged(C.MATERIAL_DEFAULTS, params)["min_coverage"],
                "covered_shapes": len(hits),
-               "shapes": [{"shape": h["shape"], "doc": h["doc"], "coverage": h["max_coverage"],
-                           "by": h["pairs"][0]["raster"] if h["pairs"] else None} for h in hits[:25]]}
+               "measure": "union of material rasters / visible shape px",
+               "shapes": [{"shape": h["shape"], "doc": h["doc"], "coverage": h["coverage"],
+                           "max_single": h["max_coverage"],
+                           "by": [r["raster"] for r in h["pairs"] if r["material"]][:3]} for h in hits[:25]]}
     return GateResult.failed("RASTER_OVER_SHAPE", **details) if hits else GateResult.passed(**details)
 
 
 # ---------------------------------------------------------------------------
 @gate("psd.effects_baked")
+@_safe
 def effects_baked(spec, params):
     """SX-116/SX-117: depth and lighting must be live layer effects on shapes,
     not baked into pixels.
 
-    effective = visible shape whose own or parent-group effects are enabled AND
-    not covered by a raster >= hidden_coverage (same measure as
-    psd.material_over_shape). Applies when the file has >= min_visible_shapes.
-    EFFECTS_RATIO_LOW         effective / visible shapes < min_effective_fx_shape_ratio (0.3)
+    Only *surface* shapes count: visible shapes whose bbox covers >=
+    surface_min_canvas_ratio (default 0.005) of the canvas (embedded PSB shapes
+    scaled by their placement), or whose path matches surface_name_regex
+    (default none). Small flat parts (pixel-art icons built from many shapes,
+    dividers) are native vector work (K9) and are not judged.
+    NGƯỠNG CHƯA ĐƯỢC NGƯỜI DÙNG CHỐT: surface_min_canvas_ratio 0.005 and the
+    ratio 0.3 below were set from the AS98/AS94/AS39 corpus, not decided.
+    effective = surface shape whose own or parent-group effects are enabled AND
+    not covered by material >= hidden_coverage (same measure as
+    psd.material_over_shape). Applies when the file has >= min_visible_shapes
+    surface shapes.
+    EFFECTS_RATIO_LOW         effective / surface shapes < min_effective_fx_shape_ratio (0.3)
     EFFECTS_HIDDEN_BY_RASTER  covered fx shapes / fx shapes > max_hidden_fx_shape_ratio (0.1)
     """
     doc = D.load(_psd_path(spec))
     hidden_cov = float(params.get("hidden_coverage", 0.5))
     material = dict(params.get("material_params") or {})
     material.setdefault("include_embedded_psd", params.get("include_embedded_psd", True))
-    r = C.shape_effects(doc, hidden_cov, material, bool(params.get("include_embedded_psd", True)))
+    surf = float(params.get("surface_min_canvas_ratio", 0.005))
+    r = C.shape_effects(doc, hidden_cov, material, bool(params.get("include_embedded_psd", True)),
+                        surf, params.get("surface_name_regex"))
     vis, fx, hid, eff = r["visible_shapes"], r["fx_shapes"], r["fx_hidden"], r["effective"]
     ratio = eff / vis if vis else 0.0
     hidden_ratio = hid / fx if fx else 0.0
-    details = {**r, "effective_ratio": round(ratio, 3), "hidden_ratio": round(hidden_ratio, 3)}
+    details = {**r, "effective_ratio": round(ratio, 3), "hidden_ratio": round(hidden_ratio, 3),
+               "surface_min_canvas_ratio": surf, "threshold_status": "chưa được người dùng chốt"}
     codes = []
     if vis >= int(params.get("min_visible_shapes", 5)):
         if hidden_ratio > float(params.get("max_hidden_fx_shape_ratio", 0.1)):
@@ -104,12 +154,13 @@ def effects_baked(spec, params):
         if ratio < float(params.get("min_effective_fx_shape_ratio", 0.3)):
             codes.append("EFFECTS_RATIO_LOW")
     else:
-        details["note"] = f"only {vis} visible shapes; ratio not applied"
+        details["note"] = f"only {vis} surface shapes; ratio not applied"
     return GateResult.failed(*codes, **details) if codes else GateResult.passed(**details)
 
 
 # ---------------------------------------------------------------------------
 @gate("psd.smart_object_crop_only")
+@_safe
 def smart_object_crop_only(spec, params):
     """SX-118/SX-120: a Smart Object must hold isolated artwork, not an opaque
     rectangular crop of the demo (art with its background baked in).
@@ -155,12 +206,15 @@ def smart_object_crop_only(spec, params):
 
 # ---------------------------------------------------------------------------
 @gate("psd.truncated_by_mask")
+@_safe
 def truncated_by_mask(spec, params):
     """SX-055/SX-057 / N8: repeated instances of one component keep the same size;
     nothing is cut by a viewport or the canvas edge.
 
-    Families come from params.instance_groups: {regex, measure: group_bbox |
-    layer_bbox, visible_only}.
+    Families come from params.instance_groups: [{regex, measure: group_bbox |
+    layer_bbox, visible_only}]. Without families nothing can be compared:
+    INSTANCE_GROUPS_MISSING   params.instance_groups absent/empty (fail-closed).
+    PARAMS_INVALID            a family without a regex.
     INSTANCE_SIZE_MISMATCH    (max - min) / max of width or height within a family
                               > size_tolerance (N8: 0.05).
     ASSET_CUT_AT_CANVAS_EDGE  a raster family member (or a raster inside a group
@@ -168,12 +222,19 @@ def truncated_by_mask(spec, params):
                               canvas_edge_px) with opaque pixels on that edge.
     PARTIAL_NAME              a layer name matches forbid_name_regex (e.g. _partial$).
     """
+    fams = params.get("instance_groups")
+    if not isinstance(fams, list) or not fams:
+        return GateResult.failed("INSTANCE_GROUPS_MISSING",
+                                 note="params.instance_groups is required: which layers are instances of one component")
+    bad = [f for f in fams if not isinstance(f, dict) or not f.get("regex")]
+    if bad:
+        return GateResult.failed("PARAMS_INVALID", note="each instance_groups entry needs a regex", entries=bad)
     doc = D.load(_psd_path(spec))
     tol = float(params.get("size_tolerance", 0.05))
     edge_px = int(params.get("canvas_edge_px", 0))
     codes, families, cut = [], [], []
     by_z = {x.z: x for x in doc.layers}
-    for fam in params.get("instance_groups") or []:
+    for fam in fams:
         members = C.instance_family(doc, fam)
         rec = {"regex": fam["regex"], "members": len(members)}
         if len(members) >= 2:
@@ -215,19 +276,19 @@ def _component_boxes(spec, params) -> dict:
         return {k: [int(v) for v in b] for k, b in boxes.items()}
     psd = (spec.get("context") or {}).get("psd")
     if psd:  # top-level visible groups of the built PSD are the components
-        doc = D.load(psd)
-        return {g.name: list(D.inter(g.bbox, doc.canvas)) for g in doc.groups()
-                if not g.parents and g.visible and D.area(D.inter(g.bbox, doc.canvas)) > 0}
+        return E.component_boxes(D.load(psd), float(params.get("container_canvas_ratio", 0.9)))
     return {}
 
 
 @gate("psd.fidelity_component")
+@_safe
 def fidelity_component(spec, params):
     """K2 / N6 / SX-131: fidelity is judged per component, never on the whole screen.
 
     pair input (approved demo, Photoshop render of the saved PSD): SSIM RGB
     (skimage, data_range 255) on each component crop; boxes from params.components
-    or the top-level groups of context.psd.
+    or the top-level visible groups of context.psd (a group covering >= 0.9 of
+    the canvas is a container: its child groups are used instead).
     json input (a fidelity/psd/delivery report): reads per-component numbers.
     COMPONENT_BELOW_FLOOR  a component < floor (N6: 0.80) -> blocks.
     needs_review           floor <= score < review_below (0.95): ok, listed in details.
@@ -238,23 +299,17 @@ def fidelity_component(spec, params):
     floor = float(params.get("floor", E.FIDELITY_DEFAULTS["floor"]))
     review_below = float(params.get("review_below", E.FIDELITY_DEFAULTS["review_below"]))
     if spec.get("kind") == "pair":
-        from PIL import Image
-
-        a_path, b_path = spec["path"][0], spec["path"][1]
-        a = np.asarray(Image.open(a_path).convert("RGB"))
-        b = np.asarray(Image.open(b_path).convert("RGB"))
+        paths = spec.get("path")
+        if not isinstance(paths, list) or len(paths) < 2:
+            return GateResult.failed("PARAMS_INVALID", note="pair input needs [demo, render]")
+        a = E.load_rgb(paths[0])
+        b = E.load_rgb(paths[1])
         if a.shape != b.shape:
             return GateResult.failed("IMAGE_SIZE_MISMATCH", a=list(a.shape), b=list(b.shape))
         boxes = _component_boxes(spec, params)
         if not boxes:
             return GateResult.failed("NO_COMPONENTS", note="no component boxes in params or context.psd")
-        scores = {}
-        for name, (x0, y0, x1, y1) in boxes.items():
-            x0, y0 = max(0, x0), max(0, y0)
-            x1, y1 = min(a.shape[1], x1), min(a.shape[0], y1)
-            if x1 - x0 < 3 or y1 - y0 < 3:
-                continue
-            scores[name] = E.ssim_rgb(a[y0:y1, x0:x1], b[y0:y1, x0:x1])
+        scores = E.measure_components(a, b, boxes)
         g = E.grade(scores, floor, review_below)
         full = E.ssim_rgb(a, b)
         details = {"metric": "ssim_rgb per component crop", "floor": floor, "review_below": review_below,
@@ -263,7 +318,7 @@ def fidelity_component(spec, params):
             return GateResult.failed("COMPONENT_BELOW_FLOOR", **details)
         return GateResult.passed(**details)
 
-    report = E.read_json(spec["path"])
+    report = E.read_json(_psd_path(spec))
     entries = E.fidelity_entries(report)
     missing, below, review = [], {}, {}
     for screen, fid in entries.items():

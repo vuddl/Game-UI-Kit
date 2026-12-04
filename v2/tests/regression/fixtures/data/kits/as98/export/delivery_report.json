@@ -1,0 +1,707 @@
+{
+  "version": 1,
+  "formats": [
+    "screen_psd"
+  ],
+  "layouts": [
+    "defeat__v1",
+    "level_complete__v1",
+    "weapon_unlocked__v1"
+  ],
+  "resources": {
+    "font:95af77ec28678963817afbeb761c643391d634f5979678baef99c0e7dc8d92e0": {
+      "source": "fonts/Jersey25-Regular.ttf",
+      "filename": "Jersey25-Regular.ttf",
+      "family": "Font",
+      "aliases": [],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "95af77ec28678963817afbeb761c643391d634f5979678baef99c0e7dc8d92e0",
+      "kind": "font",
+      "file": "Fonts/Jersey25-Regular.ttf"
+    },
+    "settings_native/leaf_000": {
+      "source": "elements/settings_native/leaf_000.png",
+      "filename": "leaf_000.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_000"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "17d10e0d6c7bde1811d9ad2a80f6e9bde66dd0d5a3fa9419dc0ab5768b1a42fd",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_001": {
+      "source": "elements/settings_native/leaf_001.png",
+      "filename": "leaf_001.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_001"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "d35f09d47af00ba6575d8084678983242e8dc92f0ba2c47b6165c84fcc27a18e",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_002": {
+      "source": "elements/settings_native/leaf_002.png",
+      "filename": "leaf_002.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_002"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "b3203eada12a2e84e6cc8aa0b97780a6b7788a6785a5840719acdec0c344fbb7",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_003": {
+      "source": "elements/settings_native/leaf_003.png",
+      "filename": "leaf_003.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_003"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "8662c42fd659921fa0530cbdce07f5a01ae9206fdaf87777f13d170a912597c6",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_004": {
+      "source": "elements/settings_native/leaf_004.png",
+      "filename": "leaf_004.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_004"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "96cb1372a24e9c73399e5754707dc42a83e5b643210de2182af1b660e9f33375",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_005": {
+      "source": "elements/settings_native/leaf_005.png",
+      "filename": "leaf_005.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_005"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "5a16342d4c7dd59e9c0211ed0f8121055a211238f2432456779dc3d73f16502e",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_006": {
+      "source": "elements/settings_native/leaf_006.png",
+      "filename": "leaf_006.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_006"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "e0bb74c0ced1f2ad1baadc1a9303e36d497e495500f00c1abb4646944910315b",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_007": {
+      "source": "elements/settings_native/leaf_007.png",
+      "filename": "leaf_007.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_007"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "d9a82957bcc42678bf85142dc8bdd409dff886e4f8aefbcae642134b9c7beb95",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_009": {
+      "source": "elements/settings_native/leaf_009.png",
+      "filename": "leaf_008.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_009"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "7bf89f248769ed6caf725ea3326302b81d5018c6eae1a914202070f00ed1a6a2",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_011": {
+      "source": "elements/settings_native/leaf_011.png",
+      "filename": "leaf_009.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_011",
+        "settings_native/leaf_021"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "35c58a2bc6160ec0e0933a828b7c913f04c45aa9e1df3fe810ff1e3967fbb374",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_012": {
+      "source": "elements/settings_native/leaf_012.png",
+      "filename": "leaf_010.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_012"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "720a91a12a075e7e97cf46019bd84657bfb3453c3edfa70ff8a5c10fefe6f2ab",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_013": {
+      "source": "elements/settings_native/leaf_013.png",
+      "filename": "leaf_011.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_013"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "178ff3ae3db4b9ca6bc52d2a204802231564ddbb2c51c7345c2280f704692b53",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_014": {
+      "source": "elements/settings_native/leaf_014.png",
+      "filename": "leaf_012.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_014"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "91c7919ef483d4ea9256be82539d65177786375c9d2f0cc014e8e8cf0725231c",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_015": {
+      "source": "elements/settings_native/leaf_015.png",
+      "filename": "leaf_013.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_015"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "9df1078b4067595bb80a7a875f70cb098a83e2ce803198320950da691fbd5194",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_016": {
+      "source": "elements/settings_native/leaf_016.png",
+      "filename": "leaf_014.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_016"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "029d72dcf579dfea014d9627e82ec4805ea54c01e97342626d39b8ecf8da8514",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_017": {
+      "source": "elements/settings_native/leaf_017.png",
+      "filename": "leaf_015.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_017"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "fd33b6cca7171c2e474bc7958c779611d4a5662c81f5e03df0d9f1fede094097",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_019": {
+      "source": "elements/settings_native/leaf_019.png",
+      "filename": "leaf_016.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_019"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "94b24333323c065f23b4d13958af46dbf4ae5ab368ed3e64739e92ae0344cdcf",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_022": {
+      "source": "elements/settings_native/leaf_022.png",
+      "filename": "leaf_018.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_022"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "64156b6aff855ef5f63b66b717bb2df6df765718d51c4d58f1f390f907d47507",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_023": {
+      "source": "elements/settings_native/leaf_023.png",
+      "filename": "leaf_019.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_023"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "7d36294da94b60b3c8c907edd51a3757e6696997650228760938990920f3cde7",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_024": {
+      "source": "elements/settings_native/leaf_024.png",
+      "filename": "leaf_020.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_024"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "e461d03e038f4c7b7bd45d7475c15b68e63ded6169f62fd59eb8fdf1aaee4745",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_025": {
+      "source": "elements/settings_native/leaf_025.png",
+      "filename": "leaf_021.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_025"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "e1bb2771c4eb85608708e22bda429d3b9b95bcf08dc85874c1899e5513ef3e2e",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_027": {
+      "source": "elements/settings_native/leaf_027.png",
+      "filename": "leaf_022.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_027"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "129662f32e522b3068a7eaee43f35d26ff0968efe668619712b3fb75ba5c6474",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_028": {
+      "source": "elements/settings_native/leaf_028.png",
+      "filename": "leaf_023.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_028"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "9bdbbfd1ee1b6b71563864246bcec7365717dd689643c045fb5a31ff1478847c",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_029": {
+      "source": "elements/settings_native/leaf_029.png",
+      "filename": "leaf_024.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_029"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "92d13711ae1e114ad08defc914d96bca757a6e3e9cb3633b088e005a611ab72a",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_030": {
+      "source": "elements/settings_native/leaf_030.png",
+      "filename": "leaf_025.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_030"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "fdf2b50d69a9c01c478baff1dbe5fd54cea8821d9a1067ff27aee362c9f5448e",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_031": {
+      "source": "elements/settings_native/leaf_031.png",
+      "filename": "leaf_026.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_031"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "3df47ead10ec0c38cf938831019bf0dcbba3ddb59f351955e14d612eafc792ec",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_032": {
+      "source": "elements/settings_native/leaf_032.png",
+      "filename": "leaf_027.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_032"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "52ebf6b6b5b7b776eea06122d6a170b47809aa5d1781c5b8417822d62792ae3d",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_033": {
+      "source": "elements/settings_native/leaf_033.png",
+      "filename": "leaf_028.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_033"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "f697ab1b8cd542822823b0ffbfd7f772b086570a9676e9bb81e49a3b89db35ab",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_035": {
+      "source": "elements/settings_native/leaf_035.png",
+      "filename": "leaf_029.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_035"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "59e6d3bcef0cb7ad186bf92db02473fc1b5679b4e4eb9a6b6b2c6fcae62594c8",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_036": {
+      "source": "elements/settings_native/leaf_036.png",
+      "filename": "leaf_030.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_036"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "a411de0b8aa9e036d9989659463abc62820f0633fc0db196f226638357369d3a",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_037": {
+      "source": "elements/settings_native/leaf_037.png",
+      "filename": "leaf_031.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_037"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "9cb4b10bd431a75716190487712f9b14e25e5a2d3f8cf1b7a2d1a25dd5346cff",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_038": {
+      "source": "elements/settings_native/leaf_038.png",
+      "filename": "leaf_032.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_038",
+        "settings_native/leaf_039"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "77161deb604c2122c893e82232d35847f34c5c86ffd50c34505c1c3c3fa4dfd0",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "settings_native/leaf_041": {
+      "source": "elements/settings_native/leaf_041.png",
+      "filename": "leaf_034.png",
+      "family": "settings_native",
+      "aliases": [
+        "settings_native/leaf_041"
+      ],
+      "screens": [
+        "settings"
+      ],
+      "sha256": "a5f64a5a53626c3db50cd2247d9beb56c5512552eaea98b4740fdbe1ab57818e",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    }
+  },
+  "warnings": [],
+  "files": [
+    "export/delivery/PSD/defeat__v1.psd",
+    "export/delivery/PSD/level_complete__v1.psd",
+    "export/delivery/PSD/weapon_unlocked__v1.psd"
+  ],
+  "revision": {
+    "defeat__v1": {
+      "verified": true,
+      "psd": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\delivery\\PSD\\defeat__v1.psd",
+      "user_copy": "D:\\HONGLANH\\AS98\\defeat__v1.psd",
+      "psd_sha256": "f42d301bfe6bebdcbeb9a7a2b3c196a7b8d12a2d084ad986ec41649574bee65c",
+      "layers": {
+        "shape": 65,
+        "text": 9,
+        "smart": 1,
+        "raster": 0,
+        "effects": 21,
+        "groups": 12
+      },
+      "photoshop": {
+        "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+        "label": "Adobe Photoshop 2027",
+        "version": "28.0",
+        "product_name": "Adobe Photoshop 2027"
+      },
+      "font": "Jersey25-Regular",
+      "source_components": {
+        "no_ads": {
+          "source": "D:\\HONGLANH\\AS98\\no_ads.psd",
+          "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\no_ads_source.psd",
+          "sha256": "88c5e31772e0808172a7e45d2ac752ad51b4c8e8e95aca77b3001af1d1bd4016"
+        },
+        "button": {
+          "source": "D:\\HONGLANH\\AS98\\button.psd",
+          "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\button_source.psd",
+          "sha256": "b6cab9bf7337729b1afae7653c7ed10d8829673dbd5e74a8e88c60cbc4ae116e"
+        },
+        "guns": {
+          "source": "D:\\HONGLANH\\AS98\\guns.psd",
+          "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\guns_source.psd",
+          "sha256": "16c0c8c053ba7bdd785060e68f4fb66429b19dc82da30a353e8a5f630a03809f"
+        },
+        "shop": {
+          "source": "D:\\HONGLANH\\AS98\\shop.psd",
+          "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\shop_source.psd",
+          "sha256": "56a2e5f03030557f7e611977899b76d9d96a0b9db8d477e49208fe0727593c29"
+        }
+      },
+      "generated_images": 0,
+      "native_ui": true,
+      "background": "Existing Results background embedded unchanged",
+      "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\defeat__v1_reopened.png",
+      "verification": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\verification.json",
+      "warnings": [
+        "Dựng lại chi tiết trang trí bằng shape và live text theo font/vật liệu nguồn; không xác nhận trùng pixel với demo."
+      ]
+    },
+    "level_complete__v1": {
+      "verified": true,
+      "psd": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\delivery\\PSD\\level_complete__v1.psd",
+      "user_copy": "D:\\HONGLANH\\AS98\\level_complete__v1.psd",
+      "psd_sha256": "86b93ff00a9f97797661b036621b568bb170d4f77678ab05446cdedd61f8ff80",
+      "layers": {
+        "shape": 121,
+        "text": 14,
+        "smart": 1,
+        "raster": 0,
+        "effects": 80,
+        "groups": 17
+      },
+      "photoshop": {
+        "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+        "label": "Adobe Photoshop 2027",
+        "version": "28.0",
+        "product_name": "Adobe Photoshop 2027"
+      },
+      "font": "Jersey25-Regular",
+      "source_components": {
+        "no_ads": {
+          "source": "D:\\HONGLANH\\AS98\\no_ads.psd",
+          "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\no_ads_source.psd",
+          "sha256": "88c5e31772e0808172a7e45d2ac752ad51b4c8e8e95aca77b3001af1d1bd4016"
+        },
+        "button": {
+          "source": "D:\\HONGLANH\\AS98\\button.psd",
+          "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\button_source.psd",
+          "sha256": "b6cab9bf7337729b1afae7653c7ed10d8829673dbd5e74a8e88c60cbc4ae116e"
+        },
+        "guns": {
+          "source": "D:\\HONGLANH\\AS98\\guns.psd",
+          "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\guns_source.psd",
+          "sha256": "16c0c8c053ba7bdd785060e68f4fb66429b19dc82da30a353e8a5f630a03809f"
+        },
+        "shop": {
+          "source": "D:\\HONGLANH\\AS98\\shop.psd",
+          "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\shop_source.psd",
+          "sha256": "56a2e5f03030557f7e611977899b76d9d96a0b9db8d477e49208fe0727593c29"
+        }
+      },
+      "generated_images": 0,
+      "native_ui": true,
+      "background": "Existing Results background embedded unchanged",
+      "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\level_complete__v1_reopened.png",
+      "verification": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\verification.json",
+      "warnings": [
+        "Dựng lại chi tiết trang trí bằng shape và live text theo font/vật liệu nguồn; không xác nhận trùng pixel với demo."
+      ]
+    },
+    "weapon_unlocked__v1": {
+      "verified": true,
+      "psd": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\delivery\\PSD\\weapon_unlocked__v1.psd",
+      "user_copy": "D:\\HONGLANH\\AS98\\weapon_unlocked__v1.psd",
+      "psd_sha256": "9dc1d5e4751c725800d1f7fa23ea9f636006339da9adb01e9cbdedcff9cc31b6",
+      "layers": {
+        "shape": 135,
+        "text": 5,
+        "smart": 1,
+        "raster": 0,
+        "effects": 89,
+        "groups": 19
+      },
+      "photoshop": {
+        "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+        "label": "Adobe Photoshop 2027",
+        "version": "28.0",
+        "product_name": "Adobe Photoshop 2027"
+      },
+      "font": "Jersey25-Regular",
+      "source_components": {
+        "no_ads": {
+          "source": "D:\\HONGLANH\\AS98\\no_ads.psd",
+          "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\no_ads_source.psd",
+          "sha256": "88c5e31772e0808172a7e45d2ac752ad51b4c8e8e95aca77b3001af1d1bd4016"
+        },
+        "button": {
+          "source": "D:\\HONGLANH\\AS98\\button.psd",
+          "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\button_source.psd",
+          "sha256": "b6cab9bf7337729b1afae7653c7ed10d8829673dbd5e74a8e88c60cbc4ae116e"
+        },
+        "guns": {
+          "source": "D:\\HONGLANH\\AS98\\guns.psd",
+          "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\guns_source.psd",
+          "sha256": "16c0c8c053ba7bdd785060e68f4fb66429b19dc82da30a353e8a5f630a03809f"
+        },
+        "shop": {
+          "source": "D:\\HONGLANH\\AS98\\shop.psd",
+          "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\shop_source.psd",
+          "sha256": "56a2e5f03030557f7e611977899b76d9d96a0b9db8d477e49208fe0727593c29"
+        }
+      },
+      "generated_images": 0,
+      "native_ui": true,
+      "background": "Existing Results background embedded unchanged",
+      "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\weapon_unlocked__v1_reopened.png",
+      "verification": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\verification.json",
+      "warnings": [
+        "Dựng lại chi tiết trang trí bằng shape và live text theo font/vật liệu nguồn; không xác nhận trùng pixel với demo."
+      ]
+    }
+  },
+  "history": [
+    {
+      "layouts": [
+        "guns__v2"
+      ],
+      "files": [
+        "export/delivery/PSD/guns__v2.psd",
+        "export/delivery/Fonts/Jersey25-Regular.ttf",
+        "export/delivery/Fonts/OFL-Jersey25.txt"
+      ]
+    },
+    {
+      "layouts": [
+        "shop__v1",
+        "pre_fight_upgrades__v1",
+        "no_ads_offers__v1"
+      ],
+      "files": [
+        "export/delivery/PSD/shop__v1.psd",
+        "export/delivery/PSD/pre_fight_upgrades__v1.psd",
+        "export/delivery/PSD/no_ads_offers__v1.psd"
+      ]
+    }
+  ]
+}

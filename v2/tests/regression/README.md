@@ -36,6 +36,7 @@ Mẫu lớn (PSD, kit đầy đủ) không chép vào repo. Ca tham chiếu nó 
 - `input.kind`: `png`, `png_set`, `psd`, `json`, `kit`, `pair` (hai ảnh, ví dụ demo và bản ghép).
 - `input.path`: một chuỗi, hoặc một danh sách với `pair` (phần tử đầu là ảnh cần kiểm, phần tử sau là ảnh tham chiếu) và `png_set`. `sha256` có cùng dạng; `null` thì bỏ qua kiểm hash (dùng cho thư mục kit).
 - Đầu vào phụ: khóa dạng `{"path", "sha256"}` (ví dụ `full_reference`, `source_image`), và `context` là bảng tên → đường dẫn (ví dụ `{"setup": "fixtures/.../setup.json"}`). Đường dẫn fixture tính từ `v2/tests/regression`.
+- Gắn file ngoài vào kit: trong `context`, khóa có dấu `/` là đường dẫn tương đối trong kit (ví dụ `export/delivery/PSD/guns__v2.psd`); giá trị trỏ tới file thật (thường là `corpus:`). Gate coi file đó như nằm trong kit; file gắn dưới `export/delivery/` được tính là file đã giao. Khóa `psd_source` (`{path, sha256}`) ghi PSD nguồn mà kit synthetic được dựng từ đó, để test phát hiện khi nguồn đổi.
 - `expect`: `fail` hoặc `pass`. Ca `fail` phải liệt kê `expect_codes`; cổng có thể trả thêm mã khác, nhưng phải có đủ các mã này.
 - `evidence`: phép đo cụ thể chứng minh lỗi có thật trong mẫu, đo khi lập ca. Không ghi "có vẻ".
 

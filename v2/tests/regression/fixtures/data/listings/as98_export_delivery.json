@@ -1,0 +1,347 @@
+{
+ "source": "corpus:AS98/ui_art/as98/export/delivery",
+ "listed": "2026-12-04",
+ "note": "Danh sách file đã giao trên đĩa (không chép file lớn). Gate đọc qua input.context.delivery_listing.",
+ "files": [
+  {
+   "path": "export/delivery/Fonts/Jersey25-Regular.ttf",
+   "size": 141388,
+   "sha256": "95af77ec28678963817afbeb761c643391d634f5979678baef99c0e7dc8d92e0"
+  },
+  {
+   "path": "export/delivery/Fonts/OFL-Jersey25.txt",
+   "size": 4395,
+   "sha256": "436d5836064cec796c7ddde6fb4faeabdb6f2f17443a24a30d0c38b75d13f922"
+  },
+  {
+   "path": "export/delivery/PSD/defeat__v1.psd",
+   "size": 12647204,
+   "sha256": "f42d301bfe6bebdcbeb9a7a2b3c196a7b8d12a2d084ad986ec41649574bee65c"
+  },
+  {
+   "path": "export/delivery/PSD/guns__v1.psd",
+   "size": 8699404,
+   "sha256": "fec953d46a157b83765d45fc0c3b6a54632d7a551c8a2f5a0d7dbcde3109608c"
+  },
+  {
+   "path": "export/delivery/PSD/guns__v2.psd",
+   "size": 6104247,
+   "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+  },
+  {
+   "path": "export/delivery/PSD/level_complete__v1.psd",
+   "size": 13644193,
+   "sha256": "86b93ff00a9f97797661b036621b568bb170d4f77678ab05446cdedd61f8ff80"
+  },
+  {
+   "path": "export/delivery/PSD/no_ads_offers__v1.psd",
+   "size": 12846928,
+   "sha256": "c897e0f98577358683b835d8881333f411fa35d066568c1911dedf345b9bd499"
+  },
+  {
+   "path": "export/delivery/PSD/pre_fight_upgrades__v1.psd",
+   "size": 13736090,
+   "sha256": "9669705de42d2bba4d6dcd6a71596dadfff14b91a62e887d18dee6a78631418e"
+  },
+  {
+   "path": "export/delivery/PSD/settings__v1.psd",
+   "size": 11191144,
+   "sha256": "450e8f3c7819c279c8d2bea096365aca890e4826b8680903d751b4709d615781"
+  },
+  {
+   "path": "export/delivery/PSD/settings__v2.psd",
+   "size": 11322686,
+   "sha256": "6e01bd48e977626d260797c77be57ff91649658ab5a907580ec5125251460b81"
+  },
+  {
+   "path": "export/delivery/PSD/shop__v1.psd",
+   "size": 2311324,
+   "sha256": "4cc8f1c96c3ac2a20635c3c7f484a24895345b01d4a31014a27ad4a62c824161"
+  },
+  {
+   "path": "export/delivery/PSD/weapon_unlocked__v1.psd",
+   "size": 13382558,
+   "sha256": "9dc1d5e4751c725800d1f7fa23ea9f636006339da9adb01e9cbdedcff9cc31b6"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/arc.png",
+   "size": 810,
+   "sha256": "a68ca968f6d6804f5e52c3868587c373639c65e633ff64686eafcdfbaf442ca0"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/breach.png",
+   "size": 880,
+   "sha256": "aa911d57f464c24d8f476c204bf4756a2134f0767c92b7a8fa39a256d61f7d66"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/fork.png",
+   "size": 843,
+   "sha256": "b636bdf2c8f252fe1e58e867db67e6cd713052d4741990e79d59237fd5385170"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/magnet.png",
+   "size": 940,
+   "sha256": "1d3f7f3b96779e97ab261d60311bd3f511ecf8ac17b58f37f85db79f6bedacbe"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/nova.png",
+   "size": 896,
+   "sha256": "f6846b5f3116718a0f0909d8613cac57f62c65a92b0469635e973afd0ab31e7a"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/overdrive.png",
+   "size": 865,
+   "sha256": "833d2d29ae5b78aa1690cb507bcd8d270200b4f2c4537634a2301cce0d90c5ed"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/rail.png",
+   "size": 901,
+   "sha256": "aee6afdd64e17626ff79b4ebc9798544b7042c8208052923921dc55972027108"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/ricochet.png",
+   "size": 910,
+   "sha256": "d469da6c0272e45db14c7d3a198f2b90cdd6a3cacf5420c61ba0309127aceb6b"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/SoldierStarterRifle.png",
+   "size": 633,
+   "sha256": "38c730db83b82aaeaed1773ee749d205d8185c5464a30bf142d934cd008b5bfa"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/warden.png",
+   "size": 849,
+   "sha256": "3ef6c031725f96620e47bce10d7961c15ca533e6e97ebee941de970d2b89b566"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Special/arc.png",
+   "size": 612,
+   "sha256": "7300d00f9a7461c883119d89c9a0fd512f85eae39f0c48ad402e5e239237b598"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Special/breach.png",
+   "size": 599,
+   "sha256": "225f8077ff35691596fcd272d2677b3a40fbb0584bb7b76d5f9ce338b3d31b69"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Special/fork.png",
+   "size": 628,
+   "sha256": "37e9fea83072fa0af2e8c08650290537bf7b0f40f37271ee7701c0b16a701898"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Special/magnet.png",
+   "size": 694,
+   "sha256": "946c456f43c7c7962a0400b7a07837a4c1659aa8ee14157ee2f6b483d7ad847f"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Special/nova.png",
+   "size": 630,
+   "sha256": "b28c655c9df679b95322bdf8a6ea8797f3d8c0ff50b1b0140895f15482aba7dc"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Special/overdrive.png",
+   "size": 618,
+   "sha256": "0436e096edbdbda9e90d5ccdf3945b4e15cb9424c992f98a3008940e6749eb39"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Special/rail.png",
+   "size": 651,
+   "sha256": "95edf51f9ef5fced472fa68665b7f1973b30a58ddf6f4a1326910d440c7fee15"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Special/ricochet.png",
+   "size": 678,
+   "sha256": "70da2d24c07fc7a39734281b90505f190910a4dcc41fc4c51655b3236bda5c25"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Special/warden.png",
+   "size": 606,
+   "sha256": "28b901020af7da77f6fda641967dde088466a157bb5edc69996dcd7628bb6370"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Standard/AlienPulseRifle.png",
+   "size": 561,
+   "sha256": "6378c0eb5f3239b8438120f35444fd2d97b346bf54214922474a9beb859f9f0b"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Standard/ApocalypseCarbine.png",
+   "size": 549,
+   "sha256": "0ec2a3fb4e5a1a6c801e90ed6e695ba7b3be3657fa49e857877ded8b8bf286be"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Standard/ArcticRifle.png",
+   "size": 572,
+   "sha256": "38f6e1991c1934a71aa66c05204da489cd046c249fc74c3fc11b93d784dcc551"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Standard/CowboyCarbine.png",
+   "size": 538,
+   "sha256": "25cb49b7c57fc5d7c95ada5e151e0b3806832ba63d125ffddcdd465a77a5e5ab"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Standard/DinoShotgun.png",
+   "size": 548,
+   "sha256": "9c81feaa816df29163d4e1eaed1494507265c01db0422cbb7a5c529d192f54a8"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Standard/FarmShotgun.png",
+   "size": 589,
+   "sha256": "13b7b335c787dccdbc2c7043ed70461445d3aef010c186c27d547f1d6f332dad"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Standard/SoldierMachineGun.png",
+   "size": 532,
+   "sha256": "90a8d4d405a28f078b6f40a9c141b8da531c47d26f1f0b0edafa94c9c6f5f056"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Standard/SoldierStarterRifle.png",
+   "size": 443,
+   "sha256": "6de5e0754946c07eba94ec3fe58442a33860a1bbbba1725a4c82cbee507408d8"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_01.png",
+   "size": 11459,
+   "sha256": "4019975dbfffb09aaa786b2337511b1676a551b02b56991079365d7f2d853b4a"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_02.png",
+   "size": 6640,
+   "sha256": "b2c9295be9b5c0cbcb89beb2833f53d4f58661a24f94356d05285c2fb5338b58"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_03.png",
+   "size": 15719,
+   "sha256": "cc85b9d145c98257a6bcde9270732358c90790f9d49adb88d5601155b86dca5a"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_04.png",
+   "size": 12410,
+   "sha256": "33b6e39bd909aa4bf9c276a07eac98666718339601005d2fb0122f49d177547a"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_05.png",
+   "size": 9512,
+   "sha256": "120e2327f86ebbe6d8a4eb313d1ca98b180827bdf008e51bcb9587ee4a20393a"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_06.png",
+   "size": 14061,
+   "sha256": "372a9a2391aa05ebf4d5775d7ac39466fa632072b32d47372b514bc72602a104"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_07.png",
+   "size": 14125,
+   "sha256": "2bf96c62288dd1913a520f1c59d0dc4a02e30412afbc35f9c5ea85b95e7e5552"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_08.png",
+   "size": 2815,
+   "sha256": "866526d721bbf14901e4fe488e47775c5b1b14b7ad66f21f1a0e659e8f583222"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_09.png",
+   "size": 17743,
+   "sha256": "98132759b32d10f77bf5c58ce5ae9e106cbdb55701cf139a83971818fde5b5b6"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/04_Weapon_Parts/Icon_Magazine.png",
+   "size": 11831,
+   "sha256": "48d4b21d710cb0400954b37da30403f3d0976fb7683d8d9af4cb3ca25320f501"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/04_Weapon_Parts/RobotRifleBolt.png",
+   "size": 127,
+   "sha256": "7e7322acde9009f044366fb47c1b19cbd884281607b9d9136ecfd1ea9d31da39"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/04_Weapon_Parts/RobotShotgunPump.png",
+   "size": 152,
+   "sha256": "804bb6e5857d5d8c681d426ba916fa4809c891932334b5cedadb4f6c316c4b8e"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/04_Weapon_Parts/SoldierDrumMagazine.png",
+   "size": 231,
+   "sha256": "ec2905139c50b85ba0fa6c73994367b6f9132f824eef70fb96809d7b5e869d2f"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/04_Weapon_Parts/SoldierStarterMagazine.png",
+   "size": 199,
+   "sha256": "38e05e17338ca3b03800afba73dab899e12c0fc91d12b6f9bfebe613ef06abe7"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/all-guns-sheet.png",
+   "size": 6752,
+   "sha256": "8e0c0dafa31247393964ea2012fd55875dc9a1f1d92268da6983a954b9e9c972"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/cannon-skill.png",
+   "size": 24529,
+   "sha256": "59796141e837c428188cba5261f458688e96fb4dfe3e4032e64fdc5174e8196a"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/cross-bow.png",
+   "size": 9974,
+   "sha256": "524770c2385f1c18291c39023061e317521644f720c0cc7d065d0019614b949b"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/Guns.png",
+   "size": 9457,
+   "sha256": "f250b8777e340173f7cf9df538b48294da4ca9a6e1e36a3c18e8589b7f24b407"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/machine_gun.png",
+   "size": 1758,
+   "sha256": "62b34057022259e6de9eedb8580250f585b6ae210ea3313650f705daf77c5fef"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/Sword1.png",
+   "size": 12051,
+   "sha256": "ed1968899c85aa16bcf6a85c7f8f184c0f242f671c70a6b8fef298504e8b9b61"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/WeaponPixelAtlas-01.png",
+   "size": 19598,
+   "sha256": "05f223ed61739a70d40e28f01c75b69896753a6a2d846231f1da86dda4862028"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/WeaponPixelAtlas-02.png",
+   "size": 10986,
+   "sha256": "62321120d620cfbabe4fd7b4cd7a6e32c3efb30f8a445091fe22e820d4decdb0"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/WeaponPixelAtlas-03.png",
+   "size": 9620,
+   "sha256": "4541ad50ccf5b75236fccafa07762fa284dae42d76e40147b49806fd34ed1f3e"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/WeaponPixelAtlas-04.png",
+   "size": 3126,
+   "sha256": "e4d6bfae7d82b1958467043460921fb9b5ff2addb4792b6a72c6f1ffe93be072"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/WeaponPixelAtlas-05.png",
+   "size": 11237,
+   "sha256": "c6b6c2a61babb88187b2d7a29daae13beb3f270015bf9efea556609b7ed3e3e6"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/WeaponProportionsAtlas.png",
+   "size": 109602,
+   "sha256": "10c586e24a3045c9e2dfa2ab3572edc7d193d3401b5c1b75397904ab63628ae1"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/image_sizes.csv",
+   "size": 5518,
+   "sha256": "37de3cfa720e133516afd3ae5084cbdfe77608bcf8c259de2c0ec2b0bf9f73a9"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px/Weapons_All_4px/README.txt",
+   "size": 1247,
+   "sha256": "04380c7c6d27235629c6a93fb9533a51a2af3925a3f5ae30ad1942e8e21b17f9"
+  },
+  {
+   "path": "export/delivery/Weapons_All_4px.zip",
+   "size": 368975,
+   "sha256": "97c3b55765c02efedb148c732b760eee029451ad8a6d3b23d741f7da0bdd9e3a"
+  }
+ ]
+}

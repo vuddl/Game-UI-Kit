@@ -159,3 +159,30 @@ def ssim_gray(a: np.ndarray, b: np.ndarray) -> float:
 def hex_rgb(value: str) -> np.ndarray:
     v = value.lstrip("#")
     return np.array([int(v[i:i + 2], 16) for i in (0, 2, 4)], dtype=np.float64)
+
+
+# -------------------------------------------------------------------- inputs
+
+def pair_paths(spec: dict, reference_keys: tuple[str, ...] = ("reference",)) -> tuple[Path, Path] | None:
+    """(candidate, reference) from a pair input.
+
+    `path` may be a list [candidate, reference] or one Path; with one Path the
+    reference comes from the first of `reference_keys` found in the spec or
+    its context. None when no reference is given.
+    """
+    raw = spec.get("path")
+    if isinstance(raw, (list, tuple)):
+        if len(raw) >= 2:
+            return Path(raw[0]), Path(raw[1])
+        raw = raw[0] if raw else None
+    if raw is None:
+        return None
+    for key in reference_keys:
+        ref = spec.get(key)
+        if isinstance(ref, dict):
+            ref = ref.get("path")
+        if ref is None:
+            ref = (spec.get("context") or {}).get(key)
+        if ref is not None:
+            return Path(raw), Path(ref)
+    return None

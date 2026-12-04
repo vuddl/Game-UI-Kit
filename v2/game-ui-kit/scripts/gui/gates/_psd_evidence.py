@@ -10,6 +10,7 @@ proof; they are only listed back in details so a reviewer can see them.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -53,23 +54,36 @@ def _num(v) -> float | None:
     return None
 
 
+# Names that denote a whole-screen / whole-UI measure, not one component.
+AGGREGATE_NAME = re.compile(
+    r"^(full|full[_ ]?screen|screen|whole|overall|total|global|mean|average|all|ui|ui[_ ]?region|region|regions|"
+    r"popup[_ ]?region)([_ ]?(ssim|score))?$|full[_ ]?screen|ui[_ ]?region", re.I)
+
+
 def component_scores(fid: Any) -> dict[str, float] | None:
     """Per-component similarity numbers from a fidelity block, or None.
 
-    Accepts {"components": {name: 0.97 | {"ssim": 0.97, ...}}} or a list of
-    {"name"/"component", "ssim"}. Whole-screen / region numbers do not count.
+    Only `components` is read: {"components": {name: 0.97 | {"ssim": 0.97}}}
+    or a list of {"name"/"component", "ssim"/"score"}. Whole-screen numbers
+    (full_screen_ssim, ui_region_ssim, any *_ssim beside `components`) and
+    `regions` (rectangles around the whole popup) are never read; entries
+    whose name denotes an aggregate (screen, ui_region, overall, ...) are
+    dropped. A malformed entry makes the whole block unusable (None). None
+    also when no per-component number is left.
     """
     if not isinstance(fid, dict):
         return None
     comps = fid.get("components")
     out: dict[str, float] = {}
     if isinstance(comps, dict):
-        items = comps.items()
+        items = list(comps.items())
     elif isinstance(comps, list):
         items = [((c or {}).get("name") or (c or {}).get("component"), c) for c in comps if isinstance(c, dict)]
     else:
         return None
     for name, v in items:
+        if name is not None and AGGREGATE_NAME.search(str(name).strip()):
+            continue
         score = _num(v) if not isinstance(v, dict) else _num(v.get("ssim", v.get("score")))
         if name is None or score is None:
             return None  # malformed entry: the block is not usable evidence
@@ -94,6 +108,51 @@ def ssim_rgb(a: np.ndarray, b: np.ndarray) -> float:
     if win < 3:
         return float(np.mean(a == b))
     return float(structural_similarity(a, b, channel_axis=2, data_range=255, win_size=win))
+
+
+def load_rgb(path) -> np.ndarray:
+    from PIL import Image
+
+    with Image.open(path) as im:
+        return np.asarray(im.convert("RGB"))
+
+
+def component_boxes(doc, container_canvas_ratio: float = 0.9) -> dict[str, list[int]]:
+    """Components of a built PSD: its top-level visible groups, clipped to the
+    canvas. A group covering >= container_canvas_ratio of the canvas is a
+    container (or the scene): its visible child groups are used instead, so
+    no component is the whole screen."""
+    from ._psd_doc import area, inter
+
+    ca = doc.width * doc.height
+    out: dict[str, list[int]] = {}
+
+    def visit(parents: list[str], depth: int):
+        for g in doc.groups():
+            if g.parents != parents or not g.visible:
+                continue
+            b = inter(g.bbox, doc.canvas)
+            if area(b) <= 0:
+                continue
+            if area(b) >= container_canvas_ratio * ca and depth < 3:
+                visit(parents + [g.name], depth + 1)
+                continue
+            out.setdefault(g.name if not parents else g.path, list(b))
+
+    visit([], 0)
+    return out
+
+
+def measure_components(a: np.ndarray, b: np.ndarray, boxes: dict) -> dict[str, float]:
+    """SSIM RGB per component crop (boxes clipped to the image; < 3 px skipped)."""
+    scores = {}
+    for name, (x0, y0, x1, y1) in boxes.items():
+        x0, y0 = max(0, int(x0)), max(0, int(y0))
+        x1, y1 = min(a.shape[1], int(x1)), min(a.shape[0], int(y1))
+        if x1 - x0 < 3 or y1 - y0 < 3:
+            continue
+        scores[name] = ssim_rgb(a[y0:y1, x0:x1], b[y0:y1, x0:x1])
+    return scores
 
 
 def fidelity_entries(report: Any) -> dict[str, Any]:
@@ -165,10 +224,23 @@ def edit_trials(entry: Any, min_delta_e: float) -> dict:
 # kit layout
 # ---------------------------------------------------------------------------
 class Kit:
-    """A kit directory: briefs/export.json and export/*_report.json."""
+    """A kit directory: briefs/export.json and export/*_report.json.
 
-    def __init__(self, root: Path):
+    `mounts` maps a kit-relative path to a file stored elsewhere (a large PSD
+    kept in the corpus instead of being copied into a fixture kit). A mounted
+    file under export/delivery/ counts as delivered.
+    """
+
+    def __init__(self, root: Path, mounts: dict | None = None):
         self.root = Path(root)
+        self.mounts = {self.norm(k): Path(v) for k, v in (mounts or {}).items()}
+
+    @staticmethod
+    def norm(rel) -> str:
+        r = str(rel).replace("\\", "/")
+        while r.startswith("./"):
+            r = r[2:]
+        return r
 
     def _opt(self, rel: str):
         p = self.root / rel
@@ -195,6 +267,9 @@ class Kit:
         return self._opt("export/sprite_quality_report.json")
 
     def path(self, rel: str) -> Path:
+        m = self.mounts.get(self.norm(rel))
+        if m is not None:
+            return m
         p = Path(rel)
         return p if p.is_absolute() else self.root / rel
 
@@ -204,6 +279,7 @@ class Kit:
             d = self.root / "export" / "delivery"
             files = [str(p.relative_to(self.root)).replace("\\", "/") for p in d.rglob("*") if p.is_file()] \
                 if d.is_dir() else []
+            files += [k for k in self.mounts if k.startswith("export/delivery/") and k not in files]
         return files
 
 

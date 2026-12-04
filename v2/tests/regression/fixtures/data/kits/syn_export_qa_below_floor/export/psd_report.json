@@ -1,0 +1,45 @@
+{
+  "main_menu__v1": {
+    "psd": "export/psd/main_menu__v1.psd",
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "layout_sha256": "f2c8ece2217b50c40d683f875a6b279df7c19dec429a0cced40630fd529e02d9",
+    "psd_sha256": "444a27e3ef43c2d828fb79b0b076c03067b06f37de3e40c95c2936eb22f72144",
+    "verified": true,
+    "reopened": true,
+    "layers": {
+      "shape": 157,
+      "text": 13,
+      "smart": 69,
+      "groups": 101,
+      "effects": 1,
+      "clipped": 1
+    },
+    "fidelity": {
+      "method": "SSIM RGB, data_range=255, aligned native 1670x941 Photoshop reopened render",
+      "source_sha256": "316081ba2a7d50f1a778594adc0eafa6532b16219355422bf03a315f26089f91",
+      "render_sha256": "911d9636865f2b67b566e202ffaba8d15cc49a2bfaa8b7fd5ee10f0dabcee64f",
+      "components": {
+        "mode_cards": 0.9895,
+        "profile": 0.9711,
+        "reward_panel": 0.9513,
+        "skins_panel": 0.9285,
+        "spin_panel": 0.7412,
+        "shop_panel": 0.9454
+      },
+      "full_screen_ssim": 0.9723
+    },
+    "warnings": [
+      "Chưa xác định font gốc. Chữ hiển thị được giữ dạng artwork; 12 lớp EDIT TEXT ẩn dùng Nunito Black là lựa chọn thay thế.",
+      "Chi tiết chất liệu được giữ trong Smart Object riêng trên cấu trúc native. 4 bevel dự thảo ban đầu không được dựng thành Layer Effect; hiệu ứng sơn gốc được giữ qua material, một Stroke native và clipping avatar đã được kiểm chứng.",
+      "Họa tiết nền ở vùng bị UI che được suy luận. Một số chi tiết mép/bề mặt có sai khác nhỏ; SSIM là phép đo ảnh, không phải xác nhận khớp tuyệt đối.",
+      "Không kiểm chứng 9-slice hoặc bố cục UI ở tỷ lệ khác. PSD có canvas đúng 1670×941 và giữ phần thẻ thứ tư bị crop như nguồn."
+    ],
+    "generated_images": 0,
+    "manual_edits": "Native geometry retained; original material and lettering Smart Objects added, 12 hidden text alternatives, clipped portrait, native Stroke, hidden original reference. Saved, reopened and rendered in selected Photoshop."
+  }
+}

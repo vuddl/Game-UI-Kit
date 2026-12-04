@@ -35,7 +35,10 @@ def _time(value) -> datetime | None:
 
 
 def _session(kit, record: str = ".gui/question.json"):
-    state = load_json_opt(kit / ".gui" / "state.json") or {}
+    """(state, question, handoff); state is None when .gui/state.json is absent or unreadable."""
+    state = load_json_opt(kit / ".gui" / "state.json")
+    if not isinstance(state, dict) or not isinstance(state.get("runs"), dict):
+        state = None
     question = load_json_opt(kit / record)
     handoff = load_json_opt(kit / ".gui" / "handoff.json")
     return state, question, handoff
@@ -47,10 +50,13 @@ def no_done_with_pending_question(spec, params):
 
     Pending = .gui/question.json status "waiting", or handoff.pending_question set.
     A run with status "done" finished at/after the question was created (or
-    with no finish time) -> DONE_WITH_PENDING_QUESTION.
+    with no finish time) -> DONE_WITH_PENDING_QUESTION. No readable
+    .gui/state.json with runs -> FLOW_STATE_MISSING.
     """
     kit = first_path(spec["path"])
     state, question, handoff = _session(kit)
+    if state is None:
+        return GateResult.failed("FLOW_STATE_MISSING", note=".gui/state.json with runs is required")
     pending = []
     if isinstance(question, dict) and question.get("status") == "waiting":
         pending.append({"source": "question.json", "text": question.get("text"), "created": question.get("created")})
@@ -84,10 +90,13 @@ def single_question_record(spec, params):
     (params question_record, default .gui/question.json) is not "waiting"
     -> PENDING_QUESTION_OUTSIDE_RECORD. A waiting record not mirrored in
     handoff.pending_question (or the reverse) -> QUESTION_HANDOFF_MISMATCH.
+    No readable .gui/state.json with runs -> FLOW_STATE_MISSING.
     """
     kit = first_path(spec["path"])
     record = params.get("question_record", ".gui/question.json")
     state, question, handoff = _session(kit, record)
+    if state is None:
+        return GateResult.failed("FLOW_STATE_MISSING", note=".gui/state.json with runs is required")
     markers = list(dict.fromkeys([m.lower() for m in params.get("legacy_pending_markers", [])] + list(_DEFAULT_MARKERS)))
     waiting = isinstance(question, dict) and question.get("status") == "waiting"
 

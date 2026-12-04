@@ -1,0 +1,14 @@
+{
+  "_source": {
+    "synthetic": true,
+    "origin": "synthetic: không phải lần chạy Photoshop. render = psd-tools composite của PSD thật (AS98 guns__v2.psd), demo = chính render, ảnh after dựng bằng PIL (đổi màu một shape / vẽ chữ mới vào ô type layer). Sinh bằng make_synthetic_kit.py."
+  },
+  "form": "export",
+  "formats": [
+    "screen_psd"
+  ],
+  "layouts": [
+    "guns__v2"
+  ],
+  "background": "redraw"
+}

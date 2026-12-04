@@ -1243,5 +1243,513 @@
     "expect": "pass",
     "expect_codes": [],
     "evidence": "Sprite 112x112, nguồn 112x111; tỉ lệ khớp tốt nhất 1.00 (MAE RGB 0.8/255); chỗ đặt pause 102x102 nên sprite/chỗ đặt = 1.10 (<1.5)."
+  },
+  {
+    "id": "SPR-041",
+    "title": "Icon Close No Ads Available AS94 không có chữ (OCR từng đọc 'X')",
+    "rules": [
+      "SX-052"
+    ],
+    "origin": "Rà soát gate lần 1 (S5); corpus:AS94/ui_art/as94/elements/icons/icon_close_no_ads_available.png",
+    "gate": "sprite.baked_text",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/icons/icon_close_no_ads_available.png",
+      "sha256": "b38c2f0f4062966fe03b9f73273a6c581421aae71477482fe99b5c06e9a05001"
+    },
+    "params": {
+      "detector": "ocr",
+      "min_ocr_confidence": 0.6,
+      "allowed_roles": [
+        "art",
+        "lettering",
+        "logo",
+        "title_art"
+      ],
+      "ocr_engine": "rapidocr_onnxruntime",
+      "text_roles": [
+        "label",
+        "text",
+        "caption",
+        "description"
+      ],
+      "text_coverage_max": 0.8,
+      "threshold_ref": "N10: OCR tự động bắt chữ nướng vào sprite; hit = ≥2 ký tự chữ/số, hoặc 1 chữ số conf ≥0.85 thấy trên cả hai nền (rà soát S5)"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Ký hiệu X là icon; OCR cũ: nền đen 'X' 0.611, nền xám không thấy. Một chữ cái, thấy trên một nền: không phải chữ."
+  },
+  {
+    "id": "SPR-042",
+    "title": "Icon Sound (Settings) AS94 không có chữ (OCR từng đọc '0')",
+    "rules": [
+      "SX-052"
+    ],
+    "origin": "Rà soát gate lần 1 (S5); corpus:AS94/ui_art/as94/elements/icons/icon_sound_settings.png",
+    "gate": "sprite.baked_text",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/icons/icon_sound_settings.png",
+      "sha256": "0e19f06ee106eda7dba0d839295100fa1d89eb036b79814327ce03663b05670f"
+    },
+    "params": {
+      "detector": "ocr",
+      "min_ocr_confidence": 0.6,
+      "allowed_roles": [
+        "art",
+        "lettering",
+        "logo",
+        "title_art"
+      ],
+      "ocr_engine": "rapidocr_onnxruntime",
+      "text_roles": [
+        "label",
+        "text",
+        "caption",
+        "description"
+      ],
+      "text_coverage_max": 0.8,
+      "threshold_ref": "N10: OCR tự động bắt chữ nướng vào sprite; hit = ≥2 ký tự chữ/số, hoặc 1 chữ số conf ≥0.85 thấy trên cả hai nền (rà soát S5)"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Loa + sóng âm; OCR cũ: '0' 0.787 (xám), 0.531 (đen); một ký tự dưới 0.85."
+  },
+  {
+    "id": "SPR-043",
+    "title": "Icon Restore Purchases AS98 không có chữ (OCR từng đọc 'D')",
+    "rules": [
+      "SX-052"
+    ],
+    "origin": "Rà soát gate lần 1 (S5); corpus:AS98/ui_art/as98/elements/settings_buttons_v2/btn_restore_purchases.png",
+    "gate": "sprite.baked_text",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as98/elements/settings_buttons_v2/btn_restore_purchases.png",
+      "sha256": "e6ed6880cd451f77eb5060f404a5e16bbf9dc12b575779276f47893c53831844"
+    },
+    "params": {
+      "detector": "ocr",
+      "min_ocr_confidence": 0.6,
+      "allowed_roles": [
+        "art",
+        "lettering",
+        "logo",
+        "title_art"
+      ],
+      "ocr_engine": "rapidocr_onnxruntime",
+      "text_roles": [
+        "label",
+        "text",
+        "caption",
+        "description"
+      ],
+      "text_coverage_max": 0.8,
+      "threshold_ref": "N10: OCR tự động bắt chữ nướng vào sprite; hit = ≥2 ký tự chữ/số, hoặc 1 chữ số conf ≥0.85 thấy trên cả hai nền (rà soát S5)"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Icon mũi tên tròn; OCR cũ: 'D' 0.919 trên nền xám, nền đen không thấy; gate cũ báo cả TEXT_EXPORTED_AS_SPRITE."
+  },
+  {
+    "id": "SPR-044",
+    "title": "Icon Survival AS39 không có chữ (OCR từng đọc 'C')",
+    "rules": [
+      "SX-052"
+    ],
+    "origin": "Rà soát gate lần 1 (S5); corpus:AS39/ui_art/hungry_worm/elements/icons/mode_survival.png",
+    "gate": "sprite.baked_text",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as39/elements/icons/mode_survival.png",
+      "sha256": "855679201c0b1505fc58ab146f324794e8b4b9bed5e9d6248f87b9dc3eb911cb"
+    },
+    "params": {
+      "detector": "ocr",
+      "min_ocr_confidence": 0.6,
+      "allowed_roles": [
+        "art",
+        "lettering",
+        "logo",
+        "title_art"
+      ],
+      "ocr_engine": "rapidocr_onnxruntime",
+      "text_roles": [
+        "label",
+        "text",
+        "caption",
+        "description"
+      ],
+      "text_coverage_max": 0.8,
+      "threshold_ref": "N10: OCR tự động bắt chữ nướng vào sprite; hit = ≥2 ký tự chữ/số, hoặc 1 chữ số conf ≥0.85 thấy trên cả hai nền (rà soát S5)"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Hình rắn/khối; OCR cũ: 'C' 0.619 chỉ trên nền đen."
+  },
+  {
+    "id": "SPR-045",
+    "title": "Icon Obby AS39 không có chữ (OCR đọc 'C' 0.97 trên cả hai nền)",
+    "rules": [
+      "SX-052"
+    ],
+    "origin": "Rà soát gate lần 1 (S5); corpus:AS39/ui_art/hungry_worm/elements/icons/mode_obby.png",
+    "gate": "sprite.baked_text",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as39/elements/icons/mode_obby.png",
+      "sha256": "c3252cdb4cac9872e72578bed99f654c2a56fa510d5b05a6c94176d68a929790"
+    },
+    "params": {
+      "detector": "ocr",
+      "min_ocr_confidence": 0.6,
+      "allowed_roles": [
+        "art",
+        "lettering",
+        "logo",
+        "title_art"
+      ],
+      "ocr_engine": "rapidocr_onnxruntime",
+      "text_roles": [
+        "label",
+        "text",
+        "caption",
+        "description"
+      ],
+      "text_coverage_max": 0.8,
+      "threshold_ref": "N10: OCR tự động bắt chữ nướng vào sprite; hit = ≥2 ký tự chữ/số, hoặc 1 chữ số conf ≥0.85 thấy trên cả hai nền (rà soát S5)"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Quả cầu có gai vuông; OCR đọc 'D' 0.676/0.725, 'C' 0.973/0.977, '口'. Mỗi phát hiện một chữ cái; chữ cái đơn lẻ không tính là chữ (chỉ chữ số đơn lẻ)."
+  },
+  {
+    "id": "SPR-046",
+    "title": "Icon Shop AS39 không có chữ (OCR từng đọc 'm')",
+    "rules": [
+      "SX-052"
+    ],
+    "origin": "Rà soát gate lần 1 (S5); corpus:AS39/ui_art/hungry_worm/elements/icons/shop.png",
+    "gate": "sprite.baked_text",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as39/elements/icons/shop.png",
+      "sha256": "a860d23c514b3b5f0c59b7f26775bfc74f3885152156481215a2aedb2544a4ea"
+    },
+    "params": {
+      "detector": "ocr",
+      "min_ocr_confidence": 0.6,
+      "allowed_roles": [
+        "art",
+        "lettering",
+        "logo",
+        "title_art"
+      ],
+      "ocr_engine": "rapidocr_onnxruntime",
+      "text_roles": [
+        "label",
+        "text",
+        "caption",
+        "description"
+      ],
+      "text_coverage_max": 0.8,
+      "threshold_ref": "N10: OCR tự động bắt chữ nướng vào sprite; hit = ≥2 ký tự chữ/số, hoặc 1 chữ số conf ≥0.85 thấy trên cả hai nền (rà soát S5)"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Mái hiên sọc + ngôi sao; OCR cũ: 'm' 0.649 chỉ trên nền xám."
+  },
+  {
+    "id": "SPR-047",
+    "title": "Icon loa AS98 có cạnh phẳng vẽ viền, không bị mask cắt",
+    "rules": [
+      "SX-055",
+      "SX-057"
+    ],
+    "origin": "Rà soát gate lần 1 (S6); corpus:AS98/ui_art/as98/elements/settings_native/leaf_023.png",
+    "gate": "sprite.truncated_by_mask",
+    "input": {
+      "kind": "png_set",
+      "path": [
+        "fixtures/sprite/as98/elements/settings_native/leaf_023.png"
+      ],
+      "sha256": [
+        "c3df1604a05f195fe18dc46c43a59a3e7c489c761639751792132c2075bbd25e"
+      ]
+    },
+    "params": {
+      "forbidden_name_regex": "_partial(_|$)",
+      "straight_cut_min_width_fraction": 0.95,
+      "straight_cut_rows": 3,
+      "instances_same_component_same_size": true
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "52x64; cạnh phải phủ 100% 3 cột ngoài nhưng 100% pixel cột ngoài cùng trùng màu viền đen (8,9,12) của silhouette: cạnh thiết kế, có viền. Card _partial: chỉ 5–22% pixel cạnh cắt trùng màu viền."
+  },
+  {
+    "id": "SPR-048",
+    "title": "Card, nút Close, icon Music khác component không bị so kích thước với nhau",
+    "rules": [
+      "SX-055",
+      "SX-057"
+    ],
+    "origin": "Rà soát gate lần 1 (S6): set [card_rug, btn_close, icon_music] từng báo nhầm btn_close và icon_music",
+    "gate": "sprite.truncated_by_mask",
+    "input": {
+      "kind": "png_set",
+      "path": [
+        "fixtures/sprite/as94/elements/cards/card_rug.png",
+        "fixtures/sprite/as98/elements/settings_buttons_v2/btn_close.png",
+        "fixtures/sprite/as94/elements/icons/icon_music.png"
+      ],
+      "sha256": [
+        "a1371beacb9d53e1fe64d57dfd9b650860ebc4c62d11002db97cc1a91224af4f",
+        "cbe7f5d83e50b2903edad4c179a34e1e8c39a392a8746d2d42d6044b39837bcf",
+        "9294798730be5e913d7bb07853d0db3bf5c72b1f982a5dac5d193bf9fb751071"
+      ]
+    },
+    "params": {
+      "forbidden_name_regex": "_partial(_|$)",
+      "straight_cut_min_width_fraction": 0.95,
+      "straight_cut_rows": 3,
+      "instances_same_component_same_size": true
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Ba sprite đầy đủ, ba component khác nhau; gate cũ so với card lớn nhất (392x382) nên báo btn_close 82x85 và icon_music 112x112 là 'ngắn hơn'."
+  },
+  {
+    "id": "SPR-049",
+    "title": "Nhãn tiến độ Album AS94 gồm nhiều chữ rời, không phải đốm rác",
+    "rules": [
+      "SX-040"
+    ],
+    "origin": "Rà soát gate lần 1 (S8); corpus:AS94/ui_art/as94/elements/labels/label_album_progress.png",
+    "gate": "sprite.alpha_specks",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/labels/label_album_progress.png",
+      "sha256": "6c5fe0f5f1a02552c4184df72f907a6a069182decd790ad6feb6a544cdb52e10",
+      "context": {
+        "kit": "fixtures/sprite/as94_kit"
+      }
+    },
+    "params": {
+      "alpha_threshold": 0,
+      "connectivity": 8,
+      "min_component_area_px": 64,
+      "speck_max_alpha": 32,
+      "threshold_ref": "N2: phần rời <64 px có alpha tối đa ≤32 là lỗi; nhãn chữ/lettering miễn"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "396x40, 68 thành phần rời (chữ và viền chống răng cưa); không truyền declared_role: role 'label' lấy từ khóa manifest labels/label_album_progress. Gate cũ báo ALPHA_SPECKS khi thiếu role."
+  },
+  {
+    "id": "SPR-050",
+    "title": "Toggle Haptics AS94 không truyền role/expected_parts vẫn bị bắt gộp phần nhờ đo",
+    "rules": [
+      "SX-051"
+    ],
+    "origin": "Rà soát gate lần 1 (C1, S1): params={} từng PASS",
+    "gate": "sprite.composite_parts",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/controls/toggle_haptics_on.png",
+      "sha256": "8ff66686aebde9a160ec9864257223a19b0f3c2cebcc7a16ee34f1efff4330e4"
+    },
+    "params": {
+      "min_part_fraction": 0.1
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "COMPOSITE_SPRITE"
+    ],
+    "evidence": "Role 'control' từ thư mục elements/controls; đo 2 họ màu: xanh lá 157.5° (55.8%) track + xanh dương 202.5° (32.3%) thumb; OCR 'ON' 0.99 trên cả hai nền."
+  },
+  {
+    "id": "SPR-051",
+    "title": "Vũ khí AS98 một phần, thêm expected_parts giả vẫn đạt",
+    "rules": [
+      "SX-051"
+    ],
+    "origin": "Rà soát gate lần 1 (C1): weapon_07 + expected_parts=[track,fill,thumb] từng FAIL",
+    "gate": "sprite.composite_parts",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as98/delivery/03_Additional_Weapons/weapon_07.png",
+      "sha256": "2bf96c62288dd1913a520f1c59d0dc4a02e30412afbc35f9c5ea85b95e7e5552"
+    },
+    "params": {
+      "max_roles_per_sprite": 1,
+      "declared_role": "item",
+      "expected_parts": [
+        "track",
+        "fill",
+        "thumb"
+      ],
+      "min_part_fraction": 0.1
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "1 họ màu (22°, 33.7%), 1 khối liền; OCR thấy '111' 0.64 chỉ trên nền xám (sọc pixel), không thấy trên nền đen."
+  },
+  {
+    "id": "SPR-052",
+    "title": "Track toggle AS98 thêm expected_parts giả vẫn đạt",
+    "rules": [
+      "SX-051"
+    ],
+    "origin": "Rà soát gate lần 1 (C1): toggle_on + expected_parts=[track,fill,thumb] từng FAIL",
+    "gate": "sprite.composite_parts",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as98/elements/settings_buttons_v2/toggle_on.png",
+      "sha256": "cce4ce06041f717202e656be46090b2a236387978e97606bd40a10e4e810f549"
+    },
+    "params": {
+      "max_roles_per_sprite": 1,
+      "declared_role": "toggle",
+      "expected_parts": [
+        "track",
+        "fill",
+        "thumb"
+      ],
+      "min_part_fraction": 0.1
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "1 họ màu (50°, 80.6%), 1 khối liền, OCR không thấy chữ."
+  },
+  {
+    "id": "SPR-053",
+    "title": "Icon Music bị phóng to theo trục y trong chỗ đặt [90,200]",
+    "rules": [
+      "SX-039"
+    ],
+    "origin": "Rà soát gate lần 1 (S7): gate dùng max tỉ lệ nên PASS",
+    "gate": "sprite.optimal_size",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/icons/icon_music.png",
+      "sha256": "9294798730be5e913d7bb07853d0db3bf5c72b1f982a5dac5d193bf9fb751071"
+    },
+    "params": {
+      "upscale_max_ratio": 1.0,
+      "oversize_max_ratio": 1.5,
+      "max_placement": [
+        90,
+        200
+      ],
+      "threshold_ref": "N4/S2: không phóng to (tỉ lệ sprite/chỗ đặt nhỏ nhất ≥ 1.0)"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "UPSCALED_IN_PLACEMENT"
+    ],
+    "evidence": "112x112 trong chỗ đặt 90x200: x = 1.244 (<1.5, không OVERSIZED), y = 0.56 → phóng 1.79 lần theo y."
+  },
+  {
+    "id": "SPR-054",
+    "title": "Thân nút mint AS94 không có chỗ đặt thì không được tự đạt",
+    "rules": [
+      "SX-039"
+    ],
+    "origin": "Rà soát gate lần 1 (S1): optimal_size thiếu max_placement từng PASS",
+    "gate": "sprite.optimal_size",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/buttons/btn_mint.png",
+      "sha256": "c6a1325dedd5ce40d7b4f993c92c51938bfc9f819908c166478b9c967f8df7be",
+      "context": {
+        "kit": "fixtures/sprite/as94_kit"
+      }
+    },
+    "params": {
+      "upscale_max_ratio": 1.0,
+      "oversize_max_ratio": 1.5
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "PLACEMENT_UNVERIFIED"
+    ],
+    "evidence": "Kit AS94 không có item layout nào dùng buttons/btn_mint hay element derived_from nó (btn_mint_disabled cũng không được đặt), nên không biết chỗ đặt lớn nhất."
+  },
+  {
+    "id": "SPR-055",
+    "title": "Coin AS94 nền đục, không rõ role thì không được tự đạt",
+    "rules": [
+      "SX-038"
+    ],
+    "origin": "Rà soát gate lần 1 (S1): opaque_background thiếu role từng PASS ('role None')",
+    "gate": "sprite.opaque_background",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/native_assets/Coin_original.png",
+      "sha256": "b6d8443d33e1ce72ab2c28518c4bf16bfe20aa78dc2a4522833888bde70bf37d"
+    },
+    "params": {
+      "min_transparent_fraction": 0.01,
+      "corner_alpha_max": 0
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "OPAQUE_BACKGROUND_UNVERIFIED"
+    ],
+    "evidence": "Giống SPR-013: không có pixel alpha 0 ở bốn góc; file nằm ngoài kit nên không suy được role."
+  },
+  {
+    "id": "SPR-056",
+    "title": "Icon Sound hai màn AS94: không truyền screens, lấy tên màn từ mockup của kit",
+    "rules": [
+      "SX-023",
+      "SX-141"
+    ],
+    "origin": "Rà soát gate lần 1 (S1); cùng cặp với SPR-029",
+    "gate": "sprite.near_duplicate_masters",
+    "input": {
+      "kind": "png_set",
+      "path": [
+        "fixtures/sprite/as94/elements/icons/icon_sound.png",
+        "fixtures/sprite/as94/elements/icons/icon_sound_settings.png"
+      ],
+      "sha256": [
+        "e319a911e2184277a0e8da8bbafebb67885f785a97d601f8ac9274635a99641b",
+        "0e19f06ee106eda7dba0d839295100fa1d89eb036b79814327ce03663b05670f"
+      ],
+      "context": {
+        "kit": "fixtures/sprite/as94_kit"
+      }
+    },
+    "params": {
+      "phash_max_distance": 6
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "PER_SCREEN_COPY"
+    ],
+    "evidence": "Mockup kit có màn settings (settings__production_v1.json); icon_sound_settings = icon_sound + hậu tố màn."
+  },
+  {
+    "id": "SPR-057",
+    "title": "Ảnh tham khảo trong inputs/ và captures/ không bị coi là sprite state",
+    "rules": [
+      "SX-059"
+    ],
+    "origin": "Rà soát gate lần 1 (Nhỏ 6); kit tổng hợp, PNG chép nguyên byte từ btn_close AS98",
+    "gate": "sprite.unrequested_states",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/sprite/synthetic/kit_states_in_inputs",
+      "sha256": null
+    },
+    "params": {
+      "requested_states": []
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Kit chỉ có elements/buttons/btn_close; inputs/btn_close_disabled.png và captures/btn_close_pressed.png là nguồn/ảnh chụp, không phải sprite xuất."
   }
 ]

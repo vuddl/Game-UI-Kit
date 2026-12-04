@@ -1,0 +1,107 @@
+{
+  "_source": {
+    "synthetic": true,
+    "origin": "synthetic: không phải lần chạy Photoshop. render = psd-tools composite của PSD thật (AS98 guns__v2.psd), demo = chính render, ảnh after dựng bằng PIL (đổi màu một shape / vẽ chữ mới vào ô type layer). Sinh bằng make_synthetic_kit.py.",
+    "variant": "psd_sha256 của file khác"
+  },
+  "guns__v2": {
+    "psd": "export/delivery/PSD/guns__v2.psd",
+    "psd_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "fidelity": {
+      "metric": "ssim_rgb per top-level group bbox",
+      "render": {
+        "path": "export/qa/guns__v2/render.png",
+        "sha256": "16ec78c9a1ed988ccf91cdce1605e719dad950de0f41a84a9ecbeb7db7630dfc"
+      },
+      "target": {
+        "path": "export/qa/guns__v2/render.png",
+        "sha256": "16ec78c9a1ed988ccf91cdce1605e719dad950de0f41a84a9ecbeb7db7630dfc"
+      },
+      "components": {
+        "Header": {
+          "ssim": 1.0
+        },
+        "Equipped": {
+          "ssim": 1.0
+        },
+        "Card_01_arc": {
+          "ssim": 1.0
+        },
+        "Card_02_magnet": {
+          "ssim": 1.0
+        },
+        "Card_03_rail": {
+          "ssim": 1.0
+        },
+        "Card_04_overdrive": {
+          "ssim": 1.0
+        },
+        "Card_05_ricochet": {
+          "ssim": 1.0
+        },
+        "Card_06_fork": {
+          "ssim": 1.0
+        },
+        "Card_07_breach": {
+          "ssim": 1.0
+        },
+        "Card_08_warden": {
+          "ssim": 1.0
+        },
+        "Card_09_nova": {
+          "ssim": 1.0
+        },
+        "Weapon Preview": {
+          "ssim": 1.0
+        },
+        "Tabs": {
+          "ssim": 1.0
+        }
+      }
+    },
+    "editability": {
+      "trials": [
+        {
+          "component": "card_face",
+          "property": "fill_color",
+          "bbox": [
+            44,
+            373,
+            445,
+            576
+          ],
+          "before": {
+            "path": "export/qa/guns__v2/render.png",
+            "sha256": "16ec78c9a1ed988ccf91cdce1605e719dad950de0f41a84a9ecbeb7db7630dfc"
+          },
+          "after": {
+            "path": "export/qa/guns__v2/after_fill_card_face.png",
+            "sha256": "c0660da5bf3386ef0e26b90c0553de251ae238452c7b6a41e49e36b92e0c2dcd"
+          },
+          "region_delta_e_mean": 38.02
+        },
+        {
+          "component": "title_GUNS",
+          "property": "text",
+          "bbox": [
+            135,
+            49,
+            312,
+            98
+          ],
+          "before": {
+            "path": "export/qa/guns__v2/render.png",
+            "sha256": "16ec78c9a1ed988ccf91cdce1605e719dad950de0f41a84a9ecbeb7db7630dfc"
+          },
+          "after": {
+            "path": "export/qa/guns__v2/after_text_title_GUNS.png",
+            "sha256": "3da5f2f1aeea3c175d9623900cdfea7deb7c432f73ac71fb5f982e564e063f18"
+          },
+          "expected_text": "ARMORY",
+          "ocr_after": "ARMORY",
+          "region_delta_e_mean": 31.22
+        }
+      ]
+    }
+  }
+}

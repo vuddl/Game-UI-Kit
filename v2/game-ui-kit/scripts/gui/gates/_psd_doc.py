@@ -6,15 +6,23 @@ alpha masks on demand, embedded PSB documents). Never writes the file.
 
 Documents are cached in memory: (path, mtime_ns, size) -> sha256 -> Doc, so
 cases that share a file (or byte-identical copies, e.g. export/psd and
-export/delivery/PSD) are parsed once per process. Per-analysis results are
-memoised on the Doc itself (Doc.memo).
+export/delivery/PSD) are parsed once. The Doc cache is an LRU of
+DOC_CACHE_SIZE documents (a parsed PSD with its pixels can take hundreds of
+MB). Per-analysis results are memoised on the Doc itself (Doc.memo).
+
+Pixels: a layer's alpha honours its own user layer mask (psd-tools `topil()`
+does not apply it). A Smart Object holding an embedded PSD/PSB whose content
+is native (no raster covering most of its canvas) is reported by
+`so_native()` so callers do not treat it as a pasted raster.
 """
 
 from __future__ import annotations
 
 import hashlib
 import io
+from collections import OrderedDict
 import logging
+import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -35,8 +43,9 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+DOC_CACHE_SIZE = max(1, int(os.environ.get("GUIKIT_PSD_DOC_CACHE", "6")))  # env override for batch runs
 _SHA_BY_STAT: dict[tuple[str, int, int], str] = {}
-_DOC_BY_SHA: dict[str, "Doc"] = {}
+_DOC_BY_SHA: "OrderedDict[str, Doc]" = OrderedDict()
 
 
 def file_sha(path: Path) -> str:
@@ -57,6 +66,10 @@ def load(path: Path) -> "Doc":
     if doc is None:
         doc = Doc(PSDImage.open(str(path)), where=str(path), sha256=sha)
         _DOC_BY_SHA[sha] = doc
+        while len(_DOC_BY_SHA) > DOC_CACHE_SIZE:
+            _DOC_BY_SHA.popitem(last=False)
+    else:
+        _DOC_BY_SHA.move_to_end(sha)
     return doc
 
 
@@ -170,7 +183,8 @@ class Doc:
 
     # ---- pixels -------------------------------------------------------------
     def alpha(self, x: L) -> np.ndarray | None:
-        """Alpha (uint8, bbox-sized) of a leaf layer as stored/rendered."""
+        """Alpha (uint8, bbox-sized) of a leaf layer as stored/rendered,
+        multiplied by its enabled user layer mask."""
         if x.z not in self._alpha:
             a = None
             try:
@@ -181,6 +195,8 @@ class Doc:
                     bw, bh = x.bbox[2] - x.bbox[0], x.bbox[3] - x.bbox[1]
                     if a.shape != (bh, bw):
                         a = None
+                    elif x.kind != "shape":
+                        a = _apply_user_mask(x, a)
             except Exception:
                 a = None
             self._alpha[x.z] = a
@@ -230,6 +246,22 @@ class Doc:
             self._so_image[x.z] = im
         return self._so_image[x.z]
 
+    def so_native(self, x: L, raster_canvas_ratio: float = 0.5) -> bool:
+        """Embedded PSD/PSB smart object whose content is built natively: no
+        visible raster (pixel layer or raster smart object) inside covers
+        >= raster_canvas_ratio of the embedded canvas."""
+        if x.kind != "smartobject" or not self.so_is_psd(x):
+            return False
+        inner = next((d for l, d in self.embedded() if l.z == x.z), None)
+        if inner is None:
+            return False
+        ca = inner.width * inner.height or 1
+        for y in inner.leaves():
+            if y.kind in RASTER_KINDS and y.visible and y.opacity > 0 and not inner.so_native(y):
+                if area(inter(y.bbox, inner.canvas)) >= raster_canvas_ratio * ca:
+                    return False
+        return True
+
     def embedded(self) -> list[tuple[L, "Doc"]]:
         """Embedded PSD/PSB smart objects of this document, parsed (one level)."""
         if self._embedded is None:
@@ -246,6 +278,29 @@ class Doc:
                             pass
             self._embedded = out
         return self._embedded
+
+
+def _apply_user_mask(x: L, a: np.ndarray) -> np.ndarray:
+    """Multiply a bbox-sized alpha by the layer's enabled user (pixel) mask."""
+    try:
+        m = x.layer.mask
+    except Exception:
+        return a
+    if m is None or getattr(m, "disabled", False):
+        return a
+    try:
+        mim = m.topil()
+    except Exception:
+        mim = None
+    bg = int(getattr(m, "background_color", 0) or 0)
+    full = np.full(a.shape, bg, np.uint8)
+    if mim is not None:
+        mb = tuple(int(v) for v in m.bbox)
+        arr = np.asarray(mim.convert("L"))
+        ib = inter(mb, x.bbox)
+        if area(ib) > 0 and arr.shape == (mb[3] - mb[1], mb[2] - mb[0]):
+            full[ib[1] - x.bbox[1]: ib[3] - x.bbox[1], ib[0] - x.bbox[0]: ib[2] - x.bbox[0]] =                 arr[ib[1] - mb[1]: ib[3] - mb[1], ib[0] - mb[0]: ib[2] - mb[0]]
+    return (a.astype(np.uint16) * full // 255).astype(np.uint8)
 
 
 def compile_re(pattern: str | None):
