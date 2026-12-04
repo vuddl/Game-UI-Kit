@@ -72,7 +72,7 @@ Trả lời form quyết định. Mã câu hỏi theo [0-tong-quan.md](0-tong-qu
 
 | Mã | Quyết định |
 |---|---|
-| M1 | **Chưa trả lời.** Đổi cách đo độ giống sang SSIM độ sáng sau căn chỉnh, trên ảnh làm mờ, cộng ΔE00 (chặn > 10, review > 5)? |
+| M1 | Cách đo độ giống PSD so với demo: SSIM độ sáng sau căn chỉnh (±4% cạnh component, scale 0.95–1.05), trên ảnh làm mờ σ1.5 và hạ ½ độ phân giải, cộng ΔE00 trung bình. Chặn khi SSIM < 0.80 hoặc ΔE > 10; đưa người dùng xem khi SSIM < 0.95 hoặc ΔE > 5. Component chủ yếu là chữ kiểm bằng OCR thay vì SSIM. Lỗi cấu trúc và mép cắt luôn chặn. |
 | M2 | Màn vẽ lại hẳn (ví dụ pixel-art AS98): brief khai chế độ "vẽ lại". Ở chế độ này chỉ chặn khi lệch rất nặng (SSIM độ sáng sau căn chỉnh < 0.45 hoặc ΔE00 > 25); còn lại đưa người dùng xem. Lỗi cấu trúc (cắt vuông, cắt không sạch, material đè, cắt cụt...) vẫn luôn chặn. |
 | M3 | Runner tin cậy: bằng chứng QA (render Photoshop, thử sửa) do script của skill tạo ra; bản ghi "đã duyệt" chỉ được ghi lúc người dùng bấm chốt trong form; ngưỡng đã chốt bị khóa, params của agent chỉ được siết, không được nới. Làm ở bước dựng lệnh. |
 | M4 | Cấm sinh mặc định cả `_pressed` lẫn `_disabled`; chỉ làm khi brief hoặc demo yêu cầu. |
