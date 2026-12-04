@@ -47,3 +47,23 @@ Trả lời form quyết định. Mã câu hỏi theo [0-tong-quan.md](0-tong-qu
 | K6 | Một phiên tổng là nơi duy nhất ghi state, giao việc qua file (đầu vào, nguồn chuẩn, tiêu chí xong). Phiên con nhận việc bằng lệnh riêng và chỉ ghi kết quả vào thư mục của mình. Song song là tùy chọn; chạy tuần tự trong phiên tổng vẫn phải đúng. Thử khả năng của Codex Desktop trước khi thiết kế chi tiết. Giữ 6 lệnh làm cửa vào. |
 | K6 — kết quả thử Codex (04/12) | Codex Desktop có subagent gốc: `spawn_agent`, `wait_agent`, `send_message`, `followup_task`, `list_agents`, `interrupt_agent`. Tối đa 4 agent tính cả chat chính, tức 3 subagent chạy cùng lúc. Subagent có tool tạo ảnh `image_gen__imagegen`, đọc/ghi file, chạy shell và thấy skill game-ui-kit. Đã kiểm chứng: một subagent gen được 1 ảnh, tổng 63 giây từ lúc tạo đến khi xong. Ảnh 2172×724; tool không có tham số chọn kích thước. Không có cảnh báo quota. Chưa thử 3 subagent gen cùng lúc. Ngoài ra có `create_thread`/`send_message_to_thread` để tạo chat riêng, nhưng chưa rõ chat đó có tool tạo ảnh không. |
 | T11 | BlockWar = AS92 (AS92_Minecraft). Bakery = AS82 (AS82_Cake, kit `ui_art/bakery_shop`). |
+
+## Ngưỡng cổng kiểm tra (chốt 04/12/2026)
+
+Áp vào `params` của các ca trong `v2/tests/regression/cases/` khi viết cổng.
+
+| Mã | Ngưỡng |
+|---|---|
+| N1 | Lề trong suốt chỉ được là phần đệm để cạnh chia hết cho 4: tối đa 3 px mỗi trục. Bóng/glow (alpha > 0) tính là nội dung. |
+| N2 | Đốm rác: phần rời dưới 64 px có alpha tối đa ≤ 32 là lỗi. Nhãn chữ/lettering được miễn. |
+| N3 | Trùng master: pHash ≤ 6/64, cộng luật tên (cùng chức năng có hậu tố theo màn xuất hiện ở nhiều màn). |
+| N4 | **Chưa chốt.** Người dùng cần giải thích kèm ảnh: sprite lớn hơn chỗ đặt lớn nhất bao nhiêu lần thì chặn hay chỉ cảnh báo. |
+| N5 | Smart Object trong PSD bị phóng to so với nguồn: không tính là lỗi. |
+| N6 | Độ giống theo component: dưới 0.80 thì chặn; từ 0.80 đến dưới 0.95 thì bắt review. |
+| N7 | Shape bị ảnh material che từ 50% trở lên là lỗi. |
+| N8 | Component cùng loại: layout lệch tối đa max(4 px, 2%); layer PSD lệch tối đa 5% (effect làm phình khung). |
+| N9 | Bỏ cờ `quality_required`; kiểm tra chất lượng luôn chạy bắt buộc. |
+| N10 | Dùng OCR tự động để bắt chữ bị nướng vào sprite. |
+| N11 | Trạng thái chốt mâu thuẫn (có ảnh chốt nhưng ghi in_review): lỗi, chặn. |
+| N12 | Layout khác setup không phải lỗi nếu khớp ảnh nguồn export và được ghi rõ trong brief. |
+| N13 | Backdrop popup đạt khi ≥ 99% pixel nằm trong ±1 của parent × 0.2 và độ chi tiết giữ ≥ 0.9. |

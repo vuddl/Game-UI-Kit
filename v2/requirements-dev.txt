@@ -1,0 +1,7 @@
+psd-tools
+pillow
+numpy
+scikit-image
+imagehash
+rapidocr-onnxruntime
+pytest
