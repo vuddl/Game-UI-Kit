@@ -1,0 +1,49 @@
+# Quyết định của người dùng (04/12/2026)
+
+Trả lời form quyết định. Mã câu hỏi theo [0-tong-quan.md](0-tong-quan.md). "Chưa chốt" nghĩa là cần trao đổi thêm, chưa được áp dụng.
+
+## Đã chốt
+
+| Mã | Quyết định |
+|---|---|
+| K2 | Nghiệm thu PSD bằng cổng 2 tầng, đo theo từng component: dưới ngưỡng sàn thì chặn; từ sàn đến 0.95 thì bắt review ảnh. Kèm phép thử sửa thật (đổi fill/text, vùng hiển thị phải đổi). |
+| K3 | Chỉ cấm sinh disabled mặc định. Trạng thái locked, unavailable hoặc xám có trong demo vẫn làm. |
+| K4 | Form mockup không bắt buộc wireframe; cần ít nhất một trong: wireframe, màn prototype, mô tả màn. |
+| K5 | Tách thành hai trường: `demo_options` (form hỏi) và `production_layouts` (mặc định 1). |
+| K7 | `ui_kit_standard` là checklist tham chiếu; chỉ bắt buộc khi hồ sơ project bật. |
+| K8 | Retry: 1 lần thử lại cùng cách, 1 lần đổi cách, rồi dừng và báo. Áp cho demo, nền và bản sửa. |
+| K9 | Không dựng được bằng shape thì dùng Smart Object và báo rõ "chưa native". Bỏ vectorize mặc định và bỏ writer chữ pixel. |
+| K10 | Google Sheet là nguồn gốc của danh sách thể loại/style/màn; sinh ra một file JSON duy nhất. |
+| T1 | "Tham khảo/làm theo" = bám khoảng 80%. "Y như/giống hệt/dùng trực tiếp" = bám màu và thành phần, trừ chức năng game không có. |
+| T2 | Settings ở góc trên (thường bên phải, cùng hàng currency) là mặc định chung, có ngoại lệ. |
+| T3 | IAP và ads-nhận-thưởng tách khỏi cụm chức năng thường; trong cụm offer gộp hay tách tùy project. |
+| T4 | Bỏ gợi ý cứng Offer Rail trái / Activity Rail phải; chỉ mô tả vùng. |
+| T5 | Dim popup mặc định: lớp đen opacity 0.8, không blur. Đổi mặc định của script theo giá trị này. |
+| T6 | Màn fullscreen con dùng nút Back góc trái trên thay X (mặc định mềm). |
+| T7 | Danh sách cuộn ưu tiên mask thay scrollbar; ngoại lệ khi cần thấy tiến độ cuộn. |
+| T8 | Shadow 90°, gradient vàng–đỏ, vàng–tím chỉ áp cho màn và project đã yêu cầu. |
+| T9 | Màn có hai lựa chọn vẫn chỉ có một CTA chính nổi nhất. |
+| T10 | Vùng chạm khoảng 7% cạnh ngắn: chỉ cảnh báo kèm review, không chặn. |
+| S1 | 9-slice chỉ được dùng sau khi preview min/max được duyệt. |
+| S3 | Ảnh gần trùng phải dùng chung một master; phát hiện bằng pHash ≤ 6/64. |
+| S4 | Tách hai loại nền: nền UI kit (gradient, crop nhỏ) và nền cảnh (giữ trọn master). |
+| S5 | Mỗi icon trong pattern nền mặc định cỡ khoảng 100–160 px trên nền 1920×1080 (tỷ lệ theo canvas). Có thể đổi theo project. |
+| S6 | Photoshop: hỏi đồng ý một lần cho mỗi bản trước khi tắt cảnh báo script, không tự tắt. |
+| Q1 | `$reset` không xóa folder demo ngoài hay section Figma; chỉ đánh dấu stale. |
+| Q2 | Chỉ một cơ chế ghi câu hỏi chờ. Form dùng cho brief nhiều trường; Question dùng cho lựa chọn 2–4 phương án. |
+| Q3 | Số ảnh ghi trong form coi như đã đồng ý. Phải hỏi khi vượt số đó, khi tạo asset ngoài form, hoặc khi hết quyền tự quyết. |
+| Q4 | Lưu quyền tự quyết có thời hạn (`scope`, `expires_at`, bằng chứng) vào state. |
+| Q5 | Tách file wireframe sang thư mục riêng, không ghi chung với layout mockup. |
+| Q6 | Hai chat cùng ghi một kit: đọc lại state trước khi hỏi; chỉ thêm khóa nếu lỗi tái diễn. |
+| Q7 | Chuyển dữ liệu gợi ý "mẫu đã dùng" vào workspace. |
+| Q8 | Chỉ dọn file đính kèm trong thư mục của form vừa gửi. |
+
+## Chốt sau khi giải thích thêm
+
+| Mã | Quyết định |
+|---|---|
+| K1 | `$export` sở hữu sprite production. `$mockup` dừng ở demo đã chốt; mục "Tạo UI kit sprite" chuyển sang `$export` cho các màn đã chốt. Form export có thêm lựa chọn "chỉ sprite PNG". |
+| S2 | Kích thước tối ưu. Component giãn được (ribbon, khung, thanh, nút dài): xuất bản gọn nhất, giữ nguyên hai đầu và góc, kích thước trong game do 9-slice. Component không giãn được (icon, item, art): bằng kích thước hiển thị lớn nhất, không phóng to. Cả hai loại: cắt sát, cạnh chia hết cho 4. Ví dụ: ribbon xanh do người dùng gửi ngày 04/12. |
+| K6 | Một phiên tổng là nơi duy nhất ghi state, giao việc qua file (đầu vào, nguồn chuẩn, tiêu chí xong). Phiên con nhận việc bằng lệnh riêng và chỉ ghi kết quả vào thư mục của mình. Song song là tùy chọn; chạy tuần tự trong phiên tổng vẫn phải đúng. Thử khả năng của Codex Desktop trước khi thiết kế chi tiết. Giữ 6 lệnh làm cửa vào. |
+| K6 — kết quả thử Codex (04/12) | Codex Desktop có subagent gốc: `spawn_agent`, `wait_agent`, `send_message`, `followup_task`, `list_agents`, `interrupt_agent`. Tối đa 4 agent tính cả chat chính, tức 3 subagent chạy cùng lúc. Subagent có tool tạo ảnh `image_gen__imagegen`, đọc/ghi file, chạy shell và thấy skill game-ui-kit. Đã kiểm chứng: một subagent gen được 1 ảnh, tổng 63 giây từ lúc tạo đến khi xong. Ảnh 2172×724; tool không có tham số chọn kích thước. Không có cảnh báo quota. Chưa thử 3 subagent gen cùng lúc. Ngoài ra có `create_thread`/`send_message_to_thread` để tạo chat riêng, nhưng chưa rõ chat đó có tool tạo ảnh không. |
+| T11 | BlockWar = AS92 (AS92_Minecraft). Bakery = AS82 (AS82_Cake, kit `ui_art/bakery_shop`). |
