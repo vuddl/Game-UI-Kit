@@ -1,0 +1,176 @@
+"""Runs and stages (design 3.2, 3.3): begin / stage / done.
+
+begin returns START | RESUME | CONTINUE | NEEDS_SETUP. The newest command
+wins; the command it replaces is paused. `done` succeeds only when no
+question is waiting AND the last stage of the run has passed (G4).
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from ..kit import io, paths
+from ..kit.errors import EXIT_GATE, EXIT_ROLE, EXIT_USER, GuiError
+from . import stages as S
+from . import store
+
+_PREFIX = {"setup": "set", "wireframe": "wf", "mockup": "mock", "export": "exp"}
+
+
+def _check_command(command: str) -> None:
+    if command not in S.COMMANDS:
+        raise GuiError("COMMAND_UNKNOWN", f"Lệnh không hợp lệ: {command}. Dùng: {', '.join(S.COMMANDS)}.")
+
+
+def needs_setup(kit: paths.Kit) -> bool:
+    return not kit.path(paths.BRIEF_SETUP).is_file()
+
+
+def _new_run(state: dict, command: str, origin: dict | None) -> dict:
+    n = state["counters"].get("run", 0) + 1
+    state["counters"]["run"] = n
+    day = datetime.now(timezone.utc).strftime("%Y%m%d")
+    return {"run_id": f"{_PREFIX[command]}_{day}_{n:02d}", "status": "active", "origin": origin,
+            "stage": (S.STAGE_ORDER.get(command) or [None])[0], "step": "bắt đầu", "started": io.now(),
+            "finished": None, "periods": 1, "stages": {}, "image_gen": {"approved_max": 0, "used": 0},
+            "external": {"stale": []}}
+
+
+def begin(kit: paths.Kit, command: str, origin: dict | None = None) -> dict:
+    _check_command(command)
+    if command in ("wireframe", "mockup") and needs_setup(kit):
+        raise GuiError("NEEDS_SETUP", "Cần chạy $setup trước $wireframe hoặc $mockup. $export chạy độc lập được.",
+                       EXIT_USER, status="NEEDS_SETUP", command=command)
+
+    def mutate(tx: store.Tx) -> dict:
+        state = tx.state
+        runs, current = state["runs"], state.get("current")
+        run = runs.get(command)
+        if current == command and run and run["status"] == "active":
+            status = "CONTINUE"
+        else:
+            if current and current != command and runs.get(current, {}).get("status") == "active":
+                runs[current]["status"] = "paused"
+                runs[current]["paused_at"] = io.now()
+            if run and run["status"] == "paused":
+                run["status"], run["periods"] = "active", run.get("periods", 1) + 1
+                status = "RESUME"
+            else:
+                run = runs[command] = _new_run(state, command, origin)
+                status = "START"
+            state["current"] = command
+        if origin and status != "START":
+            run["origin"] = run.get("origin") or origin
+        return {"status": status, "command": command, "run_id": run["run_id"], "stage": run.get("stage"),
+                "step": run.get("step"), "left": current if current and current != command else None}
+
+    tx = store.update(kit, mutate, "begin", command)
+    out = dict(tx.result)
+    if tx.data.get("stale", {}).get(command):
+        out["stale"] = tx.data["stale"][command]
+    return out
+
+
+def _active_run(state: dict, command: str) -> dict:
+    run = state["runs"].get(command)
+    if not run or run.get("status") != "active" or state.get("current") != command:
+        raise GuiError("RUN_NOT_ACTIVE", f"Lệnh {command} không phải lệnh đang chạy; gọi `{command} begin` trước.",
+                       EXIT_ROLE, command=command, current=state.get("current"),
+                       status=(run or {}).get("status"))
+    return run
+
+
+def step(kit: paths.Kit, command: str, text: str) -> dict:
+    _check_command(command)
+
+    def mutate(tx: store.Tx) -> dict:
+        run = _active_run(tx.state, command)
+        run["step"] = str(text)
+        return {"command": command, "step": run["step"]}
+
+    return store.update(kit, mutate, "step", command).result
+
+
+def _records(kit: paths.Kit, rels: list[str] | None, what: str) -> list[dict]:
+    out = []
+    for rel in rels or []:
+        rel = kit.rel(kit.path(rel))
+        sha = kit.sha(rel)
+        if sha is None:
+            raise GuiError("FILE_MISSING", f"Không tìm thấy file {what} của stage: {rel}", path=rel)
+        out.append({"path": rel, "sha256": sha})
+    return out
+
+
+def set_stage(kit: paths.Kit, command: str, stage: str, status: str, inputs: list[str] | None = None,
+              outputs: list[str] | None = None, reason: str | None = None, step_text: str | None = None,
+              tx_hook=None) -> dict:
+    """Record a stage result. `passed` needs artifacts (outputs) and every earlier stage passed/skipped."""
+    _check_command(command)
+    fixed = S.STAGE_ORDER.get(command)
+    if fixed and stage not in fixed:
+        raise GuiError("STAGE_UNKNOWN", f"Stage không có trong lệnh {command}: {stage}", EXIT_ROLE, stage=stage)
+    if status not in S.STAGE_STATUSES:
+        raise GuiError("STAGE_STATUS_INVALID", f"Trạng thái stage không hợp lệ: {status}")
+    if status == "skipped" and not (reason or "").strip():
+        raise GuiError("SKIP_REASON_MISSING", "Stage bỏ qua phải ghi lý do.")
+    ins, outs = _records(kit, inputs, "đầu vào"), _records(kit, outputs, "kết quả")
+    if status == "passed" and not outs:
+        raise GuiError("STAGE_WITHOUT_ARTIFACT", "Stage đạt phải có file kết quả (outputs).", EXIT_GATE,
+                       codes=["PASSED_WITHOUT_ARTIFACT"], stage=stage)
+
+    def mutate(tx: store.Tx) -> dict:
+        run = _active_run(tx.state, command)
+        names = S.order(command, run)
+        if stage not in names:
+            names.append(stage)
+        if status in ("passed", "running"):
+            early = [n for n in names[:names.index(stage)]
+                     if (run["stages"].get(n) or {}).get("status") not in ("passed", "skipped")]
+            if early:
+                raise GuiError("STAGE_ORDER", "Chưa xong stage trước nên chưa vào được stage này.", EXIT_ROLE,
+                               stage=stage, unfinished=early)
+        rec = run["stages"].setdefault(stage, {})
+        rec.pop("stale_because", None)
+        rec["status"] = status
+        rec["at"] = io.now()
+        if ins or status == "passed":
+            rec["inputs"], rec["inputs_sha"] = ins, S.inputs_sha(ins)
+        if outs or status == "passed":
+            rec["outputs"] = outs
+        if reason:
+            rec["reason"] = reason
+        if tx_hook:
+            tx_hook(tx, run, rec)
+        after = names[names.index(stage) + 1:] if status in ("passed", "skipped") else []
+        run["stage"] = after[0] if after else stage
+        if step_text is not None:
+            run["step"] = step_text
+        return {"command": command, "stage": stage, "status": status, "next_stage": run["stage"]}
+
+    return store.update(kit, mutate, "stage", command).result
+
+
+def done(kit: paths.Kit, command: str) -> dict:
+    _check_command(command)
+
+    def mutate(tx: store.Tx) -> dict:
+        run = _active_run(tx.state, command)
+        q = tx.question
+        if q and q.get("status") == "waiting":
+            raise GuiError("DONE_WITH_PENDING_QUESTION",
+                           "Còn câu hỏi đang chờ người dùng trả lời nên chưa kết thúc lệnh được.", EXIT_USER,
+                           codes=["DONE_WITH_PENDING_QUESTION"],
+                           question={k: q.get(k) for k in ("id", "channel", "text", "options", "url")})
+        names = S.order(command, run)
+        open_ = [n for n in names if (run["stages"].get(n) or {}).get("status") not in ("passed", "skipped")]
+        last = names[-1] if names else None
+        if open_ or (last and (run["stages"].get(last) or {}).get("status") != "passed"):
+            raise GuiError("STAGE_NOT_PASSED", "Chưa kết thúc được: còn stage chưa đạt.", EXIT_GATE,
+                           codes=["STAGE_NOT_PASSED"], unfinished=open_, last_stage=last,
+                           fix=f"Gọi `{command} next` và làm tiếp stage {open_[0] if open_ else last}.")
+        run["status"], run["finished"], run["step"] = "done", io.now(), "xong"
+        tx.state["current"] = None
+        return {"status": "DONE", "command": command, "run_id": run["run_id"], "finished": run["finished"]}
+
+    return store.update(kit, mutate, "done", command).result

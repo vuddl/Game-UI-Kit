@@ -1,0 +1,128 @@
+"""Review page: one page per review stage, images plus Duyệt / Yêu cầu sửa for
+each item (Đ1). The answers become approval ledger lines, one per item.
+
+The page is described by a spec (schema gui.review_page/2). In the finished
+skill the spec is built by `review open --stage <stage>` from the kit state,
+never written by the model; this module only checks and serves it.
+
+    {"schema": "gui.review_page/2", "kind": "nineslice", "title": "Duyệt 9-slice",
+     "intro": "...", "blocks": {"command": "export", "stage": "nineslice_review"},
+     "run_id": "exp_...",
+     "items": [{"subject": {"type": "element", "id": "panels/panel_main"},
+                "title": "panel_main", "question": "Dùng 9-slice cho panel_main?",
+                "verdict": "Máy đo: SSIM 0.91, ΔE 6.2 (cần bạn xem)",   # shown as text
+                "text": "optional preformatted text (a plan table...)",
+                "images": [{"role": "demo", "path": "demos/shop/ab12.png", "label": "Demo"},
+                           {"role": "build", "path": "mockups/render/shop__v1.png", "label": "Bản dựng"}],
+                "binds": {"canvas_sha256": "..."},
+                "reject_label": "Không dùng 9-slice"}]}
+
+An image with role "demo" or "reference" is shown for comparison (left side);
+every other image is what the user approves (recorded in `approved`). All
+images of an item must have been served to the browser before its answer is
+accepted.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from . import approvals
+from ._util import IMAGE_TYPES, inside, sha256_file
+from .forms import FormError
+
+SCHEMA = "gui.review_page/2"
+KINDS = ("demo", "wireframe", "production_plan", "nineslice", "sprite_review", "psd_review", "policy_override")
+COMPARE_ROLES = ("demo", "reference")
+
+
+class ReviewPage:
+    mode = "review"
+
+    def __init__(self, kit: Path, spec: Any):
+        self.kit = Path(kit)
+        if not isinstance(spec, dict) or spec.get("schema") != SCHEMA:
+            raise ValueError(f"review spec must have schema {SCHEMA}")
+        if spec.get("kind") not in KINDS:
+            raise ValueError(f"review kind must be one of {KINDS}")
+        items = spec.get("items")
+        if not isinstance(items, list) or not items:
+            raise ValueError("review spec has no items")
+        self.kind, self.spec = spec["kind"], spec
+        self.title = str(spec.get("title") or "Duyệt")
+        self.blocks = spec.get("blocks") if isinstance(spec.get("blocks"), dict) else {}
+        self.images: dict[str, str] = {}          # image key -> kit-relative path
+        self.items: list[dict] = []
+        seen = set()
+        for n, it in enumerate(items):
+            sub = it.get("subject") if isinstance(it, dict) else None
+            if not (isinstance(sub, dict) and isinstance(sub.get("type"), str) and sub["type"]
+                    and isinstance(sub.get("id"), str) and sub["id"]):
+                raise ValueError(f"item {n}: subject needs type and id")
+            if (sub["type"], sub["id"]) in seen:
+                raise ValueError(f"item {n}: subject {sub['id']} appears twice")
+            seen.add((sub["type"], sub["id"]))
+            subject = dict(sub)
+            if spec.get("run_id") and "run_id" not in subject:
+                subject["run_id"] = spec["run_id"]
+            images = []
+            for m, img in enumerate(it.get("images") or []):
+                rel = img.get("path") if isinstance(img, dict) else None
+                f = inside(self.kit, rel)
+                if f is None or not f.is_file() or f.suffix.lower() not in IMAGE_TYPES:
+                    raise ValueError(f"item {n}: image {rel!r} is not an image inside the kit")
+                key = f"i{n}_{m}"
+                self.images[key] = f.relative_to(self.kit.resolve()).as_posix()
+                images.append({"key": key, "role": str(img.get("role") or "build"),
+                               "label": str(img.get("label") or ""), "path": self.images[key]})
+            self.items.append({"id": f"item_{n}", "subject": subject, "title": str(it.get("title") or sub["id"]),
+                               "question": str(it.get("question") or f"Duyệt {sub['id']}?"),
+                               "verdict": str(it.get("verdict") or ""), "text": str(it.get("text") or ""),
+                               "images": images, "binds": it.get("binds") if isinstance(it.get("binds"), dict) else {},
+                               "approve_label": str(it.get("approve_label") or "Duyệt"),
+                               "reject_label": str(it.get("reject_label") or "Yêu cầu sửa")})
+
+    def public_spec(self) -> dict:
+        return {"mode": "review", "kind": self.kind, "title": self.title, "intro": str(self.spec.get("intro") or ""),
+                "items": [{k: it[k] for k in ("id", "title", "question", "verdict", "text",
+                                              "approve_label", "reject_label")}
+                          | {"images": [{"key": i["key"], "role": i["role"], "label": i["label"]} for i in it["images"]]}
+                          for it in self.items]}
+
+    def entries(self, decisions: Any, shown: dict[str, dict]) -> list[dict]:
+        """Ledger entries for the posted decisions {item id: {"value", "note"}}.
+        Every item needs a decision; a reject needs a note."""
+        if not isinstance(decisions, dict):
+            raise FormError("Dữ liệu gửi lên không hợp lệ.")
+        errors, out = {}, []
+        for it in self.items:
+            d = decisions.get(it["id"])
+            value = d.get("value") if isinstance(d, dict) else None
+            note = d.get("note") if isinstance(d, dict) and isinstance(d.get("note"), str) else ""
+            note = note.strip()[:5000]
+            if value not in approvals.VALUES:
+                errors[it["id"]] = "Chưa chọn Duyệt hay Yêu cầu sửa."
+                continue
+            if value == "reject" and not note:
+                errors[it["id"]] = "Ghi rõ cần sửa gì."
+                continue
+            seen, approved = [], []
+            for img in it["images"]:
+                sha = sha256_file(self.kit / img["path"])
+                rec = shown.get(sha)
+                if rec is None:
+                    errors[it["id"]] = "Ảnh của mục này chưa được hiển thị (hoặc đã đổi). Tải lại trang."
+                    break
+                seen.append(rec)
+                if img["role"] not in COMPARE_ROLES:
+                    approved.append({"path": img["path"], "sha256": sha})
+            else:
+                out.append({"kind": self.kind, "subject": it["subject"], "approved": approved,
+                            "binds": it["binds"], "shown": seen,
+                            "answer": {"question": it["question"], "value": value,
+                                       "label": it["approve_label"] if value == "approve" else it["reject_label"],
+                                       "note": note}})
+        if errors:
+            raise FormError("Còn mục chưa quyết định.", errors)
+        return out

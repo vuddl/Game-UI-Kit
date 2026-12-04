@@ -395,6 +395,12 @@ def approval_record(spec, params):
       (demos approval, confirmed.json entry with matching hash, approvals snapshot)
       -> APPROVAL_RECORD_MISSING
     - confirmed.json hash differs from the file -> CONFIRMED_HASH_STALE
+    - a v2 kit (kit.json or approvals/ present): only a signed record of
+      approvals/ledger.jsonl approves a screen (review 3, C2). Ledger not
+      verifying -> APPROVAL_LEDGER_INVALID; demos.json / style/approvals/ / a
+      state step claiming approval without such a record ->
+      APPROVAL_RECORD_MISSING; approved image gone / changed since ->
+      APPROVED_IMAGE_MISSING / APPROVED_IMAGE_HASH_MISMATCH
     - params.screen that the kit knows nothing about (not in demos.json,
       confirmed.json, style/approvals/, no briefs/mockup/<screen>.json, no state
       claim) -> SCREEN_NOT_FOUND (S6, review 3: never a pass)
@@ -427,8 +433,20 @@ def approval_record(spec, params):
     return GateResult.passed(screens=per_screen)
 
 
+def _ledger_kit(kit: Path) -> bool:
+    """A v2 kit (kit.json or approvals/): approval is proven only by the signed
+    ledger (review 3, C2). Old kits of the corpus keep the old reader."""
+    from ..ask import approvals as AP
+
+    return AP.is_ledger_kit(kit)
+
+
 def _known_screens(kit: Path, image_root: Path) -> list[str]:
     names: list[str] = []
+    if _ledger_kit(kit):
+        from ..ask import approvals as AP
+
+        names += AP.screens(kit)
     demos = load_json_opt(kit / "briefs" / "mockup" / "demos.json") or {}
     names += [s["screen"] for s in demos.get("screens") or [] if isinstance(s, dict) and isinstance(s.get("screen"), str)]
     confirmed = load_json_opt(kit / "mockups" / "confirmed.json") or {}
@@ -442,7 +460,47 @@ def _known_screens(kit: Path, image_root: Path) -> list[str]:
     return list(dict.fromkeys(names))
 
 
+def _approval_one_ledger(kit: Path, image_root: Path, screen: str) -> tuple[list[str], dict]:
+    """v2 kit: only a signed ledger record approves a screen. A file in
+    style/approvals/, an entry in demos.json or a state step claiming approval
+    without such a record is APPROVAL_RECORD_MISSING, never an approval."""
+    from ..ask import approvals as AP
+
+    codes: list[str] = []
+    got = AP.approved_for(kit, screen)
+    details: dict = {"screen": screen, "source": "approvals/ledger.jsonl",
+                     "approval_ids": [r["id"] for r in got["approved"]]}
+    if not got["ok"]:
+        details["ledger_codes"] = got["codes"]
+        return ["APPROVAL_LEDGER_INVALID"], details
+    for rec in got["approved"]:
+        for img in rec["approved"]:
+            f = kit / img["path"]
+            if not f.is_file():
+                codes.append("APPROVED_IMAGE_MISSING")
+            elif sha256_file(f) != img["sha256"]:
+                codes.append("APPROVED_IMAGE_HASH_MISMATCH")
+            else:
+                details["approved_image_sha256"] = img["sha256"]
+    demos = load_json_opt(kit / "briefs" / "mockup" / "demos.json") or {}
+    entry = next((s for s in demos.get("screens") or [] if isinstance(s, dict) and s.get("screen") == screen), None)
+    snaps_dir = image_root / "style" / "approvals" / screen
+    unsigned = []
+    if entry and (entry.get("status") == "approved" or entry.get("approved_demo") or entry.get("approved_sha256")):
+        unsigned.append("briefs/mockup/demos.json")
+    if snaps_dir.is_dir() and any(snaps_dir.iterdir()):
+        unsigned.append(f"style/approvals/{screen}/")
+    claims = _approval_claims(kit, screen)
+    details["claims"] = claims
+    if not got["approved"] and (unsigned or claims):
+        details["unsigned_records"] = unsigned
+        codes.append("APPROVAL_RECORD_MISSING")
+    return list(dict.fromkeys(codes)), details
+
+
 def _approval_one(kit: Path, image_root: Path, screen: str) -> tuple[list[str], dict]:
+    if _ledger_kit(kit):
+        return _approval_one_ledger(kit, image_root, screen)
     codes: list[str] = []
     details: dict = {"screen": screen}
 

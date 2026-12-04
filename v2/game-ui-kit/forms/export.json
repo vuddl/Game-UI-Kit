@@ -1,0 +1,112 @@
+{
+  "id": "export",
+  "title": "Export UI",
+  "intro": "Xuất từ ảnh mockup có sẵn hoặc các màn đã duyệt trong kit. Không cần chạy $setup, $wireframe hay $mockup trước. Ảnh bạn gửi ở đây được coi là bản demo đã duyệt ngay khi bấm Gửi.",
+  "blocks": {"command": "export", "stage": "brief"},
+  "questions": [
+    {
+      "id": "source",
+      "type": "single",
+      "title": "Bạn muốn export từ đâu?",
+      "required": true,
+      "skip_if_empty": {"question": "layouts", "answer": "provided"},
+      "options": [
+        {"value": "provided", "label": "Ảnh mockup có sẵn", "hint": "Thêm ảnh ở bên dưới."},
+        {"value": "existing", "label": "Các màn đã duyệt trong kit", "hint": "Chọn những màn muốn xuất."}
+      ]
+    },
+    {
+      "id": "screens",
+      "type": "files",
+      "title": "Ảnh mockup cần export",
+      "required": true,
+      "show_if": {"question": "source", "in": ["provided"]},
+      "accept": [".png", ".jpg", ".jpeg", ".webp"],
+      "hint": "PNG, JPG, WebP; hoặc folder, ZIP, RAR chứa các ảnh đó. Mỗi ảnh là một phiên bản; có thể dùng cùng tên màn cho nhiều phiên bản. Kích thước được đọc từ từng ảnh.",
+      "file_fields": [
+        {"id": "screen", "label": "Tên màn", "placeholder": "Để trống: lấy theo tên file"},
+        {"id": "note", "label": "Ghi chú", "placeholder": "Yêu cầu riêng cho ảnh này (không bắt buộc)", "multiline": true},
+        {"id": "fidelity_redraw", "type": "checkbox", "label": "Màn này được vẽ lại hẳn, không cần giống demo từng điểm ảnh"}
+      ]
+    },
+    {
+      "id": "layouts",
+      "type": "multi",
+      "title": "Chọn các màn muốn export",
+      "hint": "Chỉ liệt kê màn có bản demo bạn đã duyệt và còn hiệu lực.",
+      "required": true,
+      "show_if": {"question": "source", "in": ["existing"]},
+      "options_from": "ledger:demo"
+    },
+    {
+      "id": "format",
+      "type": "multi",
+      "title": "Bạn muốn xuất những file nào?",
+      "hint": "Có thể chọn nhiều mục. \"Chỉ sprite PNG\" và \"Bộ UI kit\" chỉ chọn một.",
+      "required": true,
+      "options": [
+        {"value": "sprites_png", "label": "Chỉ sprite PNG", "hint": "Sprite dùng chung và element riêng từng màn, kèm dữ liệu 9-slice. Không kèm ảnh ghép."},
+        {"value": "ui_kit", "label": "Bộ UI kit", "hint": "Sprite như trên, thêm ảnh PNG ghép lại từng màn từ chính các sprite đó."},
+        {"value": "screen_psd", "label": "PSD từng màn", "hint": "Mỗi màn một file Photoshop, tách nhóm UI, chữ và artwork."},
+        {"value": "components_psd", "label": "PSD component", "hint": "Gom các thành phần UI vào components.psd, chia layer để chỉnh sửa trong Photoshop."},
+        {"value": "zip", "label": "Gói ZIP và báo cáo", "hint": "Đóng gói các file đã chọn. Chọn cùng ít nhất một loại file bên trên."}
+      ]
+    },
+    {
+      "id": "requested_states",
+      "type": "multi",
+      "title": "Cần thêm trạng thái nào cho nút? (không bắt buộc)",
+      "hint": "Không chọn thì không sinh thêm. Trạng thái đã có sẵn trong demo (khóa, xám) vẫn được giữ.",
+      "options": [
+        {"value": "pressed", "label": "Pressed (đang nhấn)"},
+        {"value": "disabled", "label": "Disabled (không bấm được)"}
+      ]
+    },
+    {
+      "id": "photoshop",
+      "type": "single",
+      "title": "Dùng bản Photoshop nào để tạo PSD?",
+      "hint": "Chọn tường minh mỗi lần export. Form không thay đổi cấu hình Photoshop.",
+      "required": true,
+      "show_if": {"question": "format", "in": ["components_psd", "screen_psd"]},
+      "options_from": "host:photoshop",
+      "extra_options": [{"value": "other", "label": "Bản khác: nhập đường dẫn Photoshop.exe"}]
+    },
+    {
+      "id": "photoshop_path",
+      "type": "text",
+      "title": "Đường dẫn Photoshop.exe",
+      "placeholder": "Ví dụ: D:\\Adobe\\Photoshop\\Photoshop.exe",
+      "required": true,
+      "show_if": {"question": "photoshop", "in": ["other"]}
+    },
+    {
+      "id": "photoshop_script_consent",
+      "type": "checkbox",
+      "title": "Đồng ý tắt cảnh báo script của bản Photoshop này",
+      "label": "Cho phép tắt cảnh báo chạy script của bản Photoshop này (đổi WarnRunningScripts trong PSUserConfig.txt, có bản sao lưu)",
+      "hint": "Chỉ hỏi một lần cho mỗi bản Photoshop. Thay đổi giữ nguyên cho tới khi bạn bật lại trong Photoshop.",
+      "required": true,
+      "show_if": {"question": "photoshop", "not_in_from": "host:photoshop_consented"}
+    },
+    {
+      "id": "psd_background",
+      "type": "single",
+      "title": "Background trong file PSD: vẽ lại hay để một layer ảnh?",
+      "hint": "Hỏi lại mỗi lần export PSD.",
+      "required": true,
+      "show_if": {"question": "format", "in": ["components_psd", "screen_psd"]},
+      "options": [
+        {"value": "image", "label": "Một layer ảnh (Smart Object)", "hint": "Giữ ảnh nền đầy đủ, chỉnh được vị trí và kích thước."},
+        {"value": "redraw", "label": "Vẽ lại bằng shape và effect", "hint": "Chỉnh sửa từng phần; cảnh nhiều chi tiết có thể vẫn cần giữ ảnh."}
+      ]
+    },
+    {
+      "id": "extra_request",
+      "type": "text",
+      "title": "Yêu cầu thêm (không bắt buộc)",
+      "multiline": true,
+      "hint": "Ví dụ: các kích thước màn hình cần hỗ trợ, font có sẵn, cách đặt tên hoặc phân nhóm tài nguyên."
+    }
+  ]
+}

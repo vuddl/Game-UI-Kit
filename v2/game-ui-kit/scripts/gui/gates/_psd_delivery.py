@@ -414,8 +414,9 @@ def _ocr(arr: np.ndarray, min_conf: float) -> list[str] | None:
 # approved target (B1)
 # ---------------------------------------------------------------------------
 def approved_images(ctx: Ctx, layout: str) -> dict:
-    """Approved image sha256s for the screen of `layout`, read with
-    data.approval_record's reader. A record with any approval_record code
+    """Approved image sha256s for the screen of `layout`. A v2 kit (kit.json or
+    approvals/): from the signed ledger only, gui.ask.approvals. An old kit:
+    read with data.approval_record's reader. A record with any approval_record code
     (hash mismatch, snapshot missing, status conflict N11...) gives none."""
     from . import _data_common as DC
     from . import data as DG
@@ -424,6 +425,32 @@ def approved_images(ctx: Ctx, layout: str) -> dict:
     if not ctx.kit:
         return out
     root = ctx.kit.root
+    from ..ask import approvals as AP
+
+    if AP.is_ledger_kit(root):
+        # v2 kit (review 3, C2): only signed ledger records count. Files in
+        # style/approvals/ and demos.json fields are ignored. The layout is
+        # matched by name; a screen is matched only through the explicit
+        # screen <-> layout map of briefs/export.json (no prefix guessing).
+        out["source"] = "approvals/ledger.jsonl"
+        eff = AP.effective(root)
+        out["ledger_ok"], out["ledger_codes"] = eff["ok"], eff["codes"]
+        names = [layout]
+        brief = ctx.brief if isinstance(ctx.brief, dict) else {}
+        for src in brief.get("sources") or []:
+            if isinstance(src, dict) and src.get("layout") == layout and isinstance(src.get("screen"), str):
+                names.append(src["screen"])
+        shas: list[str] = []
+        for i, name in enumerate(dict.fromkeys(names)):
+            got = AP.approved_for(root, name, eff=eff)
+            recs = [r for r in got["approved"]
+                    if i == 0 or (r["subject"].get("layout") is None and r["subject"]["id"] == name)]
+            mine = sorted({a["sha256"] for r in recs for a in r["approved"]})
+            out["screens"][name] = {"codes": got["codes"], "approved_sha256": mine,
+                                    "approval_ids": [r["id"] for r in recs]}
+            shas += mine
+        out["shas"] = sorted(set(shas))
+        return out
     screens = [s for s in DG._known_screens(root, root) if E.match_layout(s, layout)]
     shas: list[str] = []
     for s in screens:

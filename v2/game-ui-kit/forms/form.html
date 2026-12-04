@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Game UI Kit</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1c2230;--mute:#667085;--line:#d9dde5;--acc:#2f6fed;--bad:#c62828;--ok:#1b7f3b}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 18px 120px}
+h1{font-size:24px;margin:0 0 6px}
+.intro{color:var(--mute);margin:0 0 22px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:0 0 14px}
+.q.err{border-color:var(--bad)}
+.q h2{font-size:16px;margin:0 0 4px}
+.q h2 .req{color:var(--bad)}
+.hint{color:var(--mute);font-size:13px;margin:0 0 10px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin:6px 0;cursor:pointer}
+.opt:has(input:checked){border-color:var(--acc);background:#eef4ff}
+.opt input{margin-top:4px}
+.opt small{display:block;color:var(--mute)}
+input[type=text],textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+textarea{min-height:70px;resize:vertical}
+.msg{color:var(--bad);font-size:13px;margin-top:6px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--mute)}
+.drop.over{border-color:var(--acc);background:#eef4ff}
+.drop button{margin:6px 4px 0}
+.file{display:grid;grid-template-columns:150px 1fr auto;gap:12px;align-items:start;border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:10px}
+.file img{max-width:150px;max-height:150px;border-radius:6px;background:#e9ebf0;object-fit:contain}
+.file .name{font-weight:600;word-break:break-all}
+.file label{display:block;font-size:13px;color:var(--mute);margin-top:6px}
+.file label.chk{color:var(--ink);display:flex;gap:8px;align-items:flex-start}
+button{font:inherit;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 18px;display:flex;gap:12px;justify-content:center;align-items:center}
+#status{color:var(--mute);font-size:13px}
+.center{text-align:center;padding:80px 20px}
+.center h1{color:var(--ok)}
+</style>
+</head>
+<body>
+<main id="app"><div class="center"><p>Đang mở…</p></div></main>
+<footer id="bar" hidden>
+  <span id="status"></span>
+  <button id="close">Đóng, chưa trả lời</button>
+  <button id="send" class="primary">Gửi</button>
+</footer>
+<script>
+"use strict";
+let SID = "", NONCE = "", SPEC = null;
+const V = {};            // answers by question id
+const FILES = {};        // files question id -> [{key, name, size, fields, loaded}]
+const ERR = {};
+const $ = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)){
+    if (k === "text") e.textContent = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, ""); else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k) e.append(k);
+  return e;
+};
+const post = (path, body) => fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+const asList = v => Array.isArray(v) ? v : (v ? [v] : []);
+
+function visible(q, shown){
+  for (const c of q.show_if || []){
+    if (!shown[c.question]) return false;
+    const got = asList(V[c.question]).filter(x => typeof x === "string");
+    if (c.in && !got.some(x => c.in.includes(x))) return false;
+    if (c.not_in && (!got.length || got.some(x => c.not_in.includes(x)))) return false;
+  }
+  return true;
+}
+function shownMap(){
+  const shown = {};
+  for (const k of Object.keys(SPEC.form.fixed || {})) shown[k] = true;
+  for (const q of SPEC.form.questions) shown[q.id] = visible(q, shown);
+  return shown;
+}
+
+function render(){
+  const app = document.getElementById("app");
+  const y = window.scrollY;
+  app.replaceChildren($("h1", {text: SPEC.form.title}), $("p", {class: "intro", text: SPEC.form.intro || ""}));
+  const shown = shownMap();
+  for (const q of SPEC.form.questions){
+    if (!shown[q.id]) continue;
+    const box = $("section", {class: "q" + (ERR[q.id] ? " err" : ""), "data-q": q.id},
+      $("h2", {}, q.title, q.required ? $("span", {class: "req", text: " *"}) : null),
+      q.hint ? $("p", {class: "hint", text: q.hint}) : null);
+    if (q.type === "single" || q.type === "multi"){
+      const multi = q.type === "multi";
+      if (!(q.options || []).length) box.append($("p", {class: "hint", text: "Không có lựa chọn nào."}));
+      for (const o of q.options || []){
+        const on = multi ? asList(V[q.id]).includes(o.value) : V[q.id] === o.value;
+        box.append($("label", {class: "opt"},
+          $("input", {type: multi ? "checkbox" : "radio", name: q.id, checked: on, onchange: ev => {
+            if (multi){
+              const cur = new Set(asList(V[q.id]));
+              ev.target.checked ? cur.add(o.value) : cur.delete(o.value);
+              V[q.id] = [...cur];
+            } else V[q.id] = o.value;
+            delete ERR[q.id]; render();
+          }}),
+          $("span", {}, o.label, o.hint ? $("small", {text: o.hint}) : null)));
+      }
+    } else if (q.type === "text"){
+      const input = $(q.multiline ? "textarea" : "input", {type: "text", placeholder: q.placeholder || "",
+        oninput: ev => { V[q.id] = ev.target.value; }});
+      input.value = V[q.id] || "";
+      box.append(input);
+    } else if (q.type === "checkbox"){
+      box.append($("label", {class: "opt"},
+        $("input", {type: "checkbox", checked: !!V[q.id], onchange: ev => { V[q.id] = ev.target.checked; delete ERR[q.id]; render(); }}),
+        $("span", {text: q.label || q.title})));
+    } else if (q.type === "files"){
+      box.append(filesWidget(q));
+    }
+    if (ERR[q.id]) box.append($("div", {class: "msg", text: ERR[q.id]}));
+    app.append(box);
+  }
+  window.scrollTo(0, y);
+}
+
+function filesWidget(q){
+  const list = FILES[q.id] = FILES[q.id] || [];
+  const pick = $("input", {type: "file", multiple: true, hidden: true, accept: (q.accept || []).concat([".zip", ".rar"]).join(","),
+    onchange: ev => { upload(q, [...ev.target.files]); ev.target.value = ""; }});
+  const folder = $("input", {type: "file", webkitdirectory: true, hidden: true,
+    onchange: ev => { upload(q, [...ev.target.files]); ev.target.value = ""; }});
+  const drop = $("div", {class: "drop",
+    ondragover: ev => { ev.preventDefault(); drop.classList.add("over"); },
+    ondragleave: () => drop.classList.remove("over"),
+    ondrop: ev => { ev.preventDefault(); drop.classList.remove("over"); upload(q, [...ev.dataTransfer.files]); }},
+    "Kéo thả ảnh, ZIP hoặc RAR vào đây", $("br"),
+    $("button", {type: "button", text: "Chọn tệp", onclick: () => pick.click()}),
+    $("button", {type: "button", text: "Chọn folder", onclick: () => folder.click()}), pick, folder);
+  const wrap = $("div", {}, drop);
+  list.forEach((f, i) => {
+    const img = f.img = f.img || $("img", {src: `/img/${f.key}?sid=${encodeURIComponent(SID)}`, alt: f.name,
+      onload: () => { f.loaded = true; }, onerror: () => { f.loaded = false; }});
+    const fields = (q.file_fields || []).map(d => {
+      f.fields = f.fields || {};
+      if (d.type === "checkbox")
+        return $("label", {class: "chk"}, $("input", {type: "checkbox", checked: !!f.fields[d.id],
+          onchange: ev => { f.fields[d.id] = ev.target.checked; }}), d.label);
+      const input = $(d.multiline ? "textarea" : "input", {type: "text", placeholder: d.placeholder || "",
+        oninput: ev => { f.fields[d.id] = ev.target.value; }});
+      input.value = f.fields[d.id] || "";
+      return $("label", {}, d.label, input);
+    });
+    wrap.append($("div", {class: "file"}, img,
+      $("div", {}, $("div", {class: "name", text: `${f.name}  (${f.size[0]}×${f.size[1]})`}), fields),
+      $("button", {type: "button", text: "Bỏ", onclick: () => { list.splice(i, 1); render(); }})));
+  });
+  return wrap;
+}
+
+async function upload(q, files){
+  const status = document.getElementById("status");
+  let n = 0;
+  for (const file of files){
+    const name = file.webkitRelativePath || file.name;
+    if (!/\.(png|jpe?g|webp|zip|rar)$/i.test(name)) continue;
+    status.textContent = `Đang tải ${++n}/${files.length}: ${file.name}`;
+    try {
+      const r = await fetch(`/upload?sid=${encodeURIComponent(SID)}&q=${encodeURIComponent(q.id)}&name=${encodeURIComponent(name)}`,
+        {method: "POST", body: file});
+      const data = await r.json();
+      if (!r.ok) { ERR[q.id] = `${file.name}: ${data.error}`; continue; }
+      for (const f of data.files) FILES[q.id].push({...f, fields: {}});
+      delete ERR[q.id];
+    } catch (e) { ERR[q.id] = `${file.name}: không tải lên được.`; }
+  }
+  status.textContent = n ? "" : "Không có tệp phù hợp (PNG, JPG, WebP, ZIP, RAR).";
+  render();
+}
+
+function collect(){
+  const shown = shownMap(), answers = {};
+  for (const q of SPEC.form.questions){
+    if (!shown[q.id]) continue;
+    answers[q.id] = q.type === "files" ? (FILES[q.id] || []).map(f => ({key: f.key, fields: f.fields || {}})) : V[q.id];
+  }
+  return answers;
+}
+function localErrors(){
+  const shown = shownMap();
+  for (const k of Object.keys(ERR)) delete ERR[k];
+  for (const q of SPEC.form.questions){
+    if (!shown[q.id] || !q.required) continue;
+    const v = q.type === "files" ? (FILES[q.id] || []) : V[q.id];
+    const empty = v == null || v === "" || v === false || (Array.isArray(v) && !v.length) || (typeof v === "string" && !v.trim());
+    if (empty) ERR[q.id] = q.type === "checkbox" ? "Cần tick ô này để tiếp tục." : "Mục này bắt buộc.";
+    if (q.type === "files" && (FILES[q.id] || []).some(f => !f.loaded)) ERR[q.id] = "Có ảnh chưa hiển thị xong; chờ một chút rồi gửi lại.";
+  }
+  return Object.keys(ERR).length;
+}
+
+async function send(){
+  const status = document.getElementById("status"), btn = document.getElementById("send");
+  if (localErrors()){ render(); status.textContent = "Còn mục bắt buộc chưa điền."; document.querySelector(".q.err")?.scrollIntoView({behavior: "smooth", block: "center"}); return; }
+  btn.disabled = true; status.textContent = "Đang gửi…";
+  try {
+    const r = await post("/submit", {sid: SID, nonce: NONCE, answers: collect()});
+    const data = await r.json();
+    if (r.ok) return finish("Đã gửi", "Câu trả lời đã được ghi nhận. Bạn có thể đóng tab này và quay lại Codex.");
+    Object.assign(ERR, data.fields || {});
+    status.textContent = data.error || "Không gửi được.";
+    render(); document.querySelector(".q.err")?.scrollIntoView({behavior: "smooth", block: "center"});
+  } catch (e) { status.textContent = "Không kết nối được với trang. Mở lại form từ Codex."; }
+  btn.disabled = false;
+}
+function finish(title, text){
+  document.getElementById("bar").hidden = true;
+  document.getElementById("app").replaceChildren($("div", {class: "center"}, $("h1", {text: title}), $("p", {text: text})));
+}
+
+async function open(token){
+  const r = await post("/session", token ? {token} : {});
+  if (!r.ok) return false;
+  ({sid: SID, nonce: NONCE} = await r.json());
+  SPEC = await (await fetch(`/spec?sid=${encodeURIComponent(SID)}`)).json();
+  for (const [qid, files] of Object.entries(SPEC.prefill || {})) FILES[qid] = files.map(f => ({...f, fields: {}}));
+  Object.assign(V, SPEC.form.fixed || {});
+  document.title = SPEC.form.title;
+  document.getElementById("bar").hidden = false;
+  document.getElementById("send").onclick = send;
+  document.getElementById("close").onclick = async () => {
+    if (!confirm("Đóng form mà chưa trả lời?")) return;
+    await post("/close", {sid: SID});
+    finish("Đã đóng", "Chưa có câu trả lời nào được ghi nhận.");
+  };
+  render();
+  return true;
+}
+(async () => {
+  const token = new URLSearchParams(location.search).get("t");
+  history.replaceState(null, "", "/");
+  if (token && await open(token).catch(() => false)) return;
+  document.getElementById("app").replaceChildren($("div", {class: "center"},
+    $("h1", {text: "Game UI Kit"}), $("p", {text: "Bấm để mở form trên máy này."}),
+    $("button", {class: "primary", text: "Mở trang", onclick: async () => {
+      if (!await open(null).catch(() => false)) finish("Trang đã kết thúc", "Form này đã được gửi hoặc đã đóng. Mở lại từ Codex.");
+    }})));
+})();
+</script>
+</body>
+</html>

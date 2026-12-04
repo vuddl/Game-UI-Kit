@@ -1,0 +1,2705 @@
+{
+ "schema": "gui.policy/2",
+ "version": "2.0.0",
+ "note": "Ngưỡng runner dùng. status=decided: người dùng chốt (mã ở decision). status=unconfirmed: ngưỡng kỹ thuật tự đặt (M7), vẫn bị khóa như ngưỡng đã chốt. Đổi file này là đổi bản skill.",
+ "rules": {
+  "min": "đo được phải >= ngưỡng; hiệu lực = max(policy, xin)",
+  "max": "đo được phải <= ngưỡng; hiệu lực = min(policy, xin)",
+  "detect_up": "ngưỡng phát hiện, lớn hơn bắt nhiều hơn; hiệu lực = max(policy, xin)",
+  "detect_down": "ngưỡng phát hiện, nhỏ hơn bắt nhiều hơn; hiệu lực = min(policy, xin)",
+  "superset": "tập bắt buộc; hiệu lực = policy ∪ xin",
+  "subset": "tập miễn trừ; hiệu lực = policy ∩ xin",
+  "true_only": "cờ bật kiểm; hiệu lực = policy or xin",
+  "exact": "tham số phương pháp đo; luôn là policy",
+  "fact": "dữ kiện do runner/specs.py dựng từ brief, plan, manifest; không nhận qua tighten",
+  "gates": "bảng {tên gate: params} cho gate con; mỗi phần theo policy của gate con"
+ },
+ "delegation": {
+  "status": "unconfirmed",
+  "scopes": [
+   "retry_generation",
+   "reject_nineslice_to_fixed",
+   "exceed_image_budget",
+   "choose_safer_branch"
+  ],
+  "limit_keys": [
+   "image_gen_extra"
+  ],
+  "forbidden_kinds": [
+   "demo",
+   "nineslice",
+   "sprite_review",
+   "psd_review",
+   "export_source"
+  ]
+ },
+ "gates": {
+  "sprite.unrequested_states": "",
+  "sprite.canvas_multiple_of_4": "",
+  "sprite.trim_margin": "",
+  "sprite.alpha_specks": "",
+  "sprite.opaque_background": "",
+  "sprite.composite_parts": "",
+  "sprite.truncated_by_mask": "",
+  "sprite.near_duplicate_masters": "",
+  "sprite.baked_text": "",
+  "sprite.nineslice_approved": "",
+  "sprite.optimal_size": "",
+  "psd.hidden_editable_text": "",
+  "psd.material_over_shape": "",
+  "psd.effects_baked": "",
+  "psd.smart_object_crop_only": "",
+  "psd.truncated_by_mask": "",
+  "psd.fidelity_component": "",
+  "composite.popup_backdrop": "",
+  "composite.region_fidelity": "",
+  "layout.same_component_same_size": "",
+  "layout.ads_reserved": "",
+  "data.reference_roles_per_source": "",
+  "data.export_quality_report": "",
+  "data.canvas_matches_setup": "N12; không có param",
+  "data.approval_record": "",
+  "data.approval_signed": "lát 3 (R3-C2); require do runner dựng",
+  "data.wireframe_path_separate": "",
+  "data.export_key_consistent": "",
+  "delivery.quality_gate": "",
+  "delivery.qa_evidence": "",
+  "delivery.background_scope": "",
+  "flow.no_done_with_pending_question": "G4; không có param",
+  "flow.single_question_record": "",
+  "flow.state_consistent": "lát 2; không có param"
+ },
+ "thresholds": [
+  {
+   "id": "M4.sprite.unrequested_states.forbidden_states",
+   "gate": "sprite.unrequested_states",
+   "param": "forbidden_states",
+   "value": [
+    "disabled",
+    "pressed"
+   ],
+   "rule": "superset",
+   "status": "decided",
+   "decision": "M4"
+  },
+  {
+   "id": "alias.sprite.unrequested_states.state_suffixes",
+   "gate": "sprite.unrequested_states",
+   "param": "state_suffixes",
+   "alias_of": "forbidden_states"
+  },
+  {
+   "id": "U.sprite.unrequested_states.skip_dirs",
+   "gate": "sprite.unrequested_states",
+   "param": "skip_dirs",
+   "value": [
+    "inputs",
+    "captures"
+   ],
+   "rule": "subset",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "fact.sprite.unrequested_states.requested_states",
+   "gate": "sprite.unrequested_states",
+   "param": "requested_states",
+   "rule": "fact"
+  },
+  {
+   "id": "S2.sprite.canvas_multiple_of_4.multiple",
+   "gate": "sprite.canvas_multiple_of_4",
+   "param": "multiple",
+   "value": 4,
+   "rule": "exact",
+   "status": "decided",
+   "decision": "S2"
+  },
+  {
+   "id": "N1.sprite.trim_margin.alpha_threshold",
+   "gate": "sprite.trim_margin",
+   "param": "alpha_threshold",
+   "value": 0,
+   "rule": "exact",
+   "status": "decided",
+   "decision": "N1"
+  },
+  {
+   "id": "N1.sprite.trim_margin.max_margin_per_axis_px",
+   "gate": "sprite.trim_margin",
+   "param": "max_margin_per_axis_px",
+   "value": 3,
+   "rule": "max",
+   "status": "decided",
+   "decision": "N1"
+  },
+  {
+   "id": "N1.sprite.trim_margin.max_margin_per_edge_px",
+   "gate": "sprite.trim_margin",
+   "param": "max_margin_per_edge_px",
+   "value": 3,
+   "rule": "max",
+   "status": "decided",
+   "decision": "N1",
+   "note": "gate mặc định = max_margin_per_axis_px"
+  },
+  {
+   "id": "N2.sprite.alpha_specks.exempt_roles",
+   "gate": "sprite.alpha_specks",
+   "param": "exempt_roles",
+   "value": [
+    "lettering",
+    "label",
+    "logo",
+    "title_art",
+    "text",
+    "caption"
+   ],
+   "rule": "subset",
+   "status": "decided",
+   "decision": "N2"
+  },
+  {
+   "id": "U.sprite.alpha_specks.alpha_threshold",
+   "gate": "sprite.alpha_specks",
+   "param": "alpha_threshold",
+   "value": 0,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "N2.sprite.alpha_specks.min_component_area_px",
+   "gate": "sprite.alpha_specks",
+   "param": "min_component_area_px",
+   "value": 64,
+   "rule": "detect_up",
+   "status": "decided",
+   "decision": "N2"
+  },
+  {
+   "id": "N2.sprite.alpha_specks.speck_max_alpha",
+   "gate": "sprite.alpha_specks",
+   "param": "speck_max_alpha",
+   "value": 32,
+   "rule": "detect_up",
+   "status": "decided",
+   "decision": "N2"
+  },
+  {
+   "id": "U.sprite.alpha_specks.connectivity",
+   "gate": "sprite.alpha_specks",
+   "param": "connectivity",
+   "value": 8,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "fact.sprite.alpha_specks.declared_role",
+   "gate": "sprite.alpha_specks",
+   "param": "declared_role",
+   "rule": "fact"
+  },
+  {
+   "id": "U.sprite.opaque_background.roles_require_transparency",
+   "gate": "sprite.opaque_background",
+   "param": "roles_require_transparency",
+   "value": [
+    "icon",
+    "currency_icon",
+    "symbol",
+    "slider_thumb",
+    "item"
+   ],
+   "rule": "superset",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.opaque_background.min_transparent_fraction",
+   "gate": "sprite.opaque_background",
+   "param": "min_transparent_fraction",
+   "value": 0.01,
+   "rule": "min",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.opaque_background.corner_alpha_max",
+   "gate": "sprite.opaque_background",
+   "param": "corner_alpha_max",
+   "value": 0,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "fact.sprite.opaque_background.declared_role",
+   "gate": "sprite.opaque_background",
+   "param": "declared_role",
+   "rule": "fact"
+  },
+  {
+   "id": "U.sprite.composite_parts.min_part_fraction",
+   "gate": "sprite.composite_parts",
+   "param": "min_part_fraction",
+   "value": 0.1,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.composite_parts.free_form_roles",
+   "gate": "sprite.composite_parts",
+   "param": "free_form_roles",
+   "value": [
+    "icon",
+    "item",
+    "symbol",
+    "currency_icon",
+    "art",
+    "illustration",
+    "portrait",
+    "avatar",
+    "logo",
+    "lettering",
+    "title_art",
+    "label",
+    "text",
+    "caption",
+    "background",
+    "badge",
+    "decor",
+    "material"
+   ],
+   "rule": "subset",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.composite_parts.text_roles",
+   "gate": "sprite.composite_parts",
+   "param": "text_roles",
+   "value": [
+    "label",
+    "text",
+    "caption",
+    "lettering",
+    "title_art",
+    "logo"
+   ],
+   "rule": "subset",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.composite_parts.text_coverage_max",
+   "gate": "sprite.composite_parts",
+   "param": "text_coverage_max",
+   "value": 0.8,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "N10.sprite.composite_parts.ocr",
+   "gate": "sprite.composite_parts",
+   "param": "ocr",
+   "value": true,
+   "rule": "true_only",
+   "status": "decided",
+   "decision": "N10"
+  },
+  {
+   "id": "U.sprite.composite_parts.foreign_part_max_fraction",
+   "gate": "sprite.composite_parts",
+   "param": "foreign_part_max_fraction",
+   "value": 0.01,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "N10.sprite.composite_parts.min_ocr_confidence",
+   "gate": "sprite.composite_parts",
+   "param": "min_ocr_confidence",
+   "value": 0.6,
+   "rule": "detect_down",
+   "status": "decided",
+   "decision": "N10",
+   "note": "N10 chốt dùng OCR; con số là M7"
+  },
+  {
+   "id": "U.sprite.composite_parts.single_char_min_conf",
+   "gate": "sprite.composite_parts",
+   "param": "single_char_min_conf",
+   "value": 0.85,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.composite_parts.single_char_classes",
+   "gate": "sprite.composite_parts",
+   "param": "single_char_classes",
+   "value": "digit",
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.composite_parts.repeat_char_min_conf",
+   "gate": "sprite.composite_parts",
+   "param": "repeat_char_min_conf",
+   "value": 0.95,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.composite_parts.confirm_min_ocr_confidence",
+   "gate": "sprite.composite_parts",
+   "param": "confirm_min_ocr_confidence",
+   "value": 0.5,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.composite_parts.single_char_skip_roles",
+   "gate": "sprite.composite_parts",
+   "param": "single_char_skip_roles",
+   "value": [
+    "background",
+    "decor",
+    "pattern"
+   ],
+   "rule": "subset",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "fact.sprite.composite_parts.expected_parts",
+   "gate": "sprite.composite_parts",
+   "param": "expected_parts",
+   "rule": "fact"
+  },
+  {
+   "id": "fact.sprite.composite_parts.declared_role",
+   "gate": "sprite.composite_parts",
+   "param": "declared_role",
+   "rule": "fact"
+  },
+  {
+   "id": "U.sprite.truncated_by_mask.forbidden_name_regex",
+   "gate": "sprite.truncated_by_mask",
+   "param": "forbidden_name_regex",
+   "value": "_partial(_|$)",
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.truncated_by_mask.instance_suffix_regex",
+   "gate": "sprite.truncated_by_mask",
+   "param": "instance_suffix_regex",
+   "value": "(_partial|_disabled|_pressed|_normal|_hover|_selected)$",
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.truncated_by_mask.straight_cut_min_width_fraction",
+   "gate": "sprite.truncated_by_mask",
+   "param": "straight_cut_min_width_fraction",
+   "value": 0.95,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.truncated_by_mask.straight_cut_rows",
+   "gate": "sprite.truncated_by_mask",
+   "param": "straight_cut_rows",
+   "value": 3,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.truncated_by_mask.outlined_edge_min_fraction",
+   "gate": "sprite.truncated_by_mask",
+   "param": "outlined_edge_min_fraction",
+   "value": 0.8,
+   "rule": "detect_up",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.truncated_by_mask.outline_color_tolerance",
+   "gate": "sprite.truncated_by_mask",
+   "param": "outline_color_tolerance",
+   "value": 48,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.truncated_by_mask.instances_same_component_same_size",
+   "gate": "sprite.truncated_by_mask",
+   "param": "instances_same_component_same_size",
+   "value": true,
+   "rule": "true_only",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "fact.sprite.truncated_by_mask.instance_groups",
+   "gate": "sprite.truncated_by_mask",
+   "param": "instance_groups",
+   "rule": "fact"
+  },
+  {
+   "id": "S3+N3.sprite.near_duplicate_masters.phash_max_distance",
+   "gate": "sprite.near_duplicate_masters",
+   "param": "phash_max_distance",
+   "value": 6,
+   "rule": "detect_up",
+   "status": "decided",
+   "decision": "S3/N3"
+  },
+  {
+   "id": "fact.sprite.near_duplicate_masters.screens",
+   "gate": "sprite.near_duplicate_masters",
+   "param": "screens",
+   "rule": "fact"
+  },
+  {
+   "id": "U.sprite.baked_text.allowed_roles",
+   "gate": "sprite.baked_text",
+   "param": "allowed_roles",
+   "value": [
+    "art",
+    "lettering",
+    "logo",
+    "title_art"
+   ],
+   "rule": "subset",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.baked_text.text_roles",
+   "gate": "sprite.baked_text",
+   "param": "text_roles",
+   "value": [
+    "label",
+    "text",
+    "caption",
+    "description"
+   ],
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.baked_text.text_coverage_max",
+   "gate": "sprite.baked_text",
+   "param": "text_coverage_max",
+   "value": 0.8,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "N10.sprite.baked_text.min_ocr_confidence",
+   "gate": "sprite.baked_text",
+   "param": "min_ocr_confidence",
+   "value": 0.6,
+   "rule": "detect_down",
+   "status": "decided",
+   "decision": "N10",
+   "note": "N10 chốt dùng OCR; con số là M7"
+  },
+  {
+   "id": "U.sprite.baked_text.single_char_min_conf",
+   "gate": "sprite.baked_text",
+   "param": "single_char_min_conf",
+   "value": 0.85,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.baked_text.single_char_classes",
+   "gate": "sprite.baked_text",
+   "param": "single_char_classes",
+   "value": "digit",
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.baked_text.repeat_char_min_conf",
+   "gate": "sprite.baked_text",
+   "param": "repeat_char_min_conf",
+   "value": 0.95,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.baked_text.confirm_min_ocr_confidence",
+   "gate": "sprite.baked_text",
+   "param": "confirm_min_ocr_confidence",
+   "value": 0.5,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.sprite.baked_text.single_char_skip_roles",
+   "gate": "sprite.baked_text",
+   "param": "single_char_skip_roles",
+   "value": [
+    "background",
+    "decor",
+    "pattern"
+   ],
+   "rule": "subset",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "fact.sprite.baked_text.labels",
+   "gate": "sprite.baked_text",
+   "param": "labels",
+   "rule": "fact"
+  },
+  {
+   "id": "fact.sprite.baked_text.label",
+   "gate": "sprite.baked_text",
+   "param": "label",
+   "rule": "fact"
+  },
+  {
+   "id": "fact.sprite.baked_text.declared_role",
+   "gate": "sprite.baked_text",
+   "param": "declared_role",
+   "rule": "fact"
+  },
+  {
+   "id": "S1.sprite.nineslice_approved.required_status",
+   "gate": "sprite.nineslice_approved",
+   "param": "required_status",
+   "value": "approved",
+   "rule": "exact",
+   "status": "decided",
+   "decision": "S1"
+  },
+  {
+   "id": "S1.sprite.nineslice_approved.require_canvas_sha256_match",
+   "gate": "sprite.nineslice_approved",
+   "param": "require_canvas_sha256_match",
+   "value": true,
+   "rule": "true_only",
+   "status": "decided",
+   "decision": "S1"
+  },
+  {
+   "id": "S1.sprite.nineslice_approved.require_preview_min_max",
+   "gate": "sprite.nineslice_approved",
+   "param": "require_preview_min_max",
+   "value": true,
+   "rule": "true_only",
+   "status": "decided",
+   "decision": "S1"
+  },
+  {
+   "id": "S2+N4.sprite.optimal_size.upscale_max_ratio",
+   "gate": "sprite.optimal_size",
+   "param": "upscale_max_ratio",
+   "value": 1.0,
+   "rule": "max",
+   "status": "decided",
+   "decision": "S2/N4"
+  },
+  {
+   "id": "N4.sprite.optimal_size.oversize_max_ratio",
+   "gate": "sprite.optimal_size",
+   "param": "oversize_max_ratio",
+   "value": 1.5,
+   "rule": "max",
+   "status": "decided",
+   "decision": "N4"
+  },
+  {
+   "id": "M5.sprite.optimal_size.max_uniform_stretch_run_px",
+   "gate": "sprite.optimal_size",
+   "param": "max_uniform_stretch_run_px",
+   "value": 32,
+   "rule": "max",
+   "status": "decided",
+   "decision": "M5"
+  },
+  {
+   "id": "fact.sprite.optimal_size.stretchable_axes",
+   "gate": "sprite.optimal_size",
+   "param": "stretchable_axes",
+   "rule": "fact"
+  },
+  {
+   "id": "fact.sprite.optimal_size.max_placement",
+   "gate": "sprite.optimal_size",
+   "param": "max_placement",
+   "rule": "fact"
+  },
+  {
+   "id": "fact.sprite.optimal_size.element",
+   "gate": "sprite.optimal_size",
+   "param": "element",
+   "rule": "fact"
+  },
+  {
+   "id": "U.psd.hidden_editable_text.raster_in_place_min_iou",
+   "gate": "psd.hidden_editable_text",
+   "param": "raster_in_place_min_iou",
+   "value": 0.5,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.hidden_editable_text.allow_hidden_type_regex",
+   "gate": "psd.hidden_editable_text",
+   "param": "allow_hidden_type_regex",
+   "value": null,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "null = AD_PLACEHOLDER_REGEX của gate"
+  },
+  {
+   "id": "U.psd.hidden_editable_text.min_visible_type",
+   "gate": "psd.hidden_editable_text",
+   "param": "min_visible_type",
+   "value": 1,
+   "rule": "min",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "N7.psd.material_over_shape.min_coverage",
+   "gate": "psd.material_over_shape",
+   "param": "min_coverage",
+   "value": 0.5,
+   "rule": "max",
+   "status": "decided",
+   "decision": "N7"
+  },
+  {
+   "id": "U.psd.material_over_shape.raster_alpha",
+   "gate": "psd.material_over_shape",
+   "param": "raster_alpha",
+   "value": 200,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.material_over_shape.occluder_alpha",
+   "gate": "psd.material_over_shape",
+   "param": "occluder_alpha",
+   "value": 200,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.material_over_shape.shape_alpha",
+   "gate": "psd.material_over_shape",
+   "param": "shape_alpha",
+   "value": 128,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.material_over_shape.min_layer_opacity",
+   "gate": "psd.material_over_shape",
+   "param": "min_layer_opacity",
+   "value": 128,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.material_over_shape.blend_modes",
+   "gate": "psd.material_over_shape",
+   "param": "blend_modes",
+   "value": [
+    "NORMAL",
+    "PASS_THROUGH"
+   ],
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.material_over_shape.min_shape_visible_px",
+   "gate": "psd.material_over_shape",
+   "param": "min_shape_visible_px",
+   "value": 200,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.material_over_shape.skip_shape_canvas_ratio",
+   "gate": "psd.material_over_shape",
+   "param": "skip_shape_canvas_ratio",
+   "value": 0.9,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.material_over_shape.window_name_regex",
+   "gate": "psd.material_over_shape",
+   "param": "window_name_regex",
+   "value": "window|viewport|mask",
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "N7.psd.material_over_shape.window_requires_no_fx",
+   "gate": "psd.material_over_shape",
+   "param": "window_requires_no_fx",
+   "value": true,
+   "rule": "true_only",
+   "status": "decided",
+   "decision": "N7"
+  },
+  {
+   "id": "U.psd.material_over_shape.include_embedded_psd",
+   "gate": "psd.material_over_shape",
+   "param": "include_embedded_psd",
+   "value": true,
+   "rule": "true_only",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.material_over_shape.material_min_bbox_iou",
+   "gate": "psd.material_over_shape",
+   "param": "material_min_bbox_iou",
+   "value": 0.9,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.material_over_shape.material_min_rim_coverage",
+   "gate": "psd.material_over_shape",
+   "param": "material_min_rim_coverage",
+   "value": 0.2,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.material_over_shape.rim_width_ratio",
+   "gate": "psd.material_over_shape",
+   "param": "rim_width_ratio",
+   "value": 0.04,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.material_over_shape.native_so_raster_ratio",
+   "gate": "psd.material_over_shape",
+   "param": "native_so_raster_ratio",
+   "value": 0.5,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.effects_baked.hidden_coverage",
+   "gate": "psd.effects_baked",
+   "param": "hidden_coverage",
+   "value": 0.5,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.effects_baked.include_embedded_psd",
+   "gate": "psd.effects_baked",
+   "param": "include_embedded_psd",
+   "value": true,
+   "rule": "true_only",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.effects_baked.surface_min_canvas_ratio",
+   "gate": "psd.effects_baked",
+   "param": "surface_min_canvas_ratio",
+   "value": 0.005,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.effects_baked.surface_name_regex",
+   "gate": "psd.effects_baked",
+   "param": "surface_name_regex",
+   "value": null,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.effects_baked.min_visible_shapes",
+   "gate": "psd.effects_baked",
+   "param": "min_visible_shapes",
+   "value": 5,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.effects_baked.max_hidden_fx_shape_ratio",
+   "gate": "psd.effects_baked",
+   "param": "max_hidden_fx_shape_ratio",
+   "value": 0.1,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.effects_baked.min_effective_fx_shape_ratio",
+   "gate": "psd.effects_baked",
+   "param": "min_effective_fx_shape_ratio",
+   "value": 0.3,
+   "rule": "min",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "N7.psd.effects_baked.material_params.min_coverage",
+   "gate": "psd.effects_baked",
+   "param": "material_params.min_coverage",
+   "value": 0.5,
+   "rule": "max",
+   "status": "decided",
+   "decision": "N7"
+  },
+  {
+   "id": "U.psd.effects_baked.material_params.raster_alpha",
+   "gate": "psd.effects_baked",
+   "param": "material_params.raster_alpha",
+   "value": 200,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.effects_baked.material_params.occluder_alpha",
+   "gate": "psd.effects_baked",
+   "param": "material_params.occluder_alpha",
+   "value": 200,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.effects_baked.material_params.shape_alpha",
+   "gate": "psd.effects_baked",
+   "param": "material_params.shape_alpha",
+   "value": 128,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.effects_baked.material_params.min_layer_opacity",
+   "gate": "psd.effects_baked",
+   "param": "material_params.min_layer_opacity",
+   "value": 128,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.effects_baked.material_params.blend_modes",
+   "gate": "psd.effects_baked",
+   "param": "material_params.blend_modes",
+   "value": [
+    "NORMAL",
+    "PASS_THROUGH"
+   ],
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.effects_baked.material_params.min_shape_visible_px",
+   "gate": "psd.effects_baked",
+   "param": "material_params.min_shape_visible_px",
+   "value": 200,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.effects_baked.material_params.skip_shape_canvas_ratio",
+   "gate": "psd.effects_baked",
+   "param": "material_params.skip_shape_canvas_ratio",
+   "value": 0.9,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.effects_baked.material_params.window_name_regex",
+   "gate": "psd.effects_baked",
+   "param": "material_params.window_name_regex",
+   "value": "window|viewport|mask",
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "N7.psd.effects_baked.material_params.window_requires_no_fx",
+   "gate": "psd.effects_baked",
+   "param": "material_params.window_requires_no_fx",
+   "value": true,
+   "rule": "true_only",
+   "status": "decided",
+   "decision": "N7"
+  },
+  {
+   "id": "U.psd.effects_baked.material_params.include_embedded_psd",
+   "gate": "psd.effects_baked",
+   "param": "material_params.include_embedded_psd",
+   "value": true,
+   "rule": "true_only",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.effects_baked.material_params.material_min_bbox_iou",
+   "gate": "psd.effects_baked",
+   "param": "material_params.material_min_bbox_iou",
+   "value": 0.9,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.effects_baked.material_params.material_min_rim_coverage",
+   "gate": "psd.effects_baked",
+   "param": "material_params.material_min_rim_coverage",
+   "value": 0.2,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.effects_baked.material_params.rim_width_ratio",
+   "gate": "psd.effects_baked",
+   "param": "material_params.rim_width_ratio",
+   "value": 0.04,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.effects_baked.material_params.native_so_raster_ratio",
+   "gate": "psd.effects_baked",
+   "param": "material_params.native_so_raster_ratio",
+   "value": 0.5,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.smart_object_crop_only.opaque_alpha",
+   "gate": "psd.smart_object_crop_only",
+   "param": "opaque_alpha",
+   "value": 250,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.smart_object_crop_only.window_name_regex",
+   "gate": "psd.smart_object_crop_only",
+   "param": "window_name_regex",
+   "value": "window|viewport|mask",
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.smart_object_crop_only.window_requires_no_fx",
+   "gate": "psd.smart_object_crop_only",
+   "param": "window_requires_no_fx",
+   "value": true,
+   "rule": "true_only",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.smart_object_crop_only.visible_only",
+   "gate": "psd.smart_object_crop_only",
+   "param": "visible_only",
+   "value": true,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.smart_object_crop_only.min_border_opaque",
+   "gate": "psd.smart_object_crop_only",
+   "param": "min_border_opaque",
+   "value": 0.95,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.smart_object_crop_only.min_opaque_frac",
+   "gate": "psd.smart_object_crop_only",
+   "param": "min_opaque_frac",
+   "value": 0.95,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.smart_object_crop_only.background_min_canvas_ratio",
+   "gate": "psd.smart_object_crop_only",
+   "param": "background_min_canvas_ratio",
+   "value": 0.9,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "N8.psd.truncated_by_mask.size_tolerance",
+   "gate": "psd.truncated_by_mask",
+   "param": "size_tolerance",
+   "value": 0.05,
+   "rule": "max",
+   "status": "decided",
+   "decision": "N8"
+  },
+  {
+   "id": "U.psd.truncated_by_mask.canvas_edge_px",
+   "gate": "psd.truncated_by_mask",
+   "param": "canvas_edge_px",
+   "value": 0,
+   "rule": "detect_up",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.truncated_by_mask.forbid_name_regex",
+   "gate": "psd.truncated_by_mask",
+   "param": "forbid_name_regex",
+   "value": null,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "gate mặc định không kiểm tên; ca hồi quy truyền '_partial$'"
+  },
+  {
+   "id": "fact.psd.truncated_by_mask.instance_groups",
+   "gate": "psd.truncated_by_mask",
+   "param": "instance_groups",
+   "rule": "fact"
+  },
+  {
+   "id": "N6+M1.psd.fidelity_component.floor",
+   "gate": "psd.fidelity_component",
+   "param": "floor",
+   "value": 0.8,
+   "rule": "min",
+   "status": "decided",
+   "decision": "N6/M1"
+  },
+  {
+   "id": "N6+M1.psd.fidelity_component.review_below",
+   "gate": "psd.fidelity_component",
+   "param": "review_below",
+   "value": 0.95,
+   "rule": "min",
+   "status": "decided",
+   "decision": "N6/M1"
+  },
+  {
+   "id": "M1.psd.fidelity_component.delta_e_block",
+   "gate": "psd.fidelity_component",
+   "param": "delta_e_block",
+   "value": 10.0,
+   "rule": "max",
+   "status": "decided",
+   "decision": "M1"
+  },
+  {
+   "id": "M1.psd.fidelity_component.delta_e_review",
+   "gate": "psd.fidelity_component",
+   "param": "delta_e_review",
+   "value": 5.0,
+   "rule": "max",
+   "status": "decided",
+   "decision": "M1"
+  },
+  {
+   "id": "M2.psd.fidelity_component.redraw_floor",
+   "gate": "psd.fidelity_component",
+   "param": "redraw_floor",
+   "value": 0.45,
+   "rule": "exact",
+   "status": "decided",
+   "decision": "M2"
+  },
+  {
+   "id": "M2.psd.fidelity_component.redraw_delta_e_block",
+   "gate": "psd.fidelity_component",
+   "param": "redraw_delta_e_block",
+   "value": 25.0,
+   "rule": "exact",
+   "status": "decided",
+   "decision": "M2"
+  },
+  {
+   "id": "U.psd.fidelity_component.container_canvas_ratio",
+   "gate": "psd.fidelity_component",
+   "param": "container_canvas_ratio",
+   "value": 0.9,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.fidelity_component.cut_edge.min_len_ratio",
+   "gate": "psd.fidelity_component",
+   "param": "cut_edge.min_len_ratio",
+   "value": 0.25,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.fidelity_component.cut_edge.min_len_px",
+   "gate": "psd.fidelity_component",
+   "param": "cut_edge.min_len_px",
+   "value": 16,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.fidelity_component.cut_edge.ref_tolerance_px",
+   "gate": "psd.fidelity_component",
+   "param": "cut_edge.ref_tolerance_px",
+   "value": 2,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.fidelity_component.cut_edge.min_step",
+   "gate": "psd.fidelity_component",
+   "param": "cut_edge.min_step",
+   "value": 24.0,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.fidelity_component.cut_edge.ref_max_ratio",
+   "gate": "psd.fidelity_component",
+   "param": "cut_edge.ref_max_ratio",
+   "value": 0.35,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.fidelity_component.cut_edge.align_max_shift",
+   "gate": "psd.fidelity_component",
+   "param": "cut_edge.align_max_shift",
+   "value": 4,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.fidelity_component.cut_edge.box_pad",
+   "gate": "psd.fidelity_component",
+   "param": "cut_edge.box_pad",
+   "value": 3,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.fidelity_component.cut_edge.max_gap_px",
+   "gate": "psd.fidelity_component",
+   "param": "cut_edge.max_gap_px",
+   "value": 2,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.fidelity_component.cut_edge.parallel_px",
+   "gate": "psd.fidelity_component",
+   "param": "cut_edge.parallel_px",
+   "value": 16,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.fidelity_component.cut_edge.parallel_min_ratio",
+   "gate": "psd.fidelity_component",
+   "param": "cut_edge.parallel_min_ratio",
+   "value": 0.5,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.fidelity_component.cut_edge.parallel_max_share",
+   "gate": "psd.fidelity_component",
+   "param": "cut_edge.parallel_max_share",
+   "value": 0.6,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.fidelity_component.cut_edge.parallel_color_ratio",
+   "gate": "psd.fidelity_component",
+   "param": "cut_edge.parallel_color_ratio",
+   "value": 0.3,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.fidelity_component.cut_edge.redraw_side_px",
+   "gate": "psd.fidelity_component",
+   "param": "cut_edge.redraw_side_px",
+   "value": 2,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.fidelity_component.cut_edge.redraw_span_share",
+   "gate": "psd.fidelity_component",
+   "param": "cut_edge.redraw_span_share",
+   "value": 0.5,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.fidelity_component.cut_edge.redraw_side_cover",
+   "gate": "psd.fidelity_component",
+   "param": "cut_edge.redraw_side_cover",
+   "value": 0.95,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.psd.fidelity_component.cut_edge.redraw_opaque_alpha",
+   "gate": "psd.fidelity_component",
+   "param": "cut_edge.redraw_opaque_alpha",
+   "value": 250,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "fact.psd.fidelity_component.components",
+   "gate": "psd.fidelity_component",
+   "param": "components",
+   "rule": "fact"
+  },
+  {
+   "id": "T5.composite.popup_backdrop.dim_opacity",
+   "gate": "composite.popup_backdrop",
+   "param": "dim_opacity",
+   "value": 0.8,
+   "rule": "exact",
+   "status": "decided",
+   "decision": "T5"
+  },
+  {
+   "id": "T5.composite.popup_backdrop.dim_color",
+   "gate": "composite.popup_backdrop",
+   "param": "dim_color",
+   "value": "#000000",
+   "rule": "exact",
+   "status": "decided",
+   "decision": "T5"
+  },
+  {
+   "id": "N13.composite.popup_backdrop.tolerance_per_channel",
+   "gate": "composite.popup_backdrop",
+   "param": "tolerance_per_channel",
+   "value": 1,
+   "rule": "max",
+   "status": "decided",
+   "decision": "N13"
+  },
+  {
+   "id": "U.composite.popup_backdrop.noise_tolerance_per_channel",
+   "gate": "composite.popup_backdrop",
+   "param": "noise_tolerance_per_channel",
+   "value": 8,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "N13.composite.popup_backdrop.min_fraction_within_tolerance",
+   "gate": "composite.popup_backdrop",
+   "param": "min_fraction_within_tolerance",
+   "value": 0.99,
+   "rule": "min",
+   "status": "decided",
+   "decision": "N13"
+  },
+  {
+   "id": "N13.composite.popup_backdrop.min_highfreq_ratio",
+   "gate": "composite.popup_backdrop",
+   "param": "min_highfreq_ratio",
+   "value": 0.9,
+   "rule": "min",
+   "status": "decided",
+   "decision": "N13"
+  },
+  {
+   "id": "U.composite.popup_backdrop.dim_factor_tolerance",
+   "gate": "composite.popup_backdrop",
+   "param": "dim_factor_tolerance",
+   "value": 0.01,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "T5.composite.popup_backdrop.blur_allowed",
+   "gate": "composite.popup_backdrop",
+   "param": "blur_allowed",
+   "value": false,
+   "rule": "exact",
+   "status": "decided",
+   "decision": "T5"
+  },
+  {
+   "id": "U.composite.popup_backdrop.min_explained_fraction",
+   "gate": "composite.popup_backdrop",
+   "param": "min_explained_fraction",
+   "value": 0.9,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "N6+M1.composite.region_fidelity.floor",
+   "gate": "composite.region_fidelity",
+   "param": "floor",
+   "value": 0.8,
+   "rule": "min",
+   "status": "decided",
+   "decision": "N6/M1"
+  },
+  {
+   "id": "N6+M1.composite.region_fidelity.review_below",
+   "gate": "composite.region_fidelity",
+   "param": "review_below",
+   "value": 0.95,
+   "rule": "min",
+   "status": "decided",
+   "decision": "N6/M1"
+  },
+  {
+   "id": "M1.composite.region_fidelity.delta_e_block",
+   "gate": "composite.region_fidelity",
+   "param": "delta_e_block",
+   "value": 10.0,
+   "rule": "max",
+   "status": "decided",
+   "decision": "M1"
+  },
+  {
+   "id": "M1.composite.region_fidelity.delta_e_review",
+   "gate": "composite.region_fidelity",
+   "param": "delta_e_review",
+   "value": 5.0,
+   "rule": "max",
+   "status": "decided",
+   "decision": "M1"
+  },
+  {
+   "id": "M2.composite.region_fidelity.redraw_floor",
+   "gate": "composite.region_fidelity",
+   "param": "redraw_floor",
+   "value": 0.45,
+   "rule": "exact",
+   "status": "decided",
+   "decision": "M2"
+  },
+  {
+   "id": "M2.composite.region_fidelity.redraw_delta_e_block",
+   "gate": "composite.region_fidelity",
+   "param": "redraw_delta_e_block",
+   "value": 25.0,
+   "rule": "exact",
+   "status": "decided",
+   "decision": "M2"
+  },
+  {
+   "id": "alias.composite.region_fidelity.ssim_floor",
+   "gate": "composite.region_fidelity",
+   "param": "ssim_floor",
+   "alias_of": "floor"
+  },
+  {
+   "id": "alias.composite.region_fidelity.ssim_review",
+   "gate": "composite.region_fidelity",
+   "param": "ssim_review",
+   "alias_of": "review_below"
+  },
+  {
+   "id": "U.composite.region_fidelity.exclude_families",
+   "gate": "composite.region_fidelity",
+   "param": "exclude_families",
+   "value": [
+    "guides/"
+   ],
+   "rule": "subset",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.edge_ratio_range",
+   "gate": "composite.region_fidelity",
+   "param": "edge_ratio_range",
+   "value": [
+    0.8,
+    1.25
+   ],
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.max_shift_px",
+   "gate": "composite.region_fidelity",
+   "param": "max_shift_px",
+   "value": 6,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.min_alignment_gain",
+   "gate": "composite.region_fidelity",
+   "param": "min_alignment_gain",
+   "value": 0.02,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.cut_edge.min_len_ratio",
+   "gate": "composite.region_fidelity",
+   "param": "cut_edge.min_len_ratio",
+   "value": 0.25,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.cut_edge.min_len_px",
+   "gate": "composite.region_fidelity",
+   "param": "cut_edge.min_len_px",
+   "value": 16,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.cut_edge.ref_tolerance_px",
+   "gate": "composite.region_fidelity",
+   "param": "cut_edge.ref_tolerance_px",
+   "value": 2,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.cut_edge.min_step",
+   "gate": "composite.region_fidelity",
+   "param": "cut_edge.min_step",
+   "value": 24.0,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.cut_edge.ref_max_ratio",
+   "gate": "composite.region_fidelity",
+   "param": "cut_edge.ref_max_ratio",
+   "value": 0.35,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.cut_edge.align_max_shift",
+   "gate": "composite.region_fidelity",
+   "param": "cut_edge.align_max_shift",
+   "value": 4,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.cut_edge.box_pad",
+   "gate": "composite.region_fidelity",
+   "param": "cut_edge.box_pad",
+   "value": 3,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.cut_edge.max_gap_px",
+   "gate": "composite.region_fidelity",
+   "param": "cut_edge.max_gap_px",
+   "value": 2,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.cut_edge.parallel_px",
+   "gate": "composite.region_fidelity",
+   "param": "cut_edge.parallel_px",
+   "value": 16,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.cut_edge.parallel_min_ratio",
+   "gate": "composite.region_fidelity",
+   "param": "cut_edge.parallel_min_ratio",
+   "value": 0.5,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.cut_edge.parallel_max_share",
+   "gate": "composite.region_fidelity",
+   "param": "cut_edge.parallel_max_share",
+   "value": 0.6,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.cut_edge.parallel_color_ratio",
+   "gate": "composite.region_fidelity",
+   "param": "cut_edge.parallel_color_ratio",
+   "value": 0.3,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.cut_edge.redraw_side_px",
+   "gate": "composite.region_fidelity",
+   "param": "cut_edge.redraw_side_px",
+   "value": 2,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.cut_edge.redraw_span_share",
+   "gate": "composite.region_fidelity",
+   "param": "cut_edge.redraw_span_share",
+   "value": 0.5,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.cut_edge.redraw_side_cover",
+   "gate": "composite.region_fidelity",
+   "param": "cut_edge.redraw_side_cover",
+   "value": 0.95,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.cut_edge.redraw_opaque_alpha",
+   "gate": "composite.region_fidelity",
+   "param": "cut_edge.redraw_opaque_alpha",
+   "value": 250,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "fact.composite.region_fidelity.extra_text_regions",
+   "gate": "composite.region_fidelity",
+   "param": "extra_text_regions",
+   "rule": "fact"
+  },
+  {
+   "id": "N8.layout.same_component_same_size.tolerance_px",
+   "gate": "layout.same_component_same_size",
+   "param": "tolerance_px",
+   "value": 4,
+   "rule": "max",
+   "status": "decided",
+   "decision": "N8"
+  },
+  {
+   "id": "N8.layout.same_component_same_size.tolerance_ratio",
+   "gate": "layout.same_component_same_size",
+   "param": "tolerance_ratio",
+   "value": 0.02,
+   "rule": "max",
+   "status": "decided",
+   "decision": "N8"
+  },
+  {
+   "id": "fact.layout.same_component_same_size.families",
+   "gate": "layout.same_component_same_size",
+   "param": "families",
+   "rule": "fact"
+  },
+  {
+   "id": "fact.layout.same_component_same_size.reference_instances",
+   "gate": "layout.same_component_same_size",
+   "param": "reference_instances",
+   "rule": "fact"
+  },
+  {
+   "id": "fact.layout.same_component_same_size.boxes_key",
+   "gate": "layout.same_component_same_size",
+   "param": "boxes_key",
+   "rule": "fact"
+  },
+  {
+   "id": "N8.layout.ads_reserved.tolerance_px",
+   "gate": "layout.ads_reserved",
+   "param": "tolerance_px",
+   "value": 4,
+   "rule": "max",
+   "status": "decided",
+   "decision": "N8"
+  },
+  {
+   "id": "N8.layout.ads_reserved.tolerance_ratio",
+   "gate": "layout.ads_reserved",
+   "param": "tolerance_ratio",
+   "value": 0.02,
+   "rule": "max",
+   "status": "decided",
+   "decision": "N8"
+  },
+  {
+   "id": "U.layout.ads_reserved.forbid_fit_to_remaining_space_downscale",
+   "gate": "layout.ads_reserved",
+   "param": "forbid_fit_to_remaining_space_downscale",
+   "value": true,
+   "rule": "true_only",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.layout.ads_reserved.min_uniform_scale",
+   "gate": "layout.ads_reserved",
+   "param": "min_uniform_scale",
+   "value": 0.98,
+   "rule": "min",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.layout.ads_reserved.ad_ui_overlap_allowed",
+   "gate": "layout.ads_reserved",
+   "param": "ad_ui_overlap_allowed",
+   "value": false,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "fact.layout.ads_reserved.ad",
+   "gate": "layout.ads_reserved",
+   "param": "ad",
+   "rule": "fact"
+  },
+  {
+   "id": "fact.layout.ads_reserved.required_body_side_margins",
+   "gate": "layout.ads_reserved",
+   "param": "required_body_side_margins",
+   "rule": "fact"
+  },
+  {
+   "id": "U.data.reference_roles_per_source.capture_prefixes",
+   "gate": "data.reference_roles_per_source",
+   "param": "capture_prefixes",
+   "value": [
+    "captures/"
+   ],
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "N6+M1.data.export_quality_report.floor",
+   "gate": "data.export_quality_report",
+   "param": "floor",
+   "value": 0.8,
+   "rule": "min",
+   "status": "decided",
+   "decision": "N6/M1"
+  },
+  {
+   "id": "N6+M1.data.export_quality_report.review",
+   "gate": "data.export_quality_report",
+   "param": "review",
+   "value": 0.95,
+   "rule": "min",
+   "status": "decided",
+   "decision": "N6/M1"
+  },
+  {
+   "id": "fact.data.approval_record.screen",
+   "gate": "data.approval_record",
+   "param": "screen",
+   "rule": "fact"
+  },
+  {
+   "id": "fact.data.approval_signed.require",
+   "gate": "data.approval_signed",
+   "param": "require",
+   "rule": "fact"
+  },
+  {
+   "id": "Q5.data.wireframe_path_separate.wireframe_dir",
+   "gate": "data.wireframe_path_separate",
+   "param": "wireframe_dir",
+   "value": "wireframes/",
+   "rule": "exact",
+   "status": "decided",
+   "decision": "Q5"
+  },
+  {
+   "id": "Q5.data.wireframe_path_separate.mockup_dir",
+   "gate": "data.wireframe_path_separate",
+   "param": "mockup_dir",
+   "value": "mockups/",
+   "rule": "exact",
+   "status": "decided",
+   "decision": "Q5"
+  },
+  {
+   "id": "U.data.wireframe_path_separate.wireframe_item_key",
+   "gate": "data.wireframe_path_separate",
+   "param": "wireframe_item_key",
+   "value": "wf",
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.data.export_key_consistent.artifacts",
+   "gate": "data.export_key_consistent",
+   "param": "artifacts",
+   "value": [
+    "briefs/export.json:layouts",
+    "export/psd_report.json:keys",
+    "export/delivery_report.json:layouts",
+    "export/delivery_report.json:fidelity.keys",
+    "export/fidelity_report.json:keys"
+   ],
+   "rule": "superset",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "G10"
+  },
+  {
+   "id": "N6+M1.delivery.quality_gate.floor",
+   "gate": "delivery.quality_gate",
+   "param": "floor",
+   "value": 0.8,
+   "rule": "min",
+   "status": "decided",
+   "decision": "N6/M1"
+  },
+  {
+   "id": "N6+M1.delivery.quality_gate.review_below",
+   "gate": "delivery.quality_gate",
+   "param": "review_below",
+   "value": 0.95,
+   "rule": "min",
+   "status": "decided",
+   "decision": "N6/M1"
+  },
+  {
+   "id": "M1.delivery.quality_gate.delta_e_block",
+   "gate": "delivery.quality_gate",
+   "param": "delta_e_block",
+   "value": 10.0,
+   "rule": "max",
+   "status": "decided",
+   "decision": "M1"
+  },
+  {
+   "id": "M1.delivery.quality_gate.delta_e_review",
+   "gate": "delivery.quality_gate",
+   "param": "delta_e_review",
+   "value": 5.0,
+   "rule": "max",
+   "status": "decided",
+   "decision": "M1"
+  },
+  {
+   "id": "M2.delivery.quality_gate.redraw_floor",
+   "gate": "delivery.quality_gate",
+   "param": "redraw_floor",
+   "value": 0.45,
+   "rule": "exact",
+   "status": "decided",
+   "decision": "M2"
+  },
+  {
+   "id": "M2.delivery.quality_gate.redraw_delta_e_block",
+   "gate": "delivery.quality_gate",
+   "param": "redraw_delta_e_block",
+   "value": 25.0,
+   "rule": "exact",
+   "status": "decided",
+   "decision": "M2"
+  },
+  {
+   "id": "U.delivery.quality_gate.min_region_delta_e",
+   "gate": "delivery.quality_gate",
+   "param": "min_region_delta_e",
+   "value": 10.0,
+   "rule": "min",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "SX-117, đề xuất chưa chốt"
+  },
+  {
+   "id": "U.delivery.quality_gate.fidelity_report_tolerance",
+   "gate": "delivery.quality_gate",
+   "param": "fidelity_report_tolerance",
+   "value": 0.01,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.render_min_ssim",
+   "gate": "delivery.quality_gate",
+   "param": "render_min_ssim",
+   "value": 0.98,
+   "rule": "min",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.target_max_screen_ssim",
+   "gate": "delivery.quality_gate",
+   "param": "target_max_screen_ssim",
+   "value": 0.999,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.after_min_ssim",
+   "gate": "delivery.quality_gate",
+   "param": "after_min_ssim",
+   "value": 0.98,
+   "rule": "min",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.delta_e_tolerance_abs",
+   "gate": "delivery.quality_gate",
+   "param": "delta_e_tolerance_abs",
+   "value": 1.0,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.delta_e_tolerance_rel",
+   "gate": "delivery.quality_gate",
+   "param": "delta_e_tolerance_rel",
+   "value": 0.1,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.before_max_delta_e",
+   "gate": "delivery.quality_gate",
+   "param": "before_max_delta_e",
+   "value": 2.0,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.outside_max_delta_e",
+   "gate": "delivery.quality_gate",
+   "param": "outside_max_delta_e",
+   "value": 2.0,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.outside_min_equal_fraction",
+   "gate": "delivery.quality_gate",
+   "param": "outside_min_equal_fraction",
+   "value": 0.99,
+   "rule": "min",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.component_max_canvas_ratio",
+   "gate": "delivery.quality_gate",
+   "param": "component_max_canvas_ratio",
+   "value": 0.5,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.bbox_tolerance_px",
+   "gate": "delivery.quality_gate",
+   "param": "bbox_tolerance_px",
+   "value": 2,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.fill_min_color_delta",
+   "gate": "delivery.quality_gate",
+   "param": "fill_min_color_delta",
+   "value": 10.0,
+   "rule": "min",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.trial_min_component_overlap",
+   "gate": "delivery.quality_gate",
+   "param": "trial_min_component_overlap",
+   "value": 0.5,
+   "rule": "min",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.container_canvas_ratio",
+   "gate": "delivery.quality_gate",
+   "param": "container_canvas_ratio",
+   "value": 0.9,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.ocr_min_confidence",
+   "gate": "delivery.quality_gate",
+   "param": "ocr_min_confidence",
+   "value": 0.6,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "M6.delivery.quality_gate.min_trials",
+   "gate": "delivery.quality_gate",
+   "param": "min_trials",
+   "value": 1,
+   "rule": "min",
+   "status": "decided",
+   "decision": "M6"
+  },
+  {
+   "id": "M6.delivery.quality_gate.required_trial_kinds",
+   "gate": "delivery.quality_gate",
+   "param": "required_trial_kinds",
+   "value": [
+    "fill",
+    "text"
+   ],
+   "rule": "superset",
+   "status": "decided",
+   "decision": "M6"
+  },
+  {
+   "id": "U.delivery.quality_gate.static_checks",
+   "gate": "delivery.quality_gate",
+   "param": "static_checks",
+   "value": true,
+   "rule": "true_only",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.block_on_review",
+   "gate": "delivery.quality_gate",
+   "param": "block_on_review",
+   "value": false,
+   "rule": "true_only",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.cut_edge.min_len_ratio",
+   "gate": "delivery.quality_gate",
+   "param": "cut_edge.min_len_ratio",
+   "value": 0.25,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.cut_edge.min_len_px",
+   "gate": "delivery.quality_gate",
+   "param": "cut_edge.min_len_px",
+   "value": 16,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.cut_edge.ref_tolerance_px",
+   "gate": "delivery.quality_gate",
+   "param": "cut_edge.ref_tolerance_px",
+   "value": 2,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.cut_edge.min_step",
+   "gate": "delivery.quality_gate",
+   "param": "cut_edge.min_step",
+   "value": 24.0,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.cut_edge.ref_max_ratio",
+   "gate": "delivery.quality_gate",
+   "param": "cut_edge.ref_max_ratio",
+   "value": 0.35,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.cut_edge.align_max_shift",
+   "gate": "delivery.quality_gate",
+   "param": "cut_edge.align_max_shift",
+   "value": 4,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.cut_edge.box_pad",
+   "gate": "delivery.quality_gate",
+   "param": "cut_edge.box_pad",
+   "value": 3,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.cut_edge.max_gap_px",
+   "gate": "delivery.quality_gate",
+   "param": "cut_edge.max_gap_px",
+   "value": 2,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.cut_edge.parallel_px",
+   "gate": "delivery.quality_gate",
+   "param": "cut_edge.parallel_px",
+   "value": 16,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.cut_edge.parallel_min_ratio",
+   "gate": "delivery.quality_gate",
+   "param": "cut_edge.parallel_min_ratio",
+   "value": 0.5,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.cut_edge.parallel_max_share",
+   "gate": "delivery.quality_gate",
+   "param": "cut_edge.parallel_max_share",
+   "value": 0.6,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.cut_edge.parallel_color_ratio",
+   "gate": "delivery.quality_gate",
+   "param": "cut_edge.parallel_color_ratio",
+   "value": 0.3,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.cut_edge.redraw_side_px",
+   "gate": "delivery.quality_gate",
+   "param": "cut_edge.redraw_side_px",
+   "value": 2,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.cut_edge.redraw_span_share",
+   "gate": "delivery.quality_gate",
+   "param": "cut_edge.redraw_span_share",
+   "value": 0.5,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.cut_edge.redraw_side_cover",
+   "gate": "delivery.quality_gate",
+   "param": "cut_edge.redraw_side_cover",
+   "value": 0.95,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.quality_gate.cut_edge.redraw_opaque_alpha",
+   "gate": "delivery.quality_gate",
+   "param": "cut_edge.redraw_opaque_alpha",
+   "value": 250,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "nested.delivery.quality_gate.sprite_params",
+   "gate": "delivery.quality_gate",
+   "param": "sprite_params",
+   "rule": "gates",
+   "gates": [
+    "sprite.trim_margin",
+    "sprite.canvas_multiple_of_4",
+    "sprite.alpha_specks",
+    "sprite.opaque_background",
+    "sprite.near_duplicate_masters"
+   ]
+  },
+  {
+   "id": "fact.delivery.quality_gate.formats",
+   "gate": "delivery.quality_gate",
+   "param": "formats",
+   "rule": "fact"
+  },
+  {
+   "id": "fact.delivery.quality_gate.instance_groups",
+   "gate": "delivery.quality_gate",
+   "param": "instance_groups",
+   "rule": "fact"
+  },
+  {
+   "id": "N6+M1.delivery.qa_evidence.floor",
+   "gate": "delivery.qa_evidence",
+   "param": "floor",
+   "value": 0.8,
+   "rule": "min",
+   "status": "decided",
+   "decision": "N6/M1"
+  },
+  {
+   "id": "N6+M1.delivery.qa_evidence.review_below",
+   "gate": "delivery.qa_evidence",
+   "param": "review_below",
+   "value": 0.95,
+   "rule": "min",
+   "status": "decided",
+   "decision": "N6/M1"
+  },
+  {
+   "id": "M1.delivery.qa_evidence.delta_e_block",
+   "gate": "delivery.qa_evidence",
+   "param": "delta_e_block",
+   "value": 10.0,
+   "rule": "max",
+   "status": "decided",
+   "decision": "M1"
+  },
+  {
+   "id": "M1.delivery.qa_evidence.delta_e_review",
+   "gate": "delivery.qa_evidence",
+   "param": "delta_e_review",
+   "value": 5.0,
+   "rule": "max",
+   "status": "decided",
+   "decision": "M1"
+  },
+  {
+   "id": "M2.delivery.qa_evidence.redraw_floor",
+   "gate": "delivery.qa_evidence",
+   "param": "redraw_floor",
+   "value": 0.45,
+   "rule": "exact",
+   "status": "decided",
+   "decision": "M2"
+  },
+  {
+   "id": "M2.delivery.qa_evidence.redraw_delta_e_block",
+   "gate": "delivery.qa_evidence",
+   "param": "redraw_delta_e_block",
+   "value": 25.0,
+   "rule": "exact",
+   "status": "decided",
+   "decision": "M2"
+  },
+  {
+   "id": "U.delivery.qa_evidence.min_region_delta_e",
+   "gate": "delivery.qa_evidence",
+   "param": "min_region_delta_e",
+   "value": 10.0,
+   "rule": "min",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "SX-117, đề xuất chưa chốt"
+  },
+  {
+   "id": "U.delivery.qa_evidence.fidelity_report_tolerance",
+   "gate": "delivery.qa_evidence",
+   "param": "fidelity_report_tolerance",
+   "value": 0.01,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.render_min_ssim",
+   "gate": "delivery.qa_evidence",
+   "param": "render_min_ssim",
+   "value": 0.98,
+   "rule": "min",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.target_max_screen_ssim",
+   "gate": "delivery.qa_evidence",
+   "param": "target_max_screen_ssim",
+   "value": 0.999,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.after_min_ssim",
+   "gate": "delivery.qa_evidence",
+   "param": "after_min_ssim",
+   "value": 0.98,
+   "rule": "min",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.delta_e_tolerance_abs",
+   "gate": "delivery.qa_evidence",
+   "param": "delta_e_tolerance_abs",
+   "value": 1.0,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.delta_e_tolerance_rel",
+   "gate": "delivery.qa_evidence",
+   "param": "delta_e_tolerance_rel",
+   "value": 0.1,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.before_max_delta_e",
+   "gate": "delivery.qa_evidence",
+   "param": "before_max_delta_e",
+   "value": 2.0,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.outside_max_delta_e",
+   "gate": "delivery.qa_evidence",
+   "param": "outside_max_delta_e",
+   "value": 2.0,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.outside_min_equal_fraction",
+   "gate": "delivery.qa_evidence",
+   "param": "outside_min_equal_fraction",
+   "value": 0.99,
+   "rule": "min",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.component_max_canvas_ratio",
+   "gate": "delivery.qa_evidence",
+   "param": "component_max_canvas_ratio",
+   "value": 0.5,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.bbox_tolerance_px",
+   "gate": "delivery.qa_evidence",
+   "param": "bbox_tolerance_px",
+   "value": 2,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.fill_min_color_delta",
+   "gate": "delivery.qa_evidence",
+   "param": "fill_min_color_delta",
+   "value": 10.0,
+   "rule": "min",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.trial_min_component_overlap",
+   "gate": "delivery.qa_evidence",
+   "param": "trial_min_component_overlap",
+   "value": 0.5,
+   "rule": "min",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.container_canvas_ratio",
+   "gate": "delivery.qa_evidence",
+   "param": "container_canvas_ratio",
+   "value": 0.9,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.ocr_min_confidence",
+   "gate": "delivery.qa_evidence",
+   "param": "ocr_min_confidence",
+   "value": 0.6,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "M6.delivery.qa_evidence.min_trials",
+   "gate": "delivery.qa_evidence",
+   "param": "min_trials",
+   "value": 1,
+   "rule": "min",
+   "status": "decided",
+   "decision": "M6"
+  },
+  {
+   "id": "M6.delivery.qa_evidence.required_trial_kinds",
+   "gate": "delivery.qa_evidence",
+   "param": "required_trial_kinds",
+   "value": [
+    "fill",
+    "text"
+   ],
+   "rule": "superset",
+   "status": "decided",
+   "decision": "M6"
+  },
+  {
+   "id": "U.delivery.qa_evidence.static_checks",
+   "gate": "delivery.qa_evidence",
+   "param": "static_checks",
+   "value": true,
+   "rule": "true_only",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.block_on_review",
+   "gate": "delivery.qa_evidence",
+   "param": "block_on_review",
+   "value": false,
+   "rule": "true_only",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.cut_edge.min_len_ratio",
+   "gate": "delivery.qa_evidence",
+   "param": "cut_edge.min_len_ratio",
+   "value": 0.25,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.cut_edge.min_len_px",
+   "gate": "delivery.qa_evidence",
+   "param": "cut_edge.min_len_px",
+   "value": 16,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.cut_edge.ref_tolerance_px",
+   "gate": "delivery.qa_evidence",
+   "param": "cut_edge.ref_tolerance_px",
+   "value": 2,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.cut_edge.min_step",
+   "gate": "delivery.qa_evidence",
+   "param": "cut_edge.min_step",
+   "value": 24.0,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.cut_edge.ref_max_ratio",
+   "gate": "delivery.qa_evidence",
+   "param": "cut_edge.ref_max_ratio",
+   "value": 0.35,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.cut_edge.align_max_shift",
+   "gate": "delivery.qa_evidence",
+   "param": "cut_edge.align_max_shift",
+   "value": 4,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.cut_edge.box_pad",
+   "gate": "delivery.qa_evidence",
+   "param": "cut_edge.box_pad",
+   "value": 3,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.cut_edge.max_gap_px",
+   "gate": "delivery.qa_evidence",
+   "param": "cut_edge.max_gap_px",
+   "value": 2,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.cut_edge.parallel_px",
+   "gate": "delivery.qa_evidence",
+   "param": "cut_edge.parallel_px",
+   "value": 16,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.cut_edge.parallel_min_ratio",
+   "gate": "delivery.qa_evidence",
+   "param": "cut_edge.parallel_min_ratio",
+   "value": 0.5,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.cut_edge.parallel_max_share",
+   "gate": "delivery.qa_evidence",
+   "param": "cut_edge.parallel_max_share",
+   "value": 0.6,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.cut_edge.parallel_color_ratio",
+   "gate": "delivery.qa_evidence",
+   "param": "cut_edge.parallel_color_ratio",
+   "value": 0.3,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.cut_edge.redraw_side_px",
+   "gate": "delivery.qa_evidence",
+   "param": "cut_edge.redraw_side_px",
+   "value": 2,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.cut_edge.redraw_span_share",
+   "gate": "delivery.qa_evidence",
+   "param": "cut_edge.redraw_span_share",
+   "value": 0.5,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.cut_edge.redraw_side_cover",
+   "gate": "delivery.qa_evidence",
+   "param": "cut_edge.redraw_side_cover",
+   "value": 0.95,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "U.delivery.qa_evidence.cut_edge.redraw_opaque_alpha",
+   "gate": "delivery.qa_evidence",
+   "param": "cut_edge.redraw_opaque_alpha",
+   "value": 250,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "nested.delivery.qa_evidence.sprite_params",
+   "gate": "delivery.qa_evidence",
+   "param": "sprite_params",
+   "rule": "gates",
+   "gates": [
+    "sprite.trim_margin",
+    "sprite.canvas_multiple_of_4",
+    "sprite.alpha_specks",
+    "sprite.opaque_background",
+    "sprite.near_duplicate_masters"
+   ]
+  },
+  {
+   "id": "fact.delivery.qa_evidence.formats",
+   "gate": "delivery.qa_evidence",
+   "param": "formats",
+   "rule": "fact"
+  },
+  {
+   "id": "fact.delivery.qa_evidence.instance_groups",
+   "gate": "delivery.qa_evidence",
+   "param": "instance_groups",
+   "rule": "fact"
+  },
+  {
+   "id": "U.delivery.background_scope.background_min_canvas_ratio",
+   "gate": "delivery.background_scope",
+   "param": "background_min_canvas_ratio",
+   "value": 0.9,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "S4: nền cảnh giữ trọn master"
+  },
+  {
+   "id": "fact.delivery.background_scope.formats",
+   "gate": "delivery.background_scope",
+   "param": "formats",
+   "rule": "fact"
+  },
+  {
+   "id": "U.flow.single_question_record.legacy_pending_markers",
+   "gate": "flow.single_question_record",
+   "param": "legacy_pending_markers",
+   "value": [],
+   "rule": "superset",
+   "status": "unconfirmed",
+   "decision": "M7"
+  },
+  {
+   "id": "Q2.flow.single_question_record.question_record",
+   "gate": "flow.single_question_record",
+   "param": "question_record",
+   "value": ".gui/question.json",
+   "rule": "exact",
+   "status": "decided",
+   "decision": "Q2"
+  }
+ ]
+}

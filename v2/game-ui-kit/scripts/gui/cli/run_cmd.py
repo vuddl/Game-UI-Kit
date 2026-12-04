@@ -1,0 +1,43 @@
+"""<setup|wireframe|mockup|export> begin | done."""
+
+from __future__ import annotations
+
+from ..kit.errors import EXIT_OK
+from ..state import machine
+
+_MESSAGES = {"START": "Bắt đầu lệnh mới.", "RESUME": "Tiếp tục lệnh đang tạm dừng.",
+             "CONTINUE": "Lệnh này đang chạy, làm tiếp."}
+
+
+def register(groups, common, commands) -> None:
+    for name in commands:
+        g = groups.add_parser(name, help=f"lệnh ${name}")
+        sub = g.add_subparsers(dest="command", required=True, parser_class=type(g))
+        p = sub.add_parser("begin", help="bắt đầu / tiếp tục lệnh")
+        common(p)
+        if name == "export":
+            p.add_argument("--from-mockup", action="store_true",
+                           help="chuyển từ $mockup sang $export cho các màn đã chốt")
+            p.add_argument("--screen", action="append", default=[], help="màn đã chốt (lặp lại được)")
+        p.set_defaults(handler=begin, run_command=name)
+        p = sub.add_parser("done", help="kết thúc lệnh")
+        common(p)
+        p.set_defaults(handler=done, run_command=name)
+
+
+def begin(args):
+    from . import open_kit
+
+    kit = open_kit(args)
+    origin = None
+    if getattr(args, "from_mockup", False):
+        origin = {"command": "mockup", "screens": list(dict.fromkeys(args.screen))}
+    out = machine.begin(kit, args.run_command, origin)
+    return {"ok": True, **out, "message": _MESSAGES[out["status"]]}, EXIT_OK
+
+
+def done(args):
+    from . import open_kit
+
+    out = machine.done(open_kit(args), args.run_command)
+    return {"ok": True, **out, "message": "Đã kết thúc lệnh."}, EXIT_OK

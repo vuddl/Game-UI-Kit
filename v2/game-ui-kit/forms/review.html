@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duyệt</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1c2230;--mute:#667085;--line:#d9dde5;--acc:#2f6fed;--bad:#c62828;--ok:#1b7f3b}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:1280px;margin:0 auto;padding:28px 18px 120px}
+h1{font-size:24px;margin:0 0 6px}
+.intro{color:var(--mute);margin:0 0 22px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:0 0 16px}
+.item.err{border-color:var(--bad)}
+.item.approve{border-left:6px solid var(--ok)}
+.item.reject{border-left:6px solid var(--bad)}
+.item h2{font-size:17px;margin:0 0 2px}
+.question{margin:0 0 8px}
+.verdict{background:#f0f3f9;border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:14px}
+.verdict b{color:var(--mute);font-weight:600}
+pre{background:#f7f8fa;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;font:13px/1.45 Consolas,monospace;white-space:pre-wrap}
+.images{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:10px 0;align-items:start}
+.images.pair{grid-template-columns:1fr 1fr}
+figure{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:
+  repeating-conic-gradient(#e3e6ec 0% 25%,#f6f7f9 0% 50%) 0 0/20px 20px}
+figure.dark{background:repeating-conic-gradient(#2a2f3a 0% 25%,#20242c 0% 50%) 0 0/20px 20px}
+figure img{display:block;max-width:100%;max-height:78vh;margin:0 auto;cursor:zoom-in}
+figcaption{background:#fff;border-top:1px solid var(--line);padding:6px 10px;font-size:13px;color:var(--mute);display:flex;justify-content:space-between}
+.choose{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+button{font:inherit;padding:8px 18px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}
+button.on.yes{background:var(--ok);border-color:var(--ok);color:#fff}
+button.on.no{background:var(--bad);border-color:var(--bad);color:#fff}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.link{border:0;background:none;padding:0;color:var(--acc);font-size:13px}
+button:disabled{opacity:.5;cursor:default}
+textarea{width:100%;min-height:64px;margin-top:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+.msg{color:var(--bad);font-size:13px;margin-top:6px}
+footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 18px;display:flex;gap:12px;justify-content:center;align-items:center}
+#status{color:var(--mute);font-size:13px}
+.center{text-align:center;padding:80px 20px}
+#zoom{position:fixed;inset:0;background:rgba(10,12,18,.92);display:none;align-items:center;justify-content:center;cursor:zoom-out;z-index:9}
+#zoom img{max-width:98vw;max-height:98vh}
+</style>
+</head>
+<body>
+<main id="app"><div class="center"><p>Đang mở…</p></div></main>
+<div id="zoom"><img alt=""></div>
+<footer id="bar" hidden>
+  <span id="status"></span>
+  <button id="close">Đóng, chưa trả lời</button>
+  <button id="send" class="primary">Gửi quyết định</button>
+</footer>
+<script>
+"use strict";
+let SID = "", NONCE = "", SPEC = null;
+const D = {};        // item id -> {value, note}
+const ERR = {};
+const LOADED = {};   // image key -> true once the browser has drawn it
+const $ = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)){
+    if (k === "text") e.textContent = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, ""); else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k) e.append(k);
+  return e;
+};
+const post = (path, body) => fetch(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+const COMPARE = ["demo", "reference"];
+const ROLE = {demo: "Demo đã duyệt", reference: "Tham chiếu", build: "Bản dựng", min: "Cỡ nhỏ nhất", max: "Cỡ lớn nhất", sprite: "Sprite"};
+
+const FIG = {};     // image key -> its figure, built once so a re-render does not reload images
+function figure(img){
+  if (FIG[img.key]) return FIG[img.key];
+  const fig = FIG[img.key] = $("figure", {});
+  const el = $("img", {src: `/img/${img.key}?sid=${encodeURIComponent(SID)}`, alt: img.label || img.role,
+    onload: () => { LOADED[img.key] = true; },
+    onclick: () => { const z = document.getElementById("zoom"); z.firstElementChild.src = el.src; z.style.display = "flex"; }});
+  fig.append(el, $("figcaption", {}, $("span", {text: img.label || ROLE[img.role] || img.role}),
+    $("button", {class: "link", type: "button", text: "Đổi nền sáng/tối", onclick: () => fig.classList.toggle("dark")})));
+  return fig;
+}
+
+function render(){
+  const app = document.getElementById("app");
+  const y = window.scrollY;
+  app.replaceChildren($("h1", {text: SPEC.title}), $("p", {class: "intro", text: SPEC.intro || "Xem từng mục rồi chọn Duyệt hoặc Yêu cầu sửa. Chỉ khi bấm \"Gửi quyết định\" thì câu trả lời mới được ghi nhận."}));
+  for (const it of SPEC.items){
+    const d = D[it.id] = D[it.id] || {value: null, note: ""};
+    // demo on the left, the build on the right when the item is such a pair
+    const left = it.images.filter(i => COMPARE.includes(i.role)), right = it.images.filter(i => !COMPARE.includes(i.role));
+    const pair = left.length === 1 && right.length === 1;
+    const note = $("textarea", {placeholder: d.value === "reject" ? "Cần sửa gì? (bắt buộc)" : "Ghi chú (không bắt buộc)",
+      oninput: ev => { d.note = ev.target.value; }});
+    note.value = d.note;
+    const choose = value => () => { d.value = value; delete ERR[it.id]; render(); };
+    app.append($("section", {class: "item " + (d.value || "") + (ERR[it.id] ? " err" : "")},
+      $("h2", {text: it.title}),
+      $("p", {class: "question", text: it.question}),
+      it.verdict ? $("div", {class: "verdict"}, $("b", {text: "Kết luận của máy: "}), it.verdict) : null,
+      it.text ? $("pre", {text: it.text}) : null,
+      it.images.length ? $("div", {class: "images" + (pair ? " pair" : "")}, [...left, ...right].map(figure)) : null,
+      $("div", {class: "choose"},
+        $("button", {type: "button", class: "yes" + (d.value === "approve" ? " on" : ""), text: it.approve_label, onclick: choose("approve")}),
+        $("button", {type: "button", class: "no" + (d.value === "reject" ? " on" : ""), text: it.reject_label, onclick: choose("reject")})),
+      note,
+      ERR[it.id] ? $("div", {class: "msg", text: ERR[it.id]}) : null));
+  }
+  window.scrollTo(0, y);
+  progress();
+}
+function progress(){
+  const done = SPEC.items.filter(it => D[it.id]?.value).length;
+  document.getElementById("status").textContent = `Đã quyết định ${done}/${SPEC.items.length} mục`;
+}
+
+async function send(){
+  const status = document.getElementById("status"), btn = document.getElementById("send");
+  for (const k of Object.keys(ERR)) delete ERR[k];
+  for (const it of SPEC.items){
+    const d = D[it.id];
+    if (!d.value) ERR[it.id] = "Chưa chọn Duyệt hay Yêu cầu sửa.";
+    else if (d.value === "reject" && !d.note.trim()) ERR[it.id] = "Ghi rõ cần sửa gì.";
+    else if (it.images.some(i => !LOADED[i.key])) ERR[it.id] = "Ảnh của mục này chưa hiển thị xong.";
+  }
+  if (Object.keys(ERR).length){ render(); document.querySelector(".item.err")?.scrollIntoView({behavior: "smooth", block: "center"}); return; }
+  btn.disabled = true; status.textContent = "Đang gửi…";
+  try {
+    const r = await post("/submit", {sid: SID, nonce: NONCE, decisions: D});
+    const data = await r.json();
+    if (r.ok) return finish("Đã gửi", "Quyết định của bạn đã được ghi nhận. Bạn có thể đóng tab này và quay lại Codex.");
+    Object.assign(ERR, data.fields || {});
+    render(); status.textContent = data.error || "Không gửi được.";
+  } catch (e) { status.textContent = "Không kết nối được với trang. Mở lại trang duyệt từ Codex."; }
+  btn.disabled = false;
+}
+function finish(title, text){
+  document.getElementById("bar").hidden = true;
+  document.getElementById("app").replaceChildren($("div", {class: "center"}, $("h1", {text: title}), $("p", {text: text})));
+}
+
+async function open(token){
+  const r = await post("/session", token ? {token} : {});
+  if (!r.ok) return false;
+  ({sid: SID, nonce: NONCE} = await r.json());
+  SPEC = await (await fetch(`/spec?sid=${encodeURIComponent(SID)}`)).json();
+  document.title = SPEC.title;
+  document.getElementById("bar").hidden = false;
+  document.getElementById("send").onclick = send;
+  document.getElementById("zoom").onclick = ev => { ev.currentTarget.style.display = "none"; };
+  document.getElementById("close").onclick = async () => {
+    if (!confirm("Đóng trang mà chưa trả lời?")) return;
+    await post("/close", {sid: SID});
+    finish("Đã đóng", "Chưa có quyết định nào được ghi nhận.");
+  };
+  render();
+  return true;
+}
+(async () => {
+  const token = new URLSearchParams(location.search).get("t");
+  history.replaceState(null, "", "/");
+  if (token && await open(token).catch(() => false)) return;
+  document.getElementById("app").replaceChildren($("div", {class: "center"},
+    $("h1", {text: "Trang duyệt"}), $("p", {text: "Bấm để mở trang duyệt trên máy này."}),
+    $("button", {class: "primary", text: "Mở trang duyệt", onclick: async () => {
+      if (!await open(null).catch(() => false)) finish("Trang đã kết thúc", "Trang duyệt này đã được gửi hoặc đã đóng. Mở lại từ Codex.");
+    }})));
+})();
+</script>
+</body>
+</html>

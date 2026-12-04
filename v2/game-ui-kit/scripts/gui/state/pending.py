@@ -1,0 +1,144 @@
+"""The ONE pending-question record: .gui/question.json (Q2, G4).
+
+channel "form"      a form or a review page (many fields, approvals); answered
+                    by the form process (`mark_answered`, slice 3).
+channel "question"  Codex's Question tool, 2-4 options, only for choices that
+                    do not block delivery; answered through the CLI with the
+                    user's words as evidence.
+A new question while one is waiting is refused and the waiting one is
+returned, so a second chat shows the same question instead of asking again.
+"""
+
+from __future__ import annotations
+
+from ..kit import io, paths
+from ..kit.errors import EXIT_ROLE, EXIT_USER, GuiError
+from . import stages as S
+from . import store
+
+CHANNELS = ("form", "question")
+STATUSES = ("waiting", "answered", "cancelled", "superseded")
+_PUBLIC = ("id", "channel", "form", "page_id", "url", "text", "options", "blocks", "status", "created", "answer")
+
+
+def public(q: dict | None) -> dict | None:
+    return {k: q.get(k) for k in _PUBLIC} if q else None
+
+
+def current(kit: paths.Kit) -> dict | None:
+    return store.load_question(kit)
+
+
+def waiting(kit: paths.Kit) -> dict | None:
+    q = current(kit)
+    return q if q and q.get("status") == "waiting" else None
+
+
+def _options(options) -> list[dict]:
+    out = []
+    for o in options or []:
+        if isinstance(o, dict) and isinstance(o.get("value"), str):
+            out.append({"value": o["value"], "label": str(o.get("label") or o["value"])})
+        elif isinstance(o, str) and o.strip():
+            value, _, label = o.partition("=")
+            out.append({"value": value.strip(), "label": (label or value).strip()})
+        else:
+            raise GuiError("OPTIONS_INVALID", "Mỗi lựa chọn là 'giá_trị=nhãn' hoặc {value, label}.")
+    if len({o["value"] for o in out}) != len(out):
+        raise GuiError("OPTIONS_INVALID", "Giá trị các lựa chọn phải khác nhau.")
+    return out
+
+
+def ask(kit: paths.Kit, channel: str, text: str, options=None, command: str | None = None,
+        stage: str | None = None, qid: str | None = None, form: str | None = None, page_id: str | None = None,
+        url: str | None = None, pid: int | None = None) -> dict:
+    if channel not in CHANNELS:
+        raise GuiError("CHANNEL_INVALID", f"Kênh hỏi không hợp lệ: {channel}")
+    if not str(text or "").strip():
+        raise GuiError("QUESTION_EMPTY", "Câu hỏi không được để trống.")
+    opts = _options(options)
+    if channel == "question":
+        if not 2 <= len(opts) <= 4:
+            raise GuiError("OPTIONS_INVALID", "Câu hỏi qua Question cần 2–4 lựa chọn; nhiều trường hơn thì dùng form.")
+        if stage in S.REVIEW_STAGES:
+            raise GuiError("QUESTION_CHANNEL_FORBIDDEN",
+                           "Lần duyệt chặn giao hàng phải đi qua form/trang duyệt, không hỏi bằng Question.",
+                           EXIT_ROLE, stage=stage)
+
+    def mutate(tx: store.Tx) -> dict:
+        old = tx.question
+        if old and old.get("status") == "waiting":
+            raise GuiError("QUESTION_ALREADY_WAITING",
+                           "Đang có một câu hỏi chờ người dùng trả lời; đưa lại đúng câu đó, không hỏi câu mới.",
+                           EXIT_USER, question=public(old))
+        cmd = command or tx.state.get("current")
+        n = tx.state["counters"].get("question", 0) + 1
+        tx.state["counters"]["question"] = n
+        new_id = qid or f"q_{n:04d}"
+        if old and old.get("id") == new_id:
+            raise GuiError("QUESTION_ID_REUSED", f"Mã câu hỏi đã dùng: {new_id}")
+        tx.question = {"schema": "gui.question/2", "id": new_id, "channel": channel, "form": form,
+                       "page_id": page_id, "url": url, "text": str(text), "options": opts,
+                       "blocks": {"command": cmd, "stage": stage}, "status": "waiting", "created": io.now(),
+                       "answer": None, "evidence": None, "pid": pid}
+        return public(tx.question)
+
+    return store.update(kit, mutate, "question.ask", command).result
+
+
+def _close(kit: paths.Kit, op: str, qid: str | None, fn) -> dict:
+    def mutate(tx: store.Tx) -> dict:
+        q = tx.question
+        if not q or (qid and q.get("id") != qid):
+            raise GuiError("QUESTION_NOT_FOUND", "Không có câu hỏi với mã này.", EXIT_ROLE, id=qid,
+                           current=public(q))
+        if q.get("status") != "waiting":
+            # already closed (e.g. answered from another chat): report it, change nothing
+            tx.data["noop"] = True
+            return {**public(q), "already": q.get("status")}
+        fn(q)
+        q["closed"] = io.now()
+        return public(q)
+
+    q = current(kit)
+    return store.update(kit, mutate, op, ((q or {}).get("blocks") or {}).get("command")).result
+
+
+def answer(kit: paths.Kit, qid: str, value: str, evidence: str) -> dict:
+    """Answer a `question`-channel question with the user's own words as evidence."""
+    if not str(evidence or "").strip():
+        raise GuiError("EVIDENCE_MISSING", "Cần --evidence là lời người dùng đã trả lời.")
+
+    def fn(q: dict) -> None:
+        if q.get("channel") != "question":
+            raise GuiError("QUESTION_CHANNEL_FORBIDDEN",
+                           "Câu hỏi này chờ người dùng gửi form/trang duyệt; CLI không trả lời thay được.",
+                           EXIT_ROLE, channel=q.get("channel"), url=q.get("url"))
+        opt = next((o for o in q.get("options") or [] if o["value"] == value), None)
+        if opt is None:
+            raise GuiError("ANSWER_NOT_AN_OPTION", "Câu trả lời không nằm trong các lựa chọn.",
+                           options=[o["value"] for o in q.get("options") or []])
+        q["status"] = "answered"
+        q["answer"] = {"value": opt["value"], "label": opt["label"]}
+        q["evidence"] = str(evidence)
+
+    return _close(kit, "question.answer", qid, fn)
+
+
+def mark_answered(kit: paths.Kit, qid: str, answer_value: dict) -> dict:
+    """For the form / review-page process (slice 3): the user submitted the page."""
+    def fn(q: dict) -> None:
+        q["status"], q["answer"] = "answered", answer_value
+
+    return _close(kit, "question.answered_by_form", qid, fn)
+
+
+def cancel(kit: paths.Kit, evidence: str, qid: str | None = None) -> dict:
+    """Cancel the waiting question; needs the user's words (QT-047)."""
+    if not str(evidence or "").strip():
+        raise GuiError("EVIDENCE_MISSING", "Hủy câu hỏi cần --evidence là lời người dùng.")
+
+    def fn(q: dict) -> None:
+        q["status"], q["evidence"] = "cancelled", str(evidence)
+
+    return _close(kit, "question.cancel", qid, fn)
