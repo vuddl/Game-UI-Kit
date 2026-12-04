@@ -81,3 +81,19 @@ Trả lời form quyết định. Mã câu hỏi theo [0-tong-quan.md](0-tong-qu
 | M7 | Các ngưỡng kỹ thuật còn lại (OCR, căn chỉnh, alpha, dung sai px…) giữ làm mặc định, ghi rõ "chưa chốt" để chỉnh sau khi chạy thật. |
 
 | Phản hồi 04/12 | Lỗi cắt không sạch / cắt vuông / không dựng lại đối tượng (ví dụ coin và nút + của thanh tiền Reception AS94 bị cắt nguyên hình vuông) là lỗi CHẶN, không bao giờ chỉ đưa người dùng xem. Kết luận theo component phải gộp mọi phép kiểm. |
+
+## Quyết định thiết kế `$export` (04/12/2026)
+
+Theo mục 9 của `rebuild/design/01-core-and-export.md`. Người dùng chọn theo khuyến nghị ở cả 9 câu.
+
+| Mã | Quyết định |
+|---|---|
+| Đ1 | Các lần duyệt chặn giao hàng (9-slice, component "đưa bạn xem", chốt PSD) làm trên trang duyệt trong trình duyệt, mỗi bước một trang có ảnh. Bảng hỏi trong chat chỉ dùng cho lựa chọn vận hành (làm tiếp/sửa/dừng). |
+| Đ2 | Bản ghi "đã duyệt" được ký bằng khóa nằm ngoài kit. |
+| Đ3 | PSD không có chữ hoặc không có shape tô màu thì miễn loại thử sửa tương ứng, ghi rõ trong báo cáo. |
+| Đ4 | "Chỉ sprite PNG" không kèm ảnh ghép; muốn ảnh ghép thì chọn "Bộ UI kit". |
+| Đ5 | Đồng ý tắt cảnh báo script Photoshop: một lần cho mỗi bản Photoshop. |
+| Đ6 | Màn thử lại đủ số lần vẫn không đạt: giao các màn đạt, liệt kê phần chưa giao kèm lý do; không giao kèm bản chưa đạt. |
+| Đ7 | Xuất dữ liệu Unity: tạm ẩn khỏi form, làm sau khi sprite và PSD ổn. |
+| Đ8 | Phiên con song song mặc định tắt, cho tới khi thử xong 3 phiên con gen ảnh cùng lúc. |
+| Đ9 | Ảnh mockup người dùng gửi qua form `$export` được coi là demo đã duyệt ngay khi bấm gửi. |
