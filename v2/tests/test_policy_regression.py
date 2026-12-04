@@ -24,11 +24,8 @@ DEPENDS_ON_LOOSENED: dict[str, str] = {}
 REJECTED = {
     # case id: [(param, reason)]
     "DAT-020": [("artifacts", "loosen")],            # lists 3 of the 5 default artifacts
-    "PSD-018": [("forbid_name_regex", "locked")],    # "_partial$": the gate default (policy) is no name check
-    "PSD-019": [("forbid_name_regex", "locked")],
-    "PSD-020": [("forbid_name_regex", "locked")],
-    "PSD-021": [("forbid_name_regex", "locked")],
-    "PSD-026": [("forbid_name_regex", "locked")],
+    # PSD-018..021, PSD-026 ask for forbid_name_regex "_partial$": since slice 4 that IS the policy
+    # value (the name check used to be off under the runner), so nothing is rejected.
     "SPR-001": [("forbidden_states", "loosen")],     # legacy state_suffixes without the policy's own spelling
     "SPR-002": [("forbidden_states", "loosen")],
 }

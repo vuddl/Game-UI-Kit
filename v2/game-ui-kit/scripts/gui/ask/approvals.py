@@ -306,3 +306,21 @@ def append(kit: Path, entries: list[dict]) -> list[dict]:
                 lockfile.unlink()
             except OSError:
                 pass
+
+
+def status(kit: Path) -> dict:
+    """The state of the book for `kit doctor` / `info`: {"status": "empty" | "ok" |
+    "invalid", "lines", "codes", "errors", "in_force": [{id, kind, subject, value, at}]}.
+    "empty" = no ledger was ever written (no file and no signed head beside the key)."""
+    v = verify_ledger(kit)
+    if not ledger_path(kit).is_file() and set(v["codes"]) <= {"LEDGER_MISSING", "LEDGER_KEY_MISSING"}:
+        key_problem = [e for e in v["errors"] if e.get("reason") not in (None, "KEY_MISSING")]
+        if not key_problem:
+            return {"status": "empty", "lines": 0, "codes": [], "errors": [], "in_force": []}
+    latest: dict[tuple, dict] = {}
+    for rec in v["records"]:
+        latest[subject_key(rec)] = rec
+    return {"status": "ok" if v["ok"] else "invalid", "lines": v["count"], "codes": v["codes"],
+            "errors": v["errors"][:20],
+            "in_force": [{"id": r["id"], "kind": r["kind"], "subject": r["subject"]["id"],
+                          "value": r["answer"]["value"], "at": r["at"]} for r in latest.values()]}

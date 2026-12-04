@@ -229,7 +229,8 @@ def truncated_by_mask(spec, params):
     ASSET_CUT_AT_CANVAS_EDGE  a raster family member (or a raster inside a group
                               member) ends exactly at the canvas edge (within
                               canvas_edge_px) with opaque pixels on that edge.
-    PARTIAL_NAME              a layer name matches forbid_name_regex (e.g. _partial$).
+    PARTIAL_NAME              a layer name matches forbid_name_regex (default
+                              _partial$: an asset cut by a mask, SX-055).
     """
     fams = params.get("instance_groups")
     if not isinstance(fams, list) or not fams:
@@ -268,7 +269,7 @@ def truncated_by_mask(spec, params):
         families.append(rec)
     if cut:
         codes.append("ASSET_CUT_AT_CANVAS_EDGE")
-    rx = D.compile_re(params.get("forbid_name_regex"))
+    rx = D.compile_re(params.get("forbid_name_regex", r"_partial$"))
     partial = [x.path for x in doc.layers if rx and rx.search(x.name)]
     if partial:
         codes.append("PARTIAL_NAME")

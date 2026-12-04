@@ -12,8 +12,10 @@ import pytest
 
 from _ask_helpers import Browser, approve_demo, gate, keyhome, make_kit, png, png_bytes, vkit  # noqa: F401
 from gui.ask import approvals as AP
-from gui.ask import hosts, question, server
+from gui.ask import hosts, server
+from gui.state import pending as question          # the ONE question record (Q2)
 from gui.ask._util import read_json, sha256_file
+from gui.kit.io import read_lines as io_read_lines
 
 
 @pytest.fixture
@@ -94,7 +96,11 @@ def test_submit_writes_brief_and_signed_ledger(form, vkit):
     assert q["schema"] == "gui.question/2" and q["status"] == "answered" and q["channel"] == "form"
     assert q["form"] == "export" and q["blocks"] == {"command": "export", "stage": "brief"}
     assert q["answer"]["approval_ids"] == ["ap_0001", "ap_0002"] and q["answer"]["out"] == "briefs/export.json"
-    assert sorted(p.name for p in (vkit / ".gui").iterdir()) == ["question.json"]     # one record, one file
+    names = sorted(p.name for p in (vkit / ".gui").iterdir())
+    assert "question.json" in names and "ask.json" not in names                       # one record, one file (Q2)
+    lines = [ln for ln in io_read_lines(vkit / ".gui/journal.jsonl") if ln.get("question")]
+    assert [ln["question"]["status"] for ln in lines] == ["waiting", "answered"]      # ... and one journal
+    assert lines[-1]["files"][0]["path"] == "briefs/export.json"                      # the brief is journalled with the answer
 
     assert gate("data.approval_signed", vkit).ok
     assert gate("data.approval_record", vkit, {"screen": "shop"}).ok

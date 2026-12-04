@@ -1,12 +1,18 @@
 """The ONE pending-question record: .gui/question.json (Q2, G4).
 
-channel "form"      a form or a review page (many fields, approvals); answered
-                    by the form process (`mark_answered`, slice 3).
+This is the only module that writes it, for both channels, and every write
+goes through store.update (one lock, one journal):
+
+channel "form"      a form or a review page (many fields, approvals). Opened and
+                    closed by the form / review server process (`open_form`,
+                    `close_page`); the CLI cannot answer it.
 channel "question"  Codex's Question tool, 2-4 options, only for choices that
                     do not block delivery; answered through the CLI with the
                     user's words as evidence.
 A new question while one is waiting is refused and the waiting one is
 returned, so a second chat shows the same question instead of asking again.
+A server that stops because its keep time ran out leaves the record `waiting`:
+running out of time is not an answer and nothing is chosen for the user.
 """
 
 from __future__ import annotations
@@ -25,13 +31,21 @@ def public(q: dict | None) -> dict | None:
     return {k: q.get(k) for k in _PUBLIC} if q else None
 
 
-def current(kit: paths.Kit) -> dict | None:
-    return store.load_question(kit)
+def _kit(kit) -> paths.Kit:
+    """The form server passes a folder; the CLI passes an opened kit."""
+    return kit if isinstance(kit, paths.Kit) else paths.Kit(kit)
 
 
-def waiting(kit: paths.Kit) -> dict | None:
+def current(kit) -> dict | None:
+    return store.load_question(_kit(kit))
+
+
+def waiting(kit) -> dict | None:
     q = current(kit)
     return q if q and q.get("status") == "waiting" else None
+
+
+read, pending = current, waiting          # names the form server uses
 
 
 def _options(options) -> list[dict]:
@@ -86,7 +100,8 @@ def ask(kit: paths.Kit, channel: str, text: str, options=None, command: str | No
     return store.update(kit, mutate, "question.ask", command).result
 
 
-def _close(kit: paths.Kit, op: str, qid: str | None, fn) -> dict:
+def _close(kit, op: str, qid: str | None, fn) -> dict:
+    kit = _kit(kit)
     def mutate(tx: store.Tx) -> dict:
         q = tx.question
         if not q or (qid and q.get("id") != qid):
@@ -125,20 +140,72 @@ def answer(kit: paths.Kit, qid: str, value: str, evidence: str) -> dict:
     return _close(kit, "question.answer", qid, fn)
 
 
-def mark_answered(kit: paths.Kit, qid: str, answer_value: dict) -> dict:
-    """For the form / review-page process (slice 3): the user submitted the page."""
-    def fn(q: dict) -> None:
-        q["status"], q["answer"] = "answered", answer_value
+def open_form(kit, *, form: str, page_id: str, url: str, text: str, blocks: dict, pid: int) -> dict:
+    """FOR THE FORM / REVIEW SERVER: write the waiting record of its page.
 
-    return _close(kit, "question.answered_by_form", qid, fn)
+    A waiting record of the same form whose server died is taken over: the
+    question keeps its id and creation time. Any other waiting question refuses
+    the page (QUESTION_ALREADY_WAITING)."""
+    kit = _kit(kit)
+
+    def mutate(tx: store.Tx) -> dict:
+        old = tx.question
+        reuse = None
+        if old and old.get("status") == "waiting":
+            if (old.get("channel") != "form" or old.get("form") != form
+                    or (old.get("blocks") or {}).get("stage") != (blocks or {}).get("stage")):
+                raise GuiError("QUESTION_ALREADY_WAITING",
+                               "Đang có một câu hỏi khác chờ người dùng trả lời; không mở trang mới.",
+                               EXIT_USER, question=public(old))
+            reuse = old
+        if reuse is None:
+            n = tx.state["counters"].get("question", 0) + 1
+            tx.state["counters"]["question"] = n
+        tx.question = {"schema": "gui.question/2", "id": reuse["id"] if reuse else f"q_{n:04d}", "channel": "form",
+                       "form": form, "page_id": page_id, "url": url, "text": str(text), "options": [],
+                       "blocks": dict(blocks or {}), "status": "waiting",
+                       "created": reuse["created"] if reuse else io.now(),
+                       "answer": None, "evidence": None, "pid": pid}
+        return dict(tx.question)
+
+    return store.update(kit, mutate, "question.open_form", (blocks or {}).get("command")).result
+
+
+def close_page(kit, page_id: str, status: str, *, answer=None, evidence=None,
+               files: dict[str, bytes] | None = None) -> dict | None:
+    """FOR THE FORM / REVIEW SERVER: the user submitted (`answered`) or closed
+    (`cancelled`) the page. Only when the record still belongs to `page_id` and
+    waits; otherwise nothing changes and None is returned. `files` (kit path ->
+    bytes, e.g. the brief of a form) are written in the same journalled write."""
+    kit = _kit(kit)
+    if status not in ("answered", "cancelled"):
+        raise GuiError("QUESTION_STATUS_INVALID", f"Trạng thái không hợp lệ: {status}")
+    q = current(kit)
+    if not q or q.get("page_id") != page_id or q.get("status") != "waiting":
+        return None
+
+    def mutate(tx: store.Tx):
+        q = tx.question
+        if not q or q.get("page_id") != page_id or q.get("status") != "waiting":
+            tx.data["noop"] = True
+            return None
+        for rel, data in (files or {}).items():
+            tx.write_bytes(rel, data)
+        q.update(status=status, answer=answer, evidence=evidence, closed=io.now())
+        return dict(q)
+
+    op = "question.answered_by_form" if status == "answered" else "question.closed_by_page"
+    return store.update(kit, mutate, op, (q.get("blocks") or {}).get("command")).result
 
 
 def cancel(kit: paths.Kit, evidence: str, qid: str | None = None) -> dict:
-    """Cancel the waiting question; needs the user's words (QT-047)."""
+    """Cancel the waiting question (either channel); needs the user's words (QT-047)."""
     if not str(evidence or "").strip():
         raise GuiError("EVIDENCE_MISSING", "Hủy câu hỏi cần --evidence là lời người dùng.")
 
     def fn(q: dict) -> None:
-        q["status"], q["evidence"] = "cancelled", str(evidence)
+        q["status"] = "cancelled"
+        q["evidence"] = ({"channel": "chat", "quote": str(evidence).strip()} if q.get("channel") == "form"
+                         else str(evidence))
 
     return _close(kit, "question.cancel", qid, fn)

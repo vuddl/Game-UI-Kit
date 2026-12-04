@@ -226,7 +226,9 @@ def test_nested_params_follow_their_own_rules():
 
 def test_null_policy_value_is_not_passed_to_the_gate():
     assert "allow_hidden_type_regex" not in POL.effective_params("psd.hidden_editable_text").params
-    assert "forbid_name_regex" not in POL.effective_params("psd.truncated_by_mask").params
+    # not null any more: the runner always checks *_partial names (asset cut by a mask, SX-055)
+    eff = POL.effective_params("psd.truncated_by_mask", {"forbid_name_regex": "^never$"})
+    assert eff.params["forbid_name_regex"] == "_partial$" and eff.rejected[0]["reason"] == "locked"
 
 
 # ------------------------------------------------------------------ run_gate

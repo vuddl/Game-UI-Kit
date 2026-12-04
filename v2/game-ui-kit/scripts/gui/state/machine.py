@@ -80,6 +80,16 @@ def _active_run(state: dict, command: str) -> dict:
     return run
 
 
+def require_stage(run: dict, command: str, stage: str) -> None:
+    """A business command of `stage` may run only when every earlier stage is passed or skipped (exit 5)."""
+    names = S.order(command, run)
+    early = [n for n in names[:names.index(stage)]
+             if (run["stages"].get(n) or {}).get("status") not in ("passed", "skipped")]
+    if early:
+        raise GuiError("STAGE_NOT_CURRENT", f"Chưa tới bước {stage}: còn bước {early[0]} chưa xong.", EXIT_ROLE,
+                       stage=stage, unfinished=early, fix=f"Gọi `{command} next` và làm theo action.")
+
+
 def step(kit: paths.Kit, command: str, text: str) -> dict:
     _check_command(command)
 
@@ -104,8 +114,16 @@ def _records(kit: paths.Kit, rels: list[str] | None, what: str) -> list[dict]:
 
 def set_stage(kit: paths.Kit, command: str, stage: str, status: str, inputs: list[str] | None = None,
               outputs: list[str] | None = None, reason: str | None = None, step_text: str | None = None,
-              tx_hook=None) -> dict:
-    """Record a stage result. `passed` needs artifacts (outputs) and every earlier stage passed/skipped."""
+              tx_hook=None, approvals: list[dict] | None = None, brief_approvals: bool = False,
+              extra: dict | None = None) -> dict:
+    """Record a stage result. `passed` needs artifacts (outputs) and every earlier stage passed/skipped.
+
+    A review stage (S.REVIEW_STAGES) passes only through the signed ledger:
+    `approvals` is the `require` list of data.approval_signed (built by the
+    caller from kit facts), or `brief_approvals=True` for the brief stage (the
+    subjects are the brief's sources). The gate runs here, every time.
+    Only business commands call this function; the CLI has no command that
+    sets a stage."""
     _check_command(command)
     fixed = S.STAGE_ORDER.get(command)
     if fixed and stage not in fixed:
@@ -118,6 +136,16 @@ def set_stage(kit: paths.Kit, command: str, stage: str, status: str, inputs: lis
     if status == "passed" and not outs:
         raise GuiError("STAGE_WITHOUT_ARTIFACT", "Stage đạt phải có file kết quả (outputs).", EXIT_GATE,
                        codes=["PASSED_WITHOUT_ARTIFACT"], stage=stage)
+
+    approval_ids: list[str] = []
+    if status == "passed" and stage in S.REVIEW_STAGES:
+        from ..runner import approval as A
+
+        if not approvals and not brief_approvals:
+            raise GuiError("APPROVAL_NOT_SIGNED", "Stage duyệt chỉ đạt khi có bản ghi duyệt có chữ ký.", EXIT_GATE,
+                           codes=["APPROVAL_UNVERIFIED"], stage=stage)
+        r = A.require_signed(kit, None if brief_approvals else approvals, stage)
+        approval_ids = [c["approval_id"] for c in r.details.get("checked") or [] if c.get("approval_id")]
 
     def mutate(tx: store.Tx) -> dict:
         run = _active_run(tx.state, command)
@@ -140,6 +168,16 @@ def set_stage(kit: paths.Kit, command: str, stage: str, status: str, inputs: lis
             rec["outputs"] = outs
         if reason:
             rec["reason"] = reason
+        elif status != "skipped":
+            rec.pop("reason", None)
+        for key in ("codes", "problems", "review_notes", "rejected_plan_sha256", "gate"):
+            rec.pop(key, None)
+        if extra:
+            rec.update(extra)
+        if approval_ids:
+            rec["approvals"] = approval_ids
+            if approvals:
+                rec["approval_require"] = approvals
         if tx_hook:
             tx_hook(tx, run, rec)
         after = names[names.index(stage) + 1:] if status in ("passed", "skipped") else []

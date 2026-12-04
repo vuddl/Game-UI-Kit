@@ -22,6 +22,12 @@ SCHEMAS: dict[str, dict[str, str]] = {
                        "status": "str", "created": "str"},
     "gui.handoff/2": {"rev": "int", "current": "str?", "runs": "dict"},
     "gui.policy/2": {"version": "str", "gates": "dict", "thresholds": "list", "delegation": "dict"},
+    "gui.brief.export/2": {"submission_id": "str", "submitted": "str", "formats": "list", "sources": "list",
+                           "layouts": "list", "requested_states": "list"},
+    "gui.export.sources/2": {"run_id": "str", "submission_id": "str", "layouts": "dict", "screens": "dict"},
+    "gui.plan/2": {"run_id": "str", "targets": "dict", "components": "dict", "sheets": "dict",
+                   "image_gen_total": "int"},
+    "gui.plan_review/2": {"run_id": "str", "plan_sha256": "str", "approvals": "list", "image_gen_max": "int"},
 }
 
 

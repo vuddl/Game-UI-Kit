@@ -43,7 +43,8 @@ def test_c2_on_a_v2_kit(tmp_path, keyhome):
     shutil.copytree(spec["path"], kit)
     assert run(kit, spec).ok                                     # the old kit, as recorded in DLV-004
 
-    (kit / "kit.json").write_text(json.dumps({"schema": "gui.kit/2", "kit_id": "k_c2attack"}), encoding="utf-8")
+    (kit / "kit.json").write_text(json.dumps({"schema": "gui.kit/2", "kit_id": "k_c2attack", "project": {},
+                                               "created": "2026-12-04T00:00:00Z"}), encoding="utf-8")
     r = run(kit, spec)                                           # same files, now a v2 kit: nothing is signed
     assert not r.ok and "TARGET_NOT_APPROVED" in r.codes
 

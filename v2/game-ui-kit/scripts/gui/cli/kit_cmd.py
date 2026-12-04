@@ -26,7 +26,7 @@ def register(groups, common) -> None:
     p = sub.add_parser("resolve", help="cho biết kit của thư mục làm việc")
     common(p)
     p.set_defaults(handler=resolve)
-    p = sub.add_parser("doctor", help="kiểm Python, thư viện, policy")
+    p = sub.add_parser("doctor", help="kiểm Python, thư viện, policy, integrity.json, sổ duyệt của kit")
     common(p)
     p.set_defaults(handler=doctor)
 
@@ -80,14 +80,34 @@ def doctor(args):
                 problems.append("gate chưa có trong policy: " + ", ".join(unknown))
     except GuiError as exc:
         problems.append(exc.message)
-    kit_info = None
+    from ..kit import integrity
+
+    integ = integrity.check()
+    if integ["status"] == "missing":
+        problems.append("thiếu integrity.json của skill")
+    elif integ["status"] != "ok":
+        n = len(integ["changed"]) + len(integ["missing"]) + len(integ["extra"])
+        problems.append(f"mã skill khác integrity.json ({n} file): "
+                        + ", ".join((integ["changed"] + integ["missing"] + integ["extra"])[:5]))
+    kit_info = approvals = None
     if getattr(args, "kit", None):
         from . import open_kit
-        kit_info = _kit_info(open_kit(args))
+        from ..ask import approvals as AP
+
+        kit = open_kit(args)                       # a downgraded kit stops here (KIT_DOWNGRADED)
+        kit_info = _kit_info(kit)
+        kit_info["registered_v2"] = bool(registry.registered(kit.root))
+        if not kit_info["registered_v2"]:
+            problems.append("kit chưa đăng ký trong registry (chạy `kit init`)")
+        approvals = AP.status(kit.root)
+        if approvals["status"] == "invalid":
+            problems.append("sổ duyệt không hợp lệ: " + ", ".join(approvals["codes"]))
     ok = not problems
     return {"ok": ok, "python": sys.version.split()[0], "libraries": libs, "missing": missing,
             "policy": policy_info, "home": str(paths.home()).replace("\\", "/"), "kit": kit_info,
-            "integrity": "chưa có integrity.json (lát sau)", "photoshop": "chưa kiểm (lát 8)",
+            "approvals": approvals,
+            "integrity": {k: integ[k] for k in ("status", "changed", "missing", "extra", "tree_sha256", "files")},
+            "photoshop": "chưa kiểm (lát 8)",
             "problems": problems,
             "message": "Môi trường đạt." if ok else "Môi trường chưa đạt: " + "; ".join(problems)}, \
         EXIT_OK if ok else EXIT_USAGE

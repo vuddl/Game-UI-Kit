@@ -27,12 +27,13 @@ def _common(p: argparse.ArgumentParser) -> None:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    from . import gate_cmd, info, kit_cmd, question_cmd, reset, run_cmd
+    from . import ask_cmd, gate_cmd, info, kit_cmd, question_cmd, reset, run_cmd
 
     parser = _Parser(prog="gui.py", description="game-ui-kit v2")
     groups = parser.add_subparsers(dest="group", required=True, parser_class=_Parser)
     kit_cmd.register(groups, _common)
     run_cmd.register(groups, _common, COMMANDS)
+    ask_cmd.register(groups, _common)
     question_cmd.register(groups, _common)
     gate_cmd.register(groups, _common)
     info.register(groups, _common)

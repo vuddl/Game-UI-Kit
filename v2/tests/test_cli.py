@@ -69,8 +69,9 @@ def test_kit_commands(home, project, monkeypatch):
 
 def test_begin_done_question_flow(kit):
     k = ("--kit", kit.root)
-    assert run("export", "begin", "--from-mockup", "--screen", "shop", *k)[0]["status"] == "START"
-    assert store.load(kit)["runs"]["export"]["origin"] == {"command": "mockup", "screens": ["shop"]}
+    payload, code = run("export", "begin", "--from-mockup", "--screen", "shop", *k)
+    assert code == 2 and payload["code"] == "MOCKUP_NOT_APPROVED"           # no approved demo of shop in the ledger
+    assert run("export", "begin", *k)[0]["status"] == "START"               # (--from-mockup with a demo: test_export.py)
     assert run("export", "begin", *k)[0]["status"] == "CONTINUE"
     payload, code = run("question", "ask", "--text", "Thử lại hay dừng?", "--options", "retry=Thử lại",
                         "stop=Dừng", "--stage", "masters", *k)

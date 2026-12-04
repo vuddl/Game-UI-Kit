@@ -67,7 +67,9 @@
   "delivery.background_scope": "",
   "flow.no_done_with_pending_question": "G4; không có param",
   "flow.single_question_record": "",
-  "flow.state_consistent": "lát 2; không có param"
+  "flow.state_consistent": "lát 2; không có param",
+  "data.brief_schema": "lát 4 (E2): brief export đúng gui.brief.export/2; gate tự đọc brief và ảnh nguồn",
+  "data.component_plan": "lát 4 (E4): kế hoạch component (K3/M4, S2/N4, S3/N3, SX-051/052/055); gate tự đọc brief, plan, ảnh nguồn"
  },
  "thresholds": [
   {
@@ -1110,14 +1112,14 @@
    "decision": "M7"
   },
   {
-   "id": "U.psd.truncated_by_mask.forbid_name_regex",
+   "id": "SX055.psd.truncated_by_mask.forbid_name_regex",
    "gate": "psd.truncated_by_mask",
    "param": "forbid_name_regex",
-   "value": null,
+   "value": "_partial$",
    "rule": "exact",
-   "status": "unconfirmed",
-   "decision": "M7",
-   "note": "gate mặc định không kiểm tên; ca hồi quy truyền '_partial$'"
+   "status": "decided",
+   "decision": "SX-055 / phản hồi 04/12 (asset cắt cụt theo mask)",
+   "note": "runner luôn kiểm tên *_partial; trước đây null làm kiểm tra này tắt khi chạy qua runner"
   },
   {
    "id": "fact.psd.truncated_by_mask.instance_groups",
@@ -2700,6 +2702,130 @@
    "rule": "exact",
    "status": "decided",
    "decision": "Q2"
+  },
+  {
+   "id": "K1.data.brief_schema.formats",
+   "gate": "data.brief_schema",
+   "param": "formats",
+   "value": [
+    "sprites_png",
+    "ui_kit",
+    "components_psd",
+    "screen_psd",
+    "zip"
+   ],
+   "rule": "exact",
+   "status": "decided",
+   "decision": "K1/Đ7",
+   "note": "unity ẩn tới khi có gate (Đ7)"
+  },
+  {
+   "id": "M4.data.brief_schema.states",
+   "gate": "data.brief_schema",
+   "param": "states",
+   "value": [
+    "pressed",
+    "disabled"
+   ],
+   "rule": "exact",
+   "status": "decided",
+   "decision": "M4"
+  },
+  {
+   "id": "S3.data.component_plan.phash_max_distance",
+   "gate": "data.component_plan",
+   "param": "phash_max_distance",
+   "value": 6,
+   "rule": "detect_up",
+   "status": "decided",
+   "decision": "S3/N3",
+   "note": "crop demo của hai component khác nhau gần trùng → phải chung master"
+  },
+  {
+   "id": "N4.data.component_plan.oversize_max_ratio",
+   "gate": "data.component_plan",
+   "param": "oversize_max_ratio",
+   "value": 1.5,
+   "rule": "max",
+   "status": "decided",
+   "decision": "N4"
+  },
+  {
+   "id": "N1.data.component_plan.pad_max_px",
+   "gate": "data.component_plan",
+   "param": "pad_max_px",
+   "value": 3,
+   "rule": "max",
+   "status": "decided",
+   "decision": "N1",
+   "note": "export_size chỉ được lớn hơn chỗ đặt lớn nhất phần đệm chia hết cho 4"
+  },
+  {
+   "id": "N8.data.component_plan.size_tolerance_px",
+   "gate": "data.component_plan",
+   "param": "size_tolerance_px",
+   "value": 4,
+   "rule": "max",
+   "status": "decided",
+   "decision": "N8"
+  },
+  {
+   "id": "N8.data.component_plan.size_tolerance_ratio",
+   "gate": "data.component_plan",
+   "param": "size_tolerance_ratio",
+   "value": 0.02,
+   "rule": "max",
+   "status": "decided",
+   "decision": "N8"
+  },
+  {
+   "id": "SX-055.data.component_plan.forbid_name_regex",
+   "gate": "data.component_plan",
+   "param": "forbid_name_regex",
+   "value": "_partial(_|$)",
+   "rule": "exact",
+   "status": "decided",
+   "decision": "SX-055"
+  },
+  {
+   "id": "U.data.component_plan.stretch_compact_ratio",
+   "gate": "data.component_plan",
+   "param": "stretch_compact_ratio",
+   "value": 0.75,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "trục giãn: export_size <= tỷ lệ này x chỗ đặt lớn nhất (S2 'bản gọn'); độ gọn thật đo ở sprite.optimal_size (M5)"
+  },
+  {
+   "id": "U.data.component_plan.stretch_compact_floor_px",
+   "gate": "data.component_plan",
+   "param": "stretch_compact_floor_px",
+   "value": 128,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "chỗ đặt lớn nhất trên trục giãn <= số này thì không đòi gọn hơn"
+  },
+  {
+   "id": "U.data.component_plan.region_iou_max",
+   "gate": "data.component_plan",
+   "param": "region_iou_max",
+   "value": 0.9,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "hai component khác nhau chiếm cùng một vùng (IoU lớn hơn số này) là lỗi"
+  },
+  {
+   "id": "U.data.component_plan.crop_min_side_px",
+   "gate": "data.component_plan",
+   "param": "crop_min_side_px",
+   "value": 24,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "crop nhỏ hơn số này không so pHash"
   }
  ]
 }

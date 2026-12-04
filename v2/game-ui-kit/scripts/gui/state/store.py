@@ -227,6 +227,12 @@ def update(kit: paths.Kit, mutate: Callable[[Tx], Any], op: str, command: str | 
         try:
             tx.result = mutate(tx)
             state = tx.state
+            if tx.files:                    # a file this write replaced may be the input/output of a passed stage
+                for cmd, run in state["runs"].items():
+                    if run.get("status") in ("active", "paused") and cmd not in stale:
+                        hit = S.mark_stale(kit.root, cmd, run)
+                        if hit:
+                            stale[cmd] = hit
             state["rev"] += 1
             state["writer"] = {"role": kit.role, "at": io.now(), "pid": os.getpid()}
             schema.check(state, "gui.state/2", paths.STATE)

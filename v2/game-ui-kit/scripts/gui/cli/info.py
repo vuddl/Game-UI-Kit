@@ -37,8 +37,21 @@ def _approvals(kit: paths.Kit) -> list[dict]:
     path = kit.path("approvals/ledger.jsonl")
     if not path.is_file():
         return []
+    try:
+        lines = io.read_lines(path)
+    except Exception:
+        return []                                   # the book is damaged: `ledger` below says so
     return [{"id": a.get("id"), "kind": a.get("kind"), "subject": (a.get("subject") or {}).get("id"),
-             "value": (a.get("answer") or {}).get("value"), "at": a.get("at")} for a in io.read_lines(path)]
+             "value": (a.get("answer") or {}).get("value"), "at": a.get("at")} for a in lines]
+
+
+def _ledger(kit: paths.Kit) -> dict:
+    """Is the book intact (signatures, chain, shown copies)? Lines of a damaged book prove nothing."""
+    from ..ask import approvals as AP
+
+    st = AP.status(kit.root)
+    return {"status": st["status"], "lines": st["lines"], "codes": st["codes"],
+            "in_force": len(st["in_force"])}
 
 
 def info(args):
@@ -64,7 +77,10 @@ def info(args):
     expired = [d for d in state["delegations"] if not delegation.is_active(d)]
     pol = P.load()
     cur = state.get("current")
-    if waiting:
+    ledger = _ledger(kit)
+    if ledger["status"] == "invalid":
+        message = "Sổ duyệt không hợp lệ (" + ", ".join(ledger["codes"]) + "): không lần duyệt nào còn được tính."
+    elif waiting:
         message = f"Đang chờ người dùng trả lời: {waiting.get('text')}"
     elif cur:
         message = f"Đang chạy ${cur}, stage {runs[cur]['stage']}: {runs[cur]['step']}"
@@ -82,6 +98,7 @@ def info(args):
         "delegations": {"active": active, "expired": [d.get("id") for d in expired]},
         "briefs": {"setup": _brief_setup(kit), "export": _brief_export(kit)},
         "approvals": _approvals(kit),
+        "ledger": ledger,
         "policy": {"version": pol.version, "sha256": pol.sha256},
         "message": message,
     }

@@ -1,4 +1,4 @@
-"""<setup|wireframe|mockup|export> begin | done."""
+"""<setup|wireframe|mockup|export> begin | done (export also: next, add-source, prepare, plan — export_cmd)."""
 
 from __future__ import annotations
 
@@ -23,6 +23,9 @@ def register(groups, common, commands) -> None:
         p = sub.add_parser("done", help="kết thúc lệnh")
         common(p)
         p.set_defaults(handler=done, run_command=name)
+        if name == "export":
+            from . import export_cmd
+            export_cmd.extend(sub, common)
 
 
 def begin(args):
@@ -31,9 +34,14 @@ def begin(args):
     kit = open_kit(args)
     origin = None
     if getattr(args, "from_mockup", False):
-        origin = {"command": "mockup", "screens": list(dict.fromkeys(args.screen))}
+        from ..export import intake
+        origin = {"command": "mockup", "screens": intake.check_from_mockup(kit, args.screen)}
     out = machine.begin(kit, args.run_command, origin)
-    return {"ok": True, **out, "message": _MESSAGES[out["status"]]}, EXIT_OK
+    if args.run_command == "export":
+        from ..export import flow
+        out["then"] = flow.cmd(kit, "export next")
+    return {"ok": True, **out, "message": _MESSAGES[out["status"]]
+            + (" Gọi `export next` và làm đúng action được trả." if args.run_command == "export" else "")}, EXIT_OK
 
 
 def done(args):

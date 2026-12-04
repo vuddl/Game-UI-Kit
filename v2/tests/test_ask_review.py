@@ -15,7 +15,8 @@ import pytest
 
 from _ask_helpers import SCRIPTS, Browser, gate, keyhome, make_kit, png, review_spec, vkit  # noqa: F401
 from gui.ask import approvals as AP
-from gui.ask import question, server
+from gui.ask import server
+from gui.state import pending as question          # the ONE question record (Q2)
 from gui.ask._util import sha256_file
 from gui.ask.review import ReviewPage
 
@@ -257,7 +258,11 @@ def _ping(url):
         return False
 
 
-def test_detached_process_end_to_end(vkit, tmp_path):
+def test_detached_process_end_to_end(vkit, tmp_path, monkeypatch):
+    # a page from a free spec file exists only for this kind of internal test; the main CLI builds
+    # review pages from the state (`review open --stage`, test_export.py)
+    assert server.open_detached(vkit, "review", str(tmp_path / "x.json"), browser=False)[1]["status"] == "ERROR"
+    monkeypatch.setenv(server.INTERNAL_TEST_ENV, "1")
     spec_file = tmp_path / "page.json"
     spec_file.write_text(json.dumps(pair_spec(vkit)), encoding="utf-8")
     code, out = server.open_detached(vkit, "review", str(spec_file), keep=120, browser=False)
@@ -273,9 +278,12 @@ def test_detached_process_end_to_end(vkit, tmp_path):
         assert other[0] == 3 and other[1]["status"] == "WAITING_OTHER"
         assert question.read(vkit) == q
         # the stand-alone CLI reports WAITING and exits 3
-        cli = subprocess.run([sys.executable, "-m", "gui.ask", "wait", "--kit", str(vkit), "--timeout", "0.5"],
-                             cwd=str(SCRIPTS), capture_output=True, text=True, encoding="utf-8")
+        cli = subprocess.run([sys.executable, str(SCRIPTS / "gui.py"), "ask", "wait", "--kit", str(vkit),
+                              "--timeout", "0.5"], capture_output=True, text=True, encoding="utf-8")
         assert cli.returncode == 3 and json.loads(cli.stdout)["status"] == "WAITING"
+        old = subprocess.run([sys.executable, "-m", "gui.ask", "review", "--spec", str(spec_file), "--kit", str(vkit)],
+                             cwd=str(SCRIPTS), capture_output=True, text=True, encoding="utf-8")
+        assert old.returncode == 2                     # the stand-alone review/open/wait commands are gone
         assert not AP.ledger_path(vkit).exists()
 
         class Remote:                      # the Browser helper only needs these three
@@ -293,9 +301,10 @@ def test_detached_process_end_to_end(vkit, tmp_path):
                 break
             time.sleep(0.2)
         assert not _ping(url)
-        verify = subprocess.run([sys.executable, "-m", "gui.ask", "verify", "--kit", str(vkit)],
-                                cwd=str(SCRIPTS), capture_output=True, text=True, encoding="utf-8")
-        assert verify.returncode == 0 and json.loads(verify.stdout)["status"] == "OK"
+        info = subprocess.run([sys.executable, str(SCRIPTS / "gui.py"), "info", "--kit", str(vkit)],
+                              capture_output=True, text=True, encoding="utf-8")
+        assert info.returncode == 0 and json.loads(info.stdout)["ledger"] == {
+            "status": "ok", "lines": 2, "codes": [], "in_force": 2}
     finally:
         if question.pending(vkit):
             server.cancel(vkit, "test cleanup")     # the child stops within 2 s when its record is no longer waiting

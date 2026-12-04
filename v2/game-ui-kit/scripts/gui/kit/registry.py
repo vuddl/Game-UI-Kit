@@ -1,6 +1,13 @@
 """project source <-> kit (design 3.1). One resolve order, no `.active` file:
 --kit <path>  ->  registry.json by the source project of the working folder
 ->  ask the user (exit 3).
+
+The registry lives OUTSIDE the kit and remembers every kit `kit init` made as
+a v2 kit (`"v2": true`, its kit_id). A registered kit whose kit.json is gone
+or names another kit, or whose approval ledger disappeared, is DOWNGRADED:
+without kit.json the gates would read it as an old kit and accept approvals
+from plain files. `downgraded()` is asked by the runner before every gate and
+by `resolve`; the answer is fail-closed (KIT_DOWNGRADED).
 """
 
 from __future__ import annotations
@@ -10,7 +17,7 @@ import secrets
 from pathlib import Path
 
 from . import boundary, io, paths, schema
-from .errors import EXIT_USER, GuiError
+from .errors import EXIT_GATE, EXIT_USER, GuiError
 
 REGISTRY = "registry.json"
 
@@ -60,7 +67,8 @@ def init_kit(project: Path | str, name: str | None = None, kit_root: Path | str 
                        project=str(kit.project))
     data = load(home)
     entry = data["projects"].setdefault(_key(project), {"path": str(project).replace("\\", "/"), "kits": {}})
-    entry["kits"][name] = {"path": str(root).replace("\\", "/"), "kit_id": kit.kit_id}
+    entry["kits"][name] = {"path": str(root).replace("\\", "/"), "kit_id": kit.kit_id, "v2": True,
+                           "schema": kit.meta["schema"], "registered": io.now()}
     entry["default"] = entry.get("default") or name
     _save(data, home)
     return kit, created
@@ -79,13 +87,60 @@ def find_for_cwd(cwd: Path | str | None = None, home: Path | None = None) -> dic
     return best
 
 
+def registered(path: Path | str, home: Path | None = None) -> dict | None:
+    """Registry record {"path", "kit_id", "v2", "root"} of the v2 kit that IS or CONTAINS `path`, or None."""
+    data = load(home)
+    for entry in data["projects"].values():
+        for rec in (entry.get("kits") or {}).values():
+            if isinstance(rec, dict) and rec.get("v2") and rec.get("path") and boundary.inside(path, rec["path"]):
+                return dict(rec, root=boundary.norm(rec["path"]))
+    return None
+
+
+def downgraded(path: Path | str, home: Path | None = None) -> dict | None:
+    """Why the registered v2 kit holding `path` no longer looks like one, or None when it is intact
+    (or `path` is not in a registered kit: fixtures, old corpus kits)."""
+    rec = registered(path, home)
+    if rec is None:
+        return None
+    root, kit_id = rec["root"], rec.get("kit_id")
+    meta = None
+    try:
+        meta = io.read_json_opt(root / paths.KIT_FILE)
+    except GuiError:
+        pass
+    if not isinstance(meta, dict):
+        return {"kit": str(root), "kit_id": kit_id, "reason": "kit_json_missing"}
+    if meta.get("schema") != "gui.kit/2" or meta.get("kit_id") != kit_id:
+        return {"kit": str(root), "kit_id": kit_id, "reason": "kit_json_changed", "found": meta.get("kit_id")}
+    from ..runner import sign                      # the head beside the key says a ledger existed
+    try:
+        head_file = sign.head_path(kit_id, "approvals")
+    except Exception:
+        return {"kit": str(root), "kit_id": kit_id, "reason": "kit_id_invalid"}
+    if head_file.is_file() and not (root / "approvals" / "ledger.jsonl").is_file():
+        return {"kit": str(root), "kit_id": kit_id, "reason": "approvals_missing"}
+    return None
+
+
+def check_not_downgraded(path: Path | str, home: Path | None = None) -> None:
+    why = downgraded(path, home)
+    if why:
+        raise GuiError("KIT_DOWNGRADED",
+                       "Kit này đã đăng ký là kit v2 nhưng thiếu kit.json hoặc sổ duyệt (approvals). "
+                       "Không dùng tiếp được; báo người dùng, không tự tạo lại file.", EXIT_GATE,
+                       codes=["KIT_DOWNGRADED"], **why)
+
+
 def resolve(kit_arg: str | None = None, cwd: Path | str | None = None, home: Path | None = None,
             role: str = "main", task_id: str | None = None) -> paths.Kit:
     if kit_arg:
+        check_not_downgraded(kit_arg, home)
         return paths.Kit(kit_arg, role, task_id)
     entry = find_for_cwd(cwd, home)
     if entry and entry.get("kits"):
         name = entry.get("default") if entry.get("default") in entry["kits"] else sorted(entry["kits"])[0]
+        check_not_downgraded(entry["kits"][name]["path"], home)
         return paths.Kit(entry["kits"][name]["path"], role, task_id)
     raise GuiError("KIT_UNRESOLVED",
                    "Chưa biết kit nào: thư mục làm việc không thuộc project đã đăng ký. "

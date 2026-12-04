@@ -1,0 +1,124 @@
+"""ask open | wait | cancel, and review open --stage (design 4.1, 4.5).
+
+`ask open <form>` and `review open --stage <stage>` start the localhost page
+as a detached process. A review page is built by the script from the kit's
+state, plan and reports: there is no option to pass images, a question or a
+spec. Answers are written by the page's own process when the user presses
+the button; no command here records an answer.
+"""
+
+from __future__ import annotations
+
+from ..kit.errors import EXIT_OK, EXIT_ROLE, EXIT_USAGE, EXIT_USER, GuiError
+from ..state import stages as S
+from ..state import store
+
+FORMS = {"export": "export"}        # form name -> the command whose run it belongs to (more forms in later slices)
+
+
+def register(groups, common) -> None:
+    g = groups.add_parser("ask", help="form nhiều trường: mở, chờ, hủy")
+    sub = g.add_subparsers(dest="command", required=True, parser_class=type(g))
+    p = sub.add_parser("open", help="mở form trên trình duyệt")
+    common(p)
+    p.add_argument("form", choices=sorted(FORMS))
+    _page_opts(p)
+    p.set_defaults(handler=open_form)
+    p = sub.add_parser("wait", help="chờ người dùng gửi form / trang duyệt")
+    common(p)
+    p.add_argument("--timeout", type=float, default=30)
+    p.set_defaults(handler=wait)
+    p = sub.add_parser("cancel", help="hủy form / trang duyệt đang chờ (cần lời người dùng)")
+    common(p)
+    p.add_argument("--evidence", required=True, help="lời người dùng")
+    p.set_defaults(handler=cancel)
+
+    g = groups.add_parser("review", help="trang duyệt có ảnh, dựng từ state")
+    sub = g.add_subparsers(dest="command", required=True, parser_class=type(g))
+    p = sub.add_parser("open", help="mở trang duyệt của một stage")
+    common(p)
+    p.add_argument("--stage", required=True, choices=[s for s in S.REVIEW_STAGES if s != "brief"])
+    _page_opts(p)
+    p.set_defaults(handler=open_review)
+
+
+def _page_opts(p) -> None:
+    p.add_argument("--keep", type=int, default=86400, help="số giây trang còn mở")
+    p.add_argument("--no-browser", action="store_true", help="không tự mở trình duyệt (đưa link cho người dùng)")
+
+
+def _active(kit, command: str) -> dict:
+    state = store.load(kit)
+    run = state["runs"].get(command)
+    if state.get("current") != command or not run or run.get("status") != "active":
+        raise GuiError("RUN_NOT_ACTIVE", f"Lệnh {command} chưa chạy; gọi `{command} begin` trước.", EXIT_ROLE,
+                       command=command, current=state.get("current"))
+    return run
+
+
+def _opened(kit, code: int, out: dict, what: str) -> tuple[dict, int]:
+    from ..export.flow import cmd
+
+    status = out.get("status")
+    if status == "OPEN":
+        return {"ok": True, **out, "then": cmd(kit, "ask wait"),
+                "message": f"Đã mở {what}. Đưa link cho người dùng nếu trình duyệt không tự mở, rồi gọi `ask wait`. "
+                           "Không trả lời thay người dùng."}, EXIT_USER
+    if status == "WAITING_OTHER":
+        return {"ok": False, "code": "QUESTION_ALREADY_WAITING", **out,
+                "message": "Đang có câu hỏi/trang khác chờ người dùng; đưa lại đúng câu đó, không mở trang mới."}, EXIT_USER
+    return {"ok": False, "code": "PAGE_NOT_OPENED", **out,
+            "message": "Không mở được trang: " + str(out.get("message"))}, EXIT_USAGE
+
+
+def open_form(args):
+    from . import open_kit
+    from ..ask import server
+
+    kit = open_kit(args)
+    _active(kit, FORMS[args.form])
+    code, out = server.open_detached(kit.root, "form", args.form, keep=args.keep, browser=not args.no_browser)
+    return _opened(kit, code, out, f"form {args.form}")
+
+
+def open_review(args):
+    from . import open_kit
+    from ..ask import server
+
+    kit = open_kit(args)
+    run = _active(kit, "export")
+    if run.get("stage") != args.stage:
+        raise GuiError("STAGE_NOT_CURRENT", f"Chưa tới bước duyệt {args.stage}; stage hiện tại là {run.get('stage')}.",
+                       EXIT_ROLE, stage=run.get("stage"), fix="Gọi `export next` và làm theo action.")
+    code, out = server.open_detached(kit.root, "stage", args.stage, keep=args.keep, browser=not args.no_browser)
+    return _opened(kit, code, out, f"trang duyệt {args.stage}")
+
+
+_WAIT = {"SUBMITTED": "Người dùng đã gửi. Gọi `<lệnh> next` để làm tiếp.",
+         "CANCELLED": "Trang đã đóng mà chưa có câu trả lời. Hỏi người dùng muốn làm gì; không tự chọn thay.",
+         "WAITING": "Người dùng chưa trả lời. Gọi `ask wait` lại; không tự chọn thay người dùng.",
+         "TIMEOUT": "Trang đã đóng vì hết thời gian giữ, chưa có câu trả lời. Mở lại trang; không tự chọn thay.",
+         "NO_QUESTION": "Kit này chưa mở form hay trang duyệt nào."}
+
+
+def wait(args):
+    from . import open_kit
+    from ..ask import server
+
+    kit = open_kit(args)
+    code, out = server.wait(kit.root, args.timeout)
+    status = out.get("status")
+    return {"ok": code == 0, **out, "message": _WAIT.get(status, str(status))}, \
+        EXIT_OK if code == 0 else (EXIT_USAGE if status == "NO_QUESTION" else EXIT_USER)
+
+
+def cancel(args):
+    from . import open_kit
+    from ..ask import server
+
+    kit = open_kit(args)
+    code, out = server.cancel(kit.root, args.evidence)
+    if code == 0:
+        return {"ok": True, **out, "message": "Đã hủy trang đang chờ theo lời người dùng."}, EXIT_OK
+    return {"ok": False, "code": out.get("status"), **out,
+            "message": "Không có form/trang duyệt nào đang chờ, hoặc thiếu lời người dùng."}, EXIT_USAGE

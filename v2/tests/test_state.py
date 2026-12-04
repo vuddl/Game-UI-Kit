@@ -40,13 +40,30 @@ def _write(kit, command, files: dict, external=None):
     return store.update(kit, mutate, "write", command)
 
 
+@pytest.fixture
+def approvals_ok(monkeypatch):
+    """These tests are about the state machine. A review stage passes only through the signed
+    ledger (runner/approval.py); that check has its own tests (test_export.py), so it is
+    stubbed here and the stages are given a placeholder `approvals` list."""
+    from types import SimpleNamespace
+
+    from gui.runner import approval
+
+    monkeypatch.setattr(approval, "require_signed",
+                        lambda kit, require=None, stage=None: SimpleNamespace(details={"checked": []}))
+
+
+_SIGNED = [{"kind": "sprite_review", "subject": "stub"}]
+
+
 def _pass_all(kit, command="export", upto=None):
     for name in stages.EXPORT_STAGES:
         if name in ("psd_build", "psd_qa", "psd_review"):
             machine.set_stage(kit, command, name, "skipped", reason="chỉ sprite PNG")
         else:
             _write(kit, command, {f"work/{name}.txt": name})
-            machine.set_stage(kit, command, name, "passed", outputs=[f"work/{name}.txt"])
+            machine.set_stage(kit, command, name, "passed", outputs=[f"work/{name}.txt"],
+                              approvals=_SIGNED if name in stages.REVIEW_STAGES else None)
         if name == upto:
             break
 
@@ -108,7 +125,7 @@ def test_begin_after_done_starts_a_new_run(kit):
 
 
 # ------------------------------------------------------------------------ done
-def test_done_is_blocked_while_a_question_waits(kit):
+def test_done_is_blocked_while_a_question_waits(kit, approvals_ok):
     machine.begin(kit, "export")
     _pass_all(kit)
     q = pending.ask(kit, "question", "Giao luôn hay xem lại?", ["ship=Giao", "look=Xem lại"])
@@ -125,7 +142,7 @@ def test_done_is_blocked_while_a_question_waits(kit):
         assert _gate(kit, name).ok
 
 
-def test_done_needs_the_last_stage_passed(kit):
+def test_done_needs_the_last_stage_passed(kit, approvals_ok):
     machine.begin(kit, "export")
     err = _err(machine.done, kit, "export")
     assert err.code == "STAGE_NOT_PASSED" and err.exit_code == EXIT_GATE and err.extra["last_stage"] == "report"
@@ -164,11 +181,12 @@ def test_stage_rules(kit):
     assert rec["inputs_sha"] == stages.inputs_sha([])
 
 
-def test_changed_input_makes_the_stage_and_later_ones_stale(kit):
+def test_changed_input_makes_the_stage_and_later_ones_stale(kit, approvals_ok):
     machine.begin(kit, "export")
     _write(kit, "export", {"inputs/shop.png": "v1", "work/a.txt": "a", "work/b.txt": "b", "work/c.txt": "c"})
     machine.set_stage(kit, "export", "intake", "passed", inputs=["inputs/shop.png"], outputs=["work/a.txt"])
-    machine.set_stage(kit, "export", "brief", "passed", inputs=["work/a.txt"], outputs=["work/b.txt"])
+    machine.set_stage(kit, "export", "brief", "passed", inputs=["work/a.txt"], outputs=["work/b.txt"],
+                      approvals=_SIGNED)
     machine.set_stage(kit, "export", "prepare", "passed", inputs=["work/b.txt"], outputs=["work/c.txt"])
     machine.set_stage(kit, "export", "plan", "running")
     rec = store.load(kit)["runs"]["export"]["stages"]["brief"]
@@ -250,7 +268,8 @@ def test_form_question_cannot_be_answered_through_the_cli(kit):
     assert kit.read_json(paths.QUESTION)["url"] == "http://127.0.0.1:53124/"
     err = _err(pending.answer, kit, q["id"], "approve", "duyệt")
     assert err.code == "QUESTION_CHANNEL_FORBIDDEN" and pending.waiting(kit)
-    out = pending.mark_answered(kit, q["id"], {"value": "approve", "approval_id": "ap_0021"})   # the form process
+    assert pending.close_page(kit, "rv_other", "answered", answer={}) is None                   # not this page
+    out = pending.close_page(kit, "rv_55", "answered", answer={"value": "approve", "approval_id": "ap_0021"})   # the form process
     assert out["status"] == "answered"
 
 

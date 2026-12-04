@@ -55,8 +55,11 @@ def _options_from(source: str, kit: Path) -> list[dict]:
     raise ValueError(f"unknown options_from {source!r}")
 
 
-def load_form(name: str, kit: Path) -> dict:
-    """The form with its option lists resolved for this kit and machine."""
+def load_form(name: str, kit: Path, origin: dict | None = None) -> dict:
+    """The form with its option lists resolved for this kit and machine.
+    `origin` is the run's origin: {"command": "mockup", "screens": [...]} (export
+    begun with --from-mockup) fixes the source to the demos approved in the
+    ledger, limited to those screens."""
     path = FORMS / f"{slug(name)}.json"
     form = read_json(path)
     if not isinstance(form, dict) or not isinstance(form.get("questions"), list):
@@ -85,6 +88,16 @@ def load_form(name: str, kit: Path) -> dict:
             fixed[q["id"]] = rule["answer"]
             continue
         keep.append(q)
+    if isinstance(origin, dict) and origin.get("command") == "mockup" and "layouts" in by_id and "source" in by_id:
+        wanted = set(origin.get("screens") or [])
+        if wanted:
+            eff = approvals.effective(kit)
+            names = {str(r["subject"].get("layout") or r["subject"]["id"]) for r in eff["records"].values()
+                     if r["kind"] == "demo" and wanted & {str(r["subject"].get("screen")), str(r["subject"]["id"]),
+                                                          str(r["subject"].get("layout"))}}
+            by_id["layouts"]["options"] = [o for o in by_id["layouts"].get("options") or [] if o["value"] in names]
+        fixed["source"] = "existing"
+        keep = [q for q in keep if q["id"] not in ("source", "screens")]
     form["questions"] = keep
     form["fixed"] = fixed
     return form

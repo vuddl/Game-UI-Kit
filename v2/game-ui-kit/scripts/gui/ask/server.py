@@ -42,8 +42,11 @@ from types import SimpleNamespace
 from urllib.parse import parse_qs, urlparse
 
 from ..runner import sign as S
-from . import approvals, normalize, question
-from ._util import IMAGE_TYPES, inside, now_iso, write_json
+from ..kit.errors import GuiError
+from ..kit.io import json_bytes
+from ..state import pending as question     # the ONE question record (Q2)
+from . import approvals, normalize
+from ._util import IMAGE_TYPES, inside, now_iso
 from .forms import FORMS, MAX_UPLOAD, FormError, Uploads, load_form, paths_in, validate
 from .review import ReviewPage
 
@@ -56,7 +59,7 @@ class FormPage:
 
     def __init__(self, kit: Path, name: str):
         self.kit = Path(kit)
-        self.form = load_form(name, self.kit)
+        self.form = load_form(name, self.kit, _origin(self.kit, name))
         self.form_id = str(self.form.get("id") or name)
         self.normalizer = normalize.get(self.form_id)
         if self.normalizer is None:
@@ -78,6 +81,18 @@ class FormPage:
             prefill[first_files] = [self.uploads.public(k) for k in self.uploads.draft_keys]
         form = {k: self.form.get(k) for k in ("id", "title", "intro", "questions", "fixed")}
         return {"mode": "form", "form": form, "prefill": prefill}
+
+
+def _origin(kit: Path, form: str) -> dict | None:
+    """origin of the active run this form belongs to (export --from-mockup), or None."""
+    from ..kit import paths
+    from ..state import store
+
+    try:
+        run = store.load(paths.Kit(kit))["runs"].get(form) or {}
+    except GuiError:
+        return None
+    return run.get("origin") if run.get("status") == "active" else None
 
 
 class Session:
@@ -302,15 +317,17 @@ class Handler(BaseHTTPRequestHandler):
         records = approvals.append(srv.kit, lines)
         answer = {"approval_ids": [r["id"] for r in records],
                   "values": {r["subject"]["id"]: r["answer"]["value"] for r in records}}
+        files = None
         if brief is not None:
             for entry, record in zip(entries, records):
                 page.normalizer.bind(brief, entry, record, srv.kit_id)
-            write_json(srv.kit / out, brief)
+            files = {out: json_bytes(brief)}             # written with the answer, in one journalled write
+            answer.update(out=out, submission_id=page.submission_id)
+        question.close_page(srv.kit, srv.page_id, "answered", answer=answer,
+                            evidence={"channel": channel, "page_id": srv.page_id}, files=files)
+        if brief is not None:
             page.uploads.cleanup(paths_in(brief))        # attachments removed on the page are not kept
             page.uploads.clear_draft()
-            answer.update(out=out, submission_id=page.submission_id)
-        question.close(srv.kit, srv.page_id, "answered", answer=answer,
-                       evidence={"channel": channel, "page_id": srv.page_id})
         srv.status, srv.result = "SUBMITTED", answer
         self.reply_json(200, {"ok": True, "approval_ids": answer["approval_ids"]})
         srv.done.set()
@@ -322,9 +339,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if not self.session(body.get("sid")):
             return
-        question.close(srv.kit, srv.page_id, "cancelled",
-                       evidence={"channel": "page", "action": "Người dùng bấm \"Đóng, chưa trả lời\" trên trang",
-                                 "page_id": srv.page_id})
+        question.close_page(srv.kit, srv.page_id, "cancelled",
+                            evidence={"channel": "page", "action": "Người dùng bấm \"Đóng, chưa trả lời\" trên trang",
+                                      "page_id": srv.page_id})
         srv.status = "CANCELLED"
         self.reply_json(200, {"ok": True})
         srv.done.set()
@@ -332,11 +349,25 @@ class Handler(BaseHTTPRequestHandler):
 
 # --------------------------------------------------------------------- run
 
+INTERNAL_TEST_ENV = "GUI_ASK_INTERNAL_TEST"
+
+
 def make_page(kit: Path, mode: str, arg: str):
-    """mode "form": arg is the form name. mode "review": arg is the spec file."""
+    """mode "form": arg is the form name.
+    mode "stage": arg is a review stage; the page is built HERE from the kit's
+    state, plan and reports (design 4.5: nobody hands the page its images or
+    its question).
+    mode "review": arg is a spec file. Internal tests only (GUI_ASK_INTERNAL_TEST=1);
+    the main CLI has no command for it."""
     if mode == "form":
         return FormPage(kit, arg)
+    if mode == "stage":
+        from ..export import reviews
+        return ReviewPage(kit, reviews.build(Path(kit), arg))
     if mode == "review":
+        if os.environ.get(INTERNAL_TEST_ENV) != "1":
+            raise ValueError("a review page from a free spec file is for internal tests only; "
+                             "use `review open --stage <stage>`")
         from ._util import read_json
         return ReviewPage(kit, read_json(Path(arg)))
     raise ValueError(f"unknown mode {mode!r}")
@@ -348,10 +379,12 @@ def start(kit: Path, page, *, page_id: str | None = None) -> AskServer:
     srv = AskServer(kit, page)
     if page_id:
         srv.page_id = page_id
-    old = question.pending(kit)
-    reuse = old if old and old.get("channel") == "form" and old.get("form") == _form_name(page) else None
-    question.open_form(srv.kit, form=_form_name(page), page_id=srv.page_id, url=srv.url, text=page.title,
-                       blocks=page.blocks, pid=os.getpid(), reuse=reuse)
+    try:
+        question.open_form(srv.kit, form=_form_name(page), page_id=srv.page_id, url=srv.url, text=page.title,
+                           blocks=page.blocks, pid=os.getpid())
+    except BaseException:
+        srv.server_close()
+        raise
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv
 
@@ -408,12 +441,15 @@ def open_detached(kit: Path, mode: str, arg: str, *, keep: int = 86400, browser:
     try:
         page = make_page(kit, mode, arg)        # fail here, in the caller, on a bad form / spec
         S.read_kit_id(kit)
+    except GuiError:
+        raise
     except (ValueError, OSError, S.SignError) as exc:
         return 1, {"status": "ERROR", "message": str(exc)}
     name = _form_name(page)
     old = question.pending(kit)
     if old:
-        same = old.get("channel") == "form" and old.get("form") == name
+        same = (old.get("channel") == "form" and old.get("form") == name
+                and (old.get("blocks") or {}).get("stage") == (page.blocks or {}).get("stage"))
         if alive(old):
             if same:
                 return 3, {"status": "OPEN", "url": old["url"], "question": old["id"], "reused": True}
@@ -422,7 +458,7 @@ def open_detached(kit: Path, mode: str, arg: str, *, keep: int = 86400, browser:
         if not same:
             return 3, {"status": "WAITING_OTHER", "question": old["id"],
                        "message": "Một câu hỏi khác đang chờ người dùng trả lời."}
-    page_id = ("rv_" if mode == "review" else "fm_") + secrets.token_hex(4)
+    page_id = ("fm_" if mode == "form" else "rv_") + secrets.token_hex(4)
     cmd = [sys.executable, "-m", "gui.ask", "serve", mode, str(arg), "--kit", str(kit),
            "--keep", str(int(keep)), "--page-id", page_id] + ([] if browser else ["--no-browser"])
     env = dict(os.environ)
@@ -438,7 +474,7 @@ def open_detached(kit: Path, mode: str, arg: str, *, keep: int = 86400, browser:
             subprocess.Popen(cmd, creationflags=flags, **opts)
     else:
         subprocess.Popen(cmd, start_new_session=True, **opts)
-    for _ in range(200):
+    for _ in range(600):                    # up to 60 s: the child imports the gates before it can answer
         rec = question.read(kit)
         if rec and rec.get("page_id") == page_id:
             return 3, {"status": "OPEN", "url": rec["url"], "question": rec["id"], "reused": False}
@@ -486,5 +522,5 @@ def cancel(kit: Path, evidence: str) -> tuple[int, dict]:
     rec = question.pending(kit)
     if not rec or rec.get("channel") != "form":
         return 1, {"status": "NO_QUESTION"}
-    question.close(kit, rec["page_id"], "cancelled", evidence={"channel": "chat", "quote": evidence.strip()})
+    question.close_page(kit, rec["page_id"], "cancelled", evidence={"channel": "chat", "quote": evidence.strip()})
     return 0, {"status": "CANCELLED", "question": rec["id"]}

@@ -20,6 +20,12 @@ BACKUP_DIR = ".gui/backup"
 BRIEF_SETUP = "briefs/setup.json"
 BRIEF_EXPORT = "briefs/export.json"
 TASKS = "tasks"
+EXPORT_DRAFT_DIR = "inputs/export/_draft"       # chat images waiting for the export form
+EXPORT_SOURCES = "export/sources.json"          # stage prepare: layout <-> screen, measured sizes
+PLAN = "components/plan.json"
+PLAN_DRAFT = "drafts/plan.json"                 # written by the model, imported by `export plan`
+PLAN_REVIEW = "export/plan_review.json"         # stage plan_review: which approvals passed it
+LEDGER = "approvals/ledger.jsonl"
 
 
 def home() -> Path:
