@@ -1,0 +1,13 @@
+{
+  "_source": {
+    "synthetic": true,
+    "origin": "R\u00e0 so\u00e1t 2 m\u1ee5c N1"
+  },
+  "form": "export",
+  "formats": [
+    "screen_psd"
+  ],
+  "layouts": [
+    "guns__v2"
+  ]
+}

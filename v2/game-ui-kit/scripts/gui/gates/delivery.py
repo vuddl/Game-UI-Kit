@@ -5,14 +5,38 @@ Inputs: a kit directory, or a report JSON (psd_report, delivery_report, or a
 (psd_report, delivery_report, brief, fidelity_report, sprite_report) and file
 mounts (context name = kit-relative path, value = the real file).
 Self-declared flags (verified, structure_verified, fidelity_verified,
-editability_verified, threshold_95_met, quality_required, a trial's "ok") are
-never accepted as proof; they are echoed in details.ignored_flags. Reported
-numbers are never accepted either: the gate re-measures them from the files
-the report points to (see _psd_delivery). A report JSON without a kit is
+editability_verified, threshold_95_met, quality_required, visual_reviewed, a
+trial's "ok") are never accepted as proof; they are echoed in
+details.ignored_flags. Reported numbers are never accepted either: the gate
+re-measures them from the files (see _psd_delivery for the full method and
+the thresholds not yet decided by the user). A report JSON without a kit is
 never a pass (EVIDENCE_UNVERIFIABLE).
 N9: quality checks always run; there is no opt-in flag.
 Formats other than screen_psd / components_psd / ui_kit cannot be verified
 yet and fail closed (UNSUPPORTED_FORMAT_UNVERIFIED).
+
+What a valid QA report looks like (kit mode, per delivered PSD layout):
+
+  export/psd_report.json
+  {"<layout>": {
+     "psd_sha256": "<sha256 of export/delivery/.../<layout>.psd>",
+     "fidelity": {"target": {"path": "<approved demo>", "sha256": "..."},   # = approval record sha
+                  "render": {"path": "...", "sha256": "..."},               # optional
+                  "components": {"<component>": {"ssim": 0.97}, ...}},     # optional, re-measured
+     "editability": {"trials": [
+        {"component": "<layer path or unique name>", "property": "fill_color" | "text" | "size" | "position",
+         "before": {"path", "sha256"}, "after": {"path", "sha256"},
+         "after_psd": {"path", "sha256"},            # the PSD saved in Photoshop after the edit
+         "expected_text": "...",                     # text trials
+         "bbox": [x0, y0, x1, y1]}]}}}               # optional, must lie on the component
+  plus an approval record of the screen (briefs/mockup/demos.json ...) whose
+  approved image sha256 is the target's.
+  ui_kit: export/sprite_quality_report.json {"elements": {"<name>": {
+     "pixel_sha256": "...", "visual_review": {"preview": {"path", "sha256"},
+     "reviewed_at": "...", "sprite_sha256": "..."}}}}; the sprite gates run on
+  every delivered PNG regardless of the report.
+  A delivery_report.files list, when present, must list exactly the files under
+  export/delivery.
 """
 
 from __future__ import annotations
@@ -36,15 +60,17 @@ def _safe(fn):
 
 
 def _has_psd(ctx: P.Ctx) -> bool:
-    return any(f in P.PSD_FORMATS for f in ctx.formats) or bool(ctx.psd_report)
+    return any(f in P.PSD_FORMATS for f in ctx.formats) or bool(ctx.psd_report) or \
+        any(P._is_psd_file(f) for f in (ctx.files() if ctx.kit else []))
 
 
 def _has_sprites(ctx: P.Ctx) -> bool:
-    return any(f in P.SPRITE_FORMATS for f in ctx.formats)
+    return any(f in P.SPRITE_FORMATS for f in ctx.formats) or \
+        any(P._is_sprite_file(f) for f in (ctx.files() if ctx.kit else []))
 
 
 def _common(ctx: P.Ctx, codes: list, details: dict) -> None:
-    """Fail-closed checks shared by every delivery gate."""
+    """Fail-closed checks shared by every delivery gate (B5, N5)."""
     bad = ctx.unsupported_formats()
     if bad:
         codes.append("UNSUPPORTED_FORMAT_UNVERIFIED")
@@ -52,6 +78,24 @@ def _common(ctx: P.Ctx, codes: list, details: dict) -> None:
     if ctx.json_only:
         codes.append("EVIDENCE_UNVERIFIABLE")
         details["evidence"] = "report JSON only: no delivered file or render to measure"
+    if ctx.formats_conflict:
+        codes.append("FORMATS_CONFLICT")
+        details["formats_conflict"] = ctx.formats_conflict
+    listing = ctx.delivery_listing()
+    details["delivery_listing"] = listing
+    if listing.get("unlisted"):
+        codes.append("UNLISTED_DELIVERY_FILE")
+    if listing.get("missing"):
+        codes.append("DELIVERED_FILE_MISSING")
+    und = ctx.undeclared_formats()
+    if und:
+        codes.append("UNDECLARED_FORMAT")
+        details["undeclared_formats"] = und
+    if any(f in P.PSD_FORMATS for f in ctx.formats) and not ctx.psd_layouts():
+        codes.append("NO_LAYOUTS")
+    if ctx.kit and any(f in P.SPRITE_FORMATS for f in ctx.formats) and \
+            not any(P._is_sprite_file(f) for f in ctx.files()):
+        codes.append("NO_SPRITES")
 
 
 def _binding_codes(r: dict, codes: list) -> None:
@@ -69,13 +113,51 @@ def _fidelity_codes(r: dict, codes: list) -> None:
         codes.append("FIDELITY_COMPONENT_UNKNOWN")
     if f.get("report_mismatch"):
         codes.append("FIDELITY_REPORT_MISMATCH")
+    if f.get("composite_missing") or r.get("composite_missing"):
+        codes.append("PSD_COMPOSITE_MISSING")
+    if f.get("approval") is not None and not f.get("target_approved"):
+        codes.append("TARGET_NOT_APPROVED")
+    if f.get("target_is_render"):
+        codes.append("TARGET_IS_RENDER")
+    if f.get("target_size_mismatch"):
+        codes.append("TARGET_SIZE_MISMATCH")
+
+
+_TRIAL_CODES = (
+    ("trial_mismatch", "EDIT_TRIAL_MISMATCH"),
+    ("trial_component_unknown", "EDIT_COMPONENT_UNKNOWN"),
+    ("trial_component_ambiguous", "COMPONENT_AMBIGUOUS"),
+    ("trial_component_invalid", "EDIT_COMPONENT_INVALID"),
+    ("trial_after_psd_missing", "EDIT_AFTER_PSD_MISSING"),
+    ("trial_psd_outside_changed", "EDIT_OUTSIDE_COMPONENT_CHANGED"),
+    ("trial_property_not_changed", "EDIT_PROPERTY_NOT_CHANGED"),
+    ("trial_after_not_of_psd", "EDIT_IMAGE_NOT_OF_PSD"),
+    ("trial_before_not_of_psd", "EDIT_IMAGE_NOT_OF_PSD"),
+    ("trial_property_unsupported", "EDIT_PROPERTY_UNSUPPORTED"),
+)
 
 
 def _trial_codes(r: dict, codes: list) -> None:
-    if r.get("trial_mismatch"):
-        codes.append("EDIT_TRIAL_MISMATCH")
-    if r.get("trial_component_unknown"):
-        codes.append("EDIT_COMPONENT_UNKNOWN")
+    for key, code in _TRIAL_CODES:
+        if r.get(key):
+            codes.append(code)
+
+
+def _sprite_codes(s: dict, codes: list, gate_name: str) -> None:
+    if gate_name == "quality_gate":
+        if not s["report"] or s["missing"] or s["stale"] or s["not_reviewed"] or s["gate_failures"]:
+            codes.append("SPRITE_QA_FAILED")
+        return
+    if not s["report"]:
+        codes.append("QA_REPORT_MISSING")
+    if s["missing"]:
+        codes.append("QA_ENTRY_MISSING")
+    if s["stale"]:
+        codes.append("QA_STALE")
+    if s["not_reviewed"]:
+        codes.append("QA_EVIDENCE_MISSING")
+    if s["gate_failures"]:
+        codes.append("SPRITE_QA_FAILED")
 
 
 # ---------------------------------------------------------------------------
@@ -86,12 +168,14 @@ def qa_evidence(spec, params):
     re-measurable QA report.
 
     PSD formats: each delivered layout needs a psd_report entry whose
-    psd_sha256 equals the delivered file, a fidelity block pointing at the
-    Photoshop render and the approved demo (path + sha256) from which the gate
-    recomputes per-component SSIM, and >= 1 edit trial with before/after
-    renders (path + sha256) + bbox + component that the gate re-measures.
-    ui_kit: export/sprite_quality_report.json with an entry per delivered sprite,
-    bound to its current pixels, with a recorded visual review.
+    psd_sha256 equals the delivered file, a fidelity block naming the approved
+    demo (target, path + sha256 = the screen's approval record) that the gate
+    compares with the composite saved in the PSD, per component, and >= 1 edit
+    trial made in Photoshop (after_psd + before/after images) that the gate
+    re-measures (module docstring: the valid report format).
+    ui_kit: every delivered PNG passes the sprite gates (run here), and
+    export/sprite_quality_report.json has an entry per sprite bound to its
+    current pixels with a visual review bound to the preview image looked at.
     QA_REPORT_MISSING        no report for a delivered format (or no format at all)
     QA_ENTRY_MISSING         a delivered layout/sprite has no report entry
     QA_EVIDENCE_MISSING      fidelity cannot be re-measured or no trial is verified
@@ -100,9 +184,12 @@ def qa_evidence(spec, params):
     QA_STALE                 a recorded sha256 differs from the file on disk
     FIDELITY_REPORT_MISMATCH / FIDELITY_COMPONENT_UNKNOWN / RENDER_NOT_OF_PSD
     EDIT_TRIAL_MISMATCH / EDIT_COMPONENT_UNKNOWN   (see delivery.quality_gate)
-    DELIVERED_FILE_MISSING   kit lists a delivered PSD that is not on disk
+    DELIVERED_FILE_MISSING   a listed or declared delivery file is not on disk
     EVIDENCE_UNVERIFIABLE    report JSON without a kit: never a pass
     UNSUPPORTED_FORMAT_UNVERIFIED  a delivered format this gate cannot check
+    TARGET_NOT_APPROVED / TARGET_IS_RENDER / PSD_COMPOSITE_MISSING / COMPONENT_AMBIGUOUS
+    EDIT_* / SPRITE_QA_FAILED / UNLISTED_DELIVERY_FILE / UNDECLARED_FORMAT /
+    NO_LAYOUTS / NO_SPRITES / FORMATS_CONFLICT   as in delivery.quality_gate
     """
     ctx = P.Ctx(spec, params)
     codes, details = [], {"formats": ctx.formats, "ignored_flags": ctx.ignored_flags()}
@@ -127,16 +214,9 @@ def qa_evidence(spec, params):
             if ctx.kit and r.get("delivered_file") is None:
                 codes.append("DELIVERED_FILE_MISSING")
     if _has_sprites(ctx):
-        s = P.assess_sprites(ctx)
+        s = P.assess_sprites(ctx, params)
         details["sprites"] = s
-        if not s["report"]:
-            codes.append("QA_REPORT_MISSING")
-        if s["missing"]:
-            codes.append("QA_ENTRY_MISSING")
-        if s["stale"]:
-            codes.append("QA_STALE")
-        if s["not_reviewed"]:
-            codes.append("QA_EVIDENCE_MISSING")
+        _sprite_codes(s, codes, "qa_evidence")
     codes = list(dict.fromkeys(codes))
     return GateResult.failed(*codes, **details) if codes else GateResult.passed(**details)
 
@@ -149,29 +229,43 @@ def quality_gate(spec, params):
 
     Per delivered layout (kit mode; everything below is re-measured, reported
     numbers only have to agree with the measurement):
-    PSD_FIDELITY_NOT_VERIFIED    fidelity cannot be re-measured (render/target
-                                 missing, stale, or not of this PSD), or a measured
-                                 component is below floor (N6: 0.80; also
-                                 COMPONENT_BELOW_FLOOR). floor..0.95 is listed as
-                                 needs_review (gate stays ok unless block_on_review).
+    PSD_FIDELITY_NOT_VERIFIED    fidelity cannot be re-measured (target missing,
+                                 stale, not approved, the render itself; render not
+                                 of this PSD; no saved composite), or a measured
+                                 component / the whole screen is below floor (N6:
+                                 0.80; also COMPONENT_BELOW_FLOOR). floor..0.95 is
+                                 listed as needs_review (ok unless block_on_review).
+    PSD_COMPOSITE_MISSING        the delivered PSD (or a trial's after_psd) has no
+                                 saved composite: nothing to measure (fail-closed).
+    TARGET_NOT_APPROVED          the target's sha256 is not an approved image of the
+                                 screen's approval record (B1), or the record is
+                                 inconsistent (data.approval_record codes, N11).
+    TARGET_IS_RENDER             target == render (sha256) or whole-image SSIM
+                                 >= 0.999 with the PSD composite / the render.
+    TARGET_SIZE_MISMATCH         target size != PSD canvas.
     FIDELITY_REPORT_MISMATCH     a reported component SSIM differs from the
                                  measurement by > fidelity_report_tolerance (0.01).
-    FIDELITY_COMPONENT_UNKNOWN   a reported component is not a top-level group of
-                                 the delivered PSD.
-    RENDER_NOT_OF_PSD            render size != PSD canvas, or render differs from
-                                 the composite saved in the PSD (SSIM < 0.98).
-    PSD_EDITABILITY_NOT_VERIFIED no trial verified (min_trials, default 1), or any
-                                 trial lacks before/after images, bbox or a
-                                 component of the PSD. A fill trial needs measured
-                                 ΔE00 >= min_region_delta_e (10) in its bbox; a text
-                                 trial (expected_text) needs OCR of the after image
-                                 to read the new text.
-    EDIT_TRIAL_MISMATCH          the measured trial differs from the report: reported
-                                 ΔE off by > max(1.0, 10%), reported ocr_after
-                                 contradicts OCR, the before image is not the
-                                 delivered render in the bbox (ΔE > 2), or the bbox
-                                 lies outside the named component.
+    FIDELITY_COMPONENT_UNKNOWN   a reported component is not a measured component
+                                 (top-level group or layer) of the delivered PSD.
+    RENDER_NOT_OF_PSD            an external render differs from the composite saved
+                                 in the PSD on ANY component or the whole screen
+                                 (SSIM < 0.98), or has another size (B3).
+    PSD_EDITABILITY_NOT_VERIFIED no valid trial (min_trials, default 1), or any trial
+                                 is unverifiable or invalid (B2, see _psd_delivery).
+    EDIT_TRIAL_MISMATCH          a trial does not hold: after_psd changes more than
+                                 the component, does not change the property, the
+                                 images are not the PSD composites, reported ΔE /
+                                 ocr_after / bbox disagree with the measurement.
+    EDIT_AFTER_PSD_MISSING       a trial without after_psd (the PSD saved after the edit).
+    EDIT_OUTSIDE_COMPONENT_CHANGED  layers or pixels outside the component changed.
+    EDIT_PROPERTY_NOT_CHANGED    the named property of the component did not change.
+    EDIT_IMAGE_NOT_OF_PSD        after image != after_psd composite, or before image
+                                 != delivered composite (SSIM < 0.98 / ΔE > 2).
+    EDIT_PROPERTY_UNSUPPORTED    property not one of fill/text/size/position.
     EDIT_COMPONENT_UNKNOWN       a trial names a component that is not in the PSD.
+    COMPONENT_AMBIGUOUS          the component name matches several layers.
+    EDIT_COMPONENT_INVALID       not a shape/type layer (or group holding one), or its
+                                 bbox covers >= 0.5 of the canvas.
     QA_UNBOUND / QA_STALE        psd_sha256 (or an image sha256) missing / differs.
                                  PSD_HASH_MISMATCH is kept for a stale psd_sha256.
     PSD_STATIC_CHECK_FAILED      delivered PSD fails psd.hidden_editable_text,
@@ -179,7 +273,18 @@ def quality_gate(spec, params):
     QUALITY_NEEDS_REVIEW         the delivery declares quality_status != "pass"
                                  (a declared negative is believed; a declared pass is not
                                  needed and not trusted).
-    SPRITE_QA_FAILED             ui_kit sprites without bound, reviewed QA entries.
+    SPRITE_QA_FAILED             a delivered PNG fails a sprite gate run here
+                                 (trim_margin, canvas_multiple_of_4, alpha_specks,
+                                 opaque_background, near_duplicate_masters; details
+                                 in sprites.gate_failures), or lacks a bound QA entry /
+                                 a visual review bound to its preview (B4).
+    UNLISTED_DELIVERY_FILE       a file under export/delivery is not in
+                                 delivery_report.files (B5: the files are the truth).
+    DELIVERED_FILE_MISSING       a listed / declared delivery file is not on disk.
+    UNDECLARED_FORMAT            a PSD or PNG is delivered but its format is not declared.
+    NO_LAYOUTS / NO_SPRITES      a PSD / ui_kit format is declared with nothing delivered.
+    FORMATS_CONFLICT             params.formats, brief and delivery report disagree (N5);
+                                 the union is checked.
     EVIDENCE_UNVERIFIABLE        report JSON without a kit: never a pass (also
                                  PSD_FIDELITY_NOT_VERIFIED + PSD_EDITABILITY_NOT_VERIFIED).
     UNSUPPORTED_FORMAT_UNVERIFIED / FORMATS_MISSING   fail closed.
@@ -221,10 +326,9 @@ def quality_gate(spec, params):
             if params.get("block_on_review"):
                 codes.append("FIDELITY_REVIEW_PENDING")
     if _has_sprites(ctx):
-        s = P.assess_sprites(ctx)
+        s = P.assess_sprites(ctx, params)
         details["sprites"] = s
-        if not s["report"] or s["missing"] or s["stale"] or s["not_reviewed"]:
-            codes.append("SPRITE_QA_FAILED")
+        _sprite_codes(s, codes, "quality_gate")
     codes = list(dict.fromkeys(codes))
     return GateResult.failed(*codes, **details) if codes else GateResult.passed(**details)
 

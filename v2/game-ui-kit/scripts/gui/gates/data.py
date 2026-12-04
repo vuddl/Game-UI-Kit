@@ -106,6 +106,10 @@ def _delivered_files(kit: Path, delivery: dict, spec: dict) -> dict[str, list[st
     d = kit / "export" / "delivery"
     if d.is_dir():
         out["disk"] = sorted(str(p.relative_to(kit)).replace("\\", "/") for p in d.rglob("*") if p.is_file())
+    mounted = sorted(str(k).replace("\\", "/") for k, v in (spec.get("context") or {}).items()
+                     if str(k).replace("\\", "/").startswith("export/delivery/") and v is not None and Path(v).is_file())
+    if mounted:
+        out["mounted"] = mounted
     listed = [f for f in delivery.get("files") or [] if isinstance(f, str)]
     if listed:
         out["delivery_report"] = listed
@@ -152,6 +156,21 @@ def export_quality_report(spec, params):
     - run marked done but nothing delivered -> EXPORT_DELIVERY_MISSING
     Components in [0.80, 0.95) pass but are listed under needs_review.
     Nothing delivered and not claimed done -> pass (no export yet).
+
+    N1 (review 2): a number written in a report is not QA. Every delivered
+    layout is also judged by the delivery gates' own assessment
+    (_psd_delivery.assess_psd: the same code as delivery.quality_gate, one
+    source of truth), which re-measures fidelity on the delivered PSD's saved
+    composite against the approved demo and re-runs the edit trials:
+    - the delivered PSD is not in the kit (only listed), so nothing can be
+      measured -> EXPORT_QA_UNVERIFIABLE
+    - the PSD is there but fidelity / edit trials cannot be verified
+      -> EXPORT_QA_UNVERIFIED (details.assessment holds the reasons)
+    - a measured component below floor -> EXPORT_QA_BELOW_FLOOR
+    - reported numbers disagree with the measurement or name components the
+      PSD does not have -> EXPORT_QA_MISMATCH
+    File mounts in input context (kit-relative name with "/") work as in the
+    delivery gates.
     """
     from ._psd_evidence import component_scores, find_for_layout
 
@@ -226,6 +245,7 @@ def export_quality_report(spec, params):
         if run.get("status") == "done":
             return GateResult.failed("EXPORT_DELIVERY_MISSING", note="export marked done but nothing delivered", **details)
         return GateResult.passed(note="nothing delivered yet", **details)
+    unverifiable, unverified, mismatch = _measured_qa(kit, spec, layouts, floor, review, below, details)
     codes = []
     if missing:
         codes.append("EXPORT_QA_MISSING")
@@ -233,9 +253,50 @@ def export_quality_report(spec, params):
         codes.append("EXPORT_QA_BELOW_FLOOR")
     if wrong_source:
         codes.append("EXPORT_QA_WRONG_SOURCE")
+    if unverifiable:
+        codes.append("EXPORT_QA_UNVERIFIABLE")
+    if unverified:
+        codes.append("EXPORT_QA_UNVERIFIED")
+    if mismatch:
+        codes.append("EXPORT_QA_MISMATCH")
     if codes:
-        return GateResult.failed(*codes, missing=missing, below_floor=below, wrong_source=wrong_source, **details)
+        return GateResult.failed(*codes, missing=missing, below_floor=below, wrong_source=wrong_source,
+                                 unverifiable=unverifiable, unverified=unverified, mismatch=mismatch, **details)
     return GateResult.passed(**details)
+
+
+def _measured_qa(kit: Path, spec: dict, layouts: list[str], floor: float, review: float,
+                 below: list, details: dict) -> tuple[list, list, list]:
+    """Re-measure every delivered layout with delivery's assess_psd (N1)."""
+    from . import _psd_delivery as P
+
+    ctx_spec = {"path": kit, "context": {k: v for k, v in (spec.get("context") or {}).items()
+                                         if "/" in str(k) or "\\" in str(k)}}
+    ctx = P.Ctx(ctx_spec, {})
+    assessed = P.assess_psd(ctx, {"floor": floor, "review_below": review, "static_checks": False})
+    unverifiable, unverified, mismatch, summary = [], [], [], {}
+    for stem in layouts:
+        r = assessed.get(stem)
+        if r is None:
+            r = next((v for k, v in assessed.items() if k == stem or k.startswith(stem + "__")), None)
+        if r is None or not r.get("delivered_file"):
+            unverifiable.append(stem)
+            summary[stem] = {"delivered_file": None}
+            continue
+        fr = r.get("fidelity") or {}
+        summary[stem] = {"fidelity_measured": bool(r.get("fidelity_measured")),
+                         "editability_verified": bool(r.get("editability_verified")),
+                         "components": fr.get("components"), "below_floor": r.get("below_floor"),
+                         "target_approved": fr.get("target_approved"), "hash": r.get("hash"),
+                         "trials": [t.get("status") for t in r.get("trials") or []]}
+        if not r.get("fidelity_measured") or not r.get("editability_verified") or r.get("hash") != "ok":
+            unverified.append(stem)
+        if r.get("below_floor") and not any(stem in b for b in below):
+            below.append({stem: r["below_floor"]})
+        if fr.get("report_mismatch") or fr.get("unknown_components"):
+            mismatch.append(stem)
+    details["assessment"] = summary
+    return unverifiable, unverified, mismatch
 
 
 # ------------------------------------------------------ canvas matches setup

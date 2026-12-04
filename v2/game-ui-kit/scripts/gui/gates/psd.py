@@ -98,8 +98,10 @@ def material_over_shape(spec, params):
     pieces add up). Content placed inside a frame (an illustration in a card
     window, not touching its rim) is not material.
     Exempt: shapes covering >= skip_shape_canvas_ratio of the canvas, and window
-    shapes (name matches window_name_regex; window_requires_no_fx is off by
-    default) where a picture clipped in is the intended use (SX-120).
+    shapes (name matches window_name_regex AND no effects on the shape or a
+    parent group: window_requires_no_fx, True by default as in
+    psd.smart_object_crop_only) where a picture clipped in is the intended use
+    (SX-120). A name alone never exempts a shape with effects (N7).
     Embedded PSB smart objects are checked too (include_embedded_psd).
     Code RASTER_OVER_SHAPE.
     """
@@ -289,7 +291,10 @@ def fidelity_component(spec, params):
     (skimage, data_range 255) on each component crop; boxes from params.components
     or the top-level visible groups of context.psd (a group covering >= 0.9 of
     the canvas is a container: its child groups are used instead).
-    json input (a fidelity/psd/delivery report): reads per-component numbers.
+    json input (a fidelity/psd/delivery report): NEVER a pass (N1 of review 2):
+    a number written in a report is not a measurement. The gate still reads the
+    per-component numbers so declared negatives are reported, and always adds
+    EVIDENCE_UNVERIFIABLE (re-measure with the pair input or the delivery gates).
     COMPONENT_BELOW_FLOOR  a component < floor (N6: 0.80) -> blocks.
     needs_review           floor <= score < review_below (0.95): ok, listed in details.
     NO_COMPONENT_METRICS   json report with a screen lacking per-component numbers.
@@ -331,11 +336,12 @@ def fidelity_component(spec, params):
             below[screen] = g["below_floor"]
         if g["needs_review"]:
             review[screen] = g["needs_review"]
-    codes = []
+    codes = ["EVIDENCE_UNVERIFIABLE"]
     if missing or not entries:
         codes.append("NO_COMPONENT_METRICS")
     if below:
         codes.append("COMPONENT_BELOW_FLOOR")
     details = {"screens": len(entries), "without_component_metrics": missing, "below_floor": below,
-               "needs_review": review, "ignored_flags": E.declared_flags(report)}
-    return GateResult.failed(*codes, **details) if codes else GateResult.passed(**details)
+               "needs_review": review, "ignored_flags": E.declared_flags(report),
+               "evidence": "report JSON only: numbers are claimed, not measured"}
+    return GateResult.failed(*codes, **details)

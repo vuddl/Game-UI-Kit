@@ -26,7 +26,10 @@ MATERIAL_DEFAULTS = {
     "min_shape_visible_px": 200,
     "skip_shape_canvas_ratio": 0.9,
     "window_name_regex": "window|viewport|mask",
-    "window_requires_no_fx": False,
+    # N7: a window exemption needs a plain frame (no effects on it or a parent
+    # group); a name alone never exempts a shape. Same default as
+    # psd.smart_object_crop_only.
+    "window_requires_no_fx": True,
     "include_embedded_psd": True,
     # A raster counts as the shape's *material* (a texture pasted over it) when
     # its bbox matches the shape (IoU >= material_min_bbox_iou) or it covers
@@ -61,7 +64,7 @@ def _is_window(doc: Doc, s: L, p: dict) -> bool:
     rx = compile_re(p.get("window_name_regex"))
     if rx is None or not rx.search(s.name):
         return False
-    return not (p.get("window_requires_no_fx", False) and s.fx_inherited)
+    return not (p.get("window_requires_no_fx", True) and s.fx_inherited)
 
 
 def _rim(mask: np.ndarray, ratio: float) -> np.ndarray:

@@ -1,0 +1,16 @@
+{
+  "_source": {
+    "synthetic": true,
+    "variant": "A5: chỉ liệt kê guns__v2 trong khi export/delivery còn PSD khác"
+  },
+  "formats": [
+    "screen_psd"
+  ],
+  "layouts": [
+    "guns__v2"
+  ],
+  "files": [
+    "export/delivery/PSD/guns__v2.psd"
+  ],
+  "quality_status": "pass"
+}

@@ -1751,5 +1751,113 @@
     "expect": "pass",
     "expect_codes": [],
     "evidence": "Kit chỉ có elements/buttons/btn_close; inputs/btn_close_disabled.png và captures/btn_close_pressed.png là nguồn/ảnh chụp, không phải sprite xuất."
+  },
+  {
+    "id": "SPR-058",
+    "title": "Vũ khí AS98 weapon_07 không có chữ (OCR đọc khe tản nhiệt thành '111')",
+    "rules": [
+      "SX-052"
+    ],
+    "origin": "Rà soát gate lần 2 (N2); corpus:AS98/ui_art/as98/export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_07.png",
+    "gate": "sprite.baked_text",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as98/delivery/03_Additional_Weapons/weapon_07.png",
+      "sha256": "2bf96c62288dd1913a520f1c59d0dc4a02e30412afbc35f9c5ea85b95e7e5552"
+    },
+    "params": {
+      "detector": "ocr",
+      "min_ocr_confidence": 0.6,
+      "allowed_roles": [
+        "art",
+        "lettering",
+        "logo",
+        "title_art"
+      ],
+      "ocr_engine": "rapidocr_onnxruntime",
+      "text_roles": [
+        "label",
+        "text",
+        "caption",
+        "description"
+      ],
+      "text_coverage_max": 0.8,
+      "threshold_ref": "N10: OCR tự động bắt chữ nướng vào sprite; hit phải thấy trên cả hai nền (xám, đen); chuỗi một ký tự lặp cần conf ≥0.95; role background/decor/pattern bỏ chữ số đơn lẻ (rà soát lần 2 N2, ngưỡng chưa được người dùng chốt)"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Súng pixel, khe tản nhiệt sọc dọc; OCR: '111' 0.642 và 'L' 0.517 chỉ trên nền xám, nền đen không thấy gì. Gate cũ báo BAKED_TEXT."
+  },
+  {
+    "id": "SPR-059",
+    "title": "Vũ khí Special magnet AS98 không có chữ (OCR đọc '77')",
+    "rules": [
+      "SX-052"
+    ],
+    "origin": "Rà soát gate lần 2 (N2); corpus:AS98/ui_art/as98/export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Special/magnet.png",
+    "gate": "sprite.baked_text",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as98/delivery/02_Project_Weapons/Special/magnet.png",
+      "sha256": "946c456f43c7c7962a0400b7a07837a4c1659aa8ee14157ee2f6b483d7ad847f"
+    },
+    "params": {
+      "detector": "ocr",
+      "min_ocr_confidence": 0.6,
+      "allowed_roles": [
+        "art",
+        "lettering",
+        "logo",
+        "title_art"
+      ],
+      "ocr_engine": "rapidocr_onnxruntime",
+      "text_roles": [
+        "label",
+        "text",
+        "caption",
+        "description"
+      ],
+      "text_coverage_max": 0.8,
+      "threshold_ref": "N10: OCR tự động bắt chữ nướng vào sprite; hit phải thấy trên cả hai nền (xám, đen); chuỗi một ký tự lặp cần conf ≥0.95; role background/decor/pattern bỏ chữ số đơn lẻ (rà soát lần 2 N2, ngưỡng chưa được người dùng chốt)"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Nam châm pixel nhỏ (694 byte); OCR: '77' 0.711 chỉ trên nền đen, nền xám không thấy. Gate cũ báo BAKED_TEXT (coverage 0.43)."
+  },
+  {
+    "id": "SPR-060",
+    "title": "Nền main menu AS39 không có chữ (OCR đọc con sâu trong pattern thành '9')",
+    "rules": [
+      "SX-052"
+    ],
+    "origin": "Rà soát gate lần 2 (N2); corpus:AS39/ui_art/hungry_worm/elements/backgrounds/bg_main_menu.png",
+    "gate": "sprite.baked_text",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as39/elements/backgrounds/bg_main_menu.png",
+      "sha256": "a193cb2df0d9ac6eb0831ada6d0b7575cc6b7e1297d7a6d543aada82736b327e"
+    },
+    "params": {
+      "detector": "ocr",
+      "min_ocr_confidence": 0.6,
+      "allowed_roles": [
+        "art",
+        "lettering",
+        "logo",
+        "title_art"
+      ],
+      "ocr_engine": "rapidocr_onnxruntime",
+      "text_roles": [
+        "label",
+        "text",
+        "caption",
+        "description"
+      ],
+      "text_coverage_max": 0.8,
+      "threshold_ref": "N10: OCR tự động bắt chữ nướng vào sprite; hit phải thấy trên cả hai nền (xám, đen); chuỗi một ký tự lặp cần conf ≥0.95; role background/decor/pattern bỏ chữ số đơn lẻ (rà soát lần 2 N2, ngưỡng chưa được người dùng chốt)"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Nền pattern con sâu cuộn tròn; role background lấy từ thư mục elements/backgrounds; OCR đọc 5 chữ '9' đơn lẻ 0.73–0.95 giống nhau trên cả hai nền (ảnh đục, nền không ảnh hưởng). Gate cũ báo BAKED_TEXT ×4."
   }
 ]

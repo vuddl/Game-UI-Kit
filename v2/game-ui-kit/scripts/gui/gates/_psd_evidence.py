@@ -3,8 +3,9 @@
 Reads report JSON written by the export pipeline and pulls out the *measured*
 numbers (component SSIM, edit-trial deltas, file hashes). Self-declared flags
 (`verified`, `structure_verified`, `fidelity_verified`, `editability_verified`,
-`threshold_95_met`, `quality_required`, a trial's own `ok`) are never read as
-proof; they are only listed back in details so a reviewer can see them.
+`threshold_95_met`, `quality_required`, `visual_reviewed`, a trial's own `ok`)
+are never read as proof; they are only listed back in details so a reviewer
+can see them.
 """
 
 from __future__ import annotations
@@ -17,7 +18,8 @@ from typing import Any
 import numpy as np
 
 SELF_DECLARED = ("verified", "structure_verified", "fidelity_verified", "editability_verified",
-                 "threshold_95_met", "quality_required", "reopened", "visual_reviewed_all")
+                 "threshold_95_met", "quality_required", "reopened", "visual_reviewed_all",
+                 "visual_reviewed", "reviewed", "qa_passed", "passed", "ok")
 
 FIDELITY_DEFAULTS = {"floor": 0.80, "review_below": 0.95}     # N6
 EDIT_DEFAULTS = {"min_region_delta_e": 10.0}                   # SX-117 / SX-133
@@ -118,26 +120,33 @@ def load_rgb(path) -> np.ndarray:
 
 
 def component_boxes(doc, container_canvas_ratio: float = 0.9) -> dict[str, list[int]]:
-    """Components of a built PSD: its top-level visible groups, clipped to the
-    canvas. A group covering >= container_canvas_ratio of the canvas is a
-    container (or the scene): its visible child groups are used instead, so
-    no component is the whole screen."""
+    """Components of a built PSD: its top-level visible groups AND top-level
+    visible layers outside any group (N6 of review 2: `background`,
+    `header_face`...), clipped to the canvas.
+    A group covering >= container_canvas_ratio of the canvas is a container
+    (or the scene): its visible children (groups and layers) are used
+    instead. A single layer covering >= that ratio (the scene background) is
+    not a component; it is still part of the whole-screen measure
+    (screen_ssim). Duplicate names get a `#<z>` suffix so no two layers
+    share one box."""
     from ._psd_doc import area, inter
 
     ca = doc.width * doc.height
     out: dict[str, list[int]] = {}
 
     def visit(parents: list[str], depth: int):
-        for g in doc.groups():
-            if g.parents != parents or not g.visible:
+        for x in doc.layers:
+            if x.parents != parents or not x.visible or x.opacity == 0:
                 continue
-            b = inter(g.bbox, doc.canvas)
+            b = inter(x.bbox, doc.canvas)
             if area(b) <= 0:
                 continue
-            if area(b) >= container_canvas_ratio * ca and depth < 3:
-                visit(parents + [g.name], depth + 1)
-                continue
-            out.setdefault(g.name if not parents else g.path, list(b))
+            if area(b) >= container_canvas_ratio * ca:
+                if x.is_group and depth < 3:
+                    visit(parents + [x.name], depth + 1)
+                continue  # whole-screen layer: counted only in the screen measure
+            key = x.name if not parents else x.path
+            out[key if key not in out else f"{key}#{x.z}"] = list(b)
 
     visit([], 0)
     return out
@@ -153,6 +162,23 @@ def measure_components(a: np.ndarray, b: np.ndarray, boxes: dict) -> dict[str, f
             continue
         scores[name] = ssim_rgb(a[y0:y1, x0:x1], b[y0:y1, x0:x1])
     return scores
+
+
+def screen_ssim(a: np.ndarray, b: np.ndarray, max_side: int = 4096) -> float:
+    """Whole-image SSIM RGB (same pair, same size); box-downscaled only above
+    max_side px, i.e. never for a normal game canvas."""
+    h, w = a.shape[:2]
+    k = max(1, int(np.ceil(max(h, w) / max_side)))
+    if k > 1:
+        hh, ww = (h // k) * k, (w // k) * k
+
+        def down(x):
+            return x[:hh, :ww].reshape(hh // k, k, ww // k, k, -1).mean(axis=(1, 3))
+
+        a, b = down(a.astype(float)), down(b.astype(float))
+    from skimage.metrics import structural_similarity
+
+    return float(structural_similarity(a, b, channel_axis=2, data_range=255, win_size=7))
 
 
 def fidelity_entries(report: Any) -> dict[str, Any]:
@@ -273,14 +299,18 @@ class Kit:
         p = Path(rel)
         return p if p.is_absolute() else self.root / rel
 
-    def delivered(self, delivery: dict | None) -> list[str]:
-        files = list((delivery or {}).get("files") or [])
-        if not files:
-            d = self.root / "export" / "delivery"
-            files = [str(p.relative_to(self.root)).replace("\\", "/") for p in d.rglob("*") if p.is_file()] \
-                if d.is_dir() else []
-            files += [k for k in self.mounts if k.startswith("export/delivery/") and k not in files]
+    def on_disk(self) -> list[str]:
+        """B5: the files really under export/delivery (plus mounted ones) ARE
+        the delivery; a report's file list is only checked against them."""
+        d = self.root / "export" / "delivery"
+        files = sorted(str(p.relative_to(self.root)).replace("\\", "/") for p in d.rglob("*") if p.is_file()) \
+            if d.is_dir() else []
+        files += [k for k in sorted(self.mounts)
+                  if k.startswith("export/delivery/") and k not in files and self.mounts[k].is_file()]
         return files
+
+    def delivered(self, delivery: dict | None = None) -> list[str]:
+        return self.on_disk()
 
 
 def layout_of_file(rel: str) -> str:
@@ -292,3 +322,9 @@ def formats_of(*objs) -> list[str]:
         if isinstance(o, dict) and isinstance(o.get("formats"), list):
             return [str(f) for f in o["formats"]]
     return []
+
+
+def declared_formats(*objs) -> list[list[str]]:
+    """The `formats` list of every object that declares one."""
+    return [[str(f) for f in o["formats"]] for o in objs
+            if isinstance(o, dict) and isinstance(o.get("formats"), list)]

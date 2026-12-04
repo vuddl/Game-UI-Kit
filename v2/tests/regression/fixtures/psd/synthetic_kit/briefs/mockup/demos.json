@@ -1,0 +1,15 @@
+{
+  "_source": {
+    "synthetic": true,
+    "origin": "synthetic: bản ghi duyệt viết tay cho demo xuất bằng Photoshop (bản sao guns__v2 sửa chữ mô tả); không phải duyệt thật của người dùng."
+  },
+  "screens": [
+    {
+      "screen": "guns",
+      "status": "approved",
+      "approved_demo": "style/concepts/guns__approved.png",
+      "approved_sha256": "ac4421bd5e55bc684f6af3765324094a2b989a738afd4bc2e7386bdf25218852",
+      "approval_snapshot": "style/approvals/guns/guns__approved.png"
+    }
+  ]
+}

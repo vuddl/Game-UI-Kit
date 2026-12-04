@@ -1,23 +1,26 @@
 {
   "_source": {
     "synthetic": true,
-    "origin": "synthetic: không phải lần chạy Photoshop. render = psd-tools composite của PSD thật (AS98 guns__v2.psd), demo = chính render, ảnh after dựng bằng PIL (đổi màu một shape / vẽ chữ mới vào ô type layer). Sinh bằng make_synthetic_kit.py.",
+    "origin": "Dựng bằng make_trial_kit.py: Photoshop 2027 thật chạy trên BẢN SAO của AS98 guns__v2.psd (render, ảnh/PSD sau khi đổi fill một shape và đổi chữ một type layer, demo = bản sao sửa chữ mô tả rồi xuất PNG). Bản ghi duyệt demo, brief và psd_report là synthetic (viết tay bằng script).",
     "variant": "trial fill: region_delta_e_mean sửa thành 42"
   },
   "guns__v2": {
     "psd": "export/delivery/PSD/guns__v2.psd",
     "psd_sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d",
     "fidelity": {
-      "metric": "ssim_rgb per top-level group bbox",
+      "metric": "ssim_rgb per component (top-level groups and layers) vs the composite saved in the PSD",
+      "target": {
+        "path": "style/concepts/guns__approved.png",
+        "sha256": "ac4421bd5e55bc684f6af3765324094a2b989a738afd4bc2e7386bdf25218852"
+      },
       "render": {
         "path": "export/qa/guns__v2/render.png",
-        "sha256": "16ec78c9a1ed988ccf91cdce1605e719dad950de0f41a84a9ecbeb7db7630dfc"
-      },
-      "target": {
-        "path": "export/qa/guns__v2/render.png",
-        "sha256": "16ec78c9a1ed988ccf91cdce1605e719dad950de0f41a84a9ecbeb7db7630dfc"
+        "sha256": "eae16e57ce347f7d946dfac9e09d8e62f877d5a000d9ac95dc3ca085f722b451"
       },
       "components": {
+        "header_face": {
+          "ssim": 1.0
+        },
         "Header": {
           "ssim": 1.0
         },
@@ -52,9 +55,12 @@
           "ssim": 1.0
         },
         "Weapon Preview": {
-          "ssim": 1.0
+          "ssim": 0.9661
         },
         "Tabs": {
+          "ssim": 1.0
+        },
+        "detail_divider": {
           "ssim": 1.0
         }
       }
@@ -62,44 +68,52 @@
     "editability": {
       "trials": [
         {
-          "component": "card_face",
+          "component": "Card_01_arc/card_face",
           "property": "fill_color",
+          "before": {
+            "path": "export/qa/guns__v2/render.png",
+            "sha256": "eae16e57ce347f7d946dfac9e09d8e62f877d5a000d9ac95dc3ca085f722b451"
+          },
+          "after": {
+            "path": "export/qa/guns__v2/after_fill_card_face.png",
+            "sha256": "93154cf1e4cbbac2c348a0161f1a7aaaebf98ef418f18582b27c83e7545a4d35"
+          },
+          "after_psd": {
+            "path": "export/qa/guns__v2/after_fill_card_face.psd",
+            "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+          },
           "bbox": [
             44,
             373,
             445,
             576
           ],
-          "before": {
-            "path": "export/qa/guns__v2/render.png",
-            "sha256": "16ec78c9a1ed988ccf91cdce1605e719dad950de0f41a84a9ecbeb7db7630dfc"
-          },
-          "after": {
-            "path": "export/qa/guns__v2/after_fill_card_face.png",
-            "sha256": "c0660da5bf3386ef0e26b90c0553de251ae238452c7b6a41e49e36b92e0c2dcd"
-          },
           "region_delta_e_mean": 42.0
         },
         {
-          "component": "title_GUNS",
+          "component": "Header/title_GUNS",
           "property": "text",
-          "bbox": [
-            135,
-            49,
-            312,
-            98
-          ],
           "before": {
             "path": "export/qa/guns__v2/render.png",
-            "sha256": "16ec78c9a1ed988ccf91cdce1605e719dad950de0f41a84a9ecbeb7db7630dfc"
+            "sha256": "eae16e57ce347f7d946dfac9e09d8e62f877d5a000d9ac95dc3ca085f722b451"
           },
           "after": {
             "path": "export/qa/guns__v2/after_text_title_GUNS.png",
-            "sha256": "3da5f2f1aeea3c175d9623900cdfea7deb7c432f73ac71fb5f982e564e063f18"
+            "sha256": "fdd61986c10091ae03414c7cb286b0f36397dd1d7eaa55455fb5c8a72a388b63"
+          },
+          "after_psd": {
+            "path": "export/qa/guns__v2/after_text_title_GUNS.psd",
+            "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
           },
           "expected_text": "ARMORY",
-          "ocr_after": "ARMORY",
-          "region_delta_e_mean": 31.22
+          "bbox": [
+            104,
+            53,
+            307,
+            94
+          ],
+          "region_delta_e_mean": 42.37,
+          "ocr_after": "ARMORY"
         }
       ]
     }

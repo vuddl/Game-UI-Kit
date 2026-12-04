@@ -1,36 +1,76 @@
-"""Shared assessment for the delivery.* gates.
+"""Shared assessment for the delivery.* gates (and data.export_quality_report).
 
 Builds one picture of a delivery from whatever input the gate got:
   - a kit directory (briefs/export.json, export/*_report.json, export/delivery/...)
   - a single report JSON (psd_report, delivery_report, or a {brief, delivery_report}
     bundle), with more reports passed through spec["context"].
-Then, per delivered layout, it re-measures the evidence instead of reading it:
+Then, per delivered layout, it re-measures the evidence instead of reading it.
+
+What is delivered (B5): the files really under export/delivery (plus files
+mounted there) are the source of truth. A delivery_report.files list is only
+checked against them: a delivered file it does not list is UNLISTED, a listed
+file that is not there is MISSING. Formats are the union of params.formats
+and the formats the kit declares (brief, delivery report); when they differ
+the gate reports a conflict instead of letting params override the kit.
+
+Per delivered PSD layout (kit mode):
 
   binding     psd_report.<layout>.psd_sha256 must equal the delivered file.
-  fidelity    psd_report.<layout>.fidelity.render / .target ({path, sha256}): the
-              Photoshop render of the saved PSD and the approved demo. The render
-              must match the PSD canvas (and the PSD's own saved composite when the
-              file carries one). SSIM is recomputed on the bboxes of the PSD's
-              top-level groups (E.component_boxes) and graded with N6; reported
-              per-component numbers must name those groups and agree with the
-              measurement.
-  editability psd_report.<layout>.editability.trials[]: each with component (a
-              layer/group of the PSD), bbox, before/after ({path, sha256}). ΔE00 in
-              the bbox is always re-measured; a text trial (expected_text) is also
-              read back with OCR. Reported numbers must agree with the measurement.
+  composite   the delivered PSD must carry its saved composite (Maximize
+              Compatibility); without it nothing can be measured
+              (composite_missing, fail-closed).
+  target      psd_report.<layout>.fidelity.target {path, sha256} is the approved
+              demo: its sha256 must equal an approved image of the screen's
+              approval record in the kit (briefs/mockup/demos.json
+              approved_demo/approved_sha256, briefs/mockup/<screen>.json
+              approved_concept/approved_sha256, style/approvals/<screen>/*),
+              read with data.approval_record's own reader; an inconsistent record
+              (N11) does not count. A target that is the render itself (same
+              sha256, or whole-image SSIM >= target_max_screen_ssim vs the PSD
+              composite or the render) is rejected.
+  fidelity    SSIM is measured between the target and the composite saved IN the
+              delivered PSD (hash-bound), per component (E.component_boxes: top-level
+              groups and top-level layers, N6) and on the whole screen; graded
+              with N6. A separate render ({path, sha256}), when given, must match
+              that composite on EVERY component and on the whole screen
+              (SSIM >= render_min_ssim) - a render that differs in one card is not
+              of this PSD. Reported per-component numbers must name measured
+              components and agree with the measurement.
+  editability psd_report.<layout>.editability.trials[]: a real edit made in
+              Photoshop and saved. Each trial gives component, property
+              (fill/color, text, size, position), before/after images and
+              after_psd {path, sha256} (the PSD saved after the edit). The gate
+              compares the layer trees of the delivered PSD and after_psd with
+              psd-tools: same layers (path, kind), outside the component nothing
+              changed (visibility, opacity, blend, bbox within bbox_tolerance_px),
+              inside it the named property changed. The after image must match the
+              composite saved in after_psd and the before image the delivered
+              composite; outside the component region the two composites are equal
+              (mean ΔE00 <= outside_max_delta_e and >= outside_min_equal_fraction of
+              pixels within it). The component is one shape/type layer (or a group
+              holding one) with its own bbox < component_max_canvas_ratio of the
+              canvas; a name matching several layers is ambiguous. Inside the
+              region the change is measured: ΔE00 >= min_region_delta_e, or for a
+              text trial OCR reads expected_text.
 
 A report JSON without a kit has no files to measure: it is never accepted
 (evidence_unverifiable); declared negatives in it are still believed.
 Context entries whose name is a kit-relative path (contains "/") mount an
 external file into the kit (e.g. a corpus PSD as export/delivery/PSD/x.psd).
+
+Thresholds set here and NOT yet decided by the user (chưa được người dùng chốt):
+target_max_screen_ssim 0.999, render_min_ssim 0.98 (now per component),
+after_min_ssim 0.98, outside_max_delta_e 2.0, outside_min_equal_fraction 0.99,
+component_max_canvas_ratio 0.5, bbox_tolerance_px 2, fill_min_color_delta 1.0
+(RGB units of the shape's fill colour).
 """
 
 from __future__ import annotations
 
 import hashlib
-import json
 import re
 import unicodedata
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any
 
@@ -43,18 +83,40 @@ PSD_FORMATS = ("screen_psd", "components_psd")
 SPRITE_FORMATS = ("ui_kit",)
 KNOWN_FORMATS = PSD_FORMATS + SPRITE_FORMATS
 REPORT_NAMES = ("psd_report", "delivery_report", "brief", "fidelity_report", "sprite_report")
+PSD_EXT = (".psd", ".psb")
 
 EVIDENCE_DEFAULTS = {
     "fidelity_report_tolerance": 0.01,   # |reported - measured| SSIM allowed
-    "render_min_ssim": 0.98,             # render vs the PSD's saved composite
+    "render_min_ssim": 0.98,             # external render vs the PSD composite, per component
+    "target_max_screen_ssim": 0.999,     # target this close to the render = the render itself
+    "after_min_ssim": 0.98,              # trial after image vs the composite saved in after_psd
     "delta_e_tolerance_abs": 1.0,        # |reported - measured| ΔE allowed: max(abs, rel * measured)
     "delta_e_tolerance_rel": 0.10,
-    "before_max_delta_e": 2.0,           # trial "before" must be the delivered render in the bbox
-    "trial_min_component_overlap": 0.5,  # share of the trial bbox inside the component bbox
+    "before_max_delta_e": 2.0,           # trial "before" must be the delivered composite in the region
+    "outside_max_delta_e": 2.0,          # after vs before outside the component region: mean ΔE00
+    "outside_min_equal_fraction": 0.99,  # ... and share of pixels with ΔE00 <= outside_max_delta_e
+    "component_max_canvas_ratio": 0.5,   # a trial component is one part, not the screen
+    "bbox_tolerance_px": 2,              # Photoshop re-save moves vector bboxes by 1 px
+    "fill_min_color_delta": 1.0,
+    "trial_min_component_overlap": 0.5,  # share of a reported trial bbox inside the component
     "container_canvas_ratio": 0.9,
     "min_trials": 1,
     "ocr_min_confidence": 0.6,
 }
+
+# Sprite gates run on every delivered PNG (B4). Set-level gates get all PNGs.
+SPRITE_FILE_GATES = ("sprite.trim_margin", "sprite.canvas_multiple_of_4", "sprite.alpha_specks",
+                     "sprite.opaque_background")
+SPRITE_SET_GATES = ("sprite.near_duplicate_masters",)
+
+
+def _is_sprite_file(rel: str) -> bool:
+    r = "/" + rel.replace("\\", "/").lower()
+    return r.endswith(".png") and "/demo/" not in r
+
+
+def _is_psd_file(rel: str) -> bool:
+    return rel.lower().endswith(PSD_EXT)
 
 
 class Ctx:
@@ -88,8 +150,16 @@ class Ctx:
         for name, p in ctx.items():
             if name in REPORT_NAMES:
                 setattr(self, "delivery" if name == "delivery_report" else name, E.read_json(p))
-        self.formats = [str(f) for f in (params.get("formats") or E.formats_of(self.delivery, self.brief))]
-        if not self.formats and self.psd_report:
+        # N5: formats = union of params and what the kit declares; a difference is reported.
+        declared = E.declared_formats(self.brief, self.delivery)
+        given = params.get("formats")
+        given = [str(f) for f in given] if isinstance(given, list) else []
+        sources = declared + ([given] if given else [])
+        self.formats = list(dict.fromkeys(f for src in sources for f in src))
+        self.formats_conflict = None
+        if len({frozenset(s) for s in sources}) > 1:
+            self.formats_conflict = {"declared": declared, "params": given or None}
+        if not self.formats and self.psd_report and self.kit is None:
             self.formats = ["screen_psd"]
 
     @property
@@ -102,11 +172,45 @@ class Ctx:
     # ---- what was delivered ----------------------------------------------
     def files(self) -> list[str]:
         if self.kit:
-            return self.kit.delivered(self.delivery)
-        return list((self.delivery or {}).get("files") or [])
+            return self.kit.on_disk()
+        return [str(f) for f in (self.delivery or {}).get("files") or []]
+
+    def listed_files(self) -> list[str] | None:
+        files = (self.delivery or {}).get("files") if isinstance(self.delivery, dict) else None
+        return [E.Kit.norm(f) for f in files if isinstance(f, str)] if isinstance(files, list) else None
+
+    def delivery_listing(self) -> dict:
+        """B5: delivered files not in the report list, listed files not delivered."""
+        if not self.kit:
+            return {"unlisted": [], "missing": []}
+        disk = set(self.files())
+        listed = self.listed_files()
+        if listed is None:
+            return {"unlisted": [], "missing": [], "listed": None}
+        return {"unlisted": sorted(disk - set(listed)), "missing": sorted(set(listed) - disk), "listed": listed}
+
+    def undeclared_formats(self) -> dict:
+        """B5: delivered PSD/PNG files whose format the kit did not declare."""
+        out = {}
+        if not self.kit:
+            return out
+        files = self.files()
+        if any(_is_psd_file(f) for f in files) and not any(f in PSD_FORMATS for f in self.formats):
+            out["psd"] = [f for f in files if _is_psd_file(f)][:20]
+        if any(_is_sprite_file(f) for f in files) and not any(f in SPRITE_FORMATS for f in self.formats):
+            out["png"] = [f for f in files if _is_sprite_file(f)][:20]
+        return out
 
     def psd_layouts(self) -> list[str]:
-        files = [f for f in self.files() if f.lower().endswith((".psd", ".psb"))]
+        if self.kit:
+            stems = [E.layout_of_file(f) for f in self.files() if _is_psd_file(f)]
+            stems += [E.layout_of_file(f) for f in self.listed_files() or [] if _is_psd_file(f)]
+            for src in (self.delivery, self.brief):
+                if isinstance(src, dict) and isinstance(src.get("layouts"), list):
+                    stems += [str(x) for x in src["layouts"]
+                              if not any(E.match_layout(str(x), s) for s in stems)]
+            return list(dict.fromkeys(stems))
+        files = [f for f in self.files() if _is_psd_file(f)]
         if files:
             return [E.layout_of_file(f) for f in files]
         for src in (self.delivery, self.brief):
@@ -118,7 +222,7 @@ class Ctx:
         if not self.kit:
             return None
         for f in self.files():
-            if f.lower().endswith((".psd", ".psb")) and E.layout_of_file(f) == layout:
+            if _is_psd_file(f) and E.layout_of_file(f) == layout:
                 return self.kit.path(f)
         return None
 
@@ -138,7 +242,7 @@ class Ctx:
 
     def ignored_flags(self) -> dict:
         out = {}
-        for name in ("brief", "delivery", "psd_report"):
+        for name in ("brief", "delivery", "psd_report", "sprite_report"):
             out.update(E.declared_flags(getattr(self, name), f"{name}."))
         return out
 
@@ -174,22 +278,52 @@ def _resolve(ctx: Ctx, block: dict, key: str) -> dict:
     return out
 
 
-def _lab_delta(before: np.ndarray, after: np.ndarray) -> float:
+def _lab_delta_map(before: np.ndarray, after: np.ndarray) -> np.ndarray:
     from skimage.color import deltaE_ciede2000, rgb2lab
 
-    return float(deltaE_ciede2000(rgb2lab(before / 255.0), rgb2lab(after / 255.0)).mean())
+    return deltaE_ciede2000(rgb2lab(before / 255.0), rgb2lab(after / 255.0))
 
 
-_IMG_CACHE: dict[str, np.ndarray] = {}
-_MEASURE_CACHE: dict[tuple, Any] = {}
+def _lab_delta(before: np.ndarray, after: np.ndarray) -> float:
+    return float(_lab_delta_map(before, after).mean())
+
+
+class _LRU(OrderedDict):
+    def __init__(self, size: int):
+        super().__init__()
+        self.size = size
+
+    def get_or(self, key, make):
+        if key in self:
+            self.move_to_end(key)
+            return self[key]
+        val = make()
+        self[key] = val
+        while len(self) > self.size:
+            self.popitem(last=False)
+        return val
+
+
+_IMG_CACHE = _LRU(12)
+_MEASURE_CACHE = _LRU(64)   # bounded (review 2, Nhỏ): measurements keyed by file hashes
 
 
 def _img(f: Path, sha: str) -> np.ndarray:
-    if sha not in _IMG_CACHE:
-        if len(_IMG_CACHE) > 8:
-            _IMG_CACHE.pop(next(iter(_IMG_CACHE)))
-        _IMG_CACHE[sha] = E.load_rgb(f)
-    return _IMG_CACHE[sha]
+    return _IMG_CACHE.get_or(sha, lambda: E.load_rgb(f))
+
+
+def composite(doc: D.Doc) -> np.ndarray | None:
+    """The composite Photoshop saved in the PSD (Maximize Compatibility), RGB,
+    or None when the file carries none. Never re-rendered by psd-tools."""
+    def make():
+        try:
+            if not doc.psd.has_preview():
+                return None
+            arr = np.asarray(doc.psd.topil().convert("RGB"))
+        except Exception:
+            return None
+        return arr if arr.shape[:2] == (doc.height, doc.width) else None
+    return _IMG_CACHE.get_or(("composite", doc.sha256), make)
 
 
 def _norm_text(t: str) -> str:
@@ -211,49 +345,132 @@ def _ocr(arr: np.ndarray, min_conf: float) -> list[str] | None:
 
 
 # ---------------------------------------------------------------------------
-# fidelity, re-measured
+# approved target (B1)
 # ---------------------------------------------------------------------------
-def _measure_fidelity(ctx: Ctx, doc: D.Doc, fid: Any, p: dict, floor: float, review_below: float) -> dict:
+def approved_images(ctx: Ctx, layout: str) -> dict:
+    """Approved image sha256s for the screen of `layout`, read with
+    data.approval_record's reader. A record with any approval_record code
+    (hash mismatch, snapshot missing, status conflict N11...) gives none."""
+    from . import _data_common as DC
+    from . import data as DG
+
+    out: dict[str, Any] = {"screens": {}, "shas": []}
+    if not ctx.kit:
+        return out
+    root = ctx.kit.root
+    screens = [s for s in DG._known_screens(root, root) if E.match_layout(s, layout)]
+    shas: list[str] = []
+    for s in screens:
+        codes, det = DG._approval_one(root, root, s)
+        rec: dict[str, Any] = {"codes": codes}
+        if not codes:
+            got = []
+            demos = DC.load_json_opt(root / "briefs" / "mockup" / "demos.json") or {}
+            for e in demos.get("screens") or []:
+                if isinstance(e, dict) and e.get("screen") == s and e.get("approved_sha256") \
+                        and det.get("approved_image_sha256") == e.get("approved_sha256"):
+                    got.append(e["approved_sha256"])
+            brief = DC.load_json_opt(root / "briefs" / "mockup" / f"{s}.json") or {}
+            if isinstance(brief, dict) and brief.get("approved_concept") and brief.get("approved_sha256"):
+                f = root / str(brief["approved_concept"])
+                if f.is_file() and D.file_sha(f) == brief["approved_sha256"]:
+                    got.append(brief["approved_sha256"])
+            snaps = root / "style" / "approvals" / s
+            if snaps.is_dir():
+                got += [D.file_sha(f) for f in sorted(snaps.iterdir()) if f.is_file()
+                        and f.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp")]
+            rec["approved_sha256"] = sorted(set(got))
+            shas += got
+        out["screens"][s] = rec
+    out["shas"] = sorted(set(shas))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# fidelity, re-measured on the composite saved in the delivered PSD (B1, B3)
+# ---------------------------------------------------------------------------
+def _measure_fidelity(ctx: Ctx, doc: D.Doc, layout: str, fid: Any, p: dict,
+                      floor: float, review_below: float) -> dict:
     res: dict[str, Any] = {"measured": False, "missing": [], "unbound": [], "stale": []}
     block = fid if isinstance(fid, dict) else {}
-    refs = {k: _resolve(ctx, block, k) for k in ("render", "target")}
+    refs = {"target": _resolve(ctx, block, "target")}
+    rr = _ref(block, "render")
+    if rr[0] or rr[1]:
+        refs["render"] = _resolve(ctx, block, "render")
     for k, r in refs.items():
         if r["status"] != "ok":
             res[r["status"]].append(k)
         res[f"{k}_ref"] = r.get("ref")
-    if res["missing"]:
+    comp = composite(doc)
+    if comp is None:
+        res["composite_missing"] = True
+    reported0 = E.component_scores(block)
+    if reported0:   # names are checked even when nothing can be measured
+        known = E.component_boxes(doc, p["container_canvas_ratio"])
+        unknown = sorted(set(reported0) - set(known))
+        if unknown:
+            res["unknown_components"] = unknown
+    if "target" in res["missing"] or comp is None:
         return res
-    render = _img(refs["render"]["file"], refs["render"]["sha256"])
-    target = _img(refs["target"]["file"], refs["target"]["sha256"])
-    res["target_identical_to_render"] = refs["render"]["sha256"] == refs["target"]["sha256"]
-    if render.shape[:2] != (doc.height, doc.width) or target.shape != render.shape:
-        res["render_not_of_psd"] = {"why": "image size differs from the PSD canvas",
-                                    "canvas": [doc.width, doc.height], "render": list(render.shape[1::-1]),
-                                    "target": list(target.shape[1::-1])}
+    t = refs["target"]
+    target = _img(t["file"], t["sha256"])
+
+    # B1: the target is the approved demo of this screen, not the render.
+    appr = approved_images(ctx, layout)
+    res["approval"] = appr
+    res["target_approved"] = t["sha256"] in appr["shas"]
+    if target.shape[:2] != (doc.height, doc.width):
+        res["target_size_mismatch"] = {"canvas": [doc.width, doc.height], "target": list(target.shape[1::-1])}
         return res
-    key = ("fid", doc.sha256, refs["render"]["sha256"], refs["target"]["sha256"], p["container_canvas_ratio"])
-    if key not in _MEASURE_CACHE:
-        preview_ssim = None
-        try:
-            if doc.psd.has_preview():
-                prev = np.asarray(doc.psd.topil().convert("RGB"))
-                if prev.shape == render.shape:
-                    preview_ssim = round(E.ssim_rgb(render, prev), 4)
-        except Exception:
-            preview_ssim = None
+    key = ("fid", doc.sha256, t["sha256"], p["container_canvas_ratio"])
+
+    def measure():
         boxes = E.component_boxes(doc, p["container_canvas_ratio"])
-        _MEASURE_CACHE[key] = (preview_ssim, boxes, E.measure_components(target, render, boxes))
-    preview_ssim, boxes, measured = _MEASURE_CACHE[key]
-    res["render_vs_psd_composite_ssim"] = preview_ssim
-    if preview_ssim is not None and preview_ssim < p["render_min_ssim"]:
-        res["render_not_of_psd"] = {"why": "render differs from the composite saved in the PSD",
-                                    "ssim": preview_ssim, "min": p["render_min_ssim"]}
+        return boxes, E.measure_components(target, comp, boxes), E.screen_ssim(target, comp)
+
+    boxes, measured, screen = _MEASURE_CACHE.get_or(key, measure)
+    res["screen_ssim"] = round(screen, 4)
+    same = [why for why, hit in (("target sha256 equals the render", "render" in refs and
+                                  refs["render"].get("sha256") == t["sha256"]),
+                                 ("target equals the PSD composite", screen >= p["target_max_screen_ssim"]))
+            if hit]
+
+    # B3: an external render must be the composite of this PSD on every component.
+    r = refs.get("render")
+    if r is not None and r["status"] in ("ok", "unbound", "stale"):
+        render = _img(r["file"], r["sha256"])
+        if render.shape != comp.shape:
+            res["render_not_of_psd"] = {"why": "render size differs from the PSD canvas",
+                                        "canvas": [doc.width, doc.height], "render": list(render.shape[1::-1])}
+        else:
+            rk = ("render", doc.sha256, r["sha256"], p["container_canvas_ratio"])
+            per, full = _MEASURE_CACHE.get_or(rk, lambda: (E.measure_components(render, comp, boxes),
+                                                           E.screen_ssim(render, comp)))
+            low = {k: round(v, 4) for k, v in per.items() if v < p["render_min_ssim"]}
+            res["render_vs_psd_composite"] = {"screen": round(full, 4), "min_component": round(min(per.values()), 4)
+                                              if per else None}
+            if low or full < p["render_min_ssim"]:
+                res["render_not_of_psd"] = {"why": "render differs from the composite saved in the PSD",
+                                            "components_below": low, "screen": round(full, 4),
+                                            "min": p["render_min_ssim"]}
+            if r.get("sha256") != t["sha256"]:
+                rs = _MEASURE_CACHE.get_or(("rt", r["sha256"], t["sha256"]),
+                                           lambda: E.screen_ssim(render, target) if render.shape == target.shape else 0.0)
+                if rs >= p["target_max_screen_ssim"]:
+                    same.append("target equals the render")
+    if same:
+        res["target_is_render"] = same
     if not measured:
         res["no_components"] = True
         return res
     res["measured"] = True
     res["components"] = {k: round(v, 4) for k, v in measured.items()}
-    res.update(E.grade(measured, floor, review_below))
+    g = E.grade(measured, floor, review_below)
+    if screen < floor:
+        g["below_floor"]["(screen)"] = round(screen, 4)
+    elif screen < review_below:
+        g["needs_review"]["(screen)"] = round(screen, 4)
+    res.update(g)
     reported = E.component_scores(block)
     res["reported"] = reported is not None
     if reported:
@@ -269,100 +486,340 @@ def _measure_fidelity(ctx: Ctx, doc: D.Doc, fid: Any, p: dict, floor: float, rev
 
 
 # ---------------------------------------------------------------------------
-# editability trials, re-measured
+# editability trials, re-measured against the PSD saved after the edit (B2)
 # ---------------------------------------------------------------------------
-def _component_bbox(doc: D.Doc, name: str):
-    hits = [x for x in doc.layers if x.name == name or x.path == name]
+TRIAL_PROPERTIES = {
+    "fill": ("fill", "fill_color", "color", "colour", "solid_fill"),
+    "text": ("text", "content", "contents", "label"),
+    "size": ("size", "scale", "resize", "width", "height"),
+    "position": ("position", "move", "offset", "translate"),
+}
+
+
+def _property_kind(prop: Any) -> str | None:
+    p = str(prop or "").strip().lower()
+    for kind, names in TRIAL_PROPERTIES.items():
+        if p in names:
+            return kind
+    return None
+
+
+def find_component(doc: D.Doc, name: str) -> tuple[D.L | None, str | None]:
+    """(layer, None) or (None, "unknown" | "ambiguous"). An exact path wins;
+    otherwise the layer name must be unique in the file."""
+    hits = [x for x in doc.layers if x.path == name]
     if not hits:
-        return None
-    bs = [x.bbox for x in hits if D.area(x.bbox) > 0]
-    if not bs:
-        return None
-    return (min(b[0] for b in bs), min(b[1] for b in bs), max(b[2] for b in bs), max(b[3] for b in bs))
+        hits = [x for x in doc.layers if x.name == name]
+    if not hits:
+        return None, "unknown"
+    if len(hits) > 1:
+        return None, "ambiguous"
+    return hits[0], None
 
 
-def _measure_trial(ctx: Ctx, doc: D.Doc, t: Any, render: dict | None, p: dict, min_de: float) -> dict:
+def _descendants(doc: D.Doc, g: D.L) -> list[D.L]:
+    pref = g.parents + [g.name]
+    return [y for y in doc.layers if y.z > g.z and y.parents[:len(pref)] == pref]
+
+
+def _component_problem(doc: D.Doc, x: D.L, max_ratio: float) -> str | None:
+    members = [x] + (_descendants(doc, x) if x.is_group else [])
+    if not any(m.kind in ("shape", "type") for m in members if not m.is_group):
+        return f"{x.path} is not a shape/type layer (or a group holding one): {x.kind}"
+    b = D.inter(x.bbox, doc.canvas)
+    ratio = D.area(b) / float(doc.width * doc.height)
+    if D.area(b) <= 0:
+        return f"{x.path} has no bbox on the canvas"
+    if ratio >= max_ratio:
+        return f"{x.path} covers {ratio:.2f} of the canvas (>= {max_ratio}): not one component"
+    return None
+
+
+def _fill_of(x: D.L):
+    from psd_tools.constants import Tag
+
+    try:
+        tb = x.layer.tagged_blocks
+    except Exception:
+        return None
+    for tag in (Tag.SOLID_COLOR_SHEET_SETTING, Tag.GRADIENT_FILL_SETTING, Tag.PATTERN_FILL_SETTING):
+        try:
+            d = tb.get_data(tag)
+        except Exception:
+            d = None
+        if d is not None:
+            return str(d)
+    return None
+
+
+def _fill_rgb(x: D.L):
+    from psd_tools.constants import Tag
+
+    try:
+        d = x.layer.tagged_blocks.get_data(Tag.SOLID_COLOR_SHEET_SETTING)
+        c = d[b"Clr "]
+        return [float(c[b"Rd  "]), float(c[b"Grn "]), float(c[b"Bl  "])]
+    except Exception:
+        return None
+
+
+def _text_of(x: D.L):
+    try:
+        return str(x.layer.text)
+    except Exception:
+        return None
+
+
+def _bbox_close(a, b, tol: int) -> bool:
+    return all(abs(int(u) - int(v)) <= tol for u, v in zip(a, b))
+
+
+def compare_trees(before: D.Doc, after: D.Doc, comp: D.L, kind: str, p: dict) -> dict:
+    """Layer-tree diff of the delivered PSD and the PSD saved after the edit."""
+    tol = int(p["bbox_tolerance_px"])
+    out: dict[str, Any] = {"outside_changes": [], "property_changed": False, "changes": []}
+    if (before.width, before.height) != (after.width, after.height):
+        out["structure"] = "canvas size differs"
+        return out
+    if len(before.layers) != len(after.layers):
+        out["structure"] = f"layer count {len(before.layers)} -> {len(after.layers)}"
+        return out
+    inside = {comp.z} | ({d.z for d in _descendants(before, comp)} if comp.is_group else set())
+    pref = comp.parents
+    ancestors = {x.z for x in before.groups() if pref[:len(x.parents) + 1] == x.parents + [x.name]}
+    for a, b in zip(before.layers, after.layers):
+        if a.path != b.path or a.kind != b.kind or a.is_group != b.is_group:
+            out["structure"] = f"layer {a.path} ({a.kind}) -> {b.path} ({b.kind})"
+            return out
+        diffs = []
+        if a.visible != b.visible:
+            diffs.append("visibility")
+        if a.opacity != b.opacity:
+            diffs.append("opacity")
+        if a.blend != b.blend:
+            diffs.append("blend")
+        moved = not _bbox_close(a.bbox, b.bbox, tol)
+        if a.z in inside:
+            if diffs:
+                out["changes"].append({"layer": a.path, "changed": diffs})
+            if a.is_group:
+                continue
+            if kind == "fill" and a.kind == "shape":
+                fa, fb = _fill_of(a), _fill_of(b)
+                ra, rb = _fill_rgb(a), _fill_rgb(b)
+                if fa != fb and (ra is None or rb is None or
+                                 max(abs(u - v) for u, v in zip(ra, rb)) >= p["fill_min_color_delta"]):
+                    out["property_changed"] = True
+                    out["changes"].append({"layer": a.path, "fill": [ra, rb] if ra and rb else "changed"})
+                if moved:
+                    out["outside_changes"].append({"layer": a.path, "changed": ["bbox (fill trial)"],
+                                                   "before": list(a.bbox), "after": list(b.bbox)})
+            elif kind == "text" and a.kind == "type":
+                ta, tb_ = _text_of(a), _text_of(b)
+                if ta is not None and tb_ is not None and ta != tb_:
+                    out["property_changed"] = True
+                    out["changes"].append({"layer": a.path, "text": [ta, tb_]})
+                    out.setdefault("texts_after", []).append(tb_)
+            elif kind == "size" and moved:
+                if (a.bbox[2] - a.bbox[0], a.bbox[3] - a.bbox[1]) != (b.bbox[2] - b.bbox[0], b.bbox[3] - b.bbox[1]):
+                    out["property_changed"] = True
+                    out["changes"].append({"layer": a.path, "bbox": [list(a.bbox), list(b.bbox)]})
+            elif kind == "position" and moved:
+                out["property_changed"] = True
+                out["changes"].append({"layer": a.path, "bbox": [list(a.bbox), list(b.bbox)]})
+            continue
+        if moved and a.z not in ancestors:
+            diffs.append("bbox")
+        if diffs:
+            out["outside_changes"].append({"layer": a.path, "changed": diffs,
+                                           "before": list(a.bbox), "after": list(b.bbox)})
+    return out
+
+
+def _region(before: D.Doc, after: D.Doc, comp: D.L) -> tuple[int, int, int, int]:
+    b = comp.bbox
+    a = after.layers[comp.z].bbox if comp.z < len(after.layers) else b
+    u = (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
+    return D.inter(u, before.canvas)
+
+
+def _outside_equal(b: np.ndarray, a: np.ndarray, region, p: dict) -> dict:
+    """ΔE00 between the two composites outside `region` (only pixels that differ
+    are converted; identical pixels have ΔE 0)."""
+    mask = np.ones(b.shape[:2], bool)
+    x0, y0, x1, y1 = region
+    mask[y0:y1, x0:x1] = False
+    n = int(mask.sum())
+    diff = mask & np.any(b != a, axis=2)
+    if not diff.any():
+        return {"mean_delta_e": 0.0, "equal_fraction": 1.0, "pixels": n}
+    de = _lab_delta_map(b[diff].reshape(-1, 1, 3).astype(float), a[diff].reshape(-1, 1, 3).astype(float)).ravel()
+    big = int((de > p["outside_max_delta_e"]).sum())
+    return {"mean_delta_e": round(float(de.sum()) / max(n, 1), 3),
+            "equal_fraction": round(1.0 - big / max(n, 1), 5), "pixels": n}
+
+
+def _measure_trial(ctx: Ctx, doc: D.Doc, t: Any, p: dict, min_de: float) -> dict:
     """status: valid | unverified (cannot be measured) | invalid (measured, not a real edit)."""
     if not isinstance(t, dict):
-        return {"status": "unverified", "why": "trial is not an object"}
+        return {"status": "unverified", "why": ["trial is not an object"]}
     rec: dict[str, Any] = {"component": t.get("component"), "property": t.get("property")}
     why: list[str] = []
     mismatch: list[str] = []
-    comp_box = _component_bbox(doc, str(t.get("component"))) if t.get("component") else None
-    if comp_box is None:
-        why.append("component is not a layer/group of the delivered PSD")
-        rec["component_unknown"] = bool(t.get("component"))
-    bbox = t.get("bbox")
-    ok_box = isinstance(bbox, list) and len(bbox) == 4 and all(isinstance(v, (int, float)) for v in bbox)
-    if ok_box:
-        x0, y0, x1, y1 = [int(v) for v in bbox]
-        x0, y0, x1, y1 = max(0, x0), max(0, y0), min(doc.width, x1), min(doc.height, y1)
-        ok_box = x1 - x0 >= 3 and y1 - y0 >= 3
-    if not ok_box:
-        why.append("bbox missing or outside the canvas")
-    refs = {k: _resolve(ctx, t, k) for k in ("before", "after")}
+    comp = None
+    name = t.get("component")
+    if not name:
+        why.append("trial names no component")
+    else:
+        comp, err = find_component(doc, str(name))
+        if err == "unknown":
+            why.append("component is not a layer/group of the delivered PSD")
+            rec["component_unknown"] = True
+        elif err == "ambiguous":
+            why.append(f"component name {name!r} matches several layers: give its path")
+            rec["component_ambiguous"] = True
+        else:
+            prob = _component_problem(doc, comp, p["component_max_canvas_ratio"])
+            if prob:
+                why.append(prob)
+                rec["component_invalid"] = True
+    kind = _property_kind(t.get("property"))
+    if kind is None:
+        why.append(f"property {t.get('property')!r} is not one of fill/text/size/position")
+        rec["property_unsupported"] = True
+    refs = {k: _resolve(ctx, t, k) for k in ("before", "after", "after_psd")}
     for k, r in refs.items():
         if r["status"] == "missing":
-            why.append(f"{k} image missing ({r.get('ref')})")
+            why.append(f"{k} missing ({r.get('ref')})")
+            if k == "after_psd":
+                rec["after_psd_missing"] = True
         elif r["status"] in ("unbound", "stale"):
             rec.setdefault(r["status"], []).append(k)
+    comp_before = composite(doc)
+    if comp_before is None:
+        why.append("delivered PSD has no saved composite")
+        rec["composite_missing"] = True
     if why:
         rec.update(status="unverified", why=why)
         return rec
-    b = _img(refs["before"]["file"], refs["before"]["sha256"])
-    a = _img(refs["after"]["file"], refs["after"]["sha256"])
-    if b.shape[:2] != (doc.height, doc.width) or a.shape != b.shape:
+    after_doc = D.load(refs["after_psd"]["file"])
+    comp_after = composite(after_doc)
+    if comp_after is None or comp_after.shape != comp_before.shape:
+        rec.update(status="unverified", why=["after_psd has no saved composite of the canvas size"],
+                   composite_missing=True)
+        return rec
+    b_img = _img(refs["before"]["file"], refs["before"]["sha256"])
+    a_img = _img(refs["after"]["file"], refs["after"]["sha256"])
+    if b_img.shape != comp_before.shape or a_img.shape != comp_before.shape:
         rec.update(status="unverified", why=["before/after size differs from the PSD canvas"])
         return rec
-    exp = t.get("expected_text")
-    key = ("trial", refs["before"]["sha256"], refs["after"]["sha256"], (x0, y0, x1, y1),
-           render["sha256"] if render else None, exp if isinstance(exp, str) else None)
-    if key not in _MEASURE_CACHE:
-        crop_b = b[y0:y1, x0:x1].astype(float)
-        crop_a = a[y0:y1, x0:x1].astype(float)
-        de = round(_lab_delta(crop_b, crop_a), 2)
-        before_de = None
-        if render is not None:
-            r_arr = _img(render["file"], render["sha256"])
-            if r_arr.shape == b.shape:
-                before_de = round(_lab_delta(r_arr[y0:y1, x0:x1].astype(float), crop_b), 2)
-        texts = _ocr(a[y0:y1, x0:x1], p["ocr_min_confidence"]) if isinstance(exp, str) and exp else None
-        if texts is not None or not (isinstance(exp, str) and exp):
-            _MEASURE_CACHE[key] = (de, before_de, texts)
+    exp = t.get("expected_text") if isinstance(t.get("expected_text"), str) and t.get("expected_text") else None
+    key = ("trial", doc.sha256, after_doc.sha256, refs["before"]["sha256"], refs["after"]["sha256"],
+           comp.z, kind, exp, tuple(sorted(p.items())))
+
+    def measure():
+        m: dict[str, Any] = {}
+        tree = compare_trees(doc, after_doc, comp, kind, p)
+        m["tree"] = tree
+        region = _region(doc, after_doc, comp)
+        m["region"] = list(region)
+        x0, y0, x1, y1 = region
+        m["after_vs_after_psd"] = {"screen": round(E.screen_ssim(a_img, comp_after), 4),
+                                   "region": round(E.ssim_rgb(a_img[y0:y1, x0:x1], comp_after[y0:y1, x0:x1]), 4)}
+        m["before_vs_delivered"] = {"screen": round(E.screen_ssim(b_img, comp_before), 4),
+                                    "region_delta_e": round(_lab_delta(b_img[y0:y1, x0:x1].astype(float),
+                                                                       comp_before[y0:y1, x0:x1].astype(float)), 2)}
+        m["outside"] = _outside_equal(comp_before, comp_after, region, p)
+        m["delta_e"] = round(_lab_delta(comp_before[y0:y1, x0:x1].astype(float),
+                                        comp_after[y0:y1, x0:x1].astype(float)), 2)
+        m["ocr"] = None
+        if exp:
+            # OCR needs a margin around the glyphs (strokes/shadows reach past the
+            # layer bbox): read the region padded by half and by a full text height.
+            texts: list[str] | None = []
+            for pad in (max(8, (y1 - y0) // 2), max(16, y1 - y0)):
+                oy0, oy1 = max(0, y0 - pad), min(doc.height, y1 + pad)
+                ox0, ox1 = max(0, x0 - pad), min(doc.width, x1 + pad)
+                got = _ocr(comp_after[oy0:oy1, ox0:ox1], p["ocr_min_confidence"])
+                if got is None:
+                    texts = None
+                    break
+                texts += [g for g in got if g not in texts]
+            m["ocr"] = texts
+        return m
+
+    m = _MEASURE_CACHE.get_or(key, measure)
+    if exp and m["ocr"] is None:
+        _MEASURE_CACHE.pop(key, None)
+        rec.update(status="unverified", why=["OCR engine failed on the after composite"])
+        return rec
+    tree = m["tree"]
+    rec.update(region=m["region"], measured_delta_e=m["delta_e"], after_vs_after_psd=m["after_vs_after_psd"],
+               before_vs_delivered=m["before_vs_delivered"], outside=m["outside"],
+               psd_changes=tree.get("changes"), after_psd_sha256=after_doc.sha256)
+    if tree.get("structure"):
+        rec["psd_outside_changed"] = True
+        mismatch.append(f"after_psd layer tree differs from the delivered PSD: {tree['structure']}")
+    if tree["outside_changes"]:
+        rec["psd_outside_changed"] = True
+        rec["outside_layer_changes"] = tree["outside_changes"][:10]
+        mismatch.append(f"after_psd changes {len(tree['outside_changes'])} layer(s) outside the component")
+    if not tree.get("structure") and not tree["property_changed"]:
+        rec["property_not_changed"] = True
+        mismatch.append(f"after_psd does not change the {kind} of {comp.path}")
+    av = m["after_vs_after_psd"]
+    if av["screen"] < p["after_min_ssim"] or av["region"] < p["after_min_ssim"]:
+        rec["after_not_of_psd"] = True
+        mismatch.append(f"after image is not the composite saved in after_psd (SSIM {av})")
+    bv = m["before_vs_delivered"]
+    if bv["screen"] < p["after_min_ssim"] or bv["region_delta_e"] > p["before_max_delta_e"]:
+        rec["before_not_of_psd"] = True
+        mismatch.append(f"before image is not the delivered PSD composite ({bv})")
+    o = m["outside"]
+    if o["mean_delta_e"] > p["outside_max_delta_e"] or o["equal_fraction"] < p["outside_min_equal_fraction"]:
+        rec["psd_outside_changed"] = True
+        mismatch.append(f"pixels outside the component changed ({o})")
+    bbox = t.get("bbox")
+    if bbox is not None:
+        ok_box = isinstance(bbox, list) and len(bbox) == 4 and all(
+            isinstance(v, (int, float)) and not isinstance(v, bool) for v in bbox)
+        if ok_box:
+            bb = D.inter(tuple(int(v) for v in bbox), doc.canvas)
+            overlap = D.area(D.inter(bb, tuple(m["region"]))) / max(D.area(bb), 1)
+            rec["bbox_overlap"] = round(overlap, 3)
+            if D.area(bb) <= 0 or overlap < p["trial_min_component_overlap"]:
+                mismatch.append(f"reported bbox lies outside component {comp.path} ({overlap:.2f})")
         else:
-            rec.update(status="unverified", why=["OCR engine failed on the after image"], measured_delta_e=de)
-            return rec
-    de, before_de, texts = _MEASURE_CACHE[key]
-    rec["bbox"] = [x0, y0, x1, y1]
-    rec["measured_delta_e"] = de
-    if before_de is not None:
-        rec["before_vs_render_delta_e"] = before_de
-        if before_de > p["before_max_delta_e"]:
-            mismatch.append(f"before differs from the delivered render in the bbox (ΔE {before_de})")
-    overlap = D.area(D.inter((x0, y0, x1, y1), comp_box)) / D.area((x0, y0, x1, y1))
-    rec["component_overlap"] = round(overlap, 3)
-    if overlap < p["trial_min_component_overlap"]:
-        mismatch.append(f"bbox lies outside component {t.get('component')} ({overlap:.2f})")
+            mismatch.append("reported bbox is malformed")
     reported = t.get("region_delta_e_mean", t.get("delta_e"))
+    de = m["delta_e"]
     if isinstance(reported, (int, float)) and not isinstance(reported, bool):
         tol = max(p["delta_e_tolerance_abs"], p["delta_e_tolerance_rel"] * de)
         rec["reported_delta_e"] = reported
         if abs(reported - de) > tol:
             mismatch.append(f"reported ΔE {reported} != measured {de} (tol {tol:.2f})")
     valid = de >= min_de
-    if texts is not None:
-        joined = " ".join(texts)
-        read_ok = _norm_text(exp) in _norm_text(joined)
-        rec.update(expected_text=exp, ocr_measured=joined, ocr_reads_expected=read_ok)
-        got = t.get("ocr_after")
-        if isinstance(got, str) and (_norm_text(got) == _norm_text(exp)) != read_ok:
-            mismatch.append(f"reported ocr_after {got!r} but OCR reads {joined!r}")
-        valid = read_ok and de > 0
+    if kind == "text":
+        if not exp:
+            valid = False
+            rec["why"] = ["text trial without expected_text"]
+        else:
+            joined = " ".join(m["ocr"])
+            read_ok = _norm_text(exp) in _norm_text(joined)
+            in_psd = any(_norm_text(exp) in _norm_text(x) for x in tree.get("texts_after", []))
+            rec.update(expected_text=exp, ocr_measured=joined, ocr_reads_expected=read_ok,
+                       psd_text_is_expected=in_psd)
+            got = t.get("ocr_after")
+            if isinstance(got, str) and (_norm_text(got) == _norm_text(exp)) != read_ok:
+                mismatch.append(f"reported ocr_after {got!r} but OCR reads {joined!r}")
+            if tree["property_changed"] and not in_psd:
+                mismatch.append(f"after_psd text is not {exp!r}")
+            valid = read_ok and in_psd and de > 0
     if mismatch:
         rec.update(status="invalid", mismatch=mismatch)
     elif not valid:
-        rec.update(status="invalid", why=["measured change too small" if texts is None else
-                                          "OCR does not read the new text"])
+        rec.update(status="invalid", why=rec.get("why") or ["measured change too small" if kind != "text" else
+                                                            "OCR does not read the new text"])
     else:
         rec["status"] = "valid"
     return rec
@@ -428,6 +885,8 @@ def assess_psd(ctx: Ctx, params: dict) -> dict:
             rec["delivered_file"] = None
             rec["fidelity_measured"] = False
             rec["valid_trials"] = 0
+            if reported is not None:
+                rec["reported_below_floor"] = E.grade(reported, floor, review_below)["below_floor"]
             out[layout] = rec
             continue
         rec["delivered_file"] = str(path)
@@ -436,26 +895,28 @@ def assess_psd(ctx: Ctx, params: dict) -> dict:
         rec["psd_sha256"] = {"claimed": claimed, "actual": doc.sha256}
         rec["hash"] = "unbound" if not claimed else ("ok" if claimed == doc.sha256 else "stale")
 
-        # fidelity: prefer the psd_report entry's block (it names render/target)
-        fid = next((f for f in fid_sources if isinstance(f, dict) and _ref(f, "render")[0]), fid_sources[0])
-        fr = _measure_fidelity(ctx, doc, fid, p, floor, review_below)
+        # fidelity: prefer a block that names its target
+        fid = next((f for f in fid_sources if isinstance(f, dict) and _ref(f, "target")[0]), fid_sources[0])
+        fr = _measure_fidelity(ctx, doc, layout, fid, p, floor, review_below)
         rec["fidelity"] = fr
-        rec["fidelity_measured"] = fr["measured"] and "render_not_of_psd" not in fr and not fr["stale"]
+        rec["composite_missing"] = bool(fr.get("composite_missing"))
+        rec["fidelity_measured"] = (fr["measured"] and "render_not_of_psd" not in fr and not fr["stale"]
+                                    and fr.get("target_approved") and not fr.get("target_is_render"))
         if fr["measured"]:
             rec["below_floor"] = fr["below_floor"]
             rec["needs_review"] = fr["needs_review"]
 
-        render = None
-        rr = _resolve(ctx, fid if isinstance(fid, dict) else {}, "render")
-        if rr["status"] in ("ok", "unbound"):
-            render = rr
-        tr = [_measure_trial(ctx, doc, t, render, p, min_de) for t in trials]
+        tr = [_measure_trial(ctx, doc, t, p, min_de) for t in trials]
         rec["trials"] = tr
         rec["valid_trials"] = sum(t["status"] == "valid" for t in tr)
         rec["unverified_trials"] = sum(t["status"] == "unverified" for t in tr)
-        rec["trial_mismatch"] = sum(bool(t.get("mismatch")) for t in tr)
-        rec["trial_component_unknown"] = sum(bool(t.get("component_unknown")) for t in tr)
-        rec["editability_verified"] = rec["valid_trials"] >= p["min_trials"] and not rec["unverified_trials"]
+        for flag in ("trial_mismatch", "component_unknown", "component_ambiguous", "component_invalid",
+                     "after_psd_missing", "psd_outside_changed", "property_not_changed", "after_not_of_psd",
+                     "before_not_of_psd", "property_unsupported"):
+            src = "mismatch" if flag == "trial_mismatch" else flag
+            rec[f"trial_{flag}" if not flag.startswith("trial_") else flag] = sum(bool(t.get(src)) for t in tr)
+        rec["editability_verified"] = rec["valid_trials"] >= p["min_trials"] and not rec["unverified_trials"] \
+            and not any(t["status"] == "invalid" for t in tr)
         rec["unbound"] = sorted(set(fr["unbound"] + [k for t in tr for k in t.get("unbound", [])]
                                     + (["psd"] if rec["hash"] == "unbound" else [])))
         rec["stale"] = sorted(set(fr["stale"] + [k for t in tr for k in t.get("stale", [])]
@@ -466,6 +927,9 @@ def assess_psd(ctx: Ctx, params: dict) -> dict:
     return out
 
 
+# ---------------------------------------------------------------------------
+# sprites (B4)
+# ---------------------------------------------------------------------------
 def _pixel_hashes(path: Path) -> set[str]:
     from PIL import Image
 
@@ -479,27 +943,77 @@ def _pixel_hashes(path: Path) -> set[str]:
     return out
 
 
-def assess_sprites(ctx: Ctx) -> dict:
-    """SX-049: every delivered sprite has a QA entry bound to its current pixels
-    and a recorded visual review."""
-    pngs = [f for f in ctx.files() if f.lower().endswith(".png") and "/demo/" not in f.replace("\\", "/")]
+def _review_ok(ctx: Ctx, e: dict, pixel_hashes: set[str]) -> tuple[bool, str]:
+    """A visual review counts only as a record bound to the preview image that
+    was looked at: visual_review {preview {path, sha256}, reviewed_at,
+    sprite_sha256?}. The preview must exist with that sha256; when the record
+    names the sprite's sha256 it must be the current pixels."""
+    vr = e.get("visual_review")
+    if not isinstance(vr, dict):
+        return False, "no visual_review record (a boolean is not a review)"
+    r = _resolve(ctx, vr, "preview")
+    if r["status"] != "ok":
+        return False, f"preview image {r['status']}"
+    if not vr.get("reviewed_at"):
+        return False, "visual_review without reviewed_at"
+    s = vr.get("sprite_sha256")
+    if s and s not in pixel_hashes:
+        return False, "review was of other pixels"
+    return True, "ok"
+
+
+def assess_sprites(ctx: Ctx, params: dict | None = None) -> dict:
+    """SX-049 / B4: every delivered sprite passes the sprite gates (run here on the
+    file), has a QA entry bound to its current pixels and a bound visual review."""
+    from . import get as get_gate
+
+    params = params or {}
+    pngs = [f for f in ctx.files() if _is_sprite_file(f)]
     rep = (ctx.sprite_report or {}).get("elements") if isinstance(ctx.sprite_report, dict) else None
-    res = {"report": rep is not None, "sprites": len(pngs), "missing": [], "stale": [], "not_reviewed": []}
+    res: dict[str, Any] = {"report": rep is not None, "sprites": len(pngs), "missing": [], "stale": [],
+                           "not_reviewed": [], "gate_failures": {}, "gates_run": []}
+    paths = []
+    for f in pngs:
+        p = ctx.kit.path(f) if ctx.kit else None
+        if p is not None and p.is_file():
+            paths.append((f, p))
+    sprite_params = params.get("sprite_params") if isinstance(params.get("sprite_params"), dict) else {}
+    for gname in SPRITE_FILE_GATES:
+        fn = get_gate(gname)
+        if fn is None:
+            res["gate_failures"].setdefault("(gates)", {})[gname] = ["GATE_MISSING"]
+            continue
+        res["gates_run"].append(gname)
+        for f, p in paths:
+            r = fn({"kind": "png", "path": p}, dict(sprite_params.get(gname) or {}))
+            if not r.ok:
+                res["gate_failures"].setdefault(f, {})[gname] = r.codes
+    if len(paths) >= 2:
+        for gname in SPRITE_SET_GATES:
+            fn = get_gate(gname)
+            if fn is None:
+                res["gate_failures"].setdefault("(gates)", {})[gname] = ["GATE_MISSING"]
+                continue
+            res["gates_run"].append(gname)
+            r = fn({"kind": "png_set", "path": [p for _, p in paths]}, dict(sprite_params.get(gname) or {}))
+            if not r.ok:
+                res["gate_failures"].setdefault("(set)", {})[gname] = {"codes": r.codes, "details": {
+                    k: v for k, v in r.details.items() if k in ("near_pairs", "per_screen")}}
     if rep is None:
         return res
     by_hash = {}
     for name, e in rep.items():
         if isinstance(e, dict) and e.get("pixel_sha256"):
             by_hash[e["pixel_sha256"]] = (name, e)
-    for f in pngs:
-        p = ctx.kit.path(f) if ctx.kit else None
-        if p is None or not p.is_file():
-            continue
-        hit = next((by_hash[h] for h in _pixel_hashes(p) if h in by_hash), None)
+    for f, p in paths:
+        hashes = _pixel_hashes(p)
+        hit = next((by_hash[h] for h in hashes if h in by_hash), None)
         stem = Path(f).stem
         if hit is None:
             named = [k for k in rep if Path(k).name == stem]
             (res["stale"] if named else res["missing"]).append(f)
-        elif hit[1].get("visual_reviewed") is not True:
-            res["not_reviewed"].append(f)
+            continue
+        ok, why = _review_ok(ctx, hit[1], hashes)
+        if not ok:
+            res["not_reviewed"].append({"file": f, "why": why})
     return res

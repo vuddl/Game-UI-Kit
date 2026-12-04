@@ -1,0 +1,15 @@
+{
+  "_source": {
+    "synthetic": true,
+    "origin": "R\u00e0 so\u00e1t 2 m\u1ee5c N1: kit gi\u1ea3 l\u1ea7n 1 (component 'anything' 0.99), PSD giao th\u1eadt g\u1eafn qua context"
+  },
+  "guns__v2": {
+    "psd": "export/delivery/PSD/guns__v2.psd",
+    "psd_sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d",
+    "fidelity": {
+      "components": {
+        "anything": 0.99
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "_source": {
+    "synthetic": true,
+    "variant": "attack_sprite: chỉ có pixel_sha256 và visual_reviewed: true"
+  },
+  "elements": {
+    "bad": {
+      "pixel_sha256": "6cafa93e79a84eaee0fb22246ed8b8a6942211d7b685cb1f4c2a26605544d38c",
+      "pixel_rgba_sha256": "067c6a2e30af89417bf67ca5acb21b3d2cd82abe0ddad9f128aa48c53fb22c6b",
+      "visual_reviewed": true
+    }
+  }
+}

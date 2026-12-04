@@ -1,7 +1,7 @@
 {
   "_source": {
     "synthetic": true,
-    "origin": "synthetic: không phải lần chạy Photoshop. render = psd-tools composite của PSD thật (AS98 guns__v2.psd), demo = chính render, ảnh after dựng bằng PIL (đổi màu một shape / vẽ chữ mới vào ô type layer). Sinh bằng make_synthetic_kit.py."
+    "origin": "Dựng bằng make_trial_kit.py: Photoshop 2027 thật chạy trên BẢN SAO của AS98 guns__v2.psd (render, ảnh/PSD sau khi đổi fill một shape và đổi chữ một type layer, demo = bản sao sửa chữ mô tả rồi xuất PNG). Bản ghi duyệt demo, brief và psd_report là synthetic (viết tay bằng script)."
   },
   "version": 1,
   "formats": [

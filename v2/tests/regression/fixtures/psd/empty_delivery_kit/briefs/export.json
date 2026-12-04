@@ -1,0 +1,11 @@
+{
+  "_source": {
+    "synthetic": true,
+    "variant": "A7"
+  },
+  "form": "export",
+  "formats": [
+    "screen_psd"
+  ],
+  "background": "image"
+}

@@ -1175,7 +1175,7 @@
   },
   {
     "id": "DAT-028",
-    "title": "Export đã giao kèm số QA theo từng component, tất cả ≥ 0.80",
+    "title": "Export ghi số QA theo component nhưng không có PSD giao để đo lại",
     "rules": [
       "SX-049",
       "SX-143"
@@ -1202,9 +1202,12 @@
         "regions"
       ]
     },
-    "expect": "pass",
-    "expect_codes": [],
-    "evidence": "delivery_report.files có main_menu__v1.psd; components mode_cards 0.9895, profile 0.9711, reward_panel 0.9513, skins_panel 0.9285, spin_panel 0.9163, shop_panel 0.9454 (≥0.80; 3 cái <0.95 → needs_review). Gate này chỉ kiểm sổ sách QA; đo lại số và thử sửa là việc của delivery.quality_gate/qa_evidence (vẫn FAIL trên kit này vì không có edit trial và file PSD)."
+    "expect": "fail",
+    "expect_codes": [
+      "EXPORT_QA_UNVERIFIABLE"
+    ],
+    "evidence": "delivery_report.files có main_menu__v1.psd; components mode_cards 0.9895, profile 0.9711, reward_panel 0.9513, skins_panel 0.9285, spin_panel 0.9163, shop_panel 0.9454 (≥0.80; 3 cái <0.95 → needs_review). Gate này chỉ kiểm sổ sách QA; đo lại số và thử sửa là việc của delivery.quality_gate/qa_evidence (vẫn FAIL trên kit này vì không có edit trial và file PSD). Đo lại 04/12: export/delivery không có file; main_menu__v1.psd chỉ được liệt kê → không đo được.",
+    "revision": "04/12 (rà soát 2, N1): ca pass sai — số 'components' chỉ là fidelity.regions của AS39 đổi tên (DAT-007 coi regions không phải QA) và kit không có file PSD giao nên không đo lại được. Gate nay đánh giá bằng logic chung của delivery (assess_psd); chuyển thành ca fail EXPORT_QA_UNVERIFIABLE. Ca pass mới: DAT-032 (kit tự đo được)."
   },
   {
     "id": "DAT-029",
@@ -1339,5 +1342,77 @@
       "BACKDROP_PIXEL_NOISE"
     ],
     "evidence": "Đo 04/12: 65.2% pixel trong ±1 (N13 cần 99% → lỗi), 99.49% trong ±8; hệ số 0.2002; Laplacian ratio 1.024; 99.99% pixel khớp mô hình k·parent → đúng parent, sai do nén."
+  },
+  {
+    "id": "DAT-031",
+    "title": "Kit có PSD giao thật nhưng QA chỉ là số tự ghi ('anything' 0.99)",
+    "rules": [
+      "SX-049",
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục N1 (gate cũ PASS trong khi delivery FAIL)",
+    "gate": "data.export_quality_report",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/data/kits/syn_export_qa_selfreported",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd"
+      }
+    },
+    "params": {
+      "floor": 0.8,
+      "review": 0.95,
+      "decision": "N1: một nguồn sự thật — đo lại bằng logic của delivery"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EXPORT_QA_UNVERIFIED",
+      "EXPORT_QA_MISMATCH"
+    ],
+    "evidence": "psd_report.guns__v2.fidelity.components = {anything: 0.99}, không target/trial; PSD giao là guns__v2.psd thật (gắn từ corpus)."
+  },
+  {
+    "id": "DAT-032",
+    "title": "Export tự đo được: PSD giao + demo duyệt + thử sửa Photoshop",
+    "rules": [
+      "SX-049",
+      "SX-143"
+    ],
+    "origin": "Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "data.export_quality_report",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      }
+    },
+    "params": {
+      "floor": 0.8,
+      "review": 0.95,
+      "decision": "N1: một nguồn sự thật — đo lại bằng logic của delivery"
+    },
+    "expect": "pass",
+    "evidence": "Như DLV-004: logic delivery đo fidelity theo component (thấp nhất Weapon Preview 0.9661) và 2 trial hợp lệ; số report khớp số đo."
   }
 ]

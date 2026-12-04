@@ -1,0 +1,11 @@
+{
+  "_source": {
+    "synthetic": true,
+    "variant": "attack_sprite"
+  },
+  "form": "export",
+  "formats": [
+    "ui_kit"
+  ],
+  "background": "image"
+}

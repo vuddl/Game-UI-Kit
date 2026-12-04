@@ -298,8 +298,10 @@ def composite_parts(spec, params):
       bins >= 2% merge; a family counts if it holds >= `min_part_fraction`
       (10%) of visible pixels;
     - large blobs: 8-connected components of alpha>=128, each >= 10%;
-    - text: OCR text (rules of `_sprite_util.ocr_text`, read on both grey and
-      black) on a role outside `text_roles`, covering < `text_coverage_max`
+    - text: OCR text (same rules and options as baked_text: read on both grey
+      and black, repeated-character runs need 0.95, no single characters on
+      background/decor/pattern; the OCR result is shared through the
+      per-process cache) on a role outside `text_roles`, covering < `text_coverage_max`
       (0.8) of the sprite, so text plus a body.
     For roles in `free_form_roles` (icons, art, lettering...) colours and blobs
     belong to one drawing and only text counts. Every role is measured.
@@ -329,7 +331,7 @@ def composite_parts(spec, params):
     text = []
     if use_ocr and not evidence and role not in text_roles:
         vis = rgba[..., 3] >= 128
-        hits = ocr_text(rgba, min_conf=float(params.get("min_ocr_confidence", 0.6)), require_all_backgrounds=True)
+        hits = ocr_text(rgba, **_ocr_kwargs(params, role))
         if hits:
             boxed = np.zeros_like(vis)
             for h in hits:
@@ -568,40 +570,92 @@ def near_duplicate_masters(spec, params):
 # ---------------------------------------------------------------- baked_text
 
 
+# Roles drawn as texture or scenery: a lone digit there is a shape of the
+# pattern (a curled worm read as '9'), not a number.
+_NO_SINGLE_CHAR_ROLES = ["background", "decor", "pattern"]
+_LABEL_KEYS = ("label", "text", "copy")
+
+
+def _sprite_label(p: Path, params: dict, kit: Path | None, n_sprites: int) -> tuple[str | None, str]:
+    """(label, source) for one sprite: the manifest element's `label`, `text`
+    or `copy`; else `params.labels[<file name or stem>]`; else `params.label`
+    only when the input is a single sprite (one label cannot name a set)."""
+    _, el = element_for(p, kit)
+    for k in _LABEL_KEYS:
+        v = el.get(k)
+        if isinstance(v, str) and v.strip():
+            return v.strip(), f"manifest.{k}"
+    labels = params.get("labels")
+    if isinstance(labels, dict):
+        v = labels.get(p.name) or labels.get(p.stem)
+        if isinstance(v, str) and v.strip():
+            return v.strip(), "params.labels"
+    v = params.get("label")
+    if n_sprites == 1 and isinstance(v, str) and v.strip():
+        return v.strip(), "params.label"
+    return None, "none"
+
+
+def _ocr_kwargs(params: dict, role: str | None) -> dict:
+    """ocr_text options shared by baked_text and composite_parts (same
+    options, so the per-process OCR cache serves both gates)."""
+    skip = params.get("single_char_skip_roles", _NO_SINGLE_CHAR_ROLES)
+    return {
+        "min_conf": float(params.get("min_ocr_confidence", 0.6)),
+        "single_char_min_conf": float(params.get("single_char_min_conf", 0.85)),
+        "single_char_classes": str(params.get("single_char_classes", "digit")),
+        "repeat_char_min_conf": float(params.get("repeat_char_min_conf", 0.95)),
+        "confirm_min_conf": float(params.get("confirm_min_ocr_confidence", 0.5)),
+        "require_all_backgrounds": True,
+        "allow_single_char": role not in skip,
+    }
+
+
 @gate("sprite.baked_text")
 def baked_text(spec, params):
     """SX-052, N10: no text baked into UI sprites; plain text is never a sprite.
 
     OCR (rapidocr_onnxruntime) on the sprite over grey and black. A hit
-    (`_sprite_util.ocr_text`): >= 2 letters/digits with confidence >=
-    `min_ocr_confidence` (0.6); or one digit with confidence >=
-    `single_char_min_conf` (0.85) seen on both backgrounds. Role from
-    `declared_role` or the kit; an unknown role is held to the strictest rule.
+    (`_sprite_util.ocr_text`) must be read on BOTH backgrounds at the same
+    place: >= 2 letters/digits with confidence >= `min_ocr_confidence` (0.6)
+    on one background, confirmed on the other by >= 2 letters/digits with
+    confidence >= `confirm_min_ocr_confidence` (0.5); a run of one repeated
+    character ('111', '77') only with confidence >= `repeat_char_min_conf`
+    (0.95); or one digit with confidence >= `single_char_min_conf` (0.85).
+    Roles in `single_char_skip_roles` (background, decor, pattern) take no
+    single-character hits. Not user-approved ("chưa được người dùng chốt"):
+    the both-backgrounds rule for multi-character hits, 0.5, 0.95, and the
+    single-character skip roles.
+    Role from `declared_role` or the kit; an unknown role is held to the
+    strictest rule.
     Roles in `allowed_roles` (lettering, logo, title art) may hold text but
-    must carry an English `label` (else LETTERING_WITHOUT_LABEL).
+    each sprite must carry an English label (else LETTERING_WITHOUT_LABEL):
+    its manifest element's `label`/`text`/`copy`, else
+    `params.labels[<file>]`, else `params.label` for a single-sprite input.
     - BAKED_TEXT: any hit on another role.
     - TEXT_EXPORTED_AS_SPRITE: role in `text_roles`, or text boxes cover >=
       `text_coverage_max` (0.8) of the visible pixels.
     """
     allowed = params.get("allowed_roles", ["art", "lettering", "logo", "title_art"])
     text_roles = params.get("text_roles", ["label", "text", "caption", "description"])
-    min_conf = float(params.get("min_ocr_confidence", 0.6))
-    one_conf = float(params.get("single_char_min_conf", 0.85))
-    one_cls = str(params.get("single_char_classes", "digit"))
     cover_max = float(params.get("text_coverage_max", 0.8))
     codes, report = [], []
     roles = {}
-    for p in as_paths(spec["path"]):
-        role, src = infer_role(p, params, find_kit(spec, p))
+    paths = as_paths(spec["path"])
+    for p in paths:
+        kit = find_kit(spec, p)
+        role, src = infer_role(p, params, kit)
         roles[p.name] = {"role": role, "source": src}
         rgba = load_rgba(p)
-        hits = ocr_text(rgba, min_conf=min_conf, single_char_min_conf=one_conf, single_char_classes=one_cls)
+        hits = ocr_text(rgba, **_ocr_kwargs(params, role))
         if not hits:
             continue
         if role in allowed:
-            if not params.get("label"):
+            label, label_src = _sprite_label(p, params, kit, len(paths))
+            if not label:
                 codes.append("LETTERING_WITHOUT_LABEL")
-            report.append({"file": p.name, "text": [h["text"] for h in hits], "allowed": True})
+            report.append({"file": p.name, "text": [h["text"] for h in hits], "allowed": True,
+                           "label": label, "label_source": label_src})
             continue
         vis = rgba[..., 3] >= 128
         boxed = np.zeros_like(vis)

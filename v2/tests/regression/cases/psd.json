@@ -889,44 +889,11 @@
   },
   {
     "id": "DLV-004",
-    "title": "Kit giả lập đạt: PSD thật + render/demo + ảnh thử sửa, cổng tự đo lại mọi số",
+    "title": "Kit dựng bằng Photoshop thật đạt: PSD thật + render/demo + ảnh thử sửa, cổng tự đo lại mọi số",
     "rules": [
       "SX-143"
     ],
-    "origin": "synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
-    "gate": "delivery.quality_gate",
-    "input": {
-      "kind": "kit",
-      "path": "fixtures/psd/synthetic_kit",
-      "sha256": null,
-      "psd_source": {
-        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
-        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
-      },
-      "context": {
-        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd"
-      }
-    },
-    "params": {
-      "formats": [
-        "screen_psd"
-      ],
-      "floor": 0.8,
-      "review_below": 0.95,
-      "min_region_delta_e": 10.0,
-      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
-    },
-    "expect": "pass",
-    "evidence": "Đo bằng gate 04/12: psd_sha256 khớp guns__v2.psd; render khớp composite lưu trong PSD (SSIM 1.0); 13 component = group cấp gốc (Header, Equipped, Card_01..09, Weapon Preview, Tabs), SSIM đo lại 1.0 khớp số report; trial fill card_face bbox [44,373,445,576] ΔE00 đo 38.02 (report 38.02), trial text title_GUNS bbox [135,49,312,98] OCR đọc 'ARMORY' = expected_text, ΔE 31.22.",
-    "revision": "04/12 (C2): input cũ là JSON giả lập ghi sẵn số (synthetic_pass_psd_report.json), không có file để đo; cổng mới không bao giờ cho JSON đơn lẻ đạt. Chuyển sang kit tự đo được; JSON cũ thành ca fail DLV-021."
-  },
-  {
-    "id": "DLV-010",
-    "title": "Kit giả lập đạt có delivery report: quality pass, nền redraw, file giao liệt kê, mọi số đo lại được",
-    "rules": [
-      "SX-143"
-    ],
-    "origin": "synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "origin": "Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
     "gate": "delivery.quality_gate",
     "input": {
       "kind": "kit",
@@ -938,7 +905,16 @@
       },
       "context": {
         "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
-        "delivery_report": "fixtures/psd/synthetic_kit_delivery_report.json"
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
       }
     },
     "params": {
@@ -951,8 +927,52 @@
       "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "pass",
-    "evidence": "Đo bằng gate 04/12: psd_sha256 khớp guns__v2.psd; render khớp composite lưu trong PSD (SSIM 1.0); 13 component = group cấp gốc (Header, Equipped, Card_01..09, Weapon Preview, Tabs), SSIM đo lại 1.0 khớp số report; trial fill card_face bbox [44,373,445,576] ΔE00 đo 38.02 (report 38.02), trial text title_GUNS bbox [135,49,312,98] OCR đọc 'ARMORY' = expected_text, ΔE 31.22. delivery_report liệt kê export/delivery/PSD/guns__v2.psd, quality_status=pass.",
-    "revision": "04/12 (C2): input cũ là delivery report + psd report JSON giả lập; chuyển sang kit synthetic_kit + context delivery_report để cổng đo lại được. Lý do cũ (cần context psd_report) vẫn giữ: psd_report nằm trong kit."
+    "evidence": "Đo bằng gate 04/12 (make_trial_kit.py): psd_sha256 khớp guns__v2.psd; target = demo đã duyệt (sha ac4421bd5e55…, khớp demos.json + snapshot), SSIM toàn màn với composite lưu trong PSD 0.9944 (<0.999, không trùng render); 15 component (group + layer cấp gốc), thấp nhất Weapon Preview 0.9661; render Photoshop trùng composite (mọi component 1.0). Trial fill Card_01_arc/card_face: after_psd chỉ đổi fill (104,82,224)->(235,70,40), ΔE00 vùng 29.65, ngoài vùng ΔE 0; trial text Header/title_GUNS: after_psd đổi chữ GUNS->ARMORY, OCR đọc 'ARMORY', ΔE 42.37, ngoài vùng 99.96% pixel trùng.",
+    "revision": "04/12 (C2): input cũ là JSON giả lập ghi sẵn số (synthetic_pass_psd_report.json), không có file để đo; cổng mới không bao giờ cho JSON đơn lẻ đạt. Chuyển sang kit tự đo được; JSON cũ thành ca fail DLV-021. | 04/12 (rà soát 2, B1/B2/B3): fixture cũ do make_synthetic_kit.py dựng (target trùng render, after vẽ bằng PIL) hợp thức hóa lỗi; dựng lại bằng Photoshop thật (make_trial_kit.py), thêm after_psd cho trial, target = demo đã duyệt khác render; context gắn thêm 2 after_psd."
+  },
+  {
+    "id": "DLV-010",
+    "title": "Kit dựng bằng Photoshop thật đạt có delivery report: quality pass, nền redraw, file giao liệt kê, mọi số đo lại được",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "delivery_report": "fixtures/psd/synthetic_kit_delivery_report.json",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "pass",
+    "evidence": "Đo bằng gate 04/12 (make_trial_kit.py): psd_sha256 khớp guns__v2.psd; target = demo đã duyệt (sha ac4421bd5e55…, khớp demos.json + snapshot), SSIM toàn màn với composite lưu trong PSD 0.9944 (<0.999, không trùng render); 15 component (group + layer cấp gốc), thấp nhất Weapon Preview 0.9661; render Photoshop trùng composite (mọi component 1.0). Trial fill Card_01_arc/card_face: after_psd chỉ đổi fill (104,82,224)->(235,70,40), ΔE00 vùng 29.65, ngoài vùng ΔE 0; trial text Header/title_GUNS: after_psd đổi chữ GUNS->ARMORY, OCR đọc 'ARMORY', ΔE 42.37, ngoài vùng 99.96% pixel trùng.",
+    "revision": "04/12 (C2): input cũ là delivery report + psd report JSON giả lập; chuyển sang kit synthetic_kit + context delivery_report để cổng đo lại được. Lý do cũ (cần context psd_report) vẫn giữ: psd_report nằm trong kit. | 04/12 (rà soát 2, B1/B2/B3): fixture cũ do make_synthetic_kit.py dựng (target trùng render, after vẽ bằng PIL) hợp thức hóa lỗi; dựng lại bằng Photoshop thật (make_trial_kit.py), thêm after_psd cho trial, target = demo đã duyệt khác render; context gắn thêm 2 after_psd."
   },
   {
     "id": "DLV-005",
@@ -981,11 +1001,11 @@
   },
   {
     "id": "DLV-006",
-    "title": "Kit giả lập có report QA đo lại được (gắn sha, render, ảnh thử sửa) cho layout giao",
+    "title": "Kit dựng bằng Photoshop thật có report QA đo lại được (gắn sha, render, ảnh thử sửa) cho layout giao",
     "rules": [
       "SX-143"
     ],
-    "origin": "synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "origin": "Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
     "gate": "delivery.qa_evidence",
     "input": {
       "kind": "kit",
@@ -996,15 +1016,25 @@
         "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
       },
       "context": {
-        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd"
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
       }
     },
     "params": {
       "decision": "N9"
     },
     "expect": "pass",
-    "evidence": "Đo bằng gate 04/12: psd_sha256 khớp guns__v2.psd; render khớp composite lưu trong PSD (SSIM 1.0); 13 component = group cấp gốc (Header, Equipped, Card_01..09, Weapon Preview, Tabs), SSIM đo lại 1.0 khớp số report; trial fill card_face bbox [44,373,445,576] ΔE00 đo 38.02 (report 38.02), trial text title_GUNS bbox [135,49,312,98] OCR đọc 'ARMORY' = expected_text, ΔE 31.22.",
-    "revision": "04/12 (C2): input cũ là JSON giả lập; chuyển sang kit tự đo được. JSON cũ thành ca fail DLV-022. (Lần đổi trước: N9 bỏ cờ quality_required.)"
+    "evidence": "Đo bằng gate 04/12 (make_trial_kit.py): psd_sha256 khớp guns__v2.psd; target = demo đã duyệt (sha ac4421bd5e55…, khớp demos.json + snapshot), SSIM toàn màn với composite lưu trong PSD 0.9944 (<0.999, không trùng render); 15 component (group + layer cấp gốc), thấp nhất Weapon Preview 0.9661; render Photoshop trùng composite (mọi component 1.0). Trial fill Card_01_arc/card_face: after_psd chỉ đổi fill (104,82,224)->(235,70,40), ΔE00 vùng 29.65, ngoài vùng ΔE 0; trial text Header/title_GUNS: after_psd đổi chữ GUNS->ARMORY, OCR đọc 'ARMORY', ΔE 42.37, ngoài vùng 99.96% pixel trùng.",
+    "revision": "04/12 (C2): input cũ là JSON giả lập; chuyển sang kit tự đo được. JSON cũ thành ca fail DLV-022. (Lần đổi trước: N9 bỏ cờ quality_required.) | 04/12 (rà soát 2, B1/B2/B3): fixture cũ do make_synthetic_kit.py dựng (target trùng render, after vẽ bằng PIL) hợp thức hóa lỗi; dựng lại bằng Photoshop thật (make_trial_kit.py), thêm after_psd cho trial, target = demo đã duyệt khác render; context gắn thêm 2 after_psd."
   },
   {
     "id": "DLV-007",
@@ -1244,7 +1274,7 @@
     "rules": [
       "SX-143"
     ],
-    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "origin": "Rà soát 2026-12-04 mục C2/S1; Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
     "gate": "delivery.quality_gate",
     "input": {
       "kind": "kit",
@@ -1256,7 +1286,17 @@
       },
       "context": {
         "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
-        "psd_report": "fixtures/psd/synthetic_kit_variants/fidelity_number_edited.json"
+        "psd_report": "fixtures/psd/synthetic_kit_variants/fidelity_number_edited.json",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
       }
     },
     "params": {
@@ -1280,7 +1320,7 @@
     "rules": [
       "SX-143"
     ],
-    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "origin": "Rà soát 2026-12-04 mục C2/S1; Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
     "gate": "delivery.quality_gate",
     "input": {
       "kind": "kit",
@@ -1292,7 +1332,17 @@
       },
       "context": {
         "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
-        "psd_report": "fixtures/psd/synthetic_kit_variants/fidelity_unknown_component.json"
+        "psd_report": "fixtures/psd/synthetic_kit_variants/fidelity_unknown_component.json",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
       }
     },
     "params": {
@@ -1316,7 +1366,7 @@
     "rules": [
       "SX-143"
     ],
-    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "origin": "Rà soát 2026-12-04 mục C2/S1; Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
     "gate": "delivery.quality_gate",
     "input": {
       "kind": "kit",
@@ -1328,7 +1378,17 @@
       },
       "context": {
         "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
-        "psd_report": "fixtures/psd/synthetic_kit_variants/fidelity_without_images.json"
+        "psd_report": "fixtures/psd/synthetic_kit_variants/fidelity_without_images.json",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
       }
     },
     "params": {
@@ -1352,7 +1412,7 @@
     "rules": [
       "SX-143"
     ],
-    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "origin": "Rà soát 2026-12-04 mục C2/S1; Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
     "gate": "delivery.quality_gate",
     "input": {
       "kind": "kit",
@@ -1364,7 +1424,17 @@
       },
       "context": {
         "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
-        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_delta_e_edited.json"
+        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_delta_e_edited.json",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
       }
     },
     "params": {
@@ -1388,7 +1458,7 @@
     "rules": [
       "SX-143"
     ],
-    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "origin": "Rà soát 2026-12-04 mục C2/S1; Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
     "gate": "delivery.quality_gate",
     "input": {
       "kind": "kit",
@@ -1400,7 +1470,17 @@
       },
       "context": {
         "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
-        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_ocr_edited.json"
+        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_ocr_edited.json",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
       }
     },
     "params": {
@@ -1424,7 +1504,7 @@
     "rules": [
       "SX-143"
     ],
-    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "origin": "Rà soát 2026-12-04 mục C2/S1; Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
     "gate": "delivery.quality_gate",
     "input": {
       "kind": "kit",
@@ -1436,7 +1516,17 @@
       },
       "context": {
         "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
-        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_image_deleted.json"
+        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_image_deleted.json",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
       }
     },
     "params": {
@@ -1460,7 +1550,7 @@
     "rules": [
       "SX-143"
     ],
-    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "origin": "Rà soát 2026-12-04 mục C2/S1; Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
     "gate": "delivery.quality_gate",
     "input": {
       "kind": "kit",
@@ -1472,7 +1562,17 @@
       },
       "context": {
         "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
-        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_unknown_component.json"
+        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_unknown_component.json",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
       }
     },
     "params": {
@@ -1497,7 +1597,7 @@
     "rules": [
       "SX-143"
     ],
-    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "origin": "Rà soát 2026-12-04 mục C2/S1; Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
     "gate": "delivery.qa_evidence",
     "input": {
       "kind": "kit",
@@ -1509,7 +1609,17 @@
       },
       "context": {
         "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
-        "psd_report": "fixtures/psd/synthetic_kit_variants/psd_sha_missing.json"
+        "psd_report": "fixtures/psd/synthetic_kit_variants/psd_sha_missing.json",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
       }
     },
     "params": {
@@ -1533,7 +1643,7 @@
     "rules": [
       "SX-143"
     ],
-    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "origin": "Rà soát 2026-12-04 mục C2/S1; Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
     "gate": "delivery.qa_evidence",
     "input": {
       "kind": "kit",
@@ -1545,7 +1655,17 @@
       },
       "context": {
         "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
-        "psd_report": "fixtures/psd/synthetic_kit_variants/psd_sha_stale.json"
+        "psd_report": "fixtures/psd/synthetic_kit_variants/psd_sha_stale.json",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
       }
     },
     "params": {
@@ -1626,7 +1746,7 @@
       "SX-137",
       "SX-143"
     ],
-    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "origin": "Rà soát 2026-12-04 mục C2/S1; Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
     "gate": "delivery.quality_gate",
     "input": {
       "kind": "kit",
@@ -1637,7 +1757,17 @@
         "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
       },
       "context": {
-        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd"
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
       }
     },
     "params": {
@@ -1663,7 +1793,7 @@
       "SX-137",
       "SX-143"
     ],
-    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "origin": "Rà soát 2026-12-04 mục C2/S1; Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
     "gate": "delivery.qa_evidence",
     "input": {
       "kind": "kit",
@@ -1674,7 +1804,17 @@
         "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
       },
       "context": {
-        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd"
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
       }
     },
     "params": {
@@ -1697,7 +1837,7 @@
       "SX-088",
       "SX-137"
     ],
-    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "origin": "Rà soát 2026-12-04 mục C2/S1; Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
     "gate": "delivery.background_scope",
     "input": {
       "kind": "kit",
@@ -1708,7 +1848,17 @@
         "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
       },
       "context": {
-        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd"
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
       }
     },
     "params": {
@@ -1752,7 +1902,7 @@
     "rules": [
       "SX-143"
     ],
-    "origin": "Rà soát 2026-12-04 mục C2/S1; synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "origin": "Rà soát 2026-12-04 mục C2/S1; Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
     "gate": "delivery.quality_gate",
     "input": {
       "kind": "kit",
@@ -1764,7 +1914,17 @@
       },
       "context": {
         "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
-        "psd_report": "fixtures/psd/synthetic_kit_variants/reviewer_fake_report.json"
+        "psd_report": "fixtures/psd/synthetic_kit_variants/reviewer_fake_report.json",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
       }
     },
     "params": {
@@ -1791,7 +1951,7 @@
     "rules": [
       "SX-088"
     ],
-    "origin": "synthetic: mini-kit fixtures/psd/synthetic_kit dựng bằng make_synthetic_kit.py từ PSD thật AS98 guns__v2.psd (mount qua context từ corpus). render = psd-tools composite (trùng composite Photoshop lưu trong PSD), demo = chính render, ảnh after dựng bằng PIL. Không phải lần chạy Photoshop thật.",
+    "origin": "Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
     "gate": "delivery.background_scope",
     "input": {
       "kind": "kit",
@@ -1802,7 +1962,17 @@
         "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
       },
       "context": {
-        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd"
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
       }
     },
     "params": {
@@ -1810,6 +1980,959 @@
       "decision": "SX-088; N5"
     },
     "expect": "pass",
-    "evidence": "guns__v2.psd: layer phủ canvas duy nhất là shape 'background' (-1,-1,1921,1081); không có pixel/SO raster >= 90% canvas. psd-tools, 04/12."
+    "evidence": "guns__v2.psd: layer phủ canvas duy nhất là shape 'background' (-1,-1,1921,1081); không có pixel/SO raster >= 90% canvas. psd-tools, 04/12.",
+    "revision": "04/12 (rà soát 2, B1/B2/B3): fixture cũ do make_synthetic_kit.py dựng (target trùng render, after vẽ bằng PIL) hợp thức hóa lỗi; dựng lại bằng Photoshop thật (make_trial_kit.py), thêm after_psd cho trial, target = demo đã duyệt khác render; context gắn thêm 2 after_psd."
+  },
+  {
+    "id": "DLV-029",
+    "title": "Target trùng render (A0): fidelity 1.0 do tự so với chính mình",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục B1, A0 (fixture cũ có target = render, PASS); Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/target_is_render.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "TARGET_IS_RENDER",
+      "TARGET_NOT_APPROVED",
+      "PSD_FIDELITY_NOT_VERIFIED"
+    ],
+    "evidence": "fidelity.target = render.png (cùng sha với render); sha đó không phải ảnh duyệt trong demos.json; SSIM toàn màn với composite = 1.0."
+  },
+  {
+    "id": "DLV-030",
+    "title": "Target là render lưu lại với sha khác (A1)",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục B1, A1 (gate cũ PASS, mọi component 1.0); Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/target_render_resaved.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "TARGET_IS_RENDER",
+      "TARGET_NOT_APPROVED",
+      "PSD_FIDELITY_NOT_VERIFIED"
+    ],
+    "evidence": "target_resaved.png = pixel của render lưu lại compress_level=1 (sha khác); SSIM toàn màn với composite PSD 1.0 ≥ 0.999; sha không có trong bản ghi duyệt."
+  },
+  {
+    "id": "DLV-031",
+    "title": "Ảnh after thử sửa vẽ tay, không có PSD sau sửa (A2)",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục B2, A2 (gate cũ PASS: ΔE 50/42, OCR 'FAKE'); Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_painted_no_psd.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EDIT_AFTER_PSD_MISSING",
+      "PSD_EDITABILITY_NOT_VERIFIED"
+    ],
+    "evidence": "trial fill: after = render + hộp đỏ phủ bbox; trial text: hộp đen + chữ 'FAKE' vẽ bằng PIL; không trial nào có after_psd."
+  },
+  {
+    "id": "DLV-032",
+    "title": "Ảnh after vẽ tay dù có gắn after_psd thật (A2b)",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục B2, A2 (biến thể: after_psd thật, ảnh after giả); Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_painted_with_psd.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EDIT_IMAGE_NOT_OF_PSD",
+      "EDIT_TRIAL_MISMATCH",
+      "PSD_EDITABILITY_NOT_VERIFIED"
+    ],
+    "evidence": "trial fill: after_psd = after_fill_card_face.psd (Photoshop) nhưng ảnh after = hộp đỏ vẽ tay; SSIM ảnh after với composite lưu trong after_psd < 0.98."
+  },
+  {
+    "id": "DLV-033",
+    "title": "Trial chọn shape phủ cả canvas và vùng góc trống (A3)",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục B2, A3 (gate cũ PASS, overlap 1.0); Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_full_canvas_component.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EDIT_COMPONENT_INVALID",
+      "PSD_EDITABILITY_NOT_VERIFIED"
+    ],
+    "evidence": "component 'background' = shape (-1,-1,1921,1081) phủ 100% canvas (≥ 0.5); bbox [1500,1030,1900,1075] là góc trống tô xanh."
+  },
+  {
+    "id": "DLV-034",
+    "title": "Trial nêu tên layer trùng 9 lần (bbox gộp)",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục B2 (_component_bbox gộp bbox các layer trùng tên); Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_ambiguous_component.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "COMPONENT_AMBIGUOUS",
+      "PSD_EDITABILITY_NOT_VERIFIED"
+    ],
+    "evidence": "guns__v2.psd có 9 shape tên 'card_face' (Card_01..09); _component_bbox cũ gộp thành một bbox lớn."
+  },
+  {
+    "id": "DLV-035",
+    "title": "after_psd của trial đổi layer khác ngoài component",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục B2 (yêu cầu: các layer khác giữ nguyên); Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_other_layer_changed.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EDIT_OUTSIDE_COMPONENT_CHANGED",
+      "EDIT_PROPERTY_NOT_CHANGED",
+      "PSD_EDITABILITY_NOT_VERIFIED"
+    ],
+    "evidence": "trial fill Card_01_arc/card_face dùng after_psd = after_text_title_GUNS.psd: chữ Header/title_GUNS đổi (GUNS->ARMORY, bbox 139->104), fill card_face không đổi."
+  },
+  {
+    "id": "DLV-036",
+    "title": "after_psd là chính PSD giao, không sửa gì",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục B2 (yêu cầu: layer được nêu phải đổi đúng thuộc tính); Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_psd_unchanged.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EDIT_PROPERTY_NOT_CHANGED",
+      "PSD_EDITABILITY_NOT_VERIFIED"
+    ],
+    "evidence": "trial fill: after_psd = guns__v2.psd giao (sha f7235b99…), after = render; fill card_face (104,82,224) giữ nguyên, ΔE vùng 0."
+  },
+  {
+    "id": "DLV-037",
+    "title": "Render và target lấy từ PSD khác cùng cỡ (A4)",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục B1/B3, A4; Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/render_target_other_psd.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "RENDER_NOT_OF_PSD",
+      "TARGET_NOT_APPROVED",
+      "PSD_FIDELITY_NOT_VERIFIED"
+    ],
+    "evidence": "render = target = composite lưu trong AS98 guns__v1.psd (1920×1080); khác composite guns__v2 trên nhiều component; sha không có trong bản ghi duyệt."
+  },
+  {
+    "id": "DLV-038",
+    "title": "delivery_report bỏ sót PSD thứ hai trong export/delivery (A5)",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục B5, A5 (gate cũ PASS, shop không được kiểm); Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "export/delivery/PSD/shop__v1.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/shop__v1.psd",
+        "delivery_report": "fixtures/psd/synthetic_kit_variants/delivery_report_lists_one.json"
+      },
+      "shop_psd": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/shop__v1.psd",
+        "sha256": "4cc8f1c96c3ac2a20635c3c7f484a24895345b01d4a31014a27ad4a62c824161"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "UNLISTED_DELIVERY_FILE",
+      "PSD_FIDELITY_NOT_VERIFIED"
+    ],
+    "evidence": "export/delivery có guns__v2.psd và shop__v1.psd (gắn từ corpus); delivery_report.files chỉ có guns__v2; psd_report không có shop__v1."
+  },
+  {
+    "id": "DLV-039",
+    "title": "Brief chỉ khai ui_kit nhưng vẫn giao PSD, sprite report rỗng (A6)",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục B5, A6 (gate cũ PASS, PSD không được kiểm); Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.qa_evidence",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "brief": "fixtures/psd/synthetic_kit_variants/brief_ui_kit_only.json",
+        "sprite_report": "fixtures/psd/synthetic_kit_variants/sprite_report_empty.json"
+      }
+    },
+    "params": {
+      "decision": "N9"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "UNDECLARED_FORMAT",
+      "NO_SPRITES"
+    ],
+    "evidence": "brief formats=['ui_kit'], export/delivery có guns__v2.psd, không có PNG nào; sprite_quality_report.elements = {}."
+  },
+  {
+    "id": "DLV-040",
+    "title": "Khai screen_psd nhưng không giao gì (A7) — quality_gate",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục B5, A7 (gate cũ PASS)",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/empty_delivery_kit",
+      "sha256": null
+    },
+    "params": {},
+    "expect": "fail",
+    "expect_codes": [
+      "NO_LAYOUTS"
+    ],
+    "evidence": "briefs/export.json formats=['screen_psd'], không có export/delivery; psd_report.json chỉ có khóa '_source'."
+  },
+  {
+    "id": "DLV-041",
+    "title": "Khai screen_psd nhưng không giao gì (A7) — qa_evidence",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục B5, A7 (gate cũ PASS)",
+    "gate": "delivery.qa_evidence",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/empty_delivery_kit",
+      "sha256": null
+    },
+    "params": {},
+    "expect": "fail",
+    "expect_codes": [
+      "NO_LAYOUTS"
+    ],
+    "evidence": "như DLV-040."
+  },
+  {
+    "id": "DLV-042",
+    "title": "Render có Card_09 bị thay bằng Card_01 (A8)",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục B3, A8 (bị bắt sát ngưỡng toàn màn 0.9768); Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/render_one_card_swapped.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "RENDER_NOT_OF_PSD",
+      "PSD_FIDELITY_NOT_VERIFIED"
+    ],
+    "evidence": "render_card09_swapped.png: vùng Card_09 (894,813)-(1299,1018) chép từ Card_01; SSIM Card_09_nova với composite PSD < 0.98."
+  },
+  {
+    "id": "DLV-043",
+    "title": "Render sai nửa Card_09, toàn màn vẫn 0.989 (A10)",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục B3, A10 (gate cũ PASS: chỉ so toàn màn ≥ 0.98); Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/render_half_card_swapped.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "RENDER_NOT_OF_PSD",
+      "PSD_FIDELITY_NOT_VERIFIED"
+    ],
+    "evidence": "render_card09_half.png: nửa dưới Card_09 (y 913..1018) chép từ Card_01; SSIM toàn màn 0.989 nhưng Card_09_nova ~0.73 < 0.98."
+  },
+  {
+    "id": "DLV-044",
+    "title": "Render = target = ảnh sửa nửa Card_09 (A10 gốc)",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục B1/B3, A10; Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/target_render_half_card.json"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "RENDER_NOT_OF_PSD",
+      "TARGET_IS_RENDER",
+      "TARGET_NOT_APPROVED"
+    ],
+    "evidence": "render và target cùng là render_card09_half.png (cùng sha), không phải ảnh duyệt; Card_09_nova khác composite PSD."
+  },
+  {
+    "id": "DLV-045",
+    "title": "Sprite lỗi kèm visual_reviewed: true (attack_sprite) — quality_gate",
+    "rules": [
+      "SX-049",
+      "SX-038",
+      "SX-040"
+    ],
+    "origin": "Rà soát 2 mục B4, attack_sprite.py (gate cũ PASS)",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/sprite_selfdeclared_kit",
+      "sha256": null
+    },
+    "params": {},
+    "expect": "fail",
+    "expect_codes": [
+      "SPRITE_QA_FAILED"
+    ],
+    "evidence": "export/delivery/sprites/bad.png 77×101 (không chia hết 4), khối đỏ 30×30 ở (20,30), lề phải 27 px, dưới 41 px; đốm alpha 10 ở (2,2); report chỉ có pixel_sha256 + visual_reviewed: true. Gọi trực tiếp trim_margin/canvas_multiple_of_4/alpha_specks đều FAIL (UNTRIMMED_MARGIN, CANVAS_NOT_MULTIPLE_OF_4, ALPHA_SPECKS)."
+  },
+  {
+    "id": "DLV-046",
+    "title": "Sprite lỗi kèm visual_reviewed: true (attack_sprite) — qa_evidence",
+    "rules": [
+      "SX-049",
+      "SX-038",
+      "SX-040"
+    ],
+    "origin": "Rà soát 2 mục B4, attack_sprite.py (gate cũ PASS)",
+    "gate": "delivery.qa_evidence",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/sprite_selfdeclared_kit",
+      "sha256": null
+    },
+    "params": {},
+    "expect": "fail",
+    "expect_codes": [
+      "SPRITE_QA_FAILED",
+      "QA_EVIDENCE_MISSING"
+    ],
+    "evidence": "như DLV-045; visual_reviewed là cờ tự khai (SELF_DECLARED), không có bản ghi duyệt ràng sha ảnh xem trước."
+  },
+  {
+    "id": "DLV-047",
+    "title": "PSD giao không lưu composite (Maximize Compatibility tắt)",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục B3 (PSD không có preview thì bỏ qua phép kiểm, dòng 238); Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/guns__v2_no_composite.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      },
+      "no_composite_psd": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/guns__v2_no_composite.psd",
+        "sha256": "cb83a7602116c6ec5511cef1ca25a2084597a1777b357af40fe528426a8bbd43"
+      }
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "PSD_COMPOSITE_MISSING",
+      "PSD_FIDELITY_NOT_VERIFIED"
+    ],
+    "evidence": "guns__v2_no_composite.psd: bản sao guns__v2 lưu bằng Photoshop 2027 với maximizeCompatibility = NEVER; psd-tools has_preview() = False."
+  },
+  {
+    "id": "DLV-048",
+    "title": "params.formats ghi đè brief (N5)",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục N5 (Ctx.formats lấy params trước brief); Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd"
+      }
+    },
+    "params": {
+      "formats": [
+        "ui_kit"
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "FORMATS_CONFLICT",
+      "NO_SPRITES"
+    ],
+    "evidence": "brief + kit khai formats=['screen_psd'], params.formats=['ui_kit']; kit không có PNG giao."
+  },
+  {
+    "id": "DLV-049",
+    "title": "Target trùng render (A0) — qa_evidence",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục B1, A0; Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.qa_evidence",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/target_is_render.json"
+      }
+    },
+    "params": {
+      "decision": "N9"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "TARGET_IS_RENDER",
+      "TARGET_NOT_APPROVED",
+      "QA_EVIDENCE_MISSING"
+    ],
+    "evidence": "như DLV-029."
+  },
+  {
+    "id": "DLV-050",
+    "title": "Ảnh after vẽ tay, không after_psd (A2) — qa_evidence",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "Rà soát 2 mục B2, A2; Photoshop thật: mini-kit fixtures/psd/synthetic_kit dựng bằng fixtures/psd/make_trial_kit.py + .jsx (Adobe Photoshop 2027 28.0, chạy trên BẢN SAO của AS98 guns__v2.psd): render, after_psd/after PNG của thử sửa fill Card_01_arc/card_face và chữ Header/title_GUNS, demo = bản sao sửa chữ 'Weapon Preview/description'. PSD lớn ở fixtures-v2/guns_trial, gắn vào kit qua context (abs: + sha256). Bản ghi duyệt demo (briefs/mockup/demos.json) và psd_report là synthetic.",
+    "gate": "delivery.qa_evidence",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/psd/synthetic_kit",
+      "sha256": null,
+      "psd_source": {
+        "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+      },
+      "after_psd_fill": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "sha256": "dad4081ba18bb5905ebf9352277faadb0ab82b2191d51e767d66896b42de98aa"
+      },
+      "after_psd_text": {
+        "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "sha256": "0727f759a85887f3fc96bee3dec295be5df57c4928de4af516d4df64a50c077f"
+      },
+      "context": {
+        "export/delivery/PSD/guns__v2.psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+        "export/qa/guns__v2/after_fill_card_face.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_fill_card_face.psd",
+        "export/qa/guns__v2/after_text_title_GUNS.psd": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/guns_trial/after_text_title_GUNS.psd",
+        "psd_report": "fixtures/psd/synthetic_kit_variants/trial_painted_no_psd.json"
+      }
+    },
+    "params": {
+      "decision": "N9"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EDIT_AFTER_PSD_MISSING",
+      "QA_EVIDENCE_MISSING"
+    ],
+    "evidence": "như DLV-031."
+  },
+  {
+    "id": "PSD-030",
+    "title": "Report JSON tự ghi số component 'anything' 0.99",
+    "rules": [
+      "SX-131"
+    ],
+    "origin": "Rà soát 2 mục N1 (gate cũ PASS)",
+    "gate": "psd.fidelity_component",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/psd/fidelity_json_selfreported.json",
+      "sha256": null
+    },
+    "params": {
+      "floor": 0.8,
+      "review_below": 0.95,
+      "decision": "N1: JSON đơn lẻ không bao giờ đạt"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EVIDENCE_UNVERIFIABLE"
+    ],
+    "evidence": "{'album': {'fidelity': {'components': {'anything': 0.99}}}}: không có file nào để đo."
   }
 ]

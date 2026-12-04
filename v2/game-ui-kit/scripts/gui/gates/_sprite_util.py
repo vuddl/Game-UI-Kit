@@ -189,6 +189,53 @@ def _iou(a, b) -> float:
     return inter / union if union > 0 else 0.0
 
 
+# Raw OCR detections per (pixels, background), kept for the life of the
+# process: baked_text and composite_parts read the same sprite, and OCR is
+# the slow part (about 1 s per sprite and background).
+_OCR_CACHE: dict[tuple, list[dict]] = {}
+_OCR_CACHE_MAX = 4096
+
+
+def _ocr_on_background(rgba: np.ndarray, bg: tuple) -> list[dict]:
+    """Detections holding at least one letter/digit, for the sprite over `bg`.
+    Cached by sha256 of the pixels (shape included) and the background."""
+    rgba = np.ascontiguousarray(rgba)
+    key = (hashlib.sha256(rgba.tobytes()).hexdigest(), rgba.shape, tuple(bg))
+    hit = _OCR_CACHE.get(key)
+    if hit is not None:
+        return [dict(d) for d in hit]
+    im = Image.fromarray(rgba, "RGBA")
+    canvas = Image.new("RGBA", im.size, (*bg, 255))
+    canvas.alpha_composite(im)
+    arr = np.asarray(canvas.convert("RGB"))[..., ::-1].copy()
+    result, _ = ocr_engine()(arr)
+    dets = []
+    for box, text, conf in result or []:
+        n = len(_ALNUM.findall(text))
+        if n == 0:
+            continue
+        pts = np.array(box, dtype=float)
+        dets.append(
+            {
+                "text": text,
+                "chars": n,
+                "confidence": round(float(conf), 3),
+                "box": [int(pts[:, 0].min()), int(pts[:, 1].min()), int(pts[:, 0].max()), int(pts[:, 1].max())],
+                "background": list(bg),
+            }
+        )
+    if len(_OCR_CACHE) >= _OCR_CACHE_MAX:
+        _OCR_CACHE.clear()
+    _OCR_CACHE[key] = dets
+    return [dict(d) for d in dets]
+
+
+def _one_repeated_char(text: str) -> bool:
+    """'111', '77', 'AA': every letter/digit is the same character."""
+    chars = {c.upper() for c in _ALNUM.findall(text)}
+    return len(chars) == 1
+
+
 def ocr_text(
     rgba: np.ndarray,
     backgrounds=((128, 128, 128), (0, 0, 0)),
@@ -197,49 +244,48 @@ def ocr_text(
     single_char_min_conf: float = 0.85,
     single_char_classes: str = "digit",
     require_all_backgrounds: bool = False,
+    allow_single_char: bool = True,
+    repeat_char_min_conf: float = 0.0,
+    confirm_min_conf: float = 0.5,
 ) -> list[dict]:
     """Run OCR on the sprite composited over each background; return text hits.
 
     A detection is a hit when it holds:
-    - at least `min_chars` (2) letters/digits with confidence >= `min_conf`, on
-      any background; or
-    - exactly one letter/digit of an allowed class (`single_char_classes`:
-      "digit", "alnum"; default digit) with confidence >= `single_char_min_conf`
-      (0.85) on EVERY background, same character, overlapping boxes.
-    With `require_all_backgrounds`, multi-character hits must also be read on
-    every background (same place). Lone symbols ('+', star) are never text. A single letter is usually an icon
-    glyph read as text (X of a close icon, a bump read as 'C'), hence digits
-    only by default; that default is not a user-approved threshold.
+    - at least `min_chars` (2) letters/digits with confidence >= `min_conf`;
+      with `require_all_backgrounds` (the sprite gates pass True), also on
+      EVERY background a reading of >= 2 letters/digits at the same place
+      (boxes overlap, IoU > 0.3) with confidence >= `confirm_min_conf` (0.5;
+      the reading may differ, OCR garbles decorated lettering differently per
+      backdrop); a string of one repeated character ('111', '77', 'AA') needs
+      confidence >= `repeat_char_min_conf` (the sprite gates pass 0.95; the
+      default 0 keeps the old rule for other callers), since vents, stripes
+      and pixel steps read as runs of 1/7/A; or
+    - with `allow_single_char`, exactly one letter/digit of an allowed class
+      (`single_char_classes`: "digit", "alnum"; default digit) with
+      confidence >= `single_char_min_conf` (0.85) on EVERY background, same
+      character, overlapping boxes.
+    Real text is drawn to read on any backdrop, while pixel texture read as
+    letters usually shows on one backdrop only. Lone symbols ('+', star) are
+    never text. A single letter is usually an icon glyph read as text (X of a
+    close icon, a bump read as 'C'), hence digits only by default.
+    The defaults (`require_all_backgrounds=False`, `repeat_char_min_conf=0`)
+    keep the old any-background rule for other callers (PSD delivery OCR).
+    Not user-approved thresholds: the every-background rule for
+    multi-character hits with its 0.5 confirmation floor, 0.95 for
+    repeated-character strings, and digits-only
+    0.85 for single characters ("chưa được người dùng chốt").
+    Raw OCR results are cached per process by sha256 of the pixels.
     """
-    eng = ocr_engine()
-    im = Image.fromarray(rgba, "RGBA")
+    def multi(d, floor=min_conf):
+        if d["chars"] < min_chars or d["confidence"] < floor:
+            return False
+        return not (_one_repeated_char(d["text"]) and d["confidence"] < repeat_char_min_conf)
+
     per_bg: list[list[dict]] = []
     for bg in backgrounds:
-        canvas = Image.new("RGBA", im.size, (*bg, 255))
-        canvas.alpha_composite(im)
-        arr = np.asarray(canvas.convert("RGB"))[..., ::-1].copy()
-        result, _ = eng(arr)
-        dets = []
-        for box, text, conf in result or []:
-            n = len(_ALNUM.findall(text))
-            if n == 0:
-                continue
-            pts = np.array(box, dtype=float)
-            dets.append(
-                {
-                    "text": text,
-                    "chars": n,
-                    "confidence": round(float(conf), 3),
-                    "box": [int(pts[:, 0].min()), int(pts[:, 1].min()), int(pts[:, 0].max()), int(pts[:, 1].max())],
-                    "background": list(bg),
-                }
-            )
-        per_bg.append(dets)
-        if not require_all_backgrounds and any(d["chars"] >= min_chars and d["confidence"] >= min_conf for d in dets):
-            break  # a multi-character hit needs no second background
-
-    def multi(d):
-        return d["chars"] >= min_chars and d["confidence"] >= min_conf
+        per_bg.append(_ocr_on_background(rgba, bg))
+        if not require_all_backgrounds and any(multi(d) for d in per_bg[-1]):
+            break  # any-background rule: a multi-character hit needs no second background
 
     found: list[dict] = []
     for dets in per_bg:
@@ -247,12 +293,13 @@ def ocr_text(
             if not multi(d):
                 continue
             if require_all_backgrounds and not all(
-                any(multi(o) and _iou(o["box"], d["box"]) > 0.3 for o in other) for other in per_bg
+                any(multi(o, confirm_min_conf) and _iou(o["box"], d["box"]) > 0.3 for o in other)
+                for other in per_bg
             ):
                 continue
             if not any(f["text"] == d["text"] and _iou(f["box"], d["box"]) > 0.5 for f in found):
                 found.append(d)
-    if found or len(per_bg) < len(backgrounds):
+    if found or not allow_single_char or len(per_bg) < len(backgrounds):
         return found
     for d in per_bg[0]:
         if d["chars"] != 1 or d["confidence"] < single_char_min_conf:
