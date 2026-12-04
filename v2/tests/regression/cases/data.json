@@ -1,0 +1,1067 @@
+[
+  {
+    "id": "CMP-001",
+    "title": "Backdrop popup dùng mặc định cũ dim 0.45 + blur 14 thay vì đen 0.8 không blur",
+    "rules": [
+      "SX-090",
+      "SX-094",
+      "TK-123",
+      "TK-124"
+    ],
+    "origin": "synthetic từ ảnh thật: parent AS98 style/references/no_ads/parent_hud_no_banner.png (sha 7a237bf4…), áp đúng thuật toán cmd_backdrop cũ (uikit:1110-1137, mặc định --blur 14 --dim 0.45 ở uikit:3549-3551: GaussianBlur(14) rồi blend đen 0.45) trên ảnh đầy đủ, sau đó crop (0,0,960,540). Lỗi D13/T5; F-scripts mục 3 #8.",
+    "gate": "composite.popup_backdrop",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/data/backdrop/synthetic_old_default_dim045_blur14__crop.png",
+        "fixtures/data/backdrop/as98_parent_hud_no_banner__crop.png"
+      ],
+      "sha256": [
+        null,
+        null
+      ]
+    },
+    "params": {
+      "dim_opacity": 0.8,
+      "dim_color": "#000000",
+      "expected_formula": "round(parent_rgb * (1 - dim_opacity))",
+      "tolerance_per_channel": 1,
+      "min_fraction_within_tolerance": 0.99,
+      "blur_allowed": false,
+      "min_highfreq_ratio": 0.9,
+      "highfreq_metric": "laplacian_variance(candidate) / laplacian_variance(expected)"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "BACKDROP_DIM_MISMATCH",
+      "BACKDROP_BLURRED"
+    ],
+    "evidence": "Đo 04/12: tỷ lệ trung vị candidate/parent 0.546 (cần 0.200); 0.00% pixel trong ±1 của round(parent×0.2); MAE 49.95; Laplacian var 0.246 so với 17.979 kỳ vọng (tỷ lệ 0.014)."
+  },
+  {
+    "id": "CMP-002",
+    "title": "Dim cộng dồn: backdrop đã dim 0.8 bị dim thêm lần nữa",
+    "rules": [
+      "SX-089",
+      "SX-090"
+    ],
+    "origin": "synthetic từ ảnh thật: AS98 style/references/no_ads/parent_hud_no_banner_dim80.png (sha 6cc02ce9…, đã đúng ×0.2) nhân thêm 0.2 rồi làm tròn, crop (0,0,960,540). Lỗi D13 'không dim/blur cộng dồn'.",
+    "gate": "composite.popup_backdrop",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/data/backdrop/synthetic_double_dim__crop.png",
+        "fixtures/data/backdrop/as98_parent_hud_no_banner__crop.png"
+      ],
+      "sha256": [
+        null,
+        null
+      ]
+    },
+    "params": {
+      "dim_opacity": 0.8,
+      "dim_color": "#000000",
+      "expected_formula": "round(parent_rgb * (1 - dim_opacity))",
+      "tolerance_per_channel": 1,
+      "min_fraction_within_tolerance": 0.99,
+      "blur_allowed": false,
+      "min_highfreq_ratio": 0.9,
+      "highfreq_metric": "laplacian_variance(candidate) / laplacian_variance(expected)",
+      "stacked_dim_hint": 0.04
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "BACKDROP_DIM_MISMATCH"
+    ],
+    "evidence": "Đo 04/12: hệ số bình phương tối thiểu k=0.0400 (=0.2²), trung vị 0.0400; chỉ 0.02% pixel trong ±1; MAE 23.08."
+  },
+  {
+    "id": "CMP-003",
+    "title": "Backdrop dựng từ parent dựng lại (nền clean bỏ UI) thay vì ảnh màn đã chốt",
+    "rules": [
+      "SX-089"
+    ],
+    "origin": "synthetic từ ảnh thật AS94: candidate = round(elements/backgrounds/bg_reception_clean.png (sha 3d680d8f…) × 0.2); reference = style/concepts/reception__approved.png (sha 99d63bb5…, parent đã chốt của No Ads theo briefs/mockup/no_ads.json popup_parent). Crop (0,0,540,720) chứa HUD. Lỗi D13/D114: không dựng lại parent.",
+    "gate": "composite.popup_backdrop",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/data/backdrop/synthetic_dim_from_clean_parent__crop.png",
+        "fixtures/data/backdrop/as94_reception_approved__crop.png"
+      ],
+      "sha256": [
+        null,
+        null
+      ]
+    },
+    "params": {
+      "dim_opacity": 0.8,
+      "dim_color": "#000000",
+      "expected_formula": "round(parent_rgb * (1 - dim_opacity))",
+      "tolerance_per_channel": 1,
+      "min_fraction_within_tolerance": 0.99,
+      "blur_allowed": false,
+      "min_highfreq_ratio": 0.9,
+      "highfreq_metric": "laplacian_variance(candidate) / laplacian_variance(expected)"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "BACKDROP_PARENT_MISMATCH"
+    ],
+    "evidence": "Đo 04/12: trung vị tỷ lệ 0.2016 và k=0.2012 (phép đo chỉ theo tỷ lệ sẽ cho qua) nhưng chỉ 56.6% pixel trong ±1, MAE 5.70; toàn ảnh: 623092 pixel lệch >16 giữa approved và clean (HUD bị xóa)."
+  },
+  {
+    "id": "CMP-004",
+    "title": "Backdrop đúng: parent đã chốt × 0.2, không blur (AS98 No Ads)",
+    "rules": [
+      "SX-089",
+      "SX-090"
+    ],
+    "origin": "Dữ liệu thật AS98 style/references/no_ads/parent_hud_no_banner.png → parent_hud_no_banner_dim80.png, crop (0,0,960,540) giữ nguyên pixel.",
+    "gate": "composite.popup_backdrop",
+    "input": {
+      "kind": "pair",
+      "full_reference": {
+        "path": "corpus:AS98/ui_art/as98/style/references/no_ads/parent_hud_no_banner.png",
+        "sha256": "7a237bf4dc9db3953286c136ca27a14d5003edf88ccc52bcb0291937a1e27c4d"
+      },
+      "full_candidate": {
+        "path": "corpus:AS98/ui_art/as98/style/references/no_ads/parent_hud_no_banner_dim80.png",
+        "sha256": "6cc02ce9f7f9b34f14f7327440cfd05be7ffd2ed3c6fd7740c5f08808a2b2ffc"
+      },
+      "path": [
+        "fixtures/data/backdrop/as98_parent_hud_no_banner_dim80__crop.png",
+        "fixtures/data/backdrop/as98_parent_hud_no_banner__crop.png"
+      ],
+      "sha256": [
+        null,
+        null
+      ]
+    },
+    "params": {
+      "dim_opacity": 0.8,
+      "dim_color": "#000000",
+      "expected_formula": "round(parent_rgb * (1 - dim_opacity))",
+      "tolerance_per_channel": 1,
+      "min_fraction_within_tolerance": 0.99,
+      "blur_allowed": false,
+      "min_highfreq_ratio": 0.9,
+      "highfreq_metric": "laplacian_variance(candidate) / laplacian_variance(expected)"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Đo 04/12 trên crop và toàn ảnh 1920×1080: 100% pixel trong ±1 của round(parent×0.2), MAE 0.000, k=0.2000, Laplacian ratio 1.000. Ba cặp AS98 khác (results, victory_reward, settings) cũng 100%."
+  },
+  {
+    "id": "CMP-005",
+    "title": "Backdrop đúng: Reception đã chốt × 0.2 làm nền No Ads (AS94)",
+    "rules": [
+      "SX-089",
+      "SX-090"
+    ],
+    "origin": "Dữ liệu thật AS94 style/concepts/reception__approved.png → elements/backgrounds/bg_reception_popup_parent.png, crop (0,0,540,720). Ảnh đầy đủ ở corpus.",
+    "gate": "composite.popup_backdrop",
+    "input": {
+      "kind": "pair",
+      "full_reference": {
+        "path": "corpus:AS94/ui_art/as94/style/concepts/reception__approved.png",
+        "sha256": "99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b"
+      },
+      "full_candidate": {
+        "path": "corpus:AS94/ui_art/as94/elements/backgrounds/bg_reception_popup_parent.png",
+        "sha256": "6e5b7ec692e50488c178161b92b9a21068764892d2be1a1082f76ef317e757ad"
+      },
+      "path": [
+        "fixtures/data/backdrop/as94_bg_reception_popup_parent__crop.png",
+        "fixtures/data/backdrop/as94_reception_approved__crop.png"
+      ],
+      "sha256": [
+        null,
+        null
+      ]
+    },
+    "params": {
+      "dim_opacity": 0.8,
+      "dim_color": "#000000",
+      "expected_formula": "round(parent_rgb * (1 - dim_opacity))",
+      "tolerance_per_channel": 1,
+      "min_fraction_within_tolerance": 0.99,
+      "blur_allowed": false,
+      "min_highfreq_ratio": 0.9,
+      "highfreq_metric": "laplacian_variance(candidate) / laplacian_variance(expected)"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Đo 04/12 toàn ảnh 1080×1920 và crop: 100% pixel trong ±1, MAE 0.000, trung vị 0.2000, Laplacian ratio 1.000."
+  },
+  {
+    "id": "CMP-006",
+    "title": "Bản ghép mất nhãn title popup nhưng sai số toàn ảnh vẫn nhỏ",
+    "rules": [
+      "SX-102",
+      "SX-101"
+    ],
+    "origin": "synthetic từ ảnh thật AS94: preview/mockups/pause__production_v1.png (sha 1df42288…) xóa chữ PAUSE bằng cách tô hộp [403,1044,682,1125] theo trung vị màu plaque từng hàng (giữ cụm dụng cụ). Tái hiện lỗi trung gian D120/D121 (AS94.md 01/12 16:58: production_comparison.jpg mất nhãn title, missing=[], MAE toàn ảnh 0.301–4.657); ảnh trung gian thật đã bị ghi đè lúc 17:01 nên không còn.",
+    "gate": "composite.region_fidelity",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/data/region/synthetic_pause__production_v1__title_erased.png",
+        "fixtures/data/region/as94_pause__approved.png"
+      ],
+      "sha256": [
+        null,
+        null
+      ]
+    },
+    "params": {
+      "regions_from_layout": "fixtures/data/kits/as94/mockups/pause__production_v1.json",
+      "extra_text_regions": {
+        "title_label_PAUSE": [
+          403,
+          1044,
+          682,
+          1125
+        ]
+      },
+      "ssim_floor": 0.7,
+      "ssim_review": 0.95,
+      "edge_ratio_range": [
+        0.8,
+        1.25
+      ],
+      "edge_metric": "sum(sobel magnitude) candidate / reference, per region, grayscale",
+      "global_metrics_ignored": true,
+      "review_is_not_failure": true
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "REGION_CONTENT_MISSING"
+    ],
+    "evidence": "Đo 04/12: MAE toàn ảnh 5.007/255 (pixel lệch >32: 5.79%), xấp xỉ bản ghép thật Album 5.064 vốn không mất nội dung; vùng title_label SSIM 0.406, tỷ lệ cạnh 0.005; vùng titles/title_pause_tools SSIM 0.890, tỷ lệ cạnh 0.782."
+  },
+  {
+    "id": "CMP-007",
+    "title": "Bản ghép Pause thật còn đủ title/control; chỉ cần review, không mất nội dung",
+    "rules": [
+      "SX-102"
+    ],
+    "origin": "Dữ liệu thật AS94 style/concepts/pause__approved.png (sha ef926514…) và preview/mockups/pause__production_v1.png (sha 1df42288…), vùng từ mockups/pause__production_v1.json.",
+    "gate": "composite.region_fidelity",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/data/region/as94_pause__production_v1.png",
+        "fixtures/data/region/as94_pause__approved.png"
+      ],
+      "sha256": [
+        null,
+        null
+      ]
+    },
+    "params": {
+      "regions_from_layout": "fixtures/data/kits/as94/mockups/pause__production_v1.json",
+      "extra_text_regions": {
+        "title_label_PAUSE": [
+          403,
+          1044,
+          682,
+          1125
+        ]
+      },
+      "ssim_floor": 0.7,
+      "ssim_review": 0.95,
+      "edge_ratio_range": [
+        0.8,
+        1.25
+      ],
+      "edge_metric": "sum(sobel magnitude) candidate / reference, per region, grayscale",
+      "global_metrics_ignored": true,
+      "review_is_not_failure": true,
+      "expect_review_codes": [
+        "REGION_NEEDS_REVIEW"
+      ]
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Đo 04/12: title_label SSIM 0.981, tỷ lệ cạnh 1.011; 13 vùng item có tỷ lệ cạnh 0.838–1.166; SSIM thấp nhất icon_close_pause 0.823 (≥ sàn 0.70, < 0.95 → review theo K2, không phải fail)."
+  },
+  {
+    "id": "CMP-008",
+    "title": "Bản ghép Reception thật khớp bản chốt ở mọi vùng",
+    "rules": [
+      "SX-102"
+    ],
+    "origin": "Dữ liệu thật AS94 (ảnh >2 MB, tham chiếu corpus).",
+    "gate": "composite.region_fidelity",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "corpus:AS94/ui_art/as94/preview/mockups/reception__production_v1.png",
+        "corpus:AS94/ui_art/as94/style/concepts/reception__approved.png"
+      ],
+      "sha256": [
+        "a64fe8fd06369ad06ee7c98002e1307751d61194b7797d63e01f793eda015a65",
+        "99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b"
+      ]
+    },
+    "params": {
+      "regions_from_layout": "fixtures/data/kits/as94/mockups/reception__production_v1.json",
+      "extra_text_regions": {},
+      "ssim_floor": 0.7,
+      "ssim_review": 0.95,
+      "edge_ratio_range": [
+        0.8,
+        1.25
+      ],
+      "edge_metric": "sum(sobel magnitude) candidate / reference, per region, grayscale",
+      "global_metrics_ignored": true,
+      "review_is_not_failure": true
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Đo 04/12: 9 vùng item SSIM 0.9994–1.0000, pixel lệch >32 = 0; MAE toàn ảnh 0.301."
+  },
+  {
+    "id": "DAT-001",
+    "title": "reference_role=function gán cho cả màn dù có ảnh người dùng yêu cầu làm giống hệt",
+    "rules": [
+      "TK-100",
+      "TK-104",
+      "TK-006"
+    ],
+    "origin": "Audit W16; ask.py:676; ghi chú AS94 W05. Brief thật AS94 briefs/mockup/settings.json.",
+    "gate": "data.reference_roles_per_source",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/data/kits/as94/briefs/mockup/settings.json",
+      "sha256": null
+    },
+    "params": {
+      "capture_prefixes": [
+        "captures/"
+      ],
+      "screen_level_role_allowed_only_if_all_sources_are_captures": true,
+      "source_fields": [
+        "files[].path",
+        "file",
+        "function_references[].file",
+        "source_roles.*"
+      ]
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "REFERENCE_ROLE_SCREEN_LEVEL"
+    ],
+    "evidence": "screens[0]: reference_role=\"function\" cấp màn; files=[inputs/mockup/prototype_screens/settings/91e4763d6f_image.png] (ảnh người dùng tải lên, không phải capture); note \"popup làm giống hệt như thế này, chỉ đổi các dụng cụ…\"; không có vai trò riêng cho file này."
+  },
+  {
+    "id": "DAT-002",
+    "title": "Brief Shop AS98: ảnh reference style bị gộp vào nhãn function",
+    "rules": [
+      "TK-100",
+      "TK-104"
+    ],
+    "origin": "Cùng cơ chế ask.py:676 (G5). Brief thật AS98 briefs/mockup/shop.json.",
+    "gate": "data.reference_roles_per_source",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/data/kits/as98/briefs/mockup/shop.json",
+      "sha256": null
+    },
+    "params": {
+      "capture_prefixes": [
+        "captures/"
+      ],
+      "screen_level_role_allowed_only_if_all_sources_are_captures": true
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "REFERENCE_ROLE_SCREEN_LEVEL"
+    ],
+    "evidence": "screens[0]: reference_role=\"function\"; files=[inputs/mockup/prototype_screens/shop/db84da99d5_huaban_2675292321.jpg]; note \"tham khảo tất cả các thành phần ui và style\"; agent phải thêm style_override tay ở cấp brief."
+  },
+  {
+    "id": "DAT-003",
+    "title": "Brief No Ads AS94 ghi vai trò theo từng nguồn",
+    "rules": [
+      "TK-100"
+    ],
+    "origin": "Dữ liệu thật AS94 briefs/mockup/no_ads.json (agent ghi).",
+    "gate": "data.reference_roles_per_source",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/data/kits/as94/briefs/mockup/no_ads.json",
+      "sha256": null
+    },
+    "params": {
+      "capture_prefixes": [
+        "captures/"
+      ],
+      "screen_level_role_allowed_only_if_all_sources_are_captures": true
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "source_roles có 4 nguồn, mỗi nguồn một vai trò: ui, frame_gradient (inputs/full/screens/no_ads/f7358d8822_image.png), function (captures/no_ads/default.png), parent (style/concepts/reception__approved.png)."
+  },
+  {
+    "id": "DAT-004",
+    "title": "Brief chỉ có screenshot prototype: nhãn function cấp màn là hợp lệ",
+    "rules": [
+      "TK-006",
+      "TK-100"
+    ],
+    "origin": "Dữ liệu thật AS39 briefs/mockup/main_menu.json. Nghiệm thu dự kiến W05 AS94: brief chỉ có prototype vẫn dùng cho chức năng.",
+    "gate": "data.reference_roles_per_source",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/data/kits/as39/briefs/mockup/main_menu.json",
+      "sha256": null
+    },
+    "params": {
+      "capture_prefixes": [
+        "captures/"
+      ],
+      "screen_level_role_allowed_only_if_all_sources_are_captures": true
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Hai màn main_menu, coin_shop: files=[]; mọi nguồn là captures/… trong function_references (3 + 3 file)."
+  },
+  {
+    "id": "DAT-005",
+    "title": "Brief export AS94 thiếu quality_required nên QA sprite bị bỏ qua lặng lẽ",
+    "rules": [
+      "SX-049",
+      "SX-143"
+    ],
+    "origin": "Audit P10; G10; F-scripts 6.5 (không script nào ghi quality_required; delivery:176 đọc). Brief thật AS94 briefs/export.json.",
+    "gate": "data.quality_required_present",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/data/kits/as94/briefs/export.json",
+      "sha256": null
+    },
+    "params": {
+      "field": "quality_required",
+      "required_value": true,
+      "applies_to_formats": "any"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "QUALITY_REQUIRED_MISSING"
+    ],
+    "evidence": "Khóa cấp gốc: form, submitted, answers, formats, source, layouts, photoshop, background — không có quality_required; formats=[screen_psd]; export/delivery_report.json vẫn quality_status=needs_review."
+  },
+  {
+    "id": "DAT-006",
+    "title": "Brief export AS98 cũng thiếu quality_required",
+    "rules": [
+      "SX-049",
+      "SX-143"
+    ],
+    "origin": "Audit P10. Brief thật AS98 briefs/export.json.",
+    "gate": "data.quality_required_present",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/data/kits/as98/briefs/export.json",
+      "sha256": null
+    },
+    "params": {
+      "field": "quality_required",
+      "required_value": true,
+      "applies_to_formats": "any"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "QUALITY_REQUIRED_MISSING"
+    ],
+    "evidence": "14 khóa cấp gốc (form … source_component_psds), không có quality_required; formats=[screen_psd], layouts=[defeat__v1, level_complete__v1, weapon_unlocked__v1]."
+  },
+  {
+    "id": "DAT-007",
+    "title": "Brief export AS39 có quality_required=true",
+    "rules": [
+      "SX-049"
+    ],
+    "origin": "Dữ liệu thật AS39 briefs/export.json.",
+    "gate": "data.quality_required_present",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/data/kits/as39/briefs/export.json",
+      "sha256": null
+    },
+    "params": {
+      "field": "quality_required",
+      "required_value": true,
+      "applies_to_formats": "any"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "quality_required=true, formats=[screen_psd], layouts=[main_menu__v1]."
+  },
+  {
+    "id": "DAT-008",
+    "title": "Layout ngang 1920×1080 trong dự án dọc 1080×1920",
+    "rules": [
+      "TK-052",
+      "SX-097",
+      "QT-070"
+    ],
+    "origin": "synthetic: AS94 mockups/pause__production_v1.json với size đổi thành DEFAULT_CANVAS cũ (1920,1080) (uikit:2125); setup thật AS94 1080×1920 portrait. G12.",
+    "gate": "data.canvas_matches_setup",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/data/kits/syn_canvas_landscape/mockups/pause__production_v1.json",
+      "sha256": null,
+      "context": {
+        "setup": "fixtures/data/kits/syn_canvas_landscape/briefs/setup.json"
+      }
+    },
+    "params": {
+      "allow_extra_targets_from_setup": true
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "CANVAS_SIZE_MISMATCH"
+    ],
+    "evidence": "layout.size=[1920,1080]; setup.size=[1080,1920], orientation=portrait."
+  },
+  {
+    "id": "DAT-009",
+    "title": "Layout thiếu size, mã cũ tự rơi về 1920×1080",
+    "rules": [
+      "TK-052",
+      "SX-097"
+    ],
+    "origin": "synthetic: AS94 mockups/pause__production_v1.json bỏ khóa size; mã cũ dùng DEFAULT_CANVAS=(1920,1080) (uikit:2125). G12.",
+    "gate": "data.canvas_matches_setup",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/data/kits/syn_canvas_missing/mockups/pause__production_v1.json",
+      "sha256": null,
+      "context": {
+        "setup": "fixtures/data/kits/syn_canvas_missing/briefs/setup.json"
+      }
+    },
+    "params": {
+      "allow_extra_targets_from_setup": true
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "CANVAS_SIZE_MISSING"
+    ],
+    "evidence": "Không có khóa size; setup.size=[1080,1920]."
+  },
+  {
+    "id": "DAT-010",
+    "title": "Layout dọc khớp setup dọc; không được cảnh báo theo mặc định ngang",
+    "rules": [
+      "TK-052"
+    ],
+    "origin": "Dữ liệu thật AS94 mockups/pause__production_v1.json + briefs/setup.json; mockup_report.json cũ cảnh báo sai.",
+    "gate": "data.canvas_matches_setup",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/data/kits/as94/mockups/pause__production_v1.json",
+      "sha256": null,
+      "context": {
+        "setup": "fixtures/data/kits/as94/briefs/setup.json"
+      }
+    },
+    "params": {
+      "allow_extra_targets_from_setup": true
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "layout.size=[1080,1920] = setup.size; mockup_report.json cũ vẫn ghi \"canvas is 1080x1920, the default is 1920x1080\" cho cả 6/6 layout (cảnh báo sai do mặc định ngang)."
+  },
+  {
+    "id": "DAT-011",
+    "title": "Layout ngang khớp setup ngang (AS98 Guns v2)",
+    "rules": [
+      "TK-052"
+    ],
+    "origin": "Dữ liệu thật AS98 mockups/guns__v2.json + briefs/setup.json.",
+    "gate": "data.canvas_matches_setup",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/data/kits/as98/mockups/guns__v2.json",
+      "sha256": null,
+      "context": {
+        "setup": "fixtures/data/kits/as98/briefs/setup.json"
+      }
+    },
+    "params": {
+      "allow_extra_targets_from_setup": true
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "layout.size=[1920,1080] = setup.size, orientation=landscape."
+  },
+  {
+    "id": "DAT-012",
+    "title": "Brief màn đã chốt bị ghi đè làm mất approved_concept",
+    "rules": [
+      "QT-106",
+      "QT-150"
+    ],
+    "origin": "synthetic từ dữ liệu thật AS94: briefs/mockup/settings.json bỏ approved_concept/approved_sha256 như khi ask --out ghi đè (ask:920, F-scripts 6.4, G6); demos.json thật giữ nguyên.",
+    "gate": "data.approval_record",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/data/kits/syn_g6_overwrite",
+      "sha256": null
+    },
+    "params": {
+      "screen": "settings",
+      "image_root": "corpus:AS94/ui_art/as94"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "APPROVED_CONCEPT_LOST"
+    ],
+    "evidence": "demos.json settings: approved_demo=style/concepts/settings__approved.png, approved_sha256=9466b337… (khớp file corpus); brief settings.json không có approved_concept/approved_sha256 (bản thật có cả hai)."
+  },
+  {
+    "id": "DAT-013",
+    "title": "Wireframe được báo đã duyệt và khóa bố cục nhưng không có bản ghi duyệt",
+    "rules": [
+      "QT-073",
+      "QT-145",
+      "QT-150",
+      "TK-036"
+    ],
+    "origin": "synthetic theo schema cũ (briefs/wireframe/<screen>.json, .gui/state.json, mockups/<screen>__vN.json có item wf). G2: chỉ $mockup có workflow.py approve; wireframe không có file ghi phạm vi khóa.",
+    "gate": "data.approval_record",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/data/kits/syn_g2_no_record",
+      "sha256": null
+    },
+    "params": {
+      "screen": "pause",
+      "approval_sources": [
+        "style/approvals/",
+        "mockups/confirmed.json",
+        "briefs/mockup/demos.json"
+      ]
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "APPROVAL_RECORD_MISSING"
+    ],
+    "evidence": "state.runs.wireframe.step \"User approved wireframe pause__v2; layout locked (keep) for mockup\", mockup đang dùng nó; không có confirmed.json, style/approvals/ hay demos.json."
+  },
+  {
+    "id": "DAT-014",
+    "title": "Màn đã chốt nhưng trạng thái vẫn in_review",
+    "rules": [
+      "QT-143",
+      "QT-150",
+      "QT-154"
+    ],
+    "origin": "Dữ liệu thật AS98 briefs/mockup/demos.json (G7: trạng thái do agent ghi tay).",
+    "gate": "data.approval_record",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/data/kits/as98",
+      "sha256": null
+    },
+    "params": {
+      "screen": "settings",
+      "image_root": "corpus:AS98/ui_art/as98"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "APPROVAL_STATUS_CONFLICT"
+    ],
+    "evidence": "settings: status=\"in_review\" trong khi approved_demo=style/concepts/settings__approved.png, approved_sha256=2b68ece2… (khớp file), approval_snapshot tồn tại, evidence \"Chốt demo\". Cùng mâu thuẫn ở 6/8 màn AS98 và 6/6 màn AS94 (status \"review\")."
+  },
+  {
+    "id": "DAT-015",
+    "title": "Bản ghi duyệt Shop AS98 đầy đủ và nhất quán",
+    "rules": [
+      "QT-150",
+      "QT-151"
+    ],
+    "origin": "Dữ liệu thật AS98 briefs/mockup/demos.json + briefs/mockup/shop.json; ảnh ở corpus.",
+    "gate": "data.approval_record",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/data/kits/as98",
+      "sha256": null
+    },
+    "params": {
+      "screen": "shop",
+      "image_root": "corpus:AS98/ui_art/as98"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "status=approved; brief.approved_concept = demos.approved_demo = style/concepts/shop__approved.png; sha ef3fe418… khớp file corpus; snapshot style/approvals/shop/ef3fe418….png tồn tại; evidence \"chốt option 2\"."
+  },
+  {
+    "id": "DAT-016",
+    "title": "Layout wireframe nằm chung thư mục mockups/",
+    "rules": [
+      "SX-097",
+      "SX-096"
+    ],
+    "origin": "synthetic theo SKILL.md:160 cũ (\"Write options layouts as mockups/<screen>__v1.json\") và WF_KINDS uikit:852. G1; quyết định Q5 (tách thư mục).",
+    "gate": "data.wireframe_path_separate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/data/kits/syn_g1_in_mockups",
+      "sha256": null
+    },
+    "params": {
+      "wireframe_dir": "wireframes/",
+      "mockup_dir": "mockups/",
+      "wireframe_item_key": "wf"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "WIREFRAME_IN_MOCKUPS_DIR"
+    ],
+    "evidence": "mockups/pause__v1.json có 4/4 item dùng khóa wf (panel, title, bar, button_primary)."
+  },
+  {
+    "id": "DAT-017",
+    "title": "Ghép production ghi đè layout wireframe đã xác nhận cùng tên",
+    "rules": [
+      "SX-096",
+      "SX-097"
+    ],
+    "origin": "synthetic: confirmed.json (schema uikit:3037-3046, hash=sha256 file) trỏ wireframe pause__v1; file mockups/pause__v1.json hiện là bản sao byte của AS94 mockups/pause__production_v1.json. G1 (SKILL.md:199 ghi assembly vào mockups/<screen>__v*.json).",
+    "gate": "data.wireframe_path_separate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/data/kits/syn_g1_overwritten",
+      "sha256": null
+    },
+    "params": {
+      "wireframe_dir": "wireframes/",
+      "mockup_dir": "mockups/",
+      "wireframe_item_key": "wf"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "WIREFRAME_LAYOUT_OVERWRITTEN"
+    ],
+    "evidence": "confirmed.json wireframe.pause.hash=36338fdb…; sha256 hiện tại của mockups/pause__v1.json=ddb55ae5… (layout production, 0 item wf)."
+  },
+  {
+    "id": "DAT-018",
+    "title": "mockups/ AS94 chỉ chứa layout production",
+    "rules": [
+      "SX-097"
+    ],
+    "origin": "Dữ liệu thật AS94 mockups/*.json (6 file).",
+    "gate": "data.wireframe_path_separate",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/data/kits/as94",
+      "sha256": null
+    },
+    "params": {
+      "wireframe_dir": "wireframes/",
+      "mockup_dir": "mockups/",
+      "wireframe_item_key": "wf"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "6 layout, 57 item, 0 item có khóa wf; không có confirmed.json."
+  },
+  {
+    "id": "DAT-019",
+    "title": "Báo cáo export cùng kit dùng hai kiểu khóa: tên màn và layout stem",
+    "rules": [
+      "SX-127",
+      "SX-143"
+    ],
+    "origin": "G10; F-scripts 6.6/6.9#1. Dữ liệu thật AS94 export/*.json + briefs/export.json.",
+    "gate": "data.export_key_consistent",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/data/kits/as94",
+      "sha256": null
+    },
+    "params": {
+      "key": "layout_stem",
+      "artifacts": [
+        "briefs/export.json:layouts",
+        "export/psd_report.json:keys",
+        "export/delivery_report.json:layouts",
+        "export/delivery_report.json:fidelity.keys",
+        "export/fidelity_report.json:keys"
+      ]
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EXPORT_KEY_MISMATCH"
+    ],
+    "evidence": "export.json layouts, psd_report keys, delivery_report.layouts = album__production_v1, reception__production_v1, pause__production_v1, no_ads__production_v1; export/fidelity_report.json và delivery_report.fidelity dùng khóa album, reception, pause, no_ads (0/4 khớp stem)."
+  },
+  {
+    "id": "DAT-020",
+    "title": "Export AS39 dùng một khóa layout stem xuyên suốt",
+    "rules": [
+      "SX-127"
+    ],
+    "origin": "Dữ liệu thật AS39 briefs/export.json, export/psd_report.json, export/delivery_report.json, mockups/main_menu__v1.json.",
+    "gate": "data.export_key_consistent",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/data/kits/as39",
+      "sha256": null
+    },
+    "params": {
+      "key": "layout_stem",
+      "artifacts": [
+        "briefs/export.json:layouts",
+        "export/psd_report.json:keys",
+        "export/delivery_report.json:layouts"
+      ]
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "layouts=[main_menu__v1]; psd_report key main_menu__v1; delivery_report.layouts=[main_menu__v1]; mockups/main_menu__v1.json tồn tại."
+  },
+  {
+    "id": "DAT-021",
+    "title": "Card Album hàng dưới bẹt/ngắn hơn hai card đầu",
+    "rules": [
+      "SX-057",
+      "TK-050"
+    ],
+    "origin": "Lời người dùng D17/D087 (concept_revisions/album__concept_2.json 01/12 14:13: \"frame hàng dưới đang bẹt/ngắn hơn, lấy hai frame đầu làm chuẩn\"). Box đo lại 04/12 trên corpus AS94 style/concepts/album__concept_2.png (sha 09e9cc18…); measurement gốc của bản này không có box từng card (D104).",
+    "gate": "layout.same_component_same_size",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/data/measured/as94_album__concept_2__card_boxes.json",
+      "sha256": null,
+      "source_image": {
+        "path": "corpus:AS94/ui_art/as94/style/concepts/album__concept_2.png",
+        "sha256": "09e9cc18d5cba941ed103502dce053482a8b59339d44f6046a7f77421658fa0d"
+      }
+    },
+    "params": {
+      "tolerance_px": 4,
+      "tolerance_ratio": 0.02,
+      "rule": "|Δ| > max(tolerance_px, tolerance_ratio × kích thước chuẩn) là lỗi",
+      "reference_instances": [
+        "card_1",
+        "card_2"
+      ],
+      "clip_allowed_only_with_declared_viewport_mask": true
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "COMPONENT_SIZE_MISMATCH"
+    ],
+    "evidence": "Cao card_1/card_2 = 375/376 px; card_3…card_6 = 333 px (−42 px, −11.4%); rộng 364–370 (trong dung sai 2%)."
+  },
+  {
+    "id": "DAT-022",
+    "title": "Layout production Album dùng card hàng cuối là ảnh đã cắt cụt",
+    "rules": [
+      "SX-057",
+      "SX-051"
+    ],
+    "origin": "Audit S07 (còn teddy_partial, jacket_partial). Dữ liệu thật AS94 mockups/album__production_v1.json.",
+    "gate": "layout.same_component_same_size",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/data/kits/as94/mockups/album__production_v1.json",
+      "sha256": null
+    },
+    "params": {
+      "tolerance_px": 4,
+      "tolerance_ratio": 0.02,
+      "group_by": "element_family",
+      "families": [
+        "cards/"
+      ],
+      "clip_allowed_only_with_declared_viewport_mask": true
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "COMPONENT_SIZE_MISMATCH"
+    ],
+    "evidence": "4 item cards/* 390×382; cards/card_teddy_partial và cards/card_jacket_partial 390×219 (−163 px); layout không có item mask/viewport."
+  },
+  {
+    "id": "DAT-023",
+    "title": "Album sau sửa: 6 card cùng 384×376, hàng 3 che bằng mask khai báo",
+    "rules": [
+      "SX-057"
+    ],
+    "origin": "Dữ liệu thật AS94 briefs/mockup/album__concept_4__measurements.json (bản được chốt, sha ảnh defbea97…).",
+    "gate": "layout.same_component_same_size",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/data/kits/as94/briefs/mockup/album__concept_4__measurements.json",
+      "sha256": null
+    },
+    "params": {
+      "tolerance_px": 4,
+      "tolerance_ratio": 0.02,
+      "boxes_key": "card_guide_boxes_native",
+      "clip_allowed_only_with_declared_viewport_mask": true
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "card_guide_boxes_native 6/6 = 384×376; mask_bottom_native=1410; scrollbar=false. Đo lại ảnh chốt 04/12: hàng 1–2 cao 376–378, rộng 385–386."
+  },
+  {
+    "id": "DAT-024",
+    "title": "Popup thu nhỏ cả cụm để nhường chỗ MREC",
+    "rules": [
+      "SX-071",
+      "TK-061"
+    ],
+    "origin": "Lời người dùng D15/D068 (concept_revisions/settings__concept_1.json 01/12 11:53). Dữ liệu thật AS94 briefs/mockup/settings__concept_1__measurements.json.",
+    "gate": "layout.ads_reserved",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/data/kits/as94/briefs/mockup/settings__concept_1__measurements.json",
+      "sha256": null
+    },
+    "params": {
+      "ad": "mrec",
+      "required_body_side_margins": [
+        84,
+        84
+      ],
+      "required_margins_scope": "AS94 Pause/Settings 1080×1920 (yêu cầu riêng, không mặc định)",
+      "forbid_fit_to_remaining_space_downscale": true,
+      "ad_ui_overlap_allowed": false
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "UI_DOWNSCALED_FOR_AD"
+    ],
+    "evidence": "popup_foreground [208,840,664,1016] → lề trái/phải 208/208 px; actual_render.uniform_scale=0.773 (compose_settings.py cap max_w=664, max_h=1016, scale=min); không có popup_body."
+  },
+  {
+    "id": "DAT-025",
+    "title": "Pause: chừa MREC trước, thân popup 912 px lề 84",
+    "rules": [
+      "SX-071",
+      "TK-061"
+    ],
+    "origin": "Dữ liệu thật AS94 briefs/mockup/pause__concept_1__measurements.json (bản Pause được chốt, sha ef926514…).",
+    "gate": "layout.ads_reserved",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/data/kits/as94/briefs/mockup/pause__concept_1__measurements.json",
+      "sha256": null
+    },
+    "params": {
+      "ad": "mrec",
+      "required_body_side_margins": [
+        84,
+        84
+      ],
+      "forbid_fit_to_remaining_space_downscale": true,
+      "ad_ui_overlap_allowed": false
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "popup_body [84,1032,912,840] → lề 84/84; mrec_bottom=790 < foreground top 832 (gap 42); method \"MREC reserved first … No scale-to-remaining-height\"."
+  },
+  {
+    "id": "FLW-001",
+    "title": "Lệnh đã done trong khi câu hỏi vẫn chờ trả lời",
+    "rules": [
+      "QT-047",
+      "QT-101"
+    ],
+    "origin": "synthetic từ dữ liệu thật AS39 .gui/state.json + .gui/question.json: runs.mockup đổi thành done, question.json đặt lại status=waiting (câu hỏi gốc tạo 2026-11-30T07:02:10). G4; W04.",
+    "gate": "flow.no_done_with_pending_question",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/data/kits/syn_g4_done_waiting",
+      "sha256": null
+    },
+    "params": {},
+    "expect": "fail",
+    "expect_codes": [
+      "DONE_WITH_PENDING_QUESTION"
+    ],
+    "evidence": "state.runs.mockup.status=done (finished 07:05) và gợi ý $export; question.json status=waiting \"Chọn hướng mỹ thuật cho Main Menu và Coin Shop\"."
+  },
+  {
+    "id": "FLW-002",
+    "title": "AS98: các lệnh kết thúc khi không còn câu hỏi chờ",
+    "rules": [
+      "QT-047"
+    ],
+    "origin": "Dữ liệu thật AS98 .gui/state.json, question.json, handoff.json.",
+    "gate": "flow.no_done_with_pending_question",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/data/kits/as98",
+      "sha256": null
+    },
+    "params": {},
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "setup done, export done, mockup paused; question.json status=superseded kèm evidence \"User requested export of attached settings.png in current chat\"; handoff.pending_question=null."
+  },
+  {
+    "id": "FLW-003",
+    "title": "Câu hỏi chờ chỉ ghi trong chữ step, không có bản ghi câu hỏi",
+    "rules": [
+      "QT-047",
+      "QT-050",
+      "QT-048"
+    ],
+    "origin": "G4 (hai cơ chế), quyết định Q2. Dữ liệu thật AS94 .gui/state.json, question.json, handoff.json; AS94.md 01/12: người dùng đã trả lời 2 rồi A nhưng step không cập nhật.",
+    "gate": "flow.single_question_record",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/data/kits/as94",
+      "sha256": null
+    },
+    "params": {
+      "legacy_pending_markers": [
+        "clarification pending",
+        "question pending",
+        "chờ trả lời"
+      ],
+      "question_record": ".gui/question.json"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "PENDING_QUESTION_OUTSIDE_RECORD"
+    ],
+    "evidence": "runs.mockup.step: \"…screen scope clarification pending: all six approved demos or only two No Ads states…\"; question.json status=superseded (nội dung về Export, khác câu này); handoff.pending_question=null."
+  },
+  {
+    "id": "FLW-004",
+    "title": "AS98: không có câu hỏi chờ ngoài bản ghi",
+    "rules": [
+      "QT-047",
+      "QT-050"
+    ],
+    "origin": "Dữ liệu thật AS98 .gui/.",
+    "gate": "flow.single_question_record",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/data/kits/as98",
+      "sha256": null
+    },
+    "params": {
+      "legacy_pending_markers": [
+        "clarification pending",
+        "question pending",
+        "chờ trả lời"
+      ],
+      "question_record": ".gui/question.json"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Ba step không chứa marker chờ; question.json superseded có evidence; handoff.pending_question=null."
+  }
+]

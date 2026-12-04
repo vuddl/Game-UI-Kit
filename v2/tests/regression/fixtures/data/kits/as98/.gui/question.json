@@ -1,0 +1,12 @@
+{
+  "text": "Đã chốt Settings, lưu PNG và đồng bộ Figma. Bạn muốn làm gì tiếp?",
+  "options": [
+    "Làm tiếp demo màn khác",
+    "Tạo UI kit sprite",
+    "Dừng tại demo"
+  ],
+  "status": "superseded",
+  "created": "2026-12-03T07:25:53+00:00",
+  "evidence": "User requested export of attached settings.png in current chat",
+  "updated": "2026-12-03T07:30:51+00:00"
+}

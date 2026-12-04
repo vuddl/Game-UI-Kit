@@ -1,0 +1,122 @@
+{
+  "size": [
+    1080,
+    1920
+  ],
+  "title": "Album",
+  "background": "backgrounds/bg_workshop_dim",
+  "reference": "style/concepts/album__approved.png",
+  "font": "fonts/Atelier-Regular.ttf",
+  "items": [
+    {
+      "element": "popups/popup_blue",
+      "x": 84,
+      "y": 336,
+      "group": "Panel",
+      "mode": "nine",
+      "w": 912,
+      "h": 1352,
+      "border_scale": 0.7
+    },
+    {
+      "element": "titles/title_album_tools",
+      "x": 253,
+      "y": 156,
+      "group": "Header",
+      "mode": "fit",
+      "w": 573,
+      "h": 287
+    },
+    {
+      "element": "icons/icon_close_album",
+      "x": 831,
+      "y": 357,
+      "group": "UI",
+      "mode": "fit",
+      "w": 139,
+      "h": 135
+    },
+    {
+      "element": "labels/label_album_progress",
+      "x": 345,
+      "y": 450,
+      "group": "UI",
+      "mode": "fit",
+      "w": 394,
+      "h": 40
+    },
+    {
+      "element": "controls/bar_album_progress",
+      "x": 191,
+      "y": 480,
+      "group": "UI",
+      "mode": "fit",
+      "w": 701,
+      "h": 76
+    },
+    {
+      "element": "cards/card_denim_rescue",
+      "x": 146,
+      "y": 560,
+      "group": "UI",
+      "mode": "fit",
+      "w": 390,
+      "h": 382
+    },
+    {
+      "element": "cards/card_rug",
+      "x": 551,
+      "y": 560,
+      "group": "UI",
+      "mode": "fit",
+      "w": 390,
+      "h": 382
+    },
+    {
+      "element": "cards/card_football_boots",
+      "x": 146,
+      "y": 952,
+      "group": "UI",
+      "mode": "fit",
+      "w": 390,
+      "h": 382
+    },
+    {
+      "element": "cards/card_soccer_ball",
+      "x": 551,
+      "y": 952,
+      "group": "UI",
+      "mode": "fit",
+      "w": 390,
+      "h": 382
+    },
+    {
+      "element": "cards/card_teddy_partial",
+      "x": 146,
+      "y": 1343,
+      "group": "UI",
+      "mode": "fit",
+      "w": 390,
+      "h": 219
+    },
+    {
+      "element": "cards/card_jacket_partial",
+      "x": 551,
+      "y": 1343,
+      "group": "UI",
+      "mode": "fit",
+      "w": 390,
+      "h": 219
+    },
+    {
+      "element": "labels/label_album_unlock",
+      "x": 228,
+      "y": 1586,
+      "group": "UI",
+      "mode": "fit",
+      "w": 629,
+      "h": 44
+    }
+  ],
+  "background_profile": "briefs/backgrounds/production_workshop.json"
+}

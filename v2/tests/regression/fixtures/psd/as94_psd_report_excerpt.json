@@ -1,0 +1,294 @@
+{
+  "_source": {
+    "path": "corpus:AS94/ui_art/as94/export/psd_report.json",
+    "sha256": "88d68a42e0087822b8c59bc2dcea0a92a5017e8a71fbb4e7e0b00f2d727c2196",
+    "excerpt": "Giữ nguyên các khóa của từng layout; trong reopened_verification bỏ mảng \"details\" (thay bằng số lượng).",
+    "measured": "2026-12-04"
+  },
+  "album__production_v1": {
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "layout_sha256": "6f38bdbcbd8189556671a48939986040a9cbd354fd835c1f3989cf6730311bef",
+    "psd": "export/psd/album__production_v1.psd",
+    "status": "built in Photoshop",
+    "layers": {
+      "ok": true,
+      "error": "",
+      "shape": 25,
+      "live_shapes": 25,
+      "effects": 18,
+      "effects_failed": 0,
+      "text": 10,
+      "smart": 26,
+      "group": 9,
+      "missing_fonts": []
+    },
+    "reference": "style/concepts/album__approved.png",
+    "warnings": [
+      "Cảnh chi tiết được giữ dưới dạng Smart Object gốc; chưa vẽ lại hoàn toàn bằng shape.",
+      "Font ordinary copy: Arial và Nunito là lựa chọn so khớp, không khẳng định font gốc của ảnh sinh.",
+      "Vùng UI chưa đạt SSIM0.95 so với demo; không chứng nhận đạt ngưỡng tương đồng95%."
+    ],
+    "generated_image_count": 0,
+    "psd_sha256": "cbdf25b2a21144e0651a179f3153a55b515d656a59754c6598bfb76a5dacbbb8",
+    "reopened_verification": {
+      "path": "C:/Users/lanhl/.codex/game-ui-kit/workspaces/AS94/ui_art/as94/export/psd/album__production_v1.psd",
+      "width": 1080,
+      "height": 1920,
+      "shapes": 25,
+      "vector_masks": 25,
+      "text": 10,
+      "smart": 26,
+      "embedded": 26,
+      "linked": 0,
+      "groups": 9,
+      "effects": 18,
+      "fonts": [
+        "Nunito-Black",
+        "Nunito-ExtraBold"
+      ],
+      "details": {
+        "_omitted_count": 26
+      },
+      "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\export\\psd\\album__production_v1_reopened.png"
+    },
+    "structure_verified": true,
+    "fidelity": {
+      "full_screen_ssim": 0.920861,
+      "ui_region_ssim": 0.883671,
+      "ui_region": [
+        84,
+        156,
+        996,
+        1688
+      ],
+      "ui_scope": "Tight popup/UI rectangle including its structural surfaces",
+      "ui_region_mean_absolute_rgb_error": 6.341503,
+      "target_sha256": "defbea978923de0dcc0820bb404a51877dcb9f66486c1ed920d18750840813a9",
+      "render_sha256": "2333469195d65fb75e38945bd2557b638f0e33fe58162f8f05009481773c8c80",
+      "reopen_pixels_identical": true,
+      "threshold_95_met": false
+    },
+    "verified_scope": "Saved PSD structure and identical reopened Photoshop render; fidelity limits remain explicitly recorded.",
+    "fidelity_verified": false
+  },
+  "reception__production_v1": {
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "layout_sha256": "7cb1572cc0d88ca7b9f3bdb6f04341a4c061d77bd8a1dcde6eccef042c6eae72",
+    "psd": "export/psd/reception__production_v1.psd",
+    "status": "built in Photoshop",
+    "layers": {
+      "ok": true,
+      "error": "",
+      "shape": 6,
+      "live_shapes": 5,
+      "effects": 5,
+      "effects_failed": 0,
+      "text": 8,
+      "smart": 11,
+      "group": 5,
+      "missing_fonts": []
+    },
+    "reference": "style/concepts/reception__approved.png",
+    "warnings": [
+      "Cảnh chi tiết được giữ dưới dạng Smart Object gốc; chưa vẽ lại hoàn toàn bằng shape.",
+      "Font ordinary copy: Arial và Nunito là lựa chọn so khớp, không khẳng định font gốc của ảnh sinh.",
+      "Vùng UI chưa đạt SSIM0.95 so với demo; không chứng nhận đạt ngưỡng tương đồng95%."
+    ],
+    "generated_image_count": 0,
+    "psd_sha256": "bc1559f0e05dd2b0b500c8200c6f7cbde8dc56ba9d0b7f7fdbe017f1f3cead3c",
+    "reopened_verification": {
+      "path": "C:/Users/lanhl/.codex/game-ui-kit/workspaces/AS94/ui_art/as94/export/psd/reception__production_v1.psd",
+      "width": 1080,
+      "height": 1920,
+      "shapes": 6,
+      "vector_masks": 6,
+      "text": 8,
+      "smart": 11,
+      "embedded": 11,
+      "linked": 0,
+      "groups": 5,
+      "effects": 5,
+      "fonts": [
+        "ArialMT",
+        "Arial-BoldMT"
+      ],
+      "details": {
+        "_omitted_count": 11
+      },
+      "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\export\\psd\\reception__production_v1_reopened.png"
+    },
+    "structure_verified": true,
+    "fidelity": {
+      "full_screen_ssim": 0.965715,
+      "ui_region_ssim": 0.878981,
+      "ui_region": [
+        0,
+        0,
+        1080,
+        1920
+      ],
+      "ui_scope": "Union of visible UI sprite alpha, excluding unrelated scenery and ad placeholder",
+      "ui_region_mean_absolute_rgb_error": 7.794707,
+      "target_sha256": "99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b",
+      "render_sha256": "fac8c1279df9c79260a37a6412a3eec644ff04b04b49fc53bf1605d72794b93c",
+      "reopen_pixels_identical": true,
+      "threshold_95_met": false
+    },
+    "verified_scope": "Saved PSD structure and identical reopened Photoshop render; fidelity limits remain explicitly recorded.",
+    "fidelity_verified": false
+  },
+  "pause__production_v1": {
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "layout_sha256": "ddb55ae55a0acb0a42edfee63d749263c23edeaadb1983678a87c10dedf6ed05",
+    "psd": "export/psd/pause__production_v1.psd",
+    "status": "built in Photoshop",
+    "layers": {
+      "ok": true,
+      "error": "",
+      "shape": 17,
+      "live_shapes": 17,
+      "effects": 13,
+      "effects_failed": 0,
+      "text": 4,
+      "smart": 21,
+      "group": 8,
+      "missing_fonts": []
+    },
+    "reference": "style/concepts/pause__approved.png",
+    "warnings": [
+      "Cảnh chi tiết được giữ dưới dạng Smart Object gốc; chưa vẽ lại hoàn toàn bằng shape.",
+      "Font ordinary copy: Arial và Nunito là lựa chọn so khớp, không khẳng định font gốc của ảnh sinh.",
+      "Vùng UI chưa đạt SSIM0.95 so với demo; không chứng nhận đạt ngưỡng tương đồng95%."
+    ],
+    "generated_image_count": 0,
+    "psd_sha256": "6adb958b2eecab6ccb5148188b7e8ba379ea6444b709f2ef7690b03d23f7d53b",
+    "reopened_verification": {
+      "path": "C:/Users/lanhl/.codex/game-ui-kit/workspaces/AS94/ui_art/as94/export/psd/pause__production_v1.psd",
+      "width": 1080,
+      "height": 1920,
+      "shapes": 17,
+      "vector_masks": 17,
+      "text": 4,
+      "smart": 21,
+      "embedded": 21,
+      "linked": 0,
+      "groups": 8,
+      "effects": 13,
+      "fonts": [
+        "ArialMT",
+        "Nunito-Black",
+        "Arial-BoldMT"
+      ],
+      "details": {
+        "_omitted_count": 21
+      },
+      "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\export\\psd\\pause__production_v1_reopened.png"
+    },
+    "structure_verified": true,
+    "fidelity": {
+      "full_screen_ssim": 0.963606,
+      "ui_region_ssim": 0.924936,
+      "ui_region": [
+        81,
+        832,
+        999,
+        1876
+      ],
+      "ui_scope": "Tight popup/UI rectangle including its structural surfaces",
+      "ui_region_mean_absolute_rgb_error": 4.079342,
+      "target_sha256": "ef92651488f1f5255aa077699c8160474e6d1e7d1d7b34f0e7037130f3644c90",
+      "render_sha256": "795bdec45eefadfc0460465618f709bf8e652ecd6948a848300746fbbf1bc77d",
+      "reopen_pixels_identical": true,
+      "threshold_95_met": false
+    },
+    "verified_scope": "Saved PSD structure and identical reopened Photoshop render; fidelity limits remain explicitly recorded.",
+    "fidelity_verified": false
+  },
+  "no_ads__production_v1": {
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "layout_sha256": "925730e777020e5b78681bfff31dc6d39b3c33bf1c37405dff0bc1ad3cdcac64",
+    "psd": "export/psd/no_ads__production_v1.psd",
+    "status": "built in Photoshop",
+    "layers": {
+      "ok": true,
+      "error": "",
+      "shape": 11,
+      "live_shapes": 10,
+      "effects": 9,
+      "effects_failed": 0,
+      "text": 10,
+      "smart": 18,
+      "group": 8,
+      "missing_fonts": []
+    },
+    "reference": "style/concepts/no_ads__approved.png",
+    "warnings": [
+      "Cảnh chi tiết được giữ dưới dạng Smart Object gốc; chưa vẽ lại hoàn toàn bằng shape.",
+      "Font ordinary copy: Arial và Nunito là lựa chọn so khớp, không khẳng định font gốc của ảnh sinh.",
+      "Vùng UI chưa đạt SSIM0.95 so với demo; không chứng nhận đạt ngưỡng tương đồng95%."
+    ],
+    "generated_image_count": 0,
+    "psd_sha256": "3cb2090b8e97a2058df2fe5a1bcff6b73044193b047ff90ecc0b47e1fdc7cd23",
+    "reopened_verification": {
+      "path": "C:/Users/lanhl/.codex/game-ui-kit/workspaces/AS94/ui_art/as94/export/psd/no_ads__production_v1.psd",
+      "width": 1080,
+      "height": 1920,
+      "shapes": 11,
+      "vector_masks": 11,
+      "text": 10,
+      "smart": 18,
+      "embedded": 18,
+      "linked": 0,
+      "groups": 8,
+      "effects": 9,
+      "fonts": [
+        "Nunito-Bold",
+        "ArialMT",
+        "Arial-BoldMT"
+      ],
+      "details": {
+        "_omitted_count": 18
+      },
+      "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\export\\psd\\no_ads__production_v1_reopened.png"
+    },
+    "structure_verified": true,
+    "fidelity": {
+      "full_screen_ssim": 0.93488,
+      "ui_region_ssim": 0.867647,
+      "ui_region": [
+        81,
+        498,
+        1002,
+        1396
+      ],
+      "ui_scope": "Tight popup/UI rectangle including its structural surfaces",
+      "ui_region_mean_absolute_rgb_error": 8.009928,
+      "target_sha256": "6f5df1c8183cfaca0a306f158253f4b8dd8f9b40ee79eb595d8a44b5d6d3dd2a",
+      "render_sha256": "7f86acdef55ed859f57bd48d1e552f89f27dd9fdd5c9094573540e9fdf91b0f2",
+      "reopen_pixels_identical": true,
+      "threshold_95_met": false
+    },
+    "verified_scope": "Saved PSD structure and identical reopened Photoshop render; fidelity limits remain explicitly recorded.",
+    "fidelity_verified": false
+  }
+}

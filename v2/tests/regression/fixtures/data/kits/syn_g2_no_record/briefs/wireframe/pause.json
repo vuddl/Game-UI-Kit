@@ -1,0 +1,12 @@
+{
+  "form": "wireframe",
+  "submitted": "2026-12-01T03:10:00+00:00",
+  "answers": {},
+  "screen": "pause",
+  "screen_label": "Pause",
+  "ads": {
+    "placement": "mrec"
+  },
+  "options": 2,
+  "prototype": true
+}

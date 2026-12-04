@@ -1,0 +1,3804 @@
+{
+  "current": null,
+  "runs": {
+    "setup": {
+      "status": "done",
+      "step": "Setup saved; 33-screen catalog, 14 captured screens and 15 original images verified on Figma; runtime survey partial; user prohibits computer-use/mouse/keyboard; Play Mode stopped and saves restored; do not resume runtime survey automatically",
+      "started": "2026-12-02T03:43:56+00:00",
+      "baseline": {},
+      "created": [
+        "briefs/project_preferences.json",
+        "briefs/project_screens.json",
+        "briefs/project_sync.json",
+        "briefs/prototype_facts.json",
+        "briefs/setup.json",
+        "briefs/survey_gallery.json",
+        "briefs/survey_report.json",
+        "captures/ads/fake_interstitial.png",
+        "captures/combat/hud.png",
+        "captures/combat/ingame.png",
+        "captures/combat/knight.png",
+        "captures/combat/knight_later.png",
+        "captures/defeat/reward.png",
+        "captures/guns/owned.png",
+        "captures/guns/special_insufficient_gems.png",
+        "captures/guns/special_weapons.png",
+        "captures/no_ads/default.png",
+        "captures/pvp/locked.png",
+        "captures/pvp/locked_after_attempt.png",
+        "captures/settings/default.png",
+        "captures/settings/home.png",
+        "captures/shop/default.png",
+        "captures/shop/home.png",
+        "captures/startup/initial.png",
+        "captures/startup/loading.png",
+        "captures/tutorial/aim.png",
+        "captures/upgrade/default.png",
+        "captures/upgrade/home.png",
+        "captures/victory/final.png",
+        "captures/victory/merge.png",
+        "captures/victory/reward.png",
+        "captures/victory/reward_early.png",
+        "captures/victory/reward_settled.png",
+        "preview/figma_survey.png",
+        "preview/survey_board.jpg"
+      ],
+      "periods": 1,
+      "finished": "2026-12-02T04:05:33+00:00"
+    },
+    "mockup": {
+      "status": "paused",
+      "step": "Settings option1 approved, exact PNG archived D:/HONGLANH/AS98/Ai_Demo/settings.png; Figma31:4 verified image hash/dimensions/full card screenshot. Eight approved screens. Awaiting next action; no sprite production requested.",
+      "started": "2026-12-02T04:10:36+00:00",
+      "baseline": {
+        "briefs/project_preferences.json": [
+          403,
+          1796184333452931700
+        ],
+        "briefs/project_screens.json": [
+          26705,
+          1796184053156923700
+        ],
+        "briefs/project_sync.json": [
+          6178,
+          1796184333447445100
+        ],
+        "briefs/prototype_facts.json": [
+          1293,
+          1796183067992399000
+        ],
+        "briefs/setup.json": [
+          2956,
+          1796183188278131300
+        ],
+        "briefs/survey_gallery.json": [
+          4792,
+          1796184053157960900
+        ],
+        "briefs/survey_report.json": [
+          1147,
+          1796184333450389500
+        ],
+        "preview/figma_survey.png": [
+          1574809,
+          1796184306934091500
+        ],
+        "preview/survey_board.jpg": [
+          832029,
+          1796183951320927100
+        ],
+        "captures/ads/fake_interstitial.png": [
+          61276,
+          1796183672190099200
+        ],
+        "captures/combat/hud.png": [
+          2408561,
+          1796183724585336500
+        ],
+        "captures/combat/ingame.png": [
+          2384323,
+          1796183765829292000
+        ],
+        "captures/combat/knight.png": [
+          2455196,
+          1796183626890835100
+        ],
+        "captures/combat/knight_later.png": [
+          2137875,
+          1796183638865610300
+        ],
+        "captures/defeat/reward.png": [
+          32330,
+          1796183688311792900
+        ],
+        "captures/guns/owned.png": [
+          99196,
+          1796183573871326300
+        ],
+        "captures/guns/special_insufficient_gems.png": [
+          283820,
+          1796183571470293600
+        ],
+        "captures/guns/special_weapons.png": [
+          283307,
+          1796183541395265400
+        ],
+        "captures/no_ads/default.png": [
+          1279149,
+          1796183586625298900
+        ],
+        "captures/pvp/locked.png": [
+          2296363,
+          1796183589063676400
+        ],
+        "captures/pvp/locked_after_attempt.png": [
+          2276390,
+          1796183591464547900
+        ],
+        "captures/settings/default.png": [
+          322317,
+          1796183578698719200
+        ],
+        "captures/settings/home.png": [
+          1452260,
+          1796183718484018200
+        ],
+        "captures/shop/default.png": [
+          321176,
+          1796183582307975200
+        ],
+        "captures/shop/home.png": [
+          330187,
+          1796183721489805900
+        ],
+        "captures/startup/initial.png": [
+          452463,
+          1796183357105740600
+        ],
+        "captures/startup/loading.png": [
+          36314,
+          1796183356961503500
+        ],
+        "captures/tutorial/aim.png": [
+          2406519,
+          1796183390735247900
+        ],
+        "captures/upgrade/default.png": [
+          330888,
+          1796183576297341000
+        ],
+        "captures/upgrade/home.png": [
+          2292902,
+          1796183716640860000
+        ],
+        "captures/victory/final.png": [
+          1885674,
+          1796183808617186700
+        ],
+        "captures/victory/merge.png": [
+          2358132,
+          1796183767731467600
+        ],
+        "captures/victory/reward.png": [
+          2313243,
+          1796183769101964900
+        ],
+        "captures/victory/reward_early.png": [
+          2365061,
+          1796183768406784800
+        ],
+        "captures/victory/reward_settled.png": [
+          2492246,
+          1796183769780723600
+        ]
+      },
+      "created": [
+        "briefs/mockup/concept_revisions/defeat_reward__concept_1.json",
+        "briefs/mockup/concept_revisions/guns__concept_1.json",
+        "briefs/mockup/concept_revisions/guns__concept_1__r2.json",
+        "briefs/mockup/concept_revisions/guns__concept_1__r3.json",
+        "briefs/mockup/concept_revisions/guns__concept_1__r4.json",
+        "briefs/mockup/concept_revisions/guns__concept_1__r5.json",
+        "briefs/mockup/concept_revisions/level_complete__concept_2.json",
+        "briefs/mockup/concept_revisions/upgrades__hud_2.json",
+        "briefs/mockup/concept_revisions/upgrades__hud_2__r3.json",
+        "briefs/mockup/concept_revisions/upgrades__hud_2__r4.json",
+        "briefs/mockup/concept_revisions/upgrades__hud_2__r5.json",
+        "briefs/mockup/defeat_reward.json",
+        "briefs/mockup/defeat_reward__concept_1__r2_plan.json",
+        "briefs/mockup/defeat_reward__concept_1__r2_request.json",
+        "briefs/mockup/defeat_reward__concept_1_request.json",
+        "briefs/mockup/defeat_reward__concept_2_request.json",
+        "briefs/mockup/demos.json",
+        "briefs/mockup/full.json",
+        "briefs/mockup/full_after_defeat.json",
+        "briefs/mockup/full_after_hud.json",
+        "briefs/mockup/full_after_no_ads.json",
+        "briefs/mockup/full_after_results.json",
+        "briefs/mockup/full_next.json",
+        "briefs/mockup/guns.json",
+        "briefs/mockup/guns__concept_1__revision_plan.json",
+        "briefs/mockup/guns__concept_1__revision_plan_2.json",
+        "briefs/mockup/guns__concept_1__revision_plan_3.json",
+        "briefs/mockup/guns__concept_1__revision_plan_4.json",
+        "briefs/mockup/guns__concept_1__revision_plan_5.json",
+        "briefs/mockup/guns__concept_1__revision_request_1.json",
+        "briefs/mockup/guns__concept_1__revision_request_2.json",
+        "briefs/mockup/guns__concept_1__revision_request_3.json",
+        "briefs/mockup/guns__concept_1__revision_request_4.json",
+        "briefs/mockup/guns__generation_request_1.json",
+        "briefs/mockup/guns__generation_request_2.json",
+        "briefs/mockup/guns__measurements_1.json",
+        "briefs/mockup/guns__measurements_2.json",
+        "briefs/mockup/guns__square_lock_plan.json",
+        "briefs/mockup/guns__square_lock_request.json",
+        "briefs/mockup/level_complete.json",
+        "briefs/mockup/level_complete__alignment_revision_plan.json",
+        "briefs/mockup/level_complete__concept_1_request.json",
+        "briefs/mockup/level_complete__concept_2_request.json",
+        "briefs/mockup/no_ads.json",
+        "briefs/mockup/no_ads__concept_1__r2_plan.json",
+        "briefs/mockup/no_ads__concept_1__r2_request.json",
+        "briefs/mockup/no_ads__concept_1__r3_plan.json",
+        "briefs/mockup/no_ads__concept_1__r3_request.json",
+        "briefs/mockup/no_ads__concept_1_request.json",
+        "briefs/mockup/no_ads__concept_2_request.json",
+        "briefs/mockup/no_ads_generation_plan.json",
+        "briefs/mockup/results_clean_parent.json",
+        "briefs/mockup/results_generation_plan.json",
+        "briefs/mockup/rewards_generation_plan.json",
+        "briefs/mockup/settings.json",
+        "briefs/mockup/settings__concept_1__measurement.json",
+        "briefs/mockup/settings__concept_1__request.json",
+        "briefs/mockup/settings__concept_2__measurement.json",
+        "briefs/mockup/settings__concept_2__request.json",
+        "briefs/mockup/settings_generation_plan.json",
+        "briefs/mockup/shop.json",
+        "briefs/mockup/shop__generation_request_1.json",
+        "briefs/mockup/shop__generation_request_2.json",
+        "briefs/mockup/shop__r2_1__measurements.json",
+        "briefs/mockup/shop__r2_2__measurements.json",
+        "briefs/mockup/shop__reference_revision_request_1.json",
+        "briefs/mockup/shop__reference_revision_request_2.json",
+        "briefs/mockup/upgrades.json",
+        "briefs/mockup/upgrades__clean_legacy_ui_request.json",
+        "briefs/mockup/upgrades__composition_1.json",
+        "briefs/mockup/upgrades__generation_request_1.json",
+        "briefs/mockup/upgrades__generation_request_2.json",
+        "briefs/mockup/upgrades__hud2_revision_plan.json",
+        "briefs/mockup/upgrades__hud2_transparent_revision_request.json",
+        "briefs/mockup/upgrades__hud_composition_1.json",
+        "briefs/mockup/upgrades__hud_composition_2.json",
+        "briefs/mockup/upgrades__hud_composition_plan.json",
+        "briefs/mockup/upgrades__hud_layout_review.json",
+        "briefs/mockup/upgrades__hud_request_1.json",
+        "briefs/mockup/upgrades__hud_request_2.json",
+        "briefs/mockup/upgrades__layout_plan.json",
+        "briefs/mockup/upgrades__new_icon_guns_request.json",
+        "briefs/mockup/upgrades__new_icon_map2_request.json",
+        "briefs/mockup/upgrades__new_icon_no_ads_request.json",
+        "briefs/mockup/upgrades__new_icon_settings_request.json",
+        "briefs/mockup/upgrades__new_icon_shop_request.json",
+        "briefs/mockup/upgrades__new_mode_icons_plan.json",
+        "briefs/mockup/upgrades__no_ads_pixel_reference_plan.json",
+        "briefs/mockup/upgrades__no_ads_pixel_reference_request.json",
+        "briefs/mockup/upgrades__three_new_icons_plan.json",
+        "briefs/mockup/victory_reward__clean_parent_request.json",
+        "briefs/mockup/victory_reward__concept_1_request.json",
+        "briefs/mockup/victory_reward__concept_2_request.json",
+        "briefs/mockup/weapon_merge.json",
+        "briefs/mockup/weapon_merge__concept_1_request.json",
+        "briefs/mockup/weapon_merge__concept_2_request.json",
+        "inputs/mockup/guns_revision_3/pixel_backdrop_reference.png",
+        "inputs/mockup/guns_revision_3/remove_shortfall.png",
+        "inputs/mockup/guns_revision_3/remove_store_unavailable.png",
+        "inputs/mockup/guns_revision_6/user_preview_target.png",
+        "inputs/mockup/prototype_screens/shop/db84da99d5_huaban_2675292321.jpg",
+        "inputs/mockup/start/reference/254b2580e5_huaban_2675266857.webp",
+        "inputs/mockup/start/reference/3d72cf6c0a_huaban_2675294144.jpg",
+        "inputs/mockup/start/reference/db84da99d5_huaban_2675292321.jpg",
+        "inputs/revise/versions/defeat_reward_concept_1/263eff9d65_layer_3.png",
+        "inputs/revise/versions/guns_concept_1_r3/36f256f10e_image.png",
+        "inputs/revise/versions/level_complete_concept_2/688dbb9e2c_image.png",
+        "inputs/revise/versions/upgrades_hud_2/3385191f4d_image.png",
+        "inputs/revise/versions/upgrades_hud_2/3d9aed9b42_image.png",
+        "inputs/revise/versions/upgrades_hud_2/4ad3c3a13f_image.png",
+        "inputs/revise/versions/upgrades_hud_2/59e8bdfe3c_image.png",
+        "inputs/revise/versions/upgrades_hud_2/7ecc03a721_image.png",
+        "inputs/revise/versions/upgrades_hud_2/ad52b0067a_image.png",
+        "inputs/revise/versions/upgrades_hud_2_r3/181df86098_image.png",
+        "inputs/revise/versions/upgrades_hud_2_r5/21cdd74fbf_image.png",
+        "inputs/revise/versions/upgrades_hud_2_r5/e8bb3b5f5f_image.png",
+        "preview/reference_review/254b2580e5_huaban_2675266857.jpg",
+        "preview/reference_review/3d72cf6c0a_huaban_2675294144.jpg",
+        "preview/reference_review/clean_skull_detail.png",
+        "preview/reference_review/db84da99d5_huaban_2675292321.jpg",
+        "preview/reference_review/defeat_coins_label_before_r2.png",
+        "preview/reference_review/defeat_lower_stack_r2_review.png",
+        "preview/reference_review/defeat_reward_badge_cleanup_check.png",
+        "preview/reference_review/defeat_reward_figma_approved.png",
+        "preview/reference_review/defeat_reward_options.png",
+        "preview/reference_review/guns_option1_r2_right_panel.png",
+        "preview/reference_review/guns_option1_r4_right.png",
+        "preview/reference_review/guns_option1_right_panel.png",
+        "preview/reference_review/guns_user_preview_exact.png",
+        "preview/reference_review/level_complete_alignment_after.png",
+        "preview/reference_review/level_complete_alignment_before.png",
+        "preview/reference_review/level_complete_figma_approved.png",
+        "preview/reference_review/level_complete_options.png",
+        "preview/reference_review/no_ads_before_r6.png",
+        "preview/reference_review/no_ads_figma_approved.png",
+        "preview/reference_review/no_ads_options.png",
+        "preview/reference_review/panel_style.png",
+        "preview/reference_review/popup_reference.png",
+        "preview/reference_review/pvp_source_dark.png",
+        "preview/reference_review/reference_back_detail.png",
+        "preview/reference_review/settings/figma_approved_card.png",
+        "preview/reference_review/settings/settings_1__before_ad.png",
+        "preview/reference_review/settings/settings_2__before_ad.png",
+        "preview/reference_review/settings_before_r6.png",
+        "preview/reference_review/shop_before_r6.png",
+        "preview/reference_review/shop_style_cards.png",
+        "preview/reference_review/shop_style_header.png",
+        "preview/reference_review/upgrades_figma_approved.png",
+        "preview/reference_review/upgrades_hud2_revision_layout.png",
+        "preview/reference_review/upgrades_map2_guns_equal.png",
+        "preview/reference_review/upgrades_new_colored_mode_icons.png",
+        "preview/reference_review/upgrades_no_ads_reference_r7.png",
+        "preview/reference_review/upgrades_remove_old_ui_guide.png",
+        "preview/reference_review/upgrades_three_new_icons_r6.png",
+        "preview/reference_review/victory_reward_options.png",
+        "preview/reference_review/weapon_merge_options.png",
+        "preview/reference_review/weapon_unlock_figma_approved.png",
+        "style/approvals/defeat_reward/195e8636ad6fa59e8893f01243671e70bb281d52d3c78578ea96bca132886c6d.png",
+        "style/approvals/guns/e365bb4204cfb29b72f10bad76f094c98a60e4f07c23bd9523a18dc3aff42298.png",
+        "style/approvals/level_complete/691aee0243742625e3c9ef760cdf32dd70423c67603f1b01482060b6af72c376.png",
+        "style/approvals/no_ads/90837e626a19ff0126b5d4fecd021a00c07c1d617d810e4429cd3dd7b7f8b116.png",
+        "style/approvals/settings/2b68ece2efb30aa501b1c9693bc2ae2df850ac285e01585f78b69fb97c99ea05.png",
+        "style/approvals/shop/ef3fe41829442d5eb36b38204aafb165b8d25cd8c7c35e75076fbc66a92fb6d7.png",
+        "style/approvals/upgrades/e16059fb84e0c9e2e37333383fc66443b6632e6ea890eb1375e27381aa195236.png",
+        "style/approvals/weapon_merge/e690392fa2841d552ebb00206e56233debd3f50cfdb7efcd451b0f1a8e76f97b.png",
+        "style/components/defeat_reward_buttons.png",
+        "style/components/defeat_reward_status.png",
+        "style/components/defeat_reward_tile.png",
+        "style/components/guns_back.png",
+        "style/components/guns_preview_frame.png",
+        "style/components/guns_tabs.png",
+        "style/components/hud_mode_buttons.png",
+        "style/components/hud_no_ads.png",
+        "style/components/hud_settings.png",
+        "style/components/hud_shop.png",
+        "style/components/hud_upgrade_cards.png",
+        "style/components/level_complete_continue.png",
+        "style/components/level_complete_multiplier.png",
+        "style/components/level_complete_title.png",
+        "style/components/no_ads_close.png",
+        "style/components/no_ads_popup.png",
+        "style/components/no_ads_purchase_button.png",
+        "style/components/settings_popup.png",
+        "style/components/settings_sound_row.png",
+        "style/components/shop_close.png",
+        "style/components/shop_currency_gem.png",
+        "style/components/shop_gem_card.png",
+        "style/components/shop_price_button.png",
+        "style/components/weapon_unlock_assembly.png",
+        "style/components/weapon_unlock_caption.png",
+        "style/components/weapon_unlock_title.png",
+        "style/concepts/defeat_reward__approved.png",
+        "style/concepts/defeat_reward__concept_1.png",
+        "style/concepts/defeat_reward__concept_1__overlay.png",
+        "style/concepts/defeat_reward__concept_1__r2.png",
+        "style/concepts/defeat_reward__concept_1__r2__overlay.png",
+        "style/concepts/defeat_reward__concept_2.png",
+        "style/concepts/defeat_reward__concept_2__overlay.png",
+        "style/concepts/guns__approved.png",
+        "style/concepts/guns__concept_1.png",
+        "style/concepts/guns__concept_1__native.png",
+        "style/concepts/guns__concept_1__r2.png",
+        "style/concepts/guns__concept_1__r2__panel.png",
+        "style/concepts/guns__concept_1__r2__panel_native.png",
+        "style/concepts/guns__concept_1__r3.png",
+        "style/concepts/guns__concept_1__r3__panel.png",
+        "style/concepts/guns__concept_1__r3__panel_native.png",
+        "style/concepts/guns__concept_1__r4.png",
+        "style/concepts/guns__concept_1__r4__native.png",
+        "style/concepts/guns__concept_1__r4__working.png",
+        "style/concepts/guns__concept_1__r5.png",
+        "style/concepts/guns__concept_1__r5__panel.png",
+        "style/concepts/guns__concept_1__r5__panel_native.png",
+        "style/concepts/guns__concept_1__r6.png",
+        "style/concepts/guns__concept_1__r6__panel.png",
+        "style/concepts/guns__concept_1__r7.png",
+        "style/concepts/guns__concept_2.png",
+        "style/concepts/guns__concept_2__native.png",
+        "style/concepts/level_complete__approved.png",
+        "style/concepts/level_complete__concept_1.png",
+        "style/concepts/level_complete__concept_1__overlay.png",
+        "style/concepts/level_complete__concept_2.png",
+        "style/concepts/level_complete__concept_2__overlay.png",
+        "style/concepts/level_complete__concept_2__r2.png",
+        "style/concepts/level_complete__concept_2__r2__overlay.png",
+        "style/concepts/no_ads__approved.png",
+        "style/concepts/no_ads__concept_1.png",
+        "style/concepts/no_ads__concept_1__overlay.png",
+        "style/concepts/no_ads__concept_1__r2.png",
+        "style/concepts/no_ads__concept_1__r2__overlay.png",
+        "style/concepts/no_ads__concept_1__r3.png",
+        "style/concepts/no_ads__concept_1__r3__overlay.png",
+        "style/concepts/no_ads__concept_2.png",
+        "style/concepts/no_ads__concept_2__overlay.png",
+        "style/concepts/settings__approved.png",
+        "style/concepts/settings__concept_1.png",
+        "style/concepts/settings__concept_1__overlay.png",
+        "style/concepts/settings__concept_2.png",
+        "style/concepts/settings__concept_2__overlay.png",
+        "style/concepts/shop__approved.png",
+        "style/concepts/shop__concept_1.png",
+        "style/concepts/shop__concept_1__native.png",
+        "style/concepts/shop__concept_1__r2.png",
+        "style/concepts/shop__concept_1__r2__native.png",
+        "style/concepts/shop__concept_2.png",
+        "style/concepts/shop__concept_2__native.png",
+        "style/concepts/shop__concept_2__r2.png",
+        "style/concepts/shop__concept_2__r2__native.png",
+        "style/concepts/upgrades__approved.png",
+        "style/concepts/upgrades__concept_1.png",
+        "style/concepts/upgrades__concept_1__native.png",
+        "style/concepts/upgrades__concept_2__rejected_native.png",
+        "style/concepts/upgrades__hud_1.png",
+        "style/concepts/upgrades__hud_1__native.png",
+        "style/concepts/upgrades__hud_2.png",
+        "style/concepts/upgrades__hud_2__native.png",
+        "style/concepts/upgrades__hud_2__r2.png",
+        "style/concepts/upgrades__hud_2__r2__overlay.png",
+        "style/concepts/upgrades__hud_2__r2__overlay_native.png",
+        "style/concepts/upgrades__hud_2__r3.png",
+        "style/concepts/upgrades__hud_2__r3__overlay.png",
+        "style/concepts/upgrades__hud_2__r4.png",
+        "style/concepts/upgrades__hud_2__r4__overlay.png",
+        "style/concepts/upgrades__hud_2__r5.png",
+        "style/concepts/upgrades__hud_2__r5__overlay.png",
+        "style/concepts/upgrades__hud_2__r6.png",
+        "style/concepts/upgrades__hud_2__r6__overlay.png",
+        "style/concepts/upgrades__hud_2__r7.png",
+        "style/concepts/upgrades__hud_2__r7__overlay.png",
+        "style/concepts/victory_reward__concept_1.png",
+        "style/concepts/victory_reward__concept_1__overlay.png",
+        "style/concepts/victory_reward__concept_2.png",
+        "style/concepts/victory_reward__concept_2__overlay.png",
+        "style/concepts/weapon_merge__approved.png",
+        "style/concepts/weapon_merge__concept_1.png",
+        "style/concepts/weapon_merge__concept_1__overlay.png",
+        "style/concepts/weapon_merge__concept_2.png",
+        "style/concepts/weapon_merge__concept_2__overlay.png",
+        "style/references/guns/SoldierStarterRifle.png",
+        "style/references/guns/arc.png",
+        "style/references/guns/back_button_header.png",
+        "style/references/guns/back_button_reference.png",
+        "style/references/guns/breach.png",
+        "style/references/guns/fork.png",
+        "style/references/guns/lock_original.png",
+        "style/references/guns/lock_white_original.png",
+        "style/references/guns/magnet.png",
+        "style/references/guns/nova.png",
+        "style/references/guns/overdrive.png",
+        "style/references/guns/rail.png",
+        "style/references/guns/ricochet.png",
+        "style/references/guns/source_weapons_board.png",
+        "style/references/guns/square_lock.png",
+        "style/references/guns/square_lock_24x28.png",
+        "style/references/guns/square_lock_26x28.png",
+        "style/references/guns/square_lock_native.png",
+        "style/references/guns/warden.png",
+        "style/references/no_ads/no_ads__concept_1__native.png",
+        "style/references/no_ads/no_ads__concept_1__r2__native.png",
+        "style/references/no_ads/no_ads__concept_1__r3__generated.png",
+        "style/references/no_ads/no_ads__concept_1__r3__native.png",
+        "style/references/no_ads/no_ads__concept_2__native.png",
+        "style/references/no_ads/parent_hud_no_banner.png",
+        "style/references/no_ads/parent_hud_no_banner_dim80.png",
+        "style/references/results/cowboy_carbine_native.png",
+        "style/references/results/cowboy_carbine_reference.png",
+        "style/references/results/gear_currency_native.png",
+        "style/references/results/gear_currency_reference.png",
+        "style/references/results/level_complete__concept_1__native.png",
+        "style/references/results/level_complete__concept_2__native.png",
+        "style/references/results/results_clean_parent__native.png",
+        "style/references/results/results_parent_clean_composite.png",
+        "style/references/results/results_parent_dim80.png",
+        "style/references/results/weapon_merge__concept_1__native.png",
+        "style/references/results/weapon_merge__concept_2__native.png",
+        "style/references/rewards/defeat_buttons_before_revision.png",
+        "style/references/rewards/defeat_lower_stack_before_r2.png",
+        "style/references/rewards/defeat_lower_stack_r2_native.png",
+        "style/references/rewards/defeat_r2_ad_button.png",
+        "style/references/rewards/defeat_r2_coins_label.png",
+        "style/references/rewards/defeat_r2_continue_button.png",
+        "style/references/rewards/defeat_r2_reward_tile.png",
+        "style/references/rewards/defeat_reward__concept_1__native.png",
+        "style/references/rewards/defeat_reward__concept_2__badge_cleaned.png",
+        "style/references/rewards/defeat_reward__concept_2__native.png",
+        "style/references/rewards/victory_reward__clean_parent__native.png",
+        "style/references/rewards/victory_reward__concept_1__native.png",
+        "style/references/rewards/victory_reward__concept_2__native.png",
+        "style/references/rewards/victory_reward_parent_clean_composite.png",
+        "style/references/rewards/victory_reward_parent_dim80.png",
+        "style/references/settings/parent_dim80.png",
+        "style/references/settings/settings__concept_1__native.png",
+        "style/references/settings/settings__concept_2__native.png",
+        "style/references/settings/source_settings_panel.png",
+        "style/references/upgrades/clean_legacy_ui_composite.png",
+        "style/references/upgrades/clean_legacy_ui_generated.png",
+        "style/references/upgrades/existing_scene_clean_view.png",
+        "style/references/upgrades/fire_rate_icon_reference.png",
+        "style/references/upgrades/gun_damage_icon_reference.png",
+        "style/references/upgrades/hud_native_icons_board.png",
+        "style/references/upgrades/income_icon_reference.png",
+        "style/references/upgrades/mode_button_parts/guns_common_144x120.png",
+        "style/references/upgrades/mode_button_parts/guns_label.png",
+        "style/references/upgrades/mode_button_parts/guns_new_colored_button.png",
+        "style/references/upgrades/mode_button_parts/map2_label.png",
+        "style/references/upgrades/mode_button_parts/map2_label_clean.png",
+        "style/references/upgrades/mode_button_parts/pvp_art.png",
+        "style/references/upgrades/mode_button_parts/pvp_map2_common_144x120.png",
+        "style/references/upgrades/mode_button_parts/pvp_map2_new_colored_button.png",
+        "style/references/upgrades/native_hud_icons/Icon_StatsIcon_Fist.png",
+        "style/references/upgrades/native_hud_icons/Settings.png",
+        "style/references/upgrades/native_hud_icons/Shop.png",
+        "style/references/upgrades/native_hud_icons/SoldierStarterRifle.png",
+        "style/references/upgrades/native_hud_icons/clock.png",
+        "style/references/upgrades/native_hud_icons/coinIcon.png",
+        "style/references/upgrades/native_hud_icons/gem.png",
+        "style/references/upgrades/native_hud_icons/pvp.png",
+        "style/references/upgrades/native_hud_icons/square_lock.png",
+        "style/references/upgrades/new_mode_icons/guns_blue_native.png",
+        "style/references/upgrades/new_mode_icons/guns_new_colored.png",
+        "style/references/upgrades/new_mode_icons/map2_gold_native.png",
+        "style/references/upgrades/new_mode_icons/no_ads_colored_native.png",
+        "style/references/upgrades/new_mode_icons/no_ads_new_colored.png",
+        "style/references/upgrades/new_mode_icons/no_ads_new_colored_button.png",
+        "style/references/upgrades/new_mode_icons/no_ads_pixel_reference.png",
+        "style/references/upgrades/new_mode_icons/no_ads_pixel_reference_button.png",
+        "style/references/upgrades/new_mode_icons/no_ads_pixel_reference_native.png",
+        "style/references/upgrades/new_mode_icons/pvp_map2_new_colored.png",
+        "style/references/upgrades/new_mode_icons/settings_colored_native.png",
+        "style/references/upgrades/new_mode_icons/settings_new_colored.png",
+        "style/references/upgrades/new_mode_icons/settings_new_colored_button.png",
+        "style/references/upgrades/new_mode_icons/shop_colored_native.png",
+        "style/references/upgrades/new_mode_icons/shop_new_colored.png",
+        "style/references/upgrades/new_mode_icons/shop_new_colored_button.png",
+        "style/reusable_components.json",
+        "style/style_anchor.png",
+        "style/style_guide.md"
+      ],
+      "periods": 1
+    },
+    "export": {
+      "status": "done",
+      "step": "Đã xuất và mở lại kiểm tra Defeat, Level Complete, Weapon Unlocked; live text Jersey25, shape/effect cho UI, chỉ nền cảnh là embedded Smart Object. Đã kiểm tra ảnh render và hash bản giao tại D:/HONGLANH/AS98. Cả 4 PSD nguồn giữ nguyên.",
+      "started": "2026-12-03T11:15:48+00:00",
+      "baseline": {
+        "manifest.json": [
+          20836,
+          1796291698158537800
+        ],
+        "briefs/export.json": [
+          3426,
+          1796295055771220800
+        ],
+        "briefs/export_guns_layout_v2.json": [
+          947,
+          1796291698343760200
+        ],
+        "briefs/export_guns_reconstruction.md": [
+          1239,
+          1796288882160636800
+        ],
+        "briefs/export_reconstruction.md": [
+          2064,
+          1796284929241416500
+        ],
+        "briefs/export_sources.json": [
+          569,
+          1796283121828477800
+        ],
+        "briefs/guns_background_generation.json": [
+          1605,
+          1796287759905109600
+        ],
+        "briefs/project_preferences.json": [
+          403,
+          1796184333452931700
+        ],
+        "briefs/project_screens.json": [
+          26705,
+          1796184053156923700
+        ],
+        "briefs/project_sync.json": [
+          14812,
+          1796282752690347400
+        ],
+        "briefs/prototype_facts.json": [
+          1293,
+          1796183067992399000
+        ],
+        "briefs/setup.json": [
+          2956,
+          1796183188278131300
+        ],
+        "briefs/survey_gallery.json": [
+          4792,
+          1796184053157960900
+        ],
+        "briefs/survey_report.json": [
+          1147,
+          1796184333450389500
+        ],
+        "export/delivery_report.json": [
+          20138,
+          1796295055779229500
+        ],
+        "export/psd_report.json": [
+          11456,
+          1796295055769220700
+        ],
+        "export/weapon_images_4px_qa.json": [
+          15388,
+          1796293654431523300
+        ],
+        "fonts/Jersey25-LICENSE.txt": [
+          266,
+          1796284072147388000
+        ],
+        "fonts/Jersey25-Regular.ttf": [
+          141388,
+          1794887822963712500
+        ],
+        "fonts/OFL-Jersey25.txt": [
+          4395,
+          1796284111575913700
+        ],
+        "mockups/guns__v1.json": [
+          2702,
+          1796288881181508100
+        ],
+        "mockups/guns__v2.json": [
+          3105,
+          1796291698182538900
+        ],
+        "mockups/settings__v1.json": [
+          10321,
+          1796284070994537900
+        ],
+        "mockups/settings__v2.json": [
+          10116,
+          1796284929086384200
+        ],
+        "preview/export_font_comparison.png": [
+          135455,
+          1796283275544385200
+        ],
+        "preview/figma_survey.png": [
+          1574809,
+          1796184306934091500
+        ],
+        "preview/guns_psd.png": [
+          6227966,
+          1796288861856912100
+        ],
+        "preview/guns_psd_v2.png": [
+          6227939,
+          1796291592854869400
+        ],
+        "preview/guns_sheet_inspect.png": [
+          20573,
+          1796293573781698400
+        ],
+        "preview/icon_sources_polish.png": [
+          56580,
+          1796294500868322400
+        ],
+        "preview/no_ads_offers__v1_psd.png": [
+          6227641,
+          1796295054287640300
+        ],
+        "preview/pre_fight_upgrades__v1_psd.png": [
+          6227155,
+          1796295021557749400
+        ],
+        "preview/settings_buttons_v2.png": [
+          9880,
+          1796284929235412100
+        ],
+        "preview/settings_psd_comparison.png": [
+          501866,
+          1796284072285884100
+        ],
+        "preview/shop__v1_psd.png": [
+          6227292,
+          1796294993765160700
+        ],
+        "preview/survey_board.jpg": [
+          832029,
+          1796183951320927100
+        ],
+        "preview/weapons_package_review.png": [
+          131263,
+          1796293654430522800
+        ],
+        "preview/weapons_source_check.png": [
+          30776,
+          1796293555134171300
+        ],
+        "style/reusable_components.json": [
+          18736,
+          1796282321049550900
+        ],
+        "style/style_anchor.png": [
+          1259876,
+          1796188237890248200
+        ],
+        "style/style_guide.md": [
+          15645,
+          1796282752788930200
+        ],
+        "briefs/mockup/defeat_reward.json": [
+          230,
+          1796267507205725700
+        ],
+        "briefs/mockup/defeat_reward__concept_1_request.json": [
+          3490,
+          1796212648656600700
+        ],
+        "briefs/mockup/defeat_reward__concept_1__r2_plan.json": [
+          1944,
+          1796267398282844500
+        ],
+        "briefs/mockup/defeat_reward__concept_1__r2_request.json": [
+          2802,
+          1796267284698510600
+        ],
+        "briefs/mockup/defeat_reward__concept_2_request.json": [
+          3625,
+          1796212648657601700
+        ],
+        "briefs/mockup/demos.json": [
+          26106,
+          1796282752788930200
+        ],
+        "briefs/mockup/full.json": [
+          702,
+          1796188724911187200
+        ],
+        "briefs/mockup/full_after_defeat.json": [
+          530,
+          1796267839391478200
+        ],
+        "briefs/mockup/full_after_hud.json": [
+          1425,
+          1796205290857752700
+        ],
+        "briefs/mockup/full_after_no_ads.json": [
+          526,
+          1796281787900748200
+        ],
+        "briefs/mockup/full_after_results.json": [
+          748,
+          1796212489759652400
+        ],
+        "briefs/mockup/full_next.json": [
+          808,
+          1796198452483563300
+        ],
+        "briefs/mockup/guns.json": [
+          2353,
+          1796198035867226200
+        ],
+        "briefs/mockup/guns__concept_1__revision_plan.json": [
+          1048,
+          1796192796127130800
+        ],
+        "briefs/mockup/guns__concept_1__revision_plan_2.json": [
+          1661,
+          1796194816552095600
+        ],
+        "briefs/mockup/guns__concept_1__revision_plan_3.json": [
+          833,
+          1796195448301875800
+        ],
+        "briefs/mockup/guns__concept_1__revision_plan_4.json": [
+          3850,
+          1796196566120538500
+        ],
+        "briefs/mockup/guns__concept_1__revision_plan_5.json": [
+          955,
+          1796197528609354700
+        ],
+        "briefs/mockup/guns__concept_1__revision_request_1.json": [
+          3297,
+          1796192714871183800
+        ],
+        "briefs/mockup/guns__concept_1__revision_request_2.json": [
+          3971,
+          1796194749824350400
+        ],
+        "briefs/mockup/guns__concept_1__revision_request_3.json": [
+          4890,
+          1796195379139871200
+        ],
+        "briefs/mockup/guns__concept_1__revision_request_4.json": [
+          3972,
+          1796196460392607100
+        ],
+        "briefs/mockup/guns__generation_request_1.json": [
+          5953,
+          1796188883358861100
+        ],
+        "briefs/mockup/guns__generation_request_2.json": [
+          6112,
+          1796188883366983600
+        ],
+        "briefs/mockup/guns__measurements_1.json": [
+          1009,
+          1796189015317154900
+        ],
+        "briefs/mockup/guns__measurements_2.json": [
+          1008,
+          1796189015317154900
+        ],
+        "briefs/mockup/guns__square_lock_plan.json": [
+          3870,
+          1796197893228870600
+        ],
+        "briefs/mockup/guns__square_lock_request.json": [
+          1916,
+          1796197731588438700
+        ],
+        "briefs/mockup/level_complete.json": [
+          233,
+          1796207780982342600
+        ],
+        "briefs/mockup/level_complete__alignment_revision_plan.json": [
+          622,
+          1796207711044683100
+        ],
+        "briefs/mockup/level_complete__concept_1_request.json": [
+          2893,
+          1796205424402073200
+        ],
+        "briefs/mockup/level_complete__concept_2_request.json": [
+          3095,
+          1796205424403588300
+        ],
+        "briefs/mockup/no_ads.json": [
+          215,
+          1796279059994744800
+        ],
+        "briefs/mockup/no_ads_generation_plan.json": [
+          2229,
+          1796268094161974700
+        ],
+        "briefs/mockup/no_ads__concept_1_request.json": [
+          3187,
+          1796267959303128700
+        ],
+        "briefs/mockup/no_ads__concept_1__r2_plan.json": [
+          938,
+          1796268433721625700
+        ],
+        "briefs/mockup/no_ads__concept_1__r2_request.json": [
+          2605,
+          1796268359093901400
+        ],
+        "briefs/mockup/no_ads__concept_1__r3_plan.json": [
+          1539,
+          1796274559788632500
+        ],
+        "briefs/mockup/no_ads__concept_1__r3_request.json": [
+          1859,
+          1796274361016715000
+        ],
+        "briefs/mockup/no_ads__concept_2_request.json": [
+          3204,
+          1796267959303128700
+        ],
+        "briefs/mockup/results_clean_parent.json": [
+          964,
+          1796205424400567900
+        ],
+        "briefs/mockup/results_generation_plan.json": [
+          3000,
+          1796205661898120200
+        ],
+        "briefs/mockup/rewards_generation_plan.json": [
+          3628,
+          1796212951193749700
+        ],
+        "briefs/mockup/settings.json": [
+          215,
+          1796282295445023300
+        ],
+        "briefs/mockup/settings_generation_plan.json": [
+          2574,
+          1796282144182346300
+        ],
+        "briefs/mockup/settings__concept_1__measurement.json": [
+          131,
+          1796282018106794400
+        ],
+        "briefs/mockup/settings__concept_1__request.json": [
+          2282,
+          1796282018103792200
+        ],
+        "briefs/mockup/settings__concept_2__measurement.json": [
+          131,
+          1796282018107795100
+        ],
+        "briefs/mockup/settings__concept_2__request.json": [
+          2321,
+          1796282018104793400
+        ],
+        "briefs/mockup/shop.json": [
+          7875,
+          1796188237904282000
+        ],
+        "briefs/mockup/shop__generation_request_1.json": [
+          4401,
+          1796185294663795900
+        ],
+        "briefs/mockup/shop__generation_request_2.json": [
+          4434,
+          1796185294664802300
+        ],
+        "briefs/mockup/shop__r2_1__measurements.json": [
+          701,
+          1796185638208750300
+        ],
+        "briefs/mockup/shop__r2_2__measurements.json": [
+          627,
+          1796185638209758400
+        ],
+        "briefs/mockup/shop__reference_revision_request_1.json": [
+          4852,
+          1796185497878081900
+        ],
+        "briefs/mockup/shop__reference_revision_request_2.json": [
+          4995,
+          1796185497878081900
+        ],
+        "briefs/mockup/upgrades.json": [
+          3411,
+          1796202495253216900
+        ],
+        "briefs/mockup/upgrades__clean_legacy_ui_request.json": [
+          2209,
+          1796200205116572000
+        ],
+        "briefs/mockup/upgrades__composition_1.json": [
+          853,
+          1796198821074098100
+        ],
+        "briefs/mockup/upgrades__generation_request_1.json": [
+          5671,
+          1796198679447551400
+        ],
+        "briefs/mockup/upgrades__generation_request_2.json": [
+          5715,
+          1796198821076192500
+        ],
+        "briefs/mockup/upgrades__hud2_revision_plan.json": [
+          6042,
+          1796202443416562500
+        ],
+        "briefs/mockup/upgrades__hud2_transparent_revision_request.json": [
+          5133,
+          1796200456476938700
+        ],
+        "briefs/mockup/upgrades__hud_composition_1.json": [
+          793,
+          1796199459178707800
+        ],
+        "briefs/mockup/upgrades__hud_composition_2.json": [
+          797,
+          1796199459213462000
+        ],
+        "briefs/mockup/upgrades__hud_composition_plan.json": [
+          838,
+          1796199149758090700
+        ],
+        "briefs/mockup/upgrades__hud_layout_review.json": [
+          936,
+          1796199459213462000
+        ],
+        "briefs/mockup/upgrades__hud_request_1.json": [
+          5373,
+          1796199149756084300
+        ],
+        "briefs/mockup/upgrades__hud_request_2.json": [
+          5564,
+          1796199149757091100
+        ],
+        "briefs/mockup/upgrades__layout_plan.json": [
+          744,
+          1796198679438994100
+        ],
+        "briefs/mockup/upgrades__new_icon_guns_request.json": [
+          1689,
+          1796201463611369800
+        ],
+        "briefs/mockup/upgrades__new_icon_map2_request.json": [
+          1628,
+          1796201463611369800
+        ],
+        "briefs/mockup/upgrades__new_icon_no_ads_request.json": [
+          1434,
+          1796201936927134500
+        ],
+        "briefs/mockup/upgrades__new_icon_settings_request.json": [
+          1355,
+          1796201936927640700
+        ],
+        "briefs/mockup/upgrades__new_icon_shop_request.json": [
+          1408,
+          1796201936925124800
+        ],
+        "briefs/mockup/upgrades__new_mode_icons_plan.json": [
+          1915,
+          1796201611800405300
+        ],
+        "briefs/mockup/upgrades__no_ads_pixel_reference_plan.json": [
+          608,
+          1796202443414530100
+        ],
+        "briefs/mockup/upgrades__no_ads_pixel_reference_request.json": [
+          1794,
+          1796202366699131800
+        ],
+        "briefs/mockup/upgrades__three_new_icons_plan.json": [
+          1801,
+          1796202117980956400
+        ],
+        "briefs/mockup/victory_reward__clean_parent_request.json": [
+          1127,
+          1796212648659296200
+        ],
+        "briefs/mockup/victory_reward__concept_1_request.json": [
+          3348,
+          1796212648657601700
+        ],
+        "briefs/mockup/victory_reward__concept_2_request.json": [
+          3467,
+          1796212648657601700
+        ],
+        "briefs/mockup/weapon_merge.json": [
+          239,
+          1796207058475947800
+        ],
+        "briefs/mockup/weapon_merge__concept_1_request.json": [
+          2963,
+          1796205424402073200
+        ],
+        "briefs/mockup/weapon_merge__concept_2_request.json": [
+          2877,
+          1796205424403079600
+        ],
+        "briefs/mockup/concept_revisions/defeat_reward__concept_1.json": [
+          1465,
+          1796267163482707500
+        ],
+        "briefs/mockup/concept_revisions/guns__concept_1.json": [
+          687,
+          1796192671907108000
+        ],
+        "briefs/mockup/concept_revisions/guns__concept_1__r2.json": [
+          1817,
+          1796194749823380500
+        ],
+        "briefs/mockup/concept_revisions/guns__concept_1__r3.json": [
+          1283,
+          1796195297343206700
+        ],
+        "briefs/mockup/concept_revisions/guns__concept_1__r4.json": [
+          905,
+          1796196327023495500
+        ],
+        "briefs/mockup/concept_revisions/guns__concept_1__r5.json": [
+          661,
+          1796197502855326200
+        ],
+        "briefs/mockup/concept_revisions/level_complete__concept_2.json": [
+          953,
+          1796207483550152700
+        ],
+        "briefs/mockup/concept_revisions/upgrades__hud_2.json": [
+          3985,
+          1796200022256698500
+        ],
+        "briefs/mockup/concept_revisions/upgrades__hud_2__r3.json": [
+          1115,
+          1796200990025932000
+        ],
+        "briefs/mockup/concept_revisions/upgrades__hud_2__r4.json": [
+          755,
+          1796201382540322700
+        ],
+        "briefs/mockup/concept_revisions/upgrades__hud_2__r5.json": [
+          1287,
+          1796201892467214300
+        ],
+        "captures/ads/fake_interstitial.png": [
+          61276,
+          1796183672190099200
+        ],
+        "captures/combat/hud.png": [
+          2408561,
+          1796183724585336500
+        ],
+        "captures/combat/ingame.png": [
+          2384323,
+          1796183765829292000
+        ],
+        "captures/combat/knight.png": [
+          2455196,
+          1796183626890835100
+        ],
+        "captures/combat/knight_later.png": [
+          2137875,
+          1796183638865610300
+        ],
+        "captures/defeat/reward.png": [
+          32330,
+          1796183688311792900
+        ],
+        "captures/guns/owned.png": [
+          99196,
+          1796183573871326300
+        ],
+        "captures/guns/special_insufficient_gems.png": [
+          283820,
+          1796183571470293600
+        ],
+        "captures/guns/special_weapons.png": [
+          283307,
+          1796183541395265400
+        ],
+        "captures/no_ads/default.png": [
+          1279149,
+          1796183586625298900
+        ],
+        "captures/pvp/locked.png": [
+          2296363,
+          1796183589063676400
+        ],
+        "captures/pvp/locked_after_attempt.png": [
+          2276390,
+          1796183591464547900
+        ],
+        "captures/settings/default.png": [
+          322317,
+          1796183578698719200
+        ],
+        "captures/settings/home.png": [
+          1452260,
+          1796183718484018200
+        ],
+        "captures/shop/default.png": [
+          321176,
+          1796183582307975200
+        ],
+        "captures/shop/home.png": [
+          330187,
+          1796183721489805900
+        ],
+        "captures/startup/initial.png": [
+          452463,
+          1796183357105740600
+        ],
+        "captures/startup/loading.png": [
+          36314,
+          1796183356961503500
+        ],
+        "captures/tutorial/aim.png": [
+          2406519,
+          1796183390735247900
+        ],
+        "captures/upgrade/default.png": [
+          330888,
+          1796183576297341000
+        ],
+        "captures/upgrade/home.png": [
+          2292902,
+          1796183716640860000
+        ],
+        "captures/victory/final.png": [
+          1885674,
+          1796183808617186700
+        ],
+        "captures/victory/merge.png": [
+          2358132,
+          1796183767731467600
+        ],
+        "captures/victory/reward.png": [
+          2313243,
+          1796183769101964900
+        ],
+        "captures/victory/reward_early.png": [
+          2365061,
+          1796183768406784800
+        ],
+        "captures/victory/reward_settled.png": [
+          2492246,
+          1796183769780723600
+        ],
+        "elements/guns_layout_v2/group_00.png": [
+          6224527,
+          1796291698143538300
+        ],
+        "elements/guns_layout_v2/group_01.png": [
+          634818,
+          1796291698144537700
+        ],
+        "elements/guns_layout_v2/group_02.png": [
+          581089,
+          1796291698145538300
+        ],
+        "elements/guns_layout_v2/group_03.png": [
+          679212,
+          1796291698146537700
+        ],
+        "elements/guns_layout_v2/group_04.png": [
+          347354,
+          1796291698147537900
+        ],
+        "elements/guns_layout_v2/group_05.png": [
+          346560,
+          1796291698148537300
+        ],
+        "elements/guns_layout_v2/group_06.png": [
+          346557,
+          1796291698149537700
+        ],
+        "elements/guns_layout_v2/group_07.png": [
+          346559,
+          1796291698150538000
+        ],
+        "elements/guns_layout_v2/group_08.png": [
+          346560,
+          1796291698150538000
+        ],
+        "elements/guns_layout_v2/group_09.png": [
+          346559,
+          1796291698151536900
+        ],
+        "elements/guns_layout_v2/group_10.png": [
+          346557,
+          1796291698152536900
+        ],
+        "elements/guns_layout_v2/group_11.png": [
+          346558,
+          1796291698153537300
+        ],
+        "elements/guns_layout_v2/group_12.png": [
+          346556,
+          1796291698154537100
+        ],
+        "elements/guns_layout_v2/group_13.png": [
+          1417405,
+          1796291698156536400
+        ],
+        "elements/guns_layout_v2/group_14.png": [
+          296371,
+          1796291698157536800
+        ],
+        "elements/guns_layout_v2/group_15.png": [
+          10137,
+          1796291698157536800
+        ],
+        "elements/guns_native/group_00.png": [
+          6224527,
+          1796288881129995100
+        ],
+        "elements/guns_native/group_01.png": [
+          624402,
+          1796288881131994300
+        ],
+        "elements/guns_native/group_02.png": [
+          275895,
+          1796288881132995800
+        ],
+        "elements/guns_native/group_03.png": [
+          643884,
+          1796288881134996600
+        ],
+        "elements/guns_native/group_04.png": [
+          334575,
+          1796288881135994200
+        ],
+        "elements/guns_native/group_05.png": [
+          328075,
+          1796288881137994200
+        ],
+        "elements/guns_native/group_06.png": [
+          328072,
+          1796288881138994200
+        ],
+        "elements/guns_native/group_07.png": [
+          328074,
+          1796288881139993000
+        ],
+        "elements/guns_native/group_08.png": [
+          328075,
+          1796288881140993900
+        ],
+        "elements/guns_native/group_09.png": [
+          328074,
+          1796288881141995800
+        ],
+        "elements/guns_native/group_10.png": [
+          328072,
+          1796288881141995800
+        ],
+        "elements/guns_native/group_11.png": [
+          328073,
+          1796288881143502500
+        ],
+        "elements/guns_native/group_12.png": [
+          1025085,
+          1796288881145511300
+        ],
+        "elements/guns_native/group_13.png": [
+          1395635,
+          1796288881147510200
+        ],
+        "elements/settings_buttons_v2/btn_close.png": [
+          29652,
+          1796284929054377900
+        ],
+        "elements/settings_buttons_v2/btn_join_us.png": [
+          17509,
+          1796284929057378300
+        ],
+        "elements/settings_buttons_v2/btn_restore_purchases.png": [
+          18837,
+          1796284929056380100
+        ],
+        "elements/settings_buttons_v2/toggle_on.png": [
+          52468,
+          1796284929055379300
+        ],
+        "elements/settings_native/leaf_000.png": [
+          6224527,
+          1796284070931557600
+        ],
+        "elements/settings_native/leaf_001.png": [
+          8298331,
+          1796284070937036600
+        ],
+        "elements/settings_native/leaf_002.png": [
+          1811830,
+          1796284070939021800
+        ],
+        "elements/settings_native/leaf_003.png": [
+          1724447,
+          1796284070940020500
+        ],
+        "elements/settings_native/leaf_004.png": [
+          1697862,
+          1796284070943538700
+        ],
+        "elements/settings_native/leaf_005.png": [
+          1614124,
+          1796284070944541200
+        ],
+        "elements/settings_native/leaf_006.png": [
+          320890,
+          1796284070945538700
+        ],
+        "elements/settings_native/leaf_007.png": [
+          10835,
+          1796284070946539000
+        ],
+        "elements/settings_native/leaf_009.png": [
+          28984,
+          1796284070947538500
+        ],
+        "elements/settings_native/leaf_011.png": [
+          403637,
+          1796284070948540600
+        ],
+        "elements/settings_native/leaf_012.png": [
+          47868,
+          1796284070949537300
+        ],
+        "elements/settings_native/leaf_013.png": [
+          5427,
+          1796284070950537600
+        ],
+        "elements/settings_native/leaf_014.png": [
+          5427,
+          1796284070951536700
+        ],
+        "elements/settings_native/leaf_015.png": [
+          15083,
+          1796284070951536700
+        ],
+        "elements/settings_native/leaf_016.png": [
+          8071,
+          1796284070952537000
+        ],
+        "elements/settings_native/leaf_017.png": [
+          1743,
+          1796284070953537200
+        ],
+        "elements/settings_native/leaf_019.png": [
+          50247,
+          1796284070954536900
+        ],
+        "elements/settings_native/leaf_021.png": [
+          403637,
+          1796284070955536600
+        ],
+        "elements/settings_native/leaf_022.png": [
+          46425,
+          1796284070956538700
+        ],
+        "elements/settings_native/leaf_023.png": [
+          15063,
+          1796284070957537300
+        ],
+        "elements/settings_native/leaf_024.png": [
+          4607,
+          1796284070958537300
+        ],
+        "elements/settings_native/leaf_025.png": [
+          6277,
+          1796284070958537300
+        ],
+        "elements/settings_native/leaf_027.png": [
+          80512,
+          1796284070959540900
+        ],
+        "elements/settings_native/leaf_028.png": [
+          14425,
+          1796284070960539300
+        ],
+        "elements/settings_native/leaf_029.png": [
+          199765,
+          1796284070961540300
+        ],
+        "elements/settings_native/leaf_030.png": [
+          4846,
+          1796284070962540000
+        ],
+        "elements/settings_native/leaf_031.png": [
+          16142,
+          1796284070962540000
+        ],
+        "elements/settings_native/leaf_032.png": [
+          4313,
+          1796284070963536900
+        ],
+        "elements/settings_native/leaf_033.png": [
+          2137,
+          1796284070964539400
+        ],
+        "elements/settings_native/leaf_035.png": [
+          126772,
+          1796284070965539400
+        ],
+        "elements/settings_native/leaf_036.png": [
+          117454,
+          1796284070966540800
+        ],
+        "elements/settings_native/leaf_037.png": [
+          17509,
+          1796284070966540800
+        ],
+        "elements/settings_native/leaf_038.png": [
+          2422,
+          1796284070967541400
+        ],
+        "elements/settings_native/leaf_039.png": [
+          2422,
+          1796284070968539500
+        ],
+        "elements/settings_native/leaf_041.png": [
+          902317,
+          1796284070969538000
+        ],
+        "export/delivery/Weapons_All_4px.zip": [
+          368975,
+          1796293654354008600
+        ],
+        "export/psd/guns__v1.psd": [
+          8596322,
+          1796288818496223100
+        ],
+        "export/psd/guns__v2.psd": [
+          6114223,
+          1796291435533282800
+        ],
+        "export/psd/no_ads_offers__v1.psd": [
+          12846928,
+          1796295027310637800
+        ],
+        "export/psd/pre_fight_upgrades__v1.psd": [
+          13736090,
+          1796294997587680200
+        ],
+        "export/psd/settings__v1.jsx": [
+          45564,
+          1796283872831280000
+        ],
+        "export/psd/settings__v1.psd": [
+          11188418,
+          1796283892754135900
+        ],
+        "export/psd/settings__v2.psd": [
+          11305424,
+          1796284808814581100
+        ],
+        "export/psd/shop__v1.psd": [
+          2311324,
+          1796294821488432500
+        ],
+        "export/weapon_images_4px/image_sizes.csv": [
+          5518,
+          1796293654315009300
+        ],
+        "export/weapon_images_4px/README.txt": [
+          1247,
+          1796293654316010000
+        ],
+        "export/delivery/Fonts/Jersey25-Regular.ttf": [
+          141388,
+          1794887822963712500
+        ],
+        "export/delivery/Fonts/OFL-Jersey25.txt": [
+          4395,
+          1796284111575913700
+        ],
+        "export/delivery/PSD/guns__v1.psd": [
+          8699404,
+          1796289748784958100
+        ],
+        "export/delivery/PSD/guns__v2.psd": [
+          6104247,
+          1796292423493549800
+        ],
+        "export/delivery/PSD/no_ads_offers__v1.psd": [
+          12846928,
+          1796295027310637800
+        ],
+        "export/delivery/PSD/pre_fight_upgrades__v1.psd": [
+          13736090,
+          1796294997587680200
+        ],
+        "export/delivery/PSD/settings__v1.psd": [
+          11191144,
+          1796284498575934900
+        ],
+        "export/delivery/PSD/settings__v2.psd": [
+          11322686,
+          1796286619570972800
+        ],
+        "export/delivery/PSD/shop__v1.psd": [
+          2311324,
+          1796294821488432500
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/image_sizes.csv": [
+          5518,
+          1796293654000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/README.txt": [
+          1247,
+          1796293654000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/arc.png": [
+          810,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/breach.png": [
+          880,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/fork.png": [
+          843,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/magnet.png": [
+          940,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/nova.png": [
+          896,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/overdrive.png": [
+          865,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/rail.png": [
+          901,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/ricochet.png": [
+          910,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/SoldierStarterRifle.png": [
+          633,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/01_Guns_UI/warden.png": [
+          849,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_01.png": [
+          11459,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_02.png": [
+          6640,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_03.png": [
+          15719,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_04.png": [
+          12410,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_05.png": [
+          9512,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_06.png": [
+          14061,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_07.png": [
+          14125,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_08.png": [
+          2815,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_09.png": [
+          17743,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/04_Weapon_Parts/Icon_Magazine.png": [
+          11831,
+          1796293654000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/04_Weapon_Parts/RobotRifleBolt.png": [
+          127,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/04_Weapon_Parts/RobotShotgunPump.png": [
+          152,
+          1796293654000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/04_Weapon_Parts/SoldierDrumMagazine.png": [
+          231,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/04_Weapon_Parts/SoldierStarterMagazine.png": [
+          199,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/all-guns-sheet.png": [
+          6752,
+          1796293654000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/cannon-skill.png": [
+          24529,
+          1796293654000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/cross-bow.png": [
+          9974,
+          1796293654000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/Guns.png": [
+          9457,
+          1796293654000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/machine_gun.png": [
+          1758,
+          1796293654000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/Sword1.png": [
+          12051,
+          1796293654000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/WeaponPixelAtlas-01.png": [
+          19598,
+          1796293654000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/WeaponPixelAtlas-02.png": [
+          10986,
+          1796293654000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/WeaponPixelAtlas-03.png": [
+          9620,
+          1796293654000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/WeaponPixelAtlas-04.png": [
+          3126,
+          1796293654000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/WeaponPixelAtlas-05.png": [
+          11237,
+          1796293654000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/05_Source_Textures/WeaponProportionsAtlas.png": [
+          109602,
+          1796293654000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Special/arc.png": [
+          612,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Special/breach.png": [
+          599,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Special/fork.png": [
+          628,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Special/magnet.png": [
+          694,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Special/nova.png": [
+          630,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Special/overdrive.png": [
+          618,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Special/rail.png": [
+          651,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Special/ricochet.png": [
+          678,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Special/warden.png": [
+          606,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Standard/AlienPulseRifle.png": [
+          561,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Standard/ApocalypseCarbine.png": [
+          549,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Standard/ArcticRifle.png": [
+          572,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Standard/CowboyCarbine.png": [
+          538,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Standard/DinoShotgun.png": [
+          548,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Standard/FarmShotgun.png": [
+          589,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Standard/SoldierMachineGun.png": [
+          532,
+          1796293652000000000
+        ],
+        "export/delivery/Weapons_All_4px/Weapons_All_4px/02_Project_Weapons/Standard/SoldierStarterRifle.png": [
+          443,
+          1796293652000000000
+        ],
+        "export/psd/assets/photoshop_fonts.txt": [
+          0,
+          1796283798633701600
+        ],
+        "export/psd/assets/photoshop_fonts_full.txt": [
+          14234,
+          1796283814393568700
+        ],
+        "export/psd/assets/probe_fonts.jsx": [
+          367,
+          1796283797769400000
+        ],
+        "export/psd/assets/probe_fonts_full.jsx": [
+          434,
+          1796283813404661500
+        ],
+        "export/psd/assets/settings__v1_check.png": [
+          6225203,
+          1796283892893810700
+        ],
+        "export/psd/assets/settings__v1_reopened.png": [
+          6226292,
+          1796284070032134200
+        ],
+        "export/psd/assets/guns_layout_v2/after.png": [
+          6227939,
+          1796291172045093300
+        ],
+        "export/psd/assets/guns_layout_v2/before.png": [
+          6227877,
+          1796290070475176400
+        ],
+        "export/psd/assets/guns_layout_v2/group_header.jsx": [
+          1028,
+          1796291432970246800
+        ],
+        "export/psd/assets/guns_layout_v2/import_map.txt": [
+          638,
+          1796291697761698900
+        ],
+        "export/psd/assets/guns_layout_v2/layout_proof.json": [
+          2073,
+          1796290702652851100
+        ],
+        "export/psd/assets/guns_layout_v2/polish.jsx": [
+          21407,
+          1796291159793824900
+        ],
+        "export/psd/assets/guns_layout_v2/probe.jsx": [
+          2142,
+          1796290064054425800
+        ],
+        "export/psd/assets/guns_layout_v2/reopened.png": [
+          6227939,
+          1796291592854869400
+        ],
+        "export/psd/assets/guns_layout_v2/reopened_proof.json": [
+          35800,
+          1796291611808457800
+        ],
+        "export/psd/assets/guns_layout_v2/revise.jsx": [
+          30409,
+          1796290651312808000
+        ],
+        "export/psd/assets/guns_layout_v2/source_structure.json": [
+          35527,
+          1796290070695965500
+        ],
+        "export/psd/assets/guns_layout_v2/user_edited_guns__v1.psd": [
+          8699404,
+          1796289748784958100
+        ],
+        "export/psd/assets/guns_layout_v2/verify.jsx": [
+          4095,
+          1796291697758699200
+        ],
+        "export/psd/assets/guns_native/build.jsx": [
+          51120,
+          1796287695672802300
+        ],
+        "export/psd/assets/guns_native/build_proof.json": [
+          353,
+          1796287785333142000
+        ],
+        "export/psd/assets/guns_native/group_import.txt": [
+          516,
+          1796288880709256900
+        ],
+        "export/psd/assets/guns_native/guns__v1_check.png": [
+          6227966,
+          1796288819417945600
+        ],
+        "export/psd/assets/guns_native/guns__v1_reopened.png": [
+          6227966,
+          1796288861856912100
+        ],
+        "export/psd/assets/guns_native/plan.json": [
+          50031,
+          1796287695671773200
+        ],
+        "export/psd/assets/guns_native/polish.jsx": [
+          22131,
+          1796288071032238400
+        ],
+        "export/psd/assets/guns_native/polish_proof.json": [
+          764,
+          1796288081756094400
+        ],
+        "export/psd/assets/guns_native/reopened_proof.json": [
+          32174,
+          1796288880625226800
+        ],
+        "export/psd/assets/guns_native/replacement_paths.txt": [
+          1436,
+          1796288820966600500
+        ],
+        "export/psd/assets/guns_native/replace_run.txt": [
+          2176,
+          1796288821307894200
+        ],
+        "export/psd/assets/guns_native/replace_runtime_sprites.jsx": [
+          23722,
+          1796288798741294100
+        ],
+        "export/psd/assets/guns_native/result.json": [
+          521,
+          1796287785517681200
+        ],
+        "export/psd/assets/guns_native/runtime_extraction.json": [
+          1851,
+          1796288798740292000
+        ],
+        "export/psd/assets/guns_native/settings_component_source.psd": [
+          11322686,
+          1796286619570972800
+        ],
+        "export/psd/assets/guns_native/smart_files.txt": [
+          341,
+          1796288652252101600
+        ],
+        "export/psd/assets/guns_native/smart_probe.jsx": [
+          913,
+          1796288647812194600
+        ],
+        "export/psd/assets/guns_native/source_layers.txt": [
+          1952,
+          1796287222746087300
+        ],
+        "export/psd/assets/guns_native/source_probe.jsx": [
+          546,
+          1796287221602278500
+        ],
+        "export/psd/assets/guns_native/verify.jsx": [
+          3867,
+          1796288842740584400
+        ],
+        "export/psd/assets/settings_buttons_v2/after.png": [
+          6226292,
+          1796284809706600700
+        ],
+        "export/psd/assets/settings_buttons_v2/before.png": [
+          6226292,
+          1796284802298100600
+        ],
+        "export/psd/assets/settings_buttons_v2/btn_close.png": [
+          29652,
+          1796284925371979000
+        ],
+        "export/psd/assets/settings_buttons_v2/btn_join_us.png": [
+          17509,
+          1796284928323134100
+        ],
+        "export/psd/assets/settings_buttons_v2/btn_restore_purchases.png": [
+          18837,
+          1796284927422512100
+        ],
+        "export/psd/assets/settings_buttons_v2/import_map.txt": [
+          214,
+          1796284928691962000
+        ],
+        "export/psd/assets/settings_buttons_v2/reopened_proof.json": [
+          16790,
+          1796284810156369600
+        ],
+        "export/psd/assets/settings_buttons_v2/result.json": [
+          991,
+          1796284810385954300
+        ],
+        "export/psd/assets/settings_buttons_v2/revise.jsx": [
+          24346,
+          1796284799948120200
+        ],
+        "export/psd/assets/settings_buttons_v2/surfaces.json": [
+          212,
+          1796284928644933200
+        ],
+        "export/psd/assets/settings_buttons_v2/surface_exports.jsx": [
+          2081,
+          1796284922978860000
+        ],
+        "export/psd/assets/settings_buttons_v2/toggle_on.png": [
+          52468,
+          1796284926405842900
+        ],
+        "export/psd/assets/settings_native/build_result.json": [
+          182,
+          1796283893279527800
+        ],
+        "export/psd/assets/settings_native/import_map.txt": [
+          1433,
+          1796284070480774000
+        ],
+        "export/psd/assets/settings_native/plan.json": [
+          23601,
+          1796283872830253200
+        ],
+        "export/psd/assets/settings_native/reopened_layers.json": [
+          10381,
+          1796284070204179300
+        ],
+        "export/psd/assets/settings_native/trace_stats.json": [
+          2,
+          1796283872830253200
+        ],
+        "export/psd/assets/settings_native/verify_reopened.jsx": [
+          3557,
+          1796284035988357500
+        ],
+        "export/psd/assets/shop_no_ads/before.png": [
+          6227878,
+          1796294023140177700
+        ],
+        "export/psd/assets/shop_no_ads/build_proof.json": [
+          1104,
+          1796294556031627500
+        ],
+        "export/psd/assets/shop_no_ads/build_three.jsx": [
+          680234,
+          1796294212245269300
+        ],
+        "export/psd/assets/shop_no_ads/delivery_proof.json": [
+          4173,
+          1796295055770221200
+        ],
+        "export/psd/assets/shop_no_ads/guns_user_source.psd": [
+          6104185,
+          1796293888138809400
+        ],
+        "export/psd/assets/shop_no_ads/no_ads_offers__v1_check.png": [
+          6227641,
+          1796294960873285400
+        ],
+        "export/psd/assets/shop_no_ads/no_ads_offers__v1_reopened.png": [
+          6227641,
+          1796295054287640300
+        ],
+        "export/psd/assets/shop_no_ads/plans.json": [
+          650841,
+          1796294212222658100
+        ],
+        "export/psd/assets/shop_no_ads/polish_three.jsx": [
+          465991,
+          1796294858695591700
+        ],
+        "export/psd/assets/shop_no_ads/pre_fight_upgrades__v1_check.png": [
+          6227155,
+          1796294909931329000
+        ],
+        "export/psd/assets/shop_no_ads/pre_fight_upgrades__v1_reopened.png": [
+          6227155,
+          1796295021557749400
+        ],
+        "export/psd/assets/shop_no_ads/probe.jsx": [
+          2129,
+          1796294017016092200
+        ],
+        "export/psd/assets/shop_no_ads/resume_no_ads.jsx": [
+          35491,
+          1796294525819951300
+        ],
+        "export/psd/assets/shop_no_ads/run_result.json": [
+          845,
+          1796294434035533400
+        ],
+        "export/psd/assets/shop_no_ads/shop__v1_check.png": [
+          6227292,
+          1796294821644819600
+        ],
+        "export/psd/assets/shop_no_ads/shop__v1_reopened.png": [
+          6227292,
+          1796294993765160700
+        ],
+        "export/psd/assets/shop_no_ads/source_structure.json": [
+          34676,
+          1796294023266879100
+        ],
+        "export/psd/assets/shop_no_ads/verification.json": [
+          126900,
+          1796295054738687800
+        ],
+        "export/psd/assets/shop_no_ads/verify_three.jsx": [
+          4235,
+          1796294980452232800
+        ],
+        "export/psd/assets/guns_layout_v2/assembled_groups/group_00.png": [
+          10137,
+          1796291611411923900
+        ],
+        "export/psd/assets/guns_layout_v2/assembled_groups/group_01.png": [
+          296371,
+          1796291610481067500
+        ],
+        "export/psd/assets/guns_layout_v2/assembled_groups/group_02.png": [
+          1417405,
+          1796291609392995800
+        ],
+        "export/psd/assets/guns_layout_v2/assembled_groups/group_03.png": [
+          346556,
+          1796291608079104000
+        ],
+        "export/psd/assets/guns_layout_v2/assembled_groups/group_04.png": [
+          346558,
+          1796291606946811100
+        ],
+        "export/psd/assets/guns_layout_v2/assembled_groups/group_05.png": [
+          346557,
+          1796291605803321100
+        ],
+        "export/psd/assets/guns_layout_v2/assembled_groups/group_06.png": [
+          346559,
+          1796291604647129200
+        ],
+        "export/psd/assets/guns_layout_v2/assembled_groups/group_07.png": [
+          346560,
+          1796291603468818600
+        ],
+        "export/psd/assets/guns_layout_v2/assembled_groups/group_08.png": [
+          346559,
+          1796291602306266100
+        ],
+        "export/psd/assets/guns_layout_v2/assembled_groups/group_09.png": [
+          346557,
+          1796291601139350700
+        ],
+        "export/psd/assets/guns_layout_v2/assembled_groups/group_10.png": [
+          346560,
+          1796291599946035700
+        ],
+        "export/psd/assets/guns_layout_v2/assembled_groups/group_11.png": [
+          347354,
+          1796291598763913900
+        ],
+        "export/psd/assets/guns_layout_v2/assembled_groups/group_12.png": [
+          679212,
+          1796291597566966600
+        ],
+        "export/psd/assets/guns_layout_v2/assembled_groups/group_13.png": [
+          581089,
+          1796291596424934800
+        ],
+        "export/psd/assets/guns_layout_v2/assembled_groups/group_14.png": [
+          634818,
+          1796291594995807700
+        ],
+        "export/psd/assets/guns_layout_v2/assembled_groups/group_15.png": [
+          6224527,
+          1796291593936117400
+        ],
+        "export/psd/assets/guns_native/assembled_groups/group_00.png": [
+          1395635,
+          1796288880204632900
+        ],
+        "export/psd/assets/guns_native/assembled_groups/group_01.png": [
+          1025085,
+          1796288878868284700
+        ],
+        "export/psd/assets/guns_native/assembled_groups/group_02.png": [
+          328073,
+          1796288877573981600
+        ],
+        "export/psd/assets/guns_native/assembled_groups/group_03.png": [
+          328072,
+          1796288876358205000
+        ],
+        "export/psd/assets/guns_native/assembled_groups/group_04.png": [
+          328074,
+          1796288875181508900
+        ],
+        "export/psd/assets/guns_native/assembled_groups/group_05.png": [
+          328075,
+          1796288873968279700
+        ],
+        "export/psd/assets/guns_native/assembled_groups/group_06.png": [
+          328074,
+          1796288872743521500
+        ],
+        "export/psd/assets/guns_native/assembled_groups/group_07.png": [
+          328072,
+          1796288871551376600
+        ],
+        "export/psd/assets/guns_native/assembled_groups/group_08.png": [
+          328075,
+          1796288870305707400
+        ],
+        "export/psd/assets/guns_native/assembled_groups/group_09.png": [
+          334575,
+          1796288869028294900
+        ],
+        "export/psd/assets/guns_native/assembled_groups/group_10.png": [
+          643884,
+          1796288867782953400
+        ],
+        "export/psd/assets/guns_native/assembled_groups/group_11.png": [
+          275895,
+          1796288866585118400
+        ],
+        "export/psd/assets/guns_native/assembled_groups/group_12.png": [
+          624402,
+          1796288865149348900
+        ],
+        "export/psd/assets/guns_native/assembled_groups/group_13.png": [
+          6224527,
+          1796288863791114600
+        ],
+        "export/psd/assets/guns_native/runtime_sprites/arc.png": [
+          910,
+          1796288797677075800
+        ],
+        "export/psd/assets/guns_native/runtime_sprites/breach.png": [
+          977,
+          1796288798535973700
+        ],
+        "export/psd/assets/guns_native/runtime_sprites/fork.png": [
+          947,
+          1796288798436363700
+        ],
+        "export/psd/assets/guns_native/runtime_sprites/magnet.png": [
+          1041,
+          1796288797839962500
+        ],
+        "export/psd/assets/guns_native/runtime_sprites/nova.png": [
+          996,
+          1796288798739292000
+        ],
+        "export/psd/assets/guns_native/runtime_sprites/overdrive.png": [
+          956,
+          1796288798221321600
+        ],
+        "export/psd/assets/guns_native/runtime_sprites/rail.png": [
+          1014,
+          1796288798037759100
+        ],
+        "export/psd/assets/guns_native/runtime_sprites/ricochet.png": [
+          1019,
+          1796288798345846100
+        ],
+        "export/psd/assets/guns_native/runtime_sprites/SoldierStarterRifle.png": [
+          747,
+          1796288797543342700
+        ],
+        "export/psd/assets/guns_native/runtime_sprites/warden.png": [
+          955,
+          1796288798631777200
+        ],
+        "export/psd/assets/settings_native/resources/leaf_000.png": [
+          6224527,
+          1796284039087687800
+        ],
+        "export/psd/assets/settings_native/resources/leaf_001.png": [
+          8298331,
+          1796284040088687500
+        ],
+        "export/psd/assets/settings_native/resources/leaf_002.png": [
+          1811830,
+          1796284041000219400
+        ],
+        "export/psd/assets/settings_native/resources/leaf_003.png": [
+          1724447,
+          1796284041920464600
+        ],
+        "export/psd/assets/settings_native/resources/leaf_004.png": [
+          1697862,
+          1796284042829269300
+        ],
+        "export/psd/assets/settings_native/resources/leaf_005.png": [
+          1614124,
+          1796284043714449400
+        ],
+        "export/psd/assets/settings_native/resources/leaf_006.png": [
+          320890,
+          1796284044600204800
+        ],
+        "export/psd/assets/settings_native/resources/leaf_007.png": [
+          10835,
+          1796284045469683000
+        ],
+        "export/psd/assets/settings_native/resources/leaf_008.png": [
+          28984,
+          1796284046425178100
+        ],
+        "export/psd/assets/settings_native/resources/leaf_009.png": [
+          403637,
+          1796284047371497800
+        ],
+        "export/psd/assets/settings_native/resources/leaf_010.png": [
+          47868,
+          1796284048244023500
+        ],
+        "export/psd/assets/settings_native/resources/leaf_011.png": [
+          5427,
+          1796284049111762800
+        ],
+        "export/psd/assets/settings_native/resources/leaf_012.png": [
+          5427,
+          1796284049983152300
+        ],
+        "export/psd/assets/settings_native/resources/leaf_013.png": [
+          15083,
+          1796284050855142900
+        ],
+        "export/psd/assets/settings_native/resources/leaf_014.png": [
+          8071,
+          1796284051720610100
+        ],
+        "export/psd/assets/settings_native/resources/leaf_015.png": [
+          1743,
+          1796284052583442400
+        ],
+        "export/psd/assets/settings_native/resources/leaf_016.png": [
+          50247,
+          1796284053528055100
+        ],
+        "export/psd/assets/settings_native/resources/leaf_017.png": [
+          403637,
+          1796284054498845500
+        ],
+        "export/psd/assets/settings_native/resources/leaf_018.png": [
+          46425,
+          1796284055373549300
+        ],
+        "export/psd/assets/settings_native/resources/leaf_019.png": [
+          15063,
+          1796284056273761200
+        ],
+        "export/psd/assets/settings_native/resources/leaf_020.png": [
+          4607,
+          1796284057141767400
+        ],
+        "export/psd/assets/settings_native/resources/leaf_021.png": [
+          6277,
+          1796284058020151900
+        ],
+        "export/psd/assets/settings_native/resources/leaf_022.png": [
+          80512,
+          1796284058966005300
+        ],
+        "export/psd/assets/settings_native/resources/leaf_023.png": [
+          14425,
+          1796284059829661700
+        ],
+        "export/psd/assets/settings_native/resources/leaf_024.png": [
+          199765,
+          1796284060709564500
+        ],
+        "export/psd/assets/settings_native/resources/leaf_025.png": [
+          4846,
+          1796284061575953600
+        ],
+        "export/psd/assets/settings_native/resources/leaf_026.png": [
+          16142,
+          1796284062455881700
+        ],
+        "export/psd/assets/settings_native/resources/leaf_027.png": [
+          4313,
+          1796284063325123800
+        ],
+        "export/psd/assets/settings_native/resources/leaf_028.png": [
+          2137,
+          1796284064200855100
+        ],
+        "export/psd/assets/settings_native/resources/leaf_029.png": [
+          126772,
+          1796284065135236100
+        ],
+        "export/psd/assets/settings_native/resources/leaf_030.png": [
+          117454,
+          1796284066005348100
+        ],
+        "export/psd/assets/settings_native/resources/leaf_031.png": [
+          17509,
+          1796284066883427600
+        ],
+        "export/psd/assets/settings_native/resources/leaf_032.png": [
+          2422,
+          1796284067750092400
+        ],
+        "export/psd/assets/settings_native/resources/leaf_033.png": [
+          2422,
+          1796284068600367000
+        ],
+        "export/psd/assets/settings_native/resources/leaf_034.png": [
+          902317,
+          1796284069542401700
+        ],
+        "export/weapon_images_4px/01_Guns_UI/arc.png": [
+          810,
+          1796293653595708200
+        ],
+        "export/weapon_images_4px/01_Guns_UI/breach.png": [
+          880,
+          1796293653605217600
+        ],
+        "export/weapon_images_4px/01_Guns_UI/fork.png": [
+          843,
+          1796293653614219000
+        ],
+        "export/weapon_images_4px/01_Guns_UI/magnet.png": [
+          940,
+          1796293653623220200
+        ],
+        "export/weapon_images_4px/01_Guns_UI/nova.png": [
+          896,
+          1796293653632217600
+        ],
+        "export/weapon_images_4px/01_Guns_UI/overdrive.png": [
+          865,
+          1796293653642218400
+        ],
+        "export/weapon_images_4px/01_Guns_UI/rail.png": [
+          901,
+          1796293653652219000
+        ],
+        "export/weapon_images_4px/01_Guns_UI/ricochet.png": [
+          910,
+          1796293653660219900
+        ],
+        "export/weapon_images_4px/01_Guns_UI/SoldierStarterRifle.png": [
+          633,
+          1796293653674217800
+        ],
+        "export/weapon_images_4px/01_Guns_UI/warden.png": [
+          849,
+          1796293653683219500
+        ],
+        "export/weapon_images_4px/03_Additional_Weapons/weapon_01.png": [
+          11459,
+          1796293653851442100
+        ],
+        "export/weapon_images_4px/03_Additional_Weapons/weapon_02.png": [
+          6640,
+          1796293653863441700
+        ],
+        "export/weapon_images_4px/03_Additional_Weapons/weapon_03.png": [
+          15719,
+          1796293653877441200
+        ],
+        "export/weapon_images_4px/03_Additional_Weapons/weapon_04.png": [
+          12410,
+          1796293653889448800
+        ],
+        "export/weapon_images_4px/03_Additional_Weapons/weapon_05.png": [
+          9512,
+          1796293653901960800
+        ],
+        "export/weapon_images_4px/03_Additional_Weapons/weapon_06.png": [
+          14061,
+          1796293653914960900
+        ],
+        "export/weapon_images_4px/03_Additional_Weapons/weapon_07.png": [
+          14125,
+          1796293653927960100
+        ],
+        "export/weapon_images_4px/03_Additional_Weapons/weapon_08.png": [
+          2815,
+          1796293653937961700
+        ],
+        "export/weapon_images_4px/03_Additional_Weapons/weapon_09.png": [
+          17743,
+          1796293653951960900
+        ],
+        "export/weapon_images_4px/04_Weapon_Parts/Icon_Magazine.png": [
+          11831,
+          1796293654041477500
+        ],
+        "export/weapon_images_4px/04_Weapon_Parts/RobotRifleBolt.png": [
+          127,
+          1796293653990965100
+        ],
+        "export/weapon_images_4px/04_Weapon_Parts/RobotShotgunPump.png": [
+          152,
+          1796293654002478100
+        ],
+        "export/weapon_images_4px/04_Weapon_Parts/SoldierDrumMagazine.png": [
+          231,
+          1796293653977962200
+        ],
+        "export/weapon_images_4px/04_Weapon_Parts/SoldierStarterMagazine.png": [
+          199,
+          1796293653965962100
+        ],
+        "export/weapon_images_4px/05_Source_Textures/all-guns-sheet.png": [
+          6752,
+          1796293654194998700
+        ],
+        "export/weapon_images_4px/05_Source_Textures/cannon-skill.png": [
+          24529,
+          1796293654306010400
+        ],
+        "export/weapon_images_4px/05_Source_Textures/cross-bow.png": [
+          9974,
+          1796293654225539100
+        ],
+        "export/weapon_images_4px/05_Source_Textures/Guns.png": [
+          9457,
+          1796293654210508100
+        ],
+        "export/weapon_images_4px/05_Source_Textures/machine_gun.png": [
+          1758,
+          1796293654237507400
+        ],
+        "export/weapon_images_4px/05_Source_Textures/Sword1.png": [
+          12051,
+          1796293654267507300
+        ],
+        "export/weapon_images_4px/05_Source_Textures/WeaponPixelAtlas-01.png": [
+          19598,
+          1796293654067478200
+        ],
+        "export/weapon_images_4px/05_Source_Textures/WeaponPixelAtlas-02.png": [
+          10986,
+          1796293654084478000
+        ],
+        "export/weapon_images_4px/05_Source_Textures/WeaponPixelAtlas-03.png": [
+          9620,
+          1796293654100988400
+        ],
+        "export/weapon_images_4px/05_Source_Textures/WeaponPixelAtlas-04.png": [
+          3126,
+          1796293654111994500
+        ],
+        "export/weapon_images_4px/05_Source_Textures/WeaponPixelAtlas-05.png": [
+          11237,
+          1796293654127992600
+        ],
+        "export/weapon_images_4px/05_Source_Textures/WeaponProportionsAtlas.png": [
+          109602,
+          1796293654171992200
+        ],
+        "export/weapon_images_4px/02_Project_Weapons/Special/arc.png": [
+          612,
+          1796293653760836200
+        ],
+        "export/weapon_images_4px/02_Project_Weapons/Special/breach.png": [
+          599,
+          1796293653768806600
+        ],
+        "export/weapon_images_4px/02_Project_Weapons/Special/fork.png": [
+          628,
+          1796293653776806100
+        ],
+        "export/weapon_images_4px/02_Project_Weapons/Special/magnet.png": [
+          694,
+          1796293653785842500
+        ],
+        "export/weapon_images_4px/02_Project_Weapons/Special/nova.png": [
+          630,
+          1796293653798931400
+        ],
+        "export/weapon_images_4px/02_Project_Weapons/Special/overdrive.png": [
+          618,
+          1796293653807472900
+        ],
+        "export/weapon_images_4px/02_Project_Weapons/Special/rail.png": [
+          651,
+          1796293653819442500
+        ],
+        "export/weapon_images_4px/02_Project_Weapons/Special/ricochet.png": [
+          678,
+          1796293653828443200
+        ],
+        "export/weapon_images_4px/02_Project_Weapons/Special/warden.png": [
+          606,
+          1796293653837445500
+        ],
+        "export/weapon_images_4px/02_Project_Weapons/Standard/AlienPulseRifle.png": [
+          561,
+          1796293653692222100
+        ],
+        "export/weapon_images_4px/02_Project_Weapons/Standard/ApocalypseCarbine.png": [
+          549,
+          1796293653699223700
+        ],
+        "export/weapon_images_4px/02_Project_Weapons/Standard/ArcticRifle.png": [
+          572,
+          1796293653707806200
+        ],
+        "export/weapon_images_4px/02_Project_Weapons/Standard/CowboyCarbine.png": [
+          538,
+          1796293653715808600
+        ],
+        "export/weapon_images_4px/02_Project_Weapons/Standard/DinoShotgun.png": [
+          548,
+          1796293653723805300
+        ],
+        "export/weapon_images_4px/02_Project_Weapons/Standard/FarmShotgun.png": [
+          589,
+          1796293653732830200
+        ],
+        "export/weapon_images_4px/02_Project_Weapons/Standard/SoldierMachineGun.png": [
+          532,
+          1796293653740808400
+        ],
+        "export/weapon_images_4px/02_Project_Weapons/Standard/SoldierStarterRifle.png": [
+          443,
+          1796293653747806000
+        ],
+        "inputs/export/revisions/button_depth_reference.png": [
+          160022,
+          1796284614490161300
+        ],
+        "inputs/export/screens/2b68ece2ef_settings.png": [
+          1084457,
+          1796283052652530600
+        ],
+        "inputs/mockup/guns_revision_3/pixel_backdrop_reference.png": [
+          89583,
+          1796194667410433800
+        ],
+        "inputs/mockup/guns_revision_3/remove_shortfall.png": [
+          21342,
+          1796194555078642100
+        ],
+        "inputs/mockup/guns_revision_3/remove_store_unavailable.png": [
+          36179,
+          1796194596183974000
+        ],
+        "inputs/mockup/guns_revision_6/user_preview_target.png": [
+          466325,
+          1796197424569905100
+        ],
+        "inputs/mockup/prototype_screens/shop/db84da99d5_huaban_2675292321.jpg": [
+          8291545,
+          1796185057125958700
+        ],
+        "inputs/mockup/start/reference/254b2580e5_huaban_2675266857.webp": [
+          372208,
+          1796185104234462100
+        ],
+        "inputs/mockup/start/reference/3d72cf6c0a_huaban_2675294144.jpg": [
+          8633782,
+          1796185106707815100
+        ],
+        "inputs/mockup/start/reference/db84da99d5_huaban_2675292321.jpg": [
+          8291545,
+          1796185113081673300
+        ],
+        "inputs/revise/versions/defeat_reward_concept_1/263eff9d65_layer_3.png": [
+          54108,
+          1796267098079795300
+        ],
+        "inputs/revise/versions/guns_concept_1_r3/36f256f10e_image.png": [
+          821801,
+          1796195261224855300
+        ],
+        "inputs/revise/versions/level_complete_concept_2/688dbb9e2c_image.png": [
+          120276,
+          1796207478858425300
+        ],
+        "inputs/revise/versions/upgrades_hud_2/3385191f4d_image.png": [
+          61442,
+          1796199853658898500
+        ],
+        "inputs/revise/versions/upgrades_hud_2/3d9aed9b42_image.png": [
+          65160,
+          1796199823236931800
+        ],
+        "inputs/revise/versions/upgrades_hud_2/4ad3c3a13f_image.png": [
+          66435,
+          1796199861355666600
+        ],
+        "inputs/revise/versions/upgrades_hud_2/59e8bdfe3c_image.png": [
+          30881,
+          1796199795357414600
+        ],
+        "inputs/revise/versions/upgrades_hud_2/7ecc03a721_image.png": [
+          31246,
+          1796199948123407000
+        ],
+        "inputs/revise/versions/upgrades_hud_2/ad52b0067a_image.png": [
+          25892,
+          1796199982044068500
+        ],
+        "inputs/revise/versions/upgrades_hud_2_r3/181df86098_image.png": [
+          47783,
+          1796200962302692100
+        ],
+        "inputs/revise/versions/upgrades_hud_2_r5/21cdd74fbf_image.png": [
+          12291,
+          1796201888820099000
+        ],
+        "inputs/revise/versions/upgrades_hud_2_r5/e8bb3b5f5f_image.png": [
+          56885,
+          1796201874649090100
+        ],
+        "preview/reference_review/254b2580e5_huaban_2675266857.jpg": [
+          107520,
+          1796185220390585400
+        ],
+        "preview/reference_review/3d72cf6c0a_huaban_2675294144.jpg": [
+          113973,
+          1796185220590253200
+        ],
+        "preview/reference_review/clean_skull_detail.png": [
+          30072,
+          1796200342730352000
+        ],
+        "preview/reference_review/db84da99d5_huaban_2675292321.jpg": [
+          128621,
+          1796185220787086100
+        ],
+        "preview/reference_review/defeat_coins_label_before_r2.png": [
+          54980,
+          1796267239404955800
+        ],
+        "preview/reference_review/defeat_lower_stack_r2_review.png": [
+          345833,
+          1796267398281846200
+        ],
+        "preview/reference_review/defeat_reward_badge_cleanup_check.png": [
+          119356,
+          1796212918049474600
+        ],
+        "preview/reference_review/defeat_reward_figma_approved.png": [
+          927178,
+          1796267602570539900
+        ],
+        "preview/reference_review/defeat_reward_options.png": [
+          744193,
+          1796212951438554900
+        ],
+        "preview/reference_review/guns_option1_r2_right_panel.png": [
+          381425,
+          1796194749822344200
+        ],
+        "preview/reference_review/guns_option1_r4_right.png": [
+          312864,
+          1796196460349255400
+        ],
+        "preview/reference_review/guns_option1_right_panel.png": [
+          345696,
+          1796192714870218900
+        ],
+        "preview/reference_review/guns_user_preview_exact.png": [
+          309800,
+          1796197502853815700
+        ],
+        "preview/reference_review/level_complete_alignment_after.png": [
+          536227,
+          1796207711103112200
+        ],
+        "preview/reference_review/level_complete_alignment_before.png": [
+          534138,
+          1796207611870559700
+        ],
+        "preview/reference_review/level_complete_figma_approved.png": [
+          1065995,
+          1796207856981710200
+        ],
+        "preview/reference_review/level_complete_options.png": [
+          821420,
+          1796205662388965100
+        ],
+        "preview/reference_review/no_ads_before_r6.png": [
+          37114,
+          1796202061379154600
+        ],
+        "preview/reference_review/no_ads_figma_approved.png": [
+          925040,
+          1796279159910327800
+        ],
+        "preview/reference_review/no_ads_options.png": [
+          676742,
+          1796268094415263000
+        ],
+        "preview/reference_review/panel_style.png": [
+          421695,
+          1796185247500468300
+        ],
+        "preview/reference_review/popup_reference.png": [
+          50045,
+          1796185294663795900
+        ],
+        "preview/reference_review/pvp_source_dark.png": [
+          5461,
+          1796200144491712200
+        ],
+        "preview/reference_review/reference_back_detail.png": [
+          13361,
+          1796197797618451600
+        ],
+        "preview/reference_review/settings_before_r6.png": [
+          18918,
+          1796202061389003500
+        ],
+        "preview/reference_review/shop_before_r6.png": [
+          32041,
+          1796202061364532400
+        ],
+        "preview/reference_review/shop_style_cards.png": [
+          585166,
+          1796185247271249600
+        ],
+        "preview/reference_review/shop_style_header.png": [
+          563869,
+          1796185247170319700
+        ],
+        "preview/reference_review/upgrades_figma_approved.png": [
+          1492395,
+          1796202594576289400
+        ],
+        "preview/reference_review/upgrades_hud2_revision_layout.png": [
+          2023219,
+          1796200456475933300
+        ],
+        "preview/reference_review/upgrades_map2_guns_equal.png": [
+          44835,
+          1796201257713348400
+        ],
+        "preview/reference_review/upgrades_new_colored_mode_icons.png": [
+          53458,
+          1796201611798894400
+        ],
+        "preview/reference_review/upgrades_no_ads_reference_r7.png": [
+          26888,
+          1796202443413524000
+        ],
+        "preview/reference_review/upgrades_remove_old_ui_guide.png": [
+          1902510,
+          1796200205116063500
+        ],
+        "preview/reference_review/upgrades_three_new_icons_r6.png": [
+          55347,
+          1796202117980956400
+        ],
+        "preview/reference_review/victory_reward_options.png": [
+          761503,
+          1796212898663071200
+        ],
+        "preview/reference_review/weapon_merge_options.png": [
+          879830,
+          1796205662150171100
+        ],
+        "preview/reference_review/weapon_unlock_figma_approved.png": [
+          1079986,
+          1796207140684906600
+        ],
+        "preview/reference_review/settings/figma_approved_card.png": [
+          766236,
+          1796282727423945600
+        ],
+        "preview/reference_review/settings/settings_1__before_ad.png": [
+          1399427,
+          1796282143222367100
+        ],
+        "preview/reference_review/settings/settings_2__before_ad.png": [
+          1456025,
+          1796282143905990200
+        ],
+        "style/components/defeat_reward_buttons.png": [
+          115608,
+          1796267529613553500
+        ],
+        "style/components/defeat_reward_status.png": [
+          285215,
+          1796267529878133800
+        ],
+        "style/components/defeat_reward_tile.png": [
+          37630,
+          1796267529367384000
+        ],
+        "style/components/guns_back.png": [
+          2606,
+          1796198139637335000
+        ],
+        "style/components/guns_preview_frame.png": [
+          291515,
+          1796198139152198000
+        ],
+        "style/components/guns_tabs.png": [
+          71490,
+          1796198139414049800
+        ],
+        "style/components/hud_mode_buttons.png": [
+          43030,
+          1796202631471790100
+        ],
+        "style/components/hud_no_ads.png": [
+          21073,
+          1796202631955919500
+        ],
+        "style/components/hud_settings.png": [
+          10067,
+          1796202632199746200
+        ],
+        "style/components/hud_shop.png": [
+          20518,
+          1796202631712766600
+        ],
+        "style/components/hud_upgrade_cards.png": [
+          251004,
+          1796202631222391500
+        ],
+        "style/components/level_complete_continue.png": [
+          61071,
+          1796207817623465200
+        ],
+        "style/components/level_complete_multiplier.png": [
+          515243,
+          1796207817366477200
+        ],
+        "style/components/level_complete_title.png": [
+          437561,
+          1796207817075615300
+        ],
+        "style/components/no_ads_close.png": [
+          12850,
+          1796279084880923700
+        ],
+        "style/components/no_ads_popup.png": [
+          681895,
+          1796279084407153300
+        ],
+        "style/components/no_ads_purchase_button.png": [
+          75311,
+          1796279084652219500
+        ],
+        "style/components/settings_popup.png": [
+          420619,
+          1796282320797680500
+        ],
+        "style/components/settings_sound_row.png": [
+          93229,
+          1796282321042551300
+        ],
+        "style/components/shop_close.png": [
+          6437,
+          1796188341098372000
+        ],
+        "style/components/shop_currency_gem.png": [
+          18690,
+          1796188340890550200
+        ],
+        "style/components/shop_gem_card.png": [
+          164249,
+          1796188340466909100
+        ],
+        "style/components/shop_price_button.png": [
+          38432,
+          1796188340681556600
+        ],
+        "style/components/weapon_unlock_assembly.png": [
+          917660,
+          1796207076948111200
+        ],
+        "style/components/weapon_unlock_caption.png": [
+          94764,
+          1796207077215883300
+        ],
+        "style/components/weapon_unlock_title.png": [
+          163095,
+          1796207076550095700
+        ],
+        "style/concepts/defeat_reward__approved.png": [
+          1461743,
+          1796267507189725500
+        ],
+        "style/concepts/defeat_reward__concept_1.png": [
+          1520116,
+          1796212896910235200
+        ],
+        "style/concepts/defeat_reward__concept_1__overlay.png": [
+          692660,
+          1796212896665132200
+        ],
+        "style/concepts/defeat_reward__concept_1__r2.png": [
+          1461743,
+          1796267398160233400
+        ],
+        "style/concepts/defeat_reward__concept_1__r2__overlay.png": [
+          498690,
+          1796267398229823800
+        ],
+        "style/concepts/defeat_reward__concept_2.png": [
+          1413454,
+          1796212951193749700
+        ],
+        "style/concepts/defeat_reward__concept_2__overlay.png": [
+          855039,
+          1796212950905320700
+        ],
+        "style/concepts/guns__approved.png": [
+          1440316,
+          1796198035850225200
+        ],
+        "style/concepts/guns__concept_1.png": [
+          1510877,
+          1796188938034648800
+        ],
+        "style/concepts/guns__concept_1__native.png": [
+          1588247,
+          1796188922437441000
+        ],
+        "style/concepts/guns__concept_1__r2.png": [
+          1570427,
+          1796192796085251300
+        ],
+        "style/concepts/guns__concept_1__r2__panel.png": [
+          381425,
+          1796192795865665300
+        ],
+        "style/concepts/guns__concept_1__r2__panel_native.png": [
+          1546238,
+          1796192766581022100
+        ],
+        "style/concepts/guns__concept_1__r3.png": [
+          1556785,
+          1796194816512842200
+        ],
+        "style/concepts/guns__concept_1__r3__panel.png": [
+          369605,
+          1796194816294591500
+        ],
+        "style/concepts/guns__concept_1__r3__panel_native.png": [
+          1473230,
+          1796194789361710700
+        ],
+        "style/concepts/guns__concept_1__r4.png": [
+          1477132,
+          1796195448263041000
+        ],
+        "style/concepts/guns__concept_1__r4__native.png": [
+          1603212,
+          1796195418378242600
+        ],
+        "style/concepts/guns__concept_1__r4__working.png": [
+          1550336,
+          1796195448050182200
+        ],
+        "style/concepts/guns__concept_1__r5.png": [
+          1549148,
+          1796196566081622400
+        ],
+        "style/concepts/guns__concept_1__r5__panel.png": [
+          368827,
+          1796196565855144000
+        ],
+        "style/concepts/guns__concept_1__r5__panel_native.png": [
+          1410806,
+          1796196521663004600
+        ],
+        "style/concepts/guns__concept_1__r6.png": [
+          1479504,
+          1796197528519207000
+        ],
+        "style/concepts/guns__concept_1__r6__panel.png": [
+          312262,
+          1796197528564760000
+        ],
+        "style/concepts/guns__concept_1__r7.png": [
+          1440316,
+          1796197893187736400
+        ],
+        "style/concepts/guns__concept_2.png": [
+          1515850,
+          1796189015309979100
+        ],
+        "style/concepts/guns__concept_2__native.png": [
+          1601130,
+          1796188978296498800
+        ],
+        "style/concepts/level_complete__approved.png": [
+          1757402,
+          1796207780963285600
+        ],
+        "style/concepts/level_complete__concept_1.png": [
+          1715457,
+          1796205661465461300
+        ],
+        "style/concepts/level_complete__concept_1__overlay.png": [
+          1040360,
+          1796205661214551000
+        ],
+        "style/concepts/level_complete__concept_2.png": [
+          1755056,
+          1796205661895057700
+        ],
+        "style/concepts/level_complete__concept_2__overlay.png": [
+          1124617,
+          1796205661638960100
+        ],
+        "style/concepts/level_complete__concept_2__r2.png": [
+          1757402,
+          1796207710875233900
+        ],
+        "style/concepts/level_complete__concept_2__r2__overlay.png": [
+          1177683,
+          1796207710989809400
+        ],
+        "style/concepts/no_ads__approved.png": [
+          1491797,
+          1796279059977745400
+        ],
+        "style/concepts/no_ads__concept_1.png": [
+          1465752,
+          1796268093515039100
+        ],
+        "style/concepts/no_ads__concept_1__overlay.png": [
+          702605,
+          1796268093621700100
+        ],
+        "style/concepts/no_ads__concept_1__r2.png": [
+          1494938,
+          1796268433614448800
+        ],
+        "style/concepts/no_ads__concept_1__r2__overlay.png": [
+          733383,
+          1796268433720625600
+        ],
+        "style/concepts/no_ads__concept_1__r3.png": [
+          1491797,
+          1796274605131922900
+        ],
+        "style/concepts/no_ads__concept_1__r3__overlay.png": [
+          730661,
+          1796274605236473200
+        ],
+        "style/concepts/no_ads__concept_2.png": [
+          1563336,
+          1796268093997077200
+        ],
+        "style/concepts/no_ads__concept_2__overlay.png": [
+          739155,
+          1796268094111414500
+        ],
+        "style/concepts/settings__approved.png": [
+          1084457,
+          1796282295429023700
+        ],
+        "style/concepts/settings__concept_1.png": [
+          1084457,
+          1796282143408225500
+        ],
+        "style/concepts/settings__concept_1__overlay.png": [
+          530749,
+          1796282142973357000
+        ],
+        "style/concepts/settings__concept_2.png": [
+          1135951,
+          1796282144098833100
+        ],
+        "style/concepts/settings__concept_2__overlay.png": [
+          604182,
+          1796282143656860900
+        ],
+        "style/concepts/shop__approved.png": [
+          1259876,
+          1796188237872041800
+        ],
+        "style/concepts/shop__concept_1.png": [
+          1585658,
+          1796185357957844400
+        ],
+        "style/concepts/shop__concept_1__native.png": [
+          1567534,
+          1796185336947983200
+        ],
+        "style/concepts/shop__concept_1__r2.png": [
+          1215025,
+          1796185547894549400
+        ],
+        "style/concepts/shop__concept_1__r2__native.png": [
+          1348800,
+          1796185535559023600
+        ],
+        "style/concepts/shop__concept_2.png": [
+          1580095,
+          1796185445529701100
+        ],
+        "style/concepts/shop__concept_2__native.png": [
+          1597210,
+          1796185394945235800
+        ],
+        "style/concepts/shop__concept_2__r2.png": [
+          1259876,
+          1796185619344824000
+        ],
+        "style/concepts/shop__concept_2__r2__native.png": [
+          1390214,
+          1796185580831512200
+        ],
+        "style/concepts/upgrades__approved.png": [
+          2434389,
+          1796202495231244900
+        ],
+        "style/concepts/upgrades__concept_1.png": [
+          1512346,
+          1796198821074098100
+        ],
+        "style/concepts/upgrades__concept_1__native.png": [
+          1712084,
+          1796198730160140700
+        ],
+        "style/concepts/upgrades__concept_2__rejected_native.png": [
+          1727834,
+          1796198867517711500
+        ],
+        "style/concepts/upgrades__hud_1.png": [
+          1906728,
+          1796199458850899600
+        ],
+        "style/concepts/upgrades__hud_1__native.png": [
+          1874293,
+          1796199194141863500
+        ],
+        "style/concepts/upgrades__hud_2.png": [
+          1886847,
+          1796199459137314300
+        ],
+        "style/concepts/upgrades__hud_2__native.png": [
+          1863639,
+          1796199367116044400
+        ],
+        "style/concepts/upgrades__hud_2__r2.png": [
+          2141739,
+          1796200679002667700
+        ],
+        "style/concepts/upgrades__hud_2__r2__overlay.png": [
+          471297,
+          1796200678754508000
+        ],
+        "style/concepts/upgrades__hud_2__r2__overlay_native.png": [
+          640123,
+          1796200511808155200
+        ],
+        "style/concepts/upgrades__hud_2__r3.png": [
+          2144501,
+          1796200761593643700
+        ],
+        "style/concepts/upgrades__hud_2__r3__overlay.png": [
+          471461,
+          1796200761336095400
+        ],
+        "style/concepts/upgrades__hud_2__r4.png": [
+          2128854,
+          1796201257704899300
+        ],
+        "style/concepts/upgrades__hud_2__r4__overlay.png": [
+          446482,
+          1796201257406554600
+        ],
+        "style/concepts/upgrades__hud_2__r5.png": [
+          2137484,
+          1796201611791832000
+        ],
+        "style/concepts/upgrades__hud_2__r5__overlay.png": [
+          460942,
+          1796201611539736600
+        ],
+        "style/concepts/upgrades__hud_2__r6.png": [
+          2434164,
+          1796202117878962900
+        ],
+        "style/concepts/upgrades__hud_2__r6__overlay.png": [
+          445467,
+          1796202117950482200
+        ],
+        "style/concepts/upgrades__hud_2__r7.png": [
+          2434389,
+          1796202443339958900
+        ],
+        "style/concepts/upgrades__hud_2__r7__overlay.png": [
+          445915,
+          1796202443408975600
+        ],
+        "style/concepts/victory_reward__concept_1.png": [
+          1506538,
+          1796212897726118700
+        ],
+        "style/concepts/victory_reward__concept_1__overlay.png": [
+          829588,
+          1796212897486990800
+        ],
+        "style/concepts/victory_reward__concept_2.png": [
+          1399171,
+          1796212898156148000
+        ],
+        "style/concepts/victory_reward__concept_2__overlay.png": [
+          900255,
+          1796212897911386400
+        ],
+        "style/concepts/weapon_merge__approved.png": [
+          1665446,
+          1796207058456776400
+        ],
+        "style/concepts/weapon_merge__concept_1.png": [
+          1665446,
+          1796205660568894700
+        ],
+        "style/concepts/weapon_merge__concept_1__overlay.png": [
+          1184429,
+          1796205660320049900
+        ],
+        "style/concepts/weapon_merge__concept_2.png": [
+          1689771,
+          1796205661050084400
+        ],
+        "style/concepts/weapon_merge__concept_2__overlay.png": [
+          1403367,
+          1796205660777908000
+        ],
+        "style/approvals/defeat_reward/195e8636ad6fa59e8893f01243671e70bb281d52d3c78578ea96bca132886c6d.png": [
+          1461743,
+          1796267507172219100
+        ],
+        "style/approvals/guns/e365bb4204cfb29b72f10bad76f094c98a60e4f07c23bd9523a18dc3aff42298.png": [
+          1440316,
+          1796198035832843500
+        ],
+        "style/approvals/level_complete/691aee0243742625e3c9ef760cdf32dd70423c67603f1b01482060b6af72c376.png": [
+          1757402,
+          1796207780944325300
+        ],
+        "style/approvals/no_ads/90837e626a19ff0126b5d4fecd021a00c07c1d617d810e4429cd3dd7b7f8b116.png": [
+          1491797,
+          1796279059959741000
+        ],
+        "style/approvals/settings/2b68ece2efb30aa501b1c9693bc2ae2df850ac285e01585f78b69fb97c99ea05.png": [
+          1084457,
+          1796282295414514700
+        ],
+        "style/approvals/shop/ef3fe41829442d5eb36b38204aafb165b8d25cd8c7c35e75076fbc66a92fb6d7.png": [
+          1259876,
+          1796188237856378200
+        ],
+        "style/approvals/upgrades/e16059fb84e0c9e2e37333383fc66443b6632e6ea890eb1375e27381aa195236.png": [
+          2434389,
+          1796202495206155000
+        ],
+        "style/approvals/weapon_merge/e690392fa2841d552ebb00206e56233debd3f50cfdb7efcd451b0f1a8e76f97b.png": [
+          1665446,
+          1796207058437622200
+        ],
+        "style/references/guns/arc.png": [
+          622,
+          1796027034616487200
+        ],
+        "style/references/guns/back_button_header.png": [
+          2606,
+          1796197858623055700
+        ],
+        "style/references/guns/back_button_reference.png": [
+          1947,
+          1796197858621701500
+        ],
+        "style/references/guns/breach.png": [
+          637,
+          1796027034617006800
+        ],
+        "style/references/guns/fork.png": [
+          641,
+          1796027034617006800
+        ],
+        "style/references/guns/lock_original.png": [
+          3626,
+          1796027034973841300
+        ],
+        "style/references/guns/lock_white_original.png": [
+          8472,
+          1796027034974901200
+        ],
+        "style/references/guns/magnet.png": [
+          720,
+          1796027034618014500
+        ],
+        "style/references/guns/nova.png": [
+          677,
+          1796027034618014500
+        ],
+        "style/references/guns/overdrive.png": [
+          652,
+          1796027034618014500
+        ],
+        "style/references/guns/preview_stage_clean.png": [
+          1209559,
+          1796286523539215600
+        ],
+        "style/references/guns/rail.png": [
+          686,
+          1796027034619019800
+        ],
+        "style/references/guns/ricochet.png": [
+          700,
+          1796027034619019800
+        ],
+        "style/references/guns/SoldierStarterRifle.png": [
+          475,
+          1796027034626547900
+        ],
+        "style/references/guns/source_weapons_board.png": [
+          28718,
+          1796188883349259900
+        ],
+        "style/references/guns/square_lock.png": [
+          201531,
+          1796197858559136500
+        ],
+        "style/references/guns/square_lock_24x28.png": [
+          541,
+          1796197797556128400
+        ],
+        "style/references/guns/square_lock_26x28.png": [
+          1105,
+          1796197858560105400
+        ],
+        "style/references/guns/square_lock_native.png": [
+          304765,
+          1796197768259555500
+        ],
+        "style/references/guns/warden.png": [
+          646,
+          1796027034619019800
+        ],
+        "style/references/no_ads/no_ads__concept_1__native.png": [
+          1536842,
+          1796268002133352200
+        ],
+        "style/references/no_ads/no_ads__concept_1__r2__native.png": [
+          1529118,
+          1796268397352060000
+        ],
+        "style/references/no_ads/no_ads__concept_1__r3__generated.png": [
+          1461956,
+          1796274389487003700
+        ],
+        "style/references/no_ads/no_ads__concept_1__r3__native.png": [
+          1331011,
+          1796274604842822400
+        ],
+        "style/references/no_ads/no_ads__concept_2__native.png": [
+          1558543,
+          1796268041209466000
+        ],
+        "style/references/no_ads/parent_hud_no_banner.png": [
+          2481909,
+          1796267958965572900
+        ],
+        "style/references/no_ads/parent_hud_no_banner_dim80.png": [
+          1174173,
+          1796267959201614200
+        ],
+        "style/references/results/cowboy_carbine_native.png": [
+          552,
+          1796027034334671000
+        ],
+        "style/references/results/cowboy_carbine_reference.png": [
+          1994,
+          1796205424387466100
+        ],
+        "style/references/results/gear_currency_native.png": [
+          12442,
+          1796027035193313300
+        ],
+        "style/references/results/gear_currency_reference.png": [
+          19023,
+          1796205424400567900
+        ],
+        "style/references/results/level_complete__concept_1__native.png": [
+          976318,
+          1796205501282298400
+        ],
+        "style/references/results/level_complete__concept_2__native.png": [
+          1213765,
+          1796205537980805400
+        ],
+        "style/references/results/results_clean_parent__native.png": [
+          1856314,
+          1796205569347307200
+        ],
+        "style/references/results/results_parent_clean_composite.png": [
+          2516857,
+          1796205659887281500
+        ],
+        "style/references/results/results_parent_dim80.png": [
+          1179863,
+          1796205660130091300
+        ],
+        "style/references/results/weapon_merge__concept_1__native.png": [
+          1079219,
+          1796205606467298500
+        ],
+        "style/references/results/weapon_merge__concept_2__native.png": [
+          1367512,
+          1796205468194467200
+        ],
+        "style/references/rewards/defeat_buttons_before_revision.png": [
+          121094,
+          1796267239395953800
+        ],
+        "style/references/rewards/defeat_lower_stack_before_r2.png": [
+          365950,
+          1796267284697492900
+        ],
+        "style/references/rewards/defeat_lower_stack_r2_native.png": [
+          851517,
+          1796267328853926400
+        ],
+        "style/references/rewards/defeat_r2_ad_button.png": [
+          224594,
+          1796267397754011900
+        ],
+        "style/references/rewards/defeat_r2_coins_label.png": [
+          104318,
+          1796267397677419200
+        ],
+        "style/references/rewards/defeat_r2_continue_button.png": [
+          208996,
+          1796267397793056800
+        ],
+        "style/references/rewards/defeat_r2_reward_tile.png": [
+          194665,
+          1796267397712007800
+        ],
+        "style/references/rewards/defeat_reward__concept_1__native.png": [
+          690458,
+          1796212719747970400
+        ],
+        "style/references/rewards/defeat_reward__concept_2__badge_cleaned.png": [
+          795147,
+          1796212950765144900
+        ],
+        "style/references/rewards/defeat_reward__concept_2__native.png": [
+          920052,
+          1796212795463603000
+        ],
+        "style/references/rewards/victory_reward_parent_clean_composite.png": [
+          2411940,
+          1796212896256224400
+        ],
+        "style/references/rewards/victory_reward_parent_dim80.png": [
+          1106889,
+          1796212896491428600
+        ],
+        "style/references/rewards/victory_reward__clean_parent__native.png": [
+          1848163,
+          1796212756365059300
+        ],
+        "style/references/rewards/victory_reward__concept_1__native.png": [
+          818289,
+          1796212828078040400
+        ],
+        "style/references/rewards/victory_reward__concept_2__native.png": [
+          885485,
+          1796212684141017700
+        ],
+        "style/references/settings/parent_dim80.png": [
+          1174173,
+          1796282142828843200
+        ],
+        "style/references/settings/settings__concept_1__native.png": [
+          1510519,
+          1796282094201741900
+        ],
+        "style/references/settings/settings__concept_2__native.png": [
+          1473596,
+          1796282059288623000
+        ],
+        "style/references/settings/source_settings_panel.png": [
+          72620,
+          1796282018103792200
+        ],
+        "style/references/upgrades/clean_legacy_ui_composite.png": [
+          2064602,
+          1796200456207551300
+        ],
+        "style/references/upgrades/clean_legacy_ui_generated.png": [
+          1820854,
+          1796200260821646100
+        ],
+        "style/references/upgrades/existing_scene_clean_view.png": [
+          870674,
+          1796198635784337200
+        ],
+        "style/references/upgrades/fire_rate_icon_reference.png": [
+          4910,
+          1796198635787848600
+        ],
+        "style/references/upgrades/gun_damage_icon_reference.png": [
+          6788,
+          1796198635785842100
+        ],
+        "style/references/upgrades/hud_native_icons_board.png": [
+          103256,
+          1796200455906294900
+        ],
+        "style/references/upgrades/income_icon_reference.png": [
+          6396,
+          1796198635788984900
+        ],
+        "style/references/upgrades/mode_button_parts/guns_common_144x120.png": [
+          9030,
+          1796201257332941500
+        ],
+        "style/references/upgrades/mode_button_parts/guns_label.png": [
+          5503,
+          1796201113714798400
+        ],
+        "style/references/upgrades/mode_button_parts/guns_new_colored_button.png": [
+          15484,
+          1796201611374097300
+        ],
+        "style/references/upgrades/mode_button_parts/map2_label.png": [
+          3957,
+          1796201113713792400
+        ],
+        "style/references/upgrades/mode_button_parts/map2_label_clean.png": [
+          2802,
+          1796201191188239100
+        ],
+        "style/references/upgrades/mode_button_parts/pvp_art.png": [
+          16839,
+          1796201113719584200
+        ],
+        "style/references/upgrades/mode_button_parts/pvp_map2_common_144x120.png": [
+          13564,
+          1796201257323603100
+        ],
+        "style/references/upgrades/mode_button_parts/pvp_map2_new_colored_button.png": [
+          18484,
+          1796201611345018000
+        ],
+        "style/references/upgrades/native_hud_icons/clock.png": [
+          3729,
+          1796027035185622500
+        ],
+        "style/references/upgrades/native_hud_icons/coinIcon.png": [
+          12442,
+          1796027035193313300
+        ],
+        "style/references/upgrades/native_hud_icons/gem.png": [
+          7672,
+          1796027035232587800
+        ],
+        "style/references/upgrades/native_hud_icons/Icon_StatsIcon_Fist.png": [
+          3207,
+          1796027034978939600
+        ],
+        "style/references/upgrades/native_hud_icons/pvp.png": [
+          5114,
+          1796027035289587000
+        ],
+        "style/references/upgrades/native_hud_icons/Settings.png": [
+          3497,
+          1796027034610288300
+        ],
+        "style/references/upgrades/native_hud_icons/Shop.png": [
+          3164,
+          1796027034610288300
+        ],
+        "style/references/upgrades/native_hud_icons/SoldierStarterRifle.png": [
+          475,
+          1796027034626547900
+        ],
+        "style/references/upgrades/native_hud_icons/square_lock.png": [
+          201531,
+          1796197858559136500
+        ],
+        "style/references/upgrades/new_mode_icons/guns_blue_native.png": [
+          1089975,
+          1796201506006145200
+        ],
+        "style/references/upgrades/new_mode_icons/guns_new_colored.png": [
+          790323,
+          1796201611152716100
+        ],
+        "style/references/upgrades/new_mode_icons/map2_gold_native.png": [
+          599774,
+          1796201558087120400
+        ],
+        "style/references/upgrades/new_mode_icons/no_ads_colored_native.png": [
+          693359,
+          1796202047875558200
+        ],
+        "style/references/upgrades/new_mode_icons/no_ads_new_colored.png": [
+          560536,
+          1796202117286145700
+        ],
+        "style/references/upgrades/new_mode_icons/no_ads_new_colored_button.png": [
+          19342,
+          1796202117319599300
+        ],
+        "style/references/upgrades/new_mode_icons/no_ads_pixel_reference.png": [
+          872962,
+          1796202442822561000
+        ],
+        "style/references/upgrades/new_mode_icons/no_ads_pixel_reference_button.png": [
+          19764,
+          1796202442931893800
+        ],
+        "style/references/upgrades/new_mode_icons/no_ads_pixel_reference_native.png": [
+          1097771,
+          1796202413165271200
+        ],
+        "style/references/upgrades/new_mode_icons/pvp_map2_new_colored.png": [
+          520573,
+          1796201611278435400
+        ],
+        "style/references/upgrades/new_mode_icons/settings_colored_native.png": [
+          556516,
+          1796202013267979000
+        ],
+        "style/references/upgrades/new_mode_icons/settings_new_colored.png": [
+          429570,
+          1796202117442019700
+        ],
+        "style/references/upgrades/new_mode_icons/settings_new_colored_button.png": [
+          9884,
+          1796202117459878200
+        ],
+        "style/references/upgrades/new_mode_icons/shop_colored_native.png": [
+          564288,
+          1796201979663227400
+        ],
+        "style/references/upgrades/new_mode_icons/shop_new_colored.png": [
+          433887,
+          1796202117091115500
+        ],
+        "style/references/upgrades/new_mode_icons/shop_new_colored_button.png": [
+          19550,
+          1796202117119358000
+        ]
+      },
+      "created": [
+        "export/delivery/PSD/defeat__v1.psd",
+        "export/delivery/PSD/level_complete__v1.psd",
+        "export/delivery/PSD/weapon_unlocked__v1.psd",
+        "export/psd/assets/results_native/build_proof.json",
+        "export/psd/assets/results_native/build_results.jsx",
+        "export/psd/assets/results_native/button_blue_inner.png",
+        "export/psd/assets/results_native/button_contents.json",
+        "export/psd/assets/results_native/button_inner_probe.jsx",
+        "export/psd/assets/results_native/button_probe.jsx",
+        "export/psd/assets/results_native/button_source.png",
+        "export/psd/assets/results_native/button_source.psd",
+        "export/psd/assets/results_native/button_structure.json",
+        "export/psd/assets/results_native/button_yellow_inner.png",
+        "export/psd/assets/results_native/defeat__v1_check.png",
+        "export/psd/assets/results_native/defeat__v1_check_preview.jpg",
+        "export/psd/assets/results_native/defeat__v1_preview.jpg",
+        "export/psd/assets/results_native/defeat__v1_reopened.png",
+        "export/psd/assets/results_native/delivery_proof.json",
+        "export/psd/assets/results_native/guns_probe.jsx",
+        "export/psd/assets/results_native/guns_source.png",
+        "export/psd/assets/results_native/guns_source.psd",
+        "export/psd/assets/results_native/guns_structure.json",
+        "export/psd/assets/results_native/level_complete__v1_check.png",
+        "export/psd/assets/results_native/level_complete__v1_check_preview.jpg",
+        "export/psd/assets/results_native/level_complete__v1_preview.jpg",
+        "export/psd/assets/results_native/level_complete__v1_reopened.png",
+        "export/psd/assets/results_native/no_ads_probe.jsx",
+        "export/psd/assets/results_native/no_ads_source.png",
+        "export/psd/assets/results_native/no_ads_source.psd",
+        "export/psd/assets/results_native/no_ads_structure.json",
+        "export/psd/assets/results_native/plans.json",
+        "export/psd/assets/results_native/run_result.json",
+        "export/psd/assets/results_native/shop_probe.jsx",
+        "export/psd/assets/results_native/shop_source.png",
+        "export/psd/assets/results_native/shop_source.psd",
+        "export/psd/assets/results_native/shop_structure.json",
+        "export/psd/assets/results_native/verification.json",
+        "export/psd/assets/results_native/verify_results.jsx",
+        "export/psd/assets/results_native/weapon_unlocked__v1_check.png",
+        "export/psd/assets/results_native/weapon_unlocked__v1_check_preview.jpg",
+        "export/psd/assets/results_native/weapon_unlocked__v1_preview.jpg",
+        "export/psd/assets/results_native/weapon_unlocked__v1_reopened.png",
+        "export/psd/defeat__v1.psd",
+        "export/psd/level_complete__v1.psd",
+        "export/psd/weapon_unlocked__v1.psd",
+        "preview/defeat__v1_psd.png",
+        "preview/level_complete__v1_psd.png",
+        "preview/weapon_unlocked__v1_psd.png"
+      ],
+      "periods": 1,
+      "finished": "2026-12-03T11:28:03+00:00"
+    }
+  }
+}

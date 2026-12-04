@@ -1,0 +1,1003 @@
+[
+  {
+    "id": "PSD-001",
+    "title": "Main Menu: mọi lớp chữ chỉnh được bị tắt, chữ nhìn thấy là ảnh lettering",
+    "rules": [
+      "SX-121",
+      "SX-052",
+      "SX-133"
+    ],
+    "origin": "Audit P03; \"Kết quả cần xử lý trước\" mục 3",
+    "gate": "psd.hidden_editable_text",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS39/ui_art/hungry_worm/export/psd/main_menu__v1.psd",
+      "sha256": "444a27e3ef43c2d828fb79b0b076c03067b06f37de3e40c95c2936eb22f72144"
+    },
+    "params": {
+      "allow_hidden_type_regex": null,
+      "raster_in_place_min_iou": 0.5,
+      "min_visible_type": 1,
+      "visibility": "effective (layer và mọi group cha)"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "HIDDEN_TYPE_LAYER",
+      "TEXT_AS_ARTWORK",
+      "NO_VISIBLE_TYPE"
+    ],
+    "evidence": "13/13 type layer bị ẩn, 0 type hiển thị: 12 \"EDIT TEXT - ... (font substitute)\" + \"README - Layer editing\". 12/12 lớp EDIT TEXT có SO lettering hiển thị đúng chỗ (IoU bbox 0.667–0.959, vd \"EDIT TEXT - Player\" ↔ lettering/player IoU 0.959). psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-002",
+    "title": "guns__v2 AS98: mọi type layer đều bật",
+    "rules": [
+      "SX-121"
+    ],
+    "origin": "Audit \"Kết quả cần xử lý trước\" mục 5 (mẫu đạt cấu trúc)",
+    "gate": "psd.hidden_editable_text",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+      "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+    },
+    "params": {
+      "allow_hidden_type_regex": null,
+      "raster_in_place_min_iou": 0.5,
+      "min_visible_type": 1,
+      "visibility": "effective (layer và mọi group cha)"
+    },
+    "expect": "pass",
+    "evidence": "30/30 type layer hiển thị, 0 ẩn (bản delivery; bản export/psd khác hash có 31/31). psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-003",
+    "title": "Pause-screen đồng nghiệp: text là type layer bật",
+    "rules": [
+      "SX-121",
+      "SX-128"
+    ],
+    "origin": "Audit P05 (mức cấu trúc tối thiểu)",
+    "gate": "psd.hidden_editable_text",
+    "input": {
+      "kind": "psd",
+      "path": "abs:D:/HONGLANH/AS94/Pause-screen.psd",
+      "sha256": "1554df44e65c059860174da3db72aebd48d54d6974a669ac5657256aa00a50dd"
+    },
+    "params": {
+      "allow_hidden_type_regex": null,
+      "raster_in_place_min_iou": 0.5,
+      "min_visible_type": 1,
+      "visibility": "effective (layer và mọi group cha)"
+    },
+    "expect": "pass",
+    "evidence": "6/6 type layer hiển thị, 0 ẩn. psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-004",
+    "title": "Main Menu: nhóm material đặt trên cùng che hết shape, đổi màu shape không đổi mặt nhìn thấy",
+    "rules": [
+      "SX-117",
+      "SX-116",
+      "SX-133"
+    ],
+    "origin": "Audit P01; D139, E108",
+    "gate": "psd.material_over_shape",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS39/ui_art/hungry_worm/export/psd/main_menu__v1.psd",
+      "sha256": "444a27e3ef43c2d828fb79b0b076c03067b06f37de3e40c95c2936eb22f72144"
+    },
+    "params": {
+      "min_coverage": 0.5,
+      "raster_alpha": 200,
+      "occluder_alpha": 200,
+      "min_layer_opacity": 128,
+      "blend_modes": [
+        "NORMAL",
+        "PASS_THROUGH"
+      ],
+      "min_shape_visible_px": 200,
+      "skip_shape_canvas_ratio": 0.9,
+      "window_name_regex": "window|viewport|mask",
+      "window_requires_no_fx": true,
+      "z_order": "global (raster ở group khác nằm trên vẫn tính)",
+      "include_embedded_psd": true,
+      "coverage_definition": "tỷ lệ pixel shape còn thấy (shape alpha>=128 trừ shape khác phía trên alpha>=200) bị raster alpha>=200 phía trên che; raster clip vào shape khác bị giới hạn trong mask của shape đó"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "RASTER_OVER_SHAPE"
+    ],
+    "evidence": "56 shape (72 cặp) bị SO raster che >= 50% phần còn thấy, 37 shape >= 85%. Nhóm trên cùng \"Main Menu - Original demo artwork and materials\" (68 layer) chứa materials/*; vd buttons__play_451/face bị materials/buttons_play_451 che 100%, cards__mode_god/material_face bị materials/cards_mode_god che 99.4%. psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-005",
+    "title": "AS94 Pause: material crop clip lên shape slider/toggle/panel",
+    "rules": [
+      "SX-117",
+      "SX-133"
+    ],
+    "origin": "Audit P01; \"Kết quả cần xử lý trước\" mục 4 (material phủ slider)",
+    "gate": "psd.material_over_shape",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS94/ui_art/as94/export/psd/pause__production_v1.psd",
+      "sha256": "6adb958b2eecab6ccb5148188b7e8ba379ea6444b709f2ef7690b03d23f7d53b"
+    },
+    "params": {
+      "min_coverage": 0.5,
+      "raster_alpha": 200,
+      "occluder_alpha": 200,
+      "min_layer_opacity": 128,
+      "blend_modes": [
+        "NORMAL",
+        "PASS_THROUGH"
+      ],
+      "min_shape_visible_px": 200,
+      "skip_shape_canvas_ratio": 0.9,
+      "window_name_regex": "window|viewport|mask",
+      "window_requires_no_fx": true,
+      "z_order": "global (raster ở group khác nằm trên vẫn tính)",
+      "include_embedded_psd": true,
+      "coverage_definition": "tỷ lệ pixel shape còn thấy (shape alpha>=128 trừ shape khác phía trên alpha>=200) bị raster alpha>=200 phía trên che; raster clip vào shape khác bị giới hạn trong mask của shape đó"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "RASTER_OVER_SHAPE"
+    ],
+    "evidence": "13/17 shape hiển thị bị che >= 50% (11 shape >= 85%): Music_slider track 91.2%, fill 100%, thumb 100%; Sound_slider tương tự; Haptics_toggle/thumb 100%; Popup_pause/cream_face bị pause__Face_clean_material (clip) che 100%. psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-006",
+    "title": "AS94 Album: panel, khung card và caption bị material clip che",
+    "rules": [
+      "SX-117"
+    ],
+    "origin": "Audit P01",
+    "gate": "psd.material_over_shape",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS94/ui_art/as94/export/psd/album__production_v1.psd",
+      "sha256": "cbdf25b2a21144e0651a179f3153a55b515d656a59754c6598bfb76a5dacbbb8"
+    },
+    "params": {
+      "min_coverage": 0.5,
+      "raster_alpha": 200,
+      "occluder_alpha": 200,
+      "min_layer_opacity": 128,
+      "blend_modes": [
+        "NORMAL",
+        "PASS_THROUGH"
+      ],
+      "min_shape_visible_px": 200,
+      "skip_shape_canvas_ratio": 0.9,
+      "window_name_regex": "window|viewport|mask",
+      "window_requires_no_fx": true,
+      "z_order": "global (raster ở group khác nằm trên vẫn tính)",
+      "include_embedded_psd": true,
+      "coverage_definition": "tỷ lệ pixel shape còn thấy (shape alpha>=128 trừ shape khác phía trên alpha>=200) bị raster alpha>=200 phía trên che; raster clip vào shape khác bị giới hạn trong mask của shape đó"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "RASTER_OVER_SHAPE"
+    ],
+    "evidence": "12 shape bị che >= 85% (không tính image_window): cream_face 100%, colored_rim 94.6%, 6 x Card_*/frame 96.6–98.8%, 4 x caption_face 100%. psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-007",
+    "title": "AS94 Reception: nút Accept bị material paint/rim che (ca ngưỡng 50%)",
+    "rules": [
+      "SX-117"
+    ],
+    "origin": "Audit P01",
+    "gate": "psd.material_over_shape",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS94/ui_art/as94/export/psd/reception__production_v1.psd",
+      "sha256": "bc1559f0e05dd2b0b500c8200c6f7cbde8dc56ba9d0b7f7fdbe017f1f3cead3c"
+    },
+    "params": {
+      "min_coverage": 0.5,
+      "raster_alpha": 200,
+      "occluder_alpha": 200,
+      "min_layer_opacity": 128,
+      "blend_modes": [
+        "NORMAL",
+        "PASS_THROUGH"
+      ],
+      "min_shape_visible_px": 200,
+      "skip_shape_canvas_ratio": 0.9,
+      "window_name_regex": "window|viewport|mask",
+      "window_requires_no_fx": true,
+      "z_order": "global (raster ở group khác nằm trên vẫn tính)",
+      "include_embedded_psd": true,
+      "coverage_definition": "tỷ lệ pixel shape còn thấy (shape alpha>=128 trừ shape khác phía trên alpha>=200) bị raster alpha>=200 phía trên che; raster clip vào shape khác bị giới hạn trong mask của shape đó"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "RASTER_OVER_SHAPE"
+    ],
+    "evidence": "Button_accept/outer_cream_rim bị reception__Button_accept_rim_original_material che 98.8%; Button_accept/face bị ..._paint_original_material che 76.0% (chỉ bắt được khi min_coverage <= 0.76). psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-008",
+    "title": "guns__v2 AS98: không có raster che shape; ảnh preview clip vào viewport hợp lệ",
+    "rules": [
+      "SX-117",
+      "SX-120"
+    ],
+    "origin": "Audit \"Kết quả cần xử lý trước\" mục 5",
+    "gate": "psd.material_over_shape",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+      "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+    },
+    "params": {
+      "min_coverage": 0.5,
+      "raster_alpha": 200,
+      "occluder_alpha": 200,
+      "min_layer_opacity": 128,
+      "blend_modes": [
+        "NORMAL",
+        "PASS_THROUGH"
+      ],
+      "min_shape_visible_px": 200,
+      "skip_shape_canvas_ratio": 0.9,
+      "window_name_regex": "window|viewport|mask",
+      "window_requires_no_fx": true,
+      "z_order": "global (raster ở group khác nằm trên vẫn tính)",
+      "include_embedded_psd": true,
+      "coverage_definition": "tỷ lệ pixel shape còn thấy (shape alpha>=128 trừ shape khác phía trên alpha>=200) bị raster alpha>=200 phía trên che; raster clip vào shape khác bị giới hạn trong mask của shape đó"
+    },
+    "expect": "pass",
+    "evidence": "0 cặp >= 30% sau miễn trừ; cặp duy nhất là Weapon Preview/scene_viewport (không effect) ← preview_stage_clean_master clip, che 100%, được miễn theo window_name_regex (SX-120). 0 layer tên material. psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-009",
+    "title": "Pause-screen đồng nghiệp: không có raster che shape, kể cả trong PSB nhúng",
+    "rules": [
+      "SX-117",
+      "SX-128"
+    ],
+    "origin": "Audit P05",
+    "gate": "psd.material_over_shape",
+    "input": {
+      "kind": "psd",
+      "path": "abs:D:/HONGLANH/AS94/Pause-screen.psd",
+      "sha256": "1554df44e65c059860174da3db72aebd48d54d6974a669ac5657256aa00a50dd"
+    },
+    "params": {
+      "min_coverage": 0.5,
+      "raster_alpha": 200,
+      "occluder_alpha": 200,
+      "min_layer_opacity": 128,
+      "blend_modes": [
+        "NORMAL",
+        "PASS_THROUGH"
+      ],
+      "min_shape_visible_px": 200,
+      "skip_shape_canvas_ratio": 0.9,
+      "window_name_regex": "window|viewport|mask",
+      "window_requires_no_fx": true,
+      "z_order": "global (raster ở group khác nằm trên vẫn tính)",
+      "include_embedded_psd": true,
+      "coverage_definition": "tỷ lệ pixel shape còn thấy (shape alpha>=128 trừ shape khác phía trên alpha>=200) bị raster alpha>=200 phía trên che; raster clip vào shape khác bị giới hạn trong mask của shape đó"
+    },
+    "expect": "pass",
+    "evidence": "0 cặp ở cấp gốc và trong 6 Smart Object PSB nhúng (Cream panel, Title capsule, 3 button surface: tổng 8 shape, 8 layer effect). psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-010",
+    "title": "Main Menu: 157 shape nhưng không shape nào có layer effect (hiệu ứng nằm trong ảnh)",
+    "rules": [
+      "SX-116",
+      "SX-124"
+    ],
+    "origin": "Audit P02; \"Kết quả cần xử lý trước\" mục 3",
+    "gate": "psd.effects_baked",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS39/ui_art/hungry_worm/export/psd/main_menu__v1.psd",
+      "sha256": "444a27e3ef43c2d828fb79b0b076c03067b06f37de3e40c95c2936eb22f72144"
+    },
+    "params": {
+      "min_effective_fx_shape_ratio": 0.3,
+      "max_hidden_fx_shape_ratio": 0.1,
+      "hidden_coverage": 0.5,
+      "min_visible_shapes": 5,
+      "definition": "effective = shape hiển thị có effect bật VÀ không bị raster che >= hidden_coverage (xem psd.material_over_shape); ratio = effective / shape hiển thị; hidden = shape có effect bị che / shape có effect"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EFFECTS_RATIO_LOW"
+    ],
+    "evidence": "144 shape hiển thị, 0 shape có effect; cả file chỉ 1 layer có effect và layer đó đang ẩn (fx hiển thị = 0). psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-011",
+    "title": "AS94 Pause: có effect native nhưng toàn bộ bị material che (đếm layer không đủ)",
+    "rules": [
+      "SX-116",
+      "SX-117",
+      "SX-130"
+    ],
+    "origin": "Audit P02 (\"layer count không đủ để pass\")",
+    "gate": "psd.effects_baked",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS94/ui_art/as94/export/psd/pause__production_v1.psd",
+      "sha256": "6adb958b2eecab6ccb5148188b7e8ba379ea6444b709f2ef7690b03d23f7d53b"
+    },
+    "params": {
+      "min_effective_fx_shape_ratio": 0.3,
+      "max_hidden_fx_shape_ratio": 0.1,
+      "hidden_coverage": 0.5,
+      "min_visible_shapes": 5,
+      "definition": "effective = shape hiển thị có effect bật VÀ không bị raster che >= hidden_coverage (xem psd.material_over_shape); ratio = effective / shape hiển thị; hidden = shape có effect bị che / shape có effect"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "EFFECTS_HIDDEN_BY_RASTER",
+      "EFFECTS_RATIO_LOW"
+    ],
+    "evidence": "13 layer effect / 17 shape (tỷ lệ thô 0.76, trông như đạt) nhưng 13/13 shape có effect bị raster che >= 50% → effect còn tác dụng 0/17. psd_report tự ghi effects=13. psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-012",
+    "title": "guns__v2 AS98: effect native trên shape không bị che",
+    "rules": [
+      "SX-116"
+    ],
+    "origin": "Audit \"Kết quả cần xử lý trước\" mục 5",
+    "gate": "psd.effects_baked",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+      "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+    },
+    "params": {
+      "min_effective_fx_shape_ratio": 0.3,
+      "max_hidden_fx_shape_ratio": 0.1,
+      "hidden_coverage": 0.5,
+      "min_visible_shapes": 5,
+      "definition": "effective = shape hiển thị có effect bật VÀ không bị raster che >= hidden_coverage (xem psd.material_over_shape); ratio = effective / shape hiển thị; hidden = shape có effect bị che / shape có effect"
+    },
+    "expect": "pass",
+    "evidence": "116 shape hiển thị, 49 shape có effect, 0 bị che → tỷ lệ hiệu dụng 0.422; 90 layer có effect trong file. psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-013",
+    "title": "Pause-screen đồng nghiệp: effect native trên shape",
+    "rules": [
+      "SX-116",
+      "SX-128"
+    ],
+    "origin": "Audit P05",
+    "gate": "psd.effects_baked",
+    "input": {
+      "kind": "psd",
+      "path": "abs:D:/HONGLANH/AS94/Pause-screen.psd",
+      "sha256": "1554df44e65c059860174da3db72aebd48d54d6974a669ac5657256aa00a50dd"
+    },
+    "params": {
+      "min_effective_fx_shape_ratio": 0.3,
+      "max_hidden_fx_shape_ratio": 0.1,
+      "hidden_coverage": 0.5,
+      "min_visible_shapes": 5,
+      "definition": "effective = shape hiển thị có effect bật VÀ không bị raster che >= hidden_coverage (xem psd.material_over_shape); ratio = effective / shape hiển thị; hidden = shape có effect bị che / shape có effect"
+    },
+    "expect": "pass",
+    "evidence": "Cấp gốc 10 shape hiển thị, 8 shape có effect, 0 bị che (0.8); 12 layer có effect; PSB nhúng thêm 8 shape / 8 effect. psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-014",
+    "title": "AS94 Pause: Smart Object chỉ bọc crop chữ nhật có nền (panel, slider, icon)",
+    "rules": [
+      "SX-118",
+      "SX-119",
+      "SX-016"
+    ],
+    "origin": "Audit P07; K9",
+    "gate": "psd.smart_object_crop_only",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS94/ui_art/as94/export/psd/pause__production_v1.psd",
+      "sha256": "6adb958b2eecab6ccb5148188b7e8ba379ea6444b709f2ef7690b03d23f7d53b"
+    },
+    "params": {
+      "opaque_alpha": 250,
+      "min_border_opaque": 0.95,
+      "min_opaque_frac": 0.95,
+      "background_min_canvas_ratio": 0.9,
+      "window_name_regex": "window|viewport|mask",
+      "window_requires_no_fx": true,
+      "skip_embedded_psd": true,
+      "visible_only": true
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "SO_OPAQUE_RECT_CROP"
+    ],
+    "evidence": "9 SO raster là crop chữ nhật đục (viền và thân alpha>=250 100%): pause__Face_clean_material 859x770 clip vào cream_face, 6 material slider (track 539x75, fill 372x75, thumb 96x98 x2), Toggle_thumb 108x108, Home_symbol 112x109 (icon kèm nền). psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-015",
+    "title": "AS94 Album: minh họa, badge, coin, caption là crop chữ nhật có nền, không clip vào khung",
+    "rules": [
+      "SX-118",
+      "SX-120",
+      "SX-016"
+    ],
+    "origin": "Audit P07",
+    "gate": "psd.smart_object_crop_only",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS94/ui_art/as94/export/psd/album__production_v1.psd",
+      "sha256": "cbdf25b2a21144e0651a179f3153a55b515d656a59754c6598bfb76a5dacbbb8"
+    },
+    "params": {
+      "opaque_alpha": 250,
+      "min_border_opaque": 0.95,
+      "min_opaque_frac": 0.95,
+      "background_min_canvas_ratio": 0.9,
+      "window_name_regex": "window|viewport|mask",
+      "window_requires_no_fx": true,
+      "skip_embedded_psd": true,
+      "visible_only": true
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "SO_OPAQUE_RECT_CROP"
+    ],
+    "evidence": "13 SO crop chữ nhật đục: 6 *_illustration 340x196–213 không clip, Completed_badge 97x97, Replay_coin 53x53, 4 caption material, album__Face_clean_material 854x1286. psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-016",
+    "title": "guns__v2 AS98: ảnh chữ nhật duy nhất clip đúng vào viewport",
+    "rules": [
+      "SX-118",
+      "SX-120"
+    ],
+    "origin": "Audit \"Kết quả cần xử lý trước\" mục 5",
+    "gate": "psd.smart_object_crop_only",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+      "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+    },
+    "params": {
+      "opaque_alpha": 250,
+      "min_border_opaque": 0.95,
+      "min_opaque_frac": 0.95,
+      "background_min_canvas_ratio": 0.9,
+      "window_name_regex": "window|viewport|mask",
+      "window_requires_no_fx": true,
+      "skip_embedded_psd": true,
+      "visible_only": true
+    },
+    "expect": "pass",
+    "evidence": "23 SO raster; SO đục duy nhất preview_stage_clean_master (nguồn 1254x1254, đặt 524x524) clip vào shape scene_viewport → miễn. Icon/vũ khí có viền trong suốt (border_opaque <= 0.095). psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-017",
+    "title": "Pause-screen đồng nghiệp: SO là PSB có shape/effect bên trong, icon trong suốt",
+    "rules": [
+      "SX-118",
+      "SX-128"
+    ],
+    "origin": "Audit P05",
+    "gate": "psd.smart_object_crop_only",
+    "input": {
+      "kind": "psd",
+      "path": "abs:D:/HONGLANH/AS94/Pause-screen.psd",
+      "sha256": "1554df44e65c059860174da3db72aebd48d54d6974a669ac5657256aa00a50dd"
+    },
+    "params": {
+      "opaque_alpha": 250,
+      "min_border_opaque": 0.95,
+      "min_opaque_frac": 0.95,
+      "background_min_canvas_ratio": 0.9,
+      "window_name_regex": "window|viewport|mask",
+      "window_requires_no_fx": true,
+      "skip_embedded_psd": true,
+      "visible_only": true
+    },
+    "expect": "pass",
+    "evidence": "12 SO: 6 PSB nhúng (shape/effect native), 6 raster: Kitchen plate 1080x1920 (nền, miễn) và 5 icon viền trong suốt (border_opaque 0.0–0.152). psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-018",
+    "title": "AS94 Album: hàng card cuối bị cắt cụt theo vùng nhìn thấy",
+    "rules": [
+      "SX-055"
+    ],
+    "origin": "Audit S07, D17; E105; \"Kết quả cần xử lý trước\" mục 4 (teddy_partial, jacket_partial)",
+    "gate": "psd.truncated_by_mask",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS94/ui_art/as94/export/psd/album__production_v1.psd",
+      "sha256": "cbdf25b2a21144e0651a179f3153a55b515d656a59754c6598bfb76a5dacbbb8"
+    },
+    "params": {
+      "size_tolerance": 0.05,
+      "canvas_edge_px": 0,
+      "forbid_name_regex": "_partial$",
+      "instance_groups": [
+        {
+          "regex": "^Card_",
+          "measure": "group_bbox"
+        }
+      ]
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "INSTANCE_SIZE_MISMATCH"
+    ],
+    "evidence": "Card_teddy, Card_jacket 387x221 (4 layer: frame, material, image_window, illustration) so với Card_denim/rug/boots/ball 387x377–379 (9–12 layer, có caption/action); frame material 385x219 so với 385x375–377; group không có mask → phần cắt nằm sẵn trong shape/SO. psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-019",
+    "title": "Main Menu: card thứ tư cắt theo mép canvas, art chỉ còn dải 40 px",
+    "rules": [
+      "SX-055",
+      "SX-079"
+    ],
+    "origin": "Audit S07",
+    "gate": "psd.truncated_by_mask",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS39/ui_art/hungry_worm/export/psd/main_menu__v1.psd",
+      "sha256": "444a27e3ef43c2d828fb79b0b076c03067b06f37de3e40c95c2936eb22f72144"
+    },
+    "params": {
+      "size_tolerance": 0.05,
+      "canvas_edge_px": 0,
+      "forbid_name_regex": "_partial$",
+      "instance_groups": [
+        {
+          "regex": "^materials/cards_mode_",
+          "measure": "layer_bbox"
+        },
+        {
+          "regex": "^illustrations/mode_",
+          "measure": "layer_bbox",
+          "visible_only": true
+        }
+      ]
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "INSTANCE_SIZE_MISMATCH",
+      "ASSET_CUT_AT_CANVAS_EDGE"
+    ],
+    "evidence": "materials/cards_mode_speed_edge nguồn 40x470 so với 522x470 ở 3 card cùng họ; illustrations/mode_speed_edge 23x348 so với 491x348–349; cả hai chạm mép phải canvas (x=1670), trong khi nhóm shape cards__mode_speed_edge kéo tới x=2153. psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-020",
+    "title": "guns__v2 AS98: 9 card vũ khí cùng kích thước",
+    "rules": [
+      "SX-055"
+    ],
+    "origin": "Audit \"Kết quả cần xử lý trước\" mục 5",
+    "gate": "psd.truncated_by_mask",
+    "input": {
+      "kind": "psd",
+      "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+      "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d"
+    },
+    "params": {
+      "size_tolerance": 0.05,
+      "canvas_edge_px": 0,
+      "forbid_name_regex": "_partial$",
+      "instance_groups": [
+        {
+          "regex": "^Card_\\d\\d_",
+          "measure": "group_bbox"
+        }
+      ]
+    },
+    "expect": "pass",
+    "evidence": "Card_01..09: 401–405 x 203–205 px (lệch <= 1%), mỗi card 12 layer; không SO nào chạm mép canvas. psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-021",
+    "title": "Pause-screen đồng nghiệp: hai slider cùng kích thước trong dung sai",
+    "rules": [
+      "SX-055",
+      "SX-128"
+    ],
+    "origin": "Audit P05",
+    "gate": "psd.truncated_by_mask",
+    "input": {
+      "kind": "psd",
+      "path": "abs:D:/HONGLANH/AS94/Pause-screen.psd",
+      "sha256": "1554df44e65c059860174da3db72aebd48d54d6974a669ac5657256aa00a50dd"
+    },
+    "params": {
+      "size_tolerance": 0.05,
+      "canvas_edge_px": 0,
+      "forbid_name_regex": "_partial$",
+      "instance_groups": [
+        {
+          "regex": " slider$",
+          "measure": "group_bbox"
+        }
+      ]
+    },
+    "expect": "pass",
+    "evidence": "Music slider 686x107, Sound slider 694x102 (lệch 1.2% / 4.7%, cùng 4 layer). psd-tools, 04/12."
+  },
+  {
+    "id": "PSD-022",
+    "title": "Reception: SSIM toàn màn 0.966 che lỗi component (Dialogue 0.574)",
+    "rules": [
+      "SX-131",
+      "SX-130",
+      "SX-102"
+    ],
+    "origin": "Audit P08; D137 (Reception 0.966 toàn màn vs 0.879 vùng UI); K2",
+    "gate": "psd.fidelity_component",
+    "input": {
+      "kind": "pair",
+      "note": "a = demo đã chốt, b = render Photoshop của PSD đã lưu (render_sha256 trong fidelity_report)",
+      "path": [
+        "corpus:AS94/ui_art/as94/style/concepts/reception__approved.png",
+        "corpus:AS94/ui_art/as94/export/psd/assets/reception__production_v1_check.png"
+      ],
+      "sha256": [
+        "99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b",
+        "fac8c1279df9c79260a37a6412a3eec644ff04b04b49fc53bf1605d72794b93c"
+      ]
+    },
+    "params": {
+      "metric": "ssim_rgb (skimage, channel_axis=2, data_range=255) trên crop bbox component",
+      "floor": 0.85,
+      "review_below": 0.95,
+      "components": {
+        "Currency": [
+          47,
+          39,
+          330,
+          143
+        ],
+        "Dialogue": [
+          679,
+          419,
+          1041,
+          672
+        ],
+        "Button_accept": [
+          187,
+          1419,
+          893,
+          1657
+        ],
+        "Ad_placeholder": [
+          59,
+          1729,
+          1021,
+          1881
+        ]
+      },
+      "bbox_source": "bbox group cấp gốc trong reception__production_v1.psd"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "COMPONENT_BELOW_FLOOR"
+    ],
+    "evidence": "Đo lại 04/12: SSIM RGB toàn màn 0.9657 (khớp report 0.965715). Theo crop component: Dialogue 0.574, Currency 0.811, Button_accept 0.908, Ad_placeholder 0.981. Report chỉ ghi ui_region_ssim 0.879, không có số theo component."
+  },
+  {
+    "id": "PSD-023",
+    "title": "Fidelity report AS94 chỉ có SSIM toàn màn/vùng, không có số theo component",
+    "rules": [
+      "SX-131",
+      "SX-130"
+    ],
+    "origin": "Audit P08",
+    "gate": "psd.fidelity_component",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/psd/as94_fidelity_report.json",
+      "sha256": null
+    },
+    "params": {
+      "require": "components[] mỗi màn",
+      "floor": 0.85,
+      "review_below": 0.95
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "NO_COMPONENT_METRICS"
+    ],
+    "evidence": "4 màn chỉ có full_screen_ssim/ui_region_ssim; reception 0.965715 vs 0.878981, pause 0.963606 vs 0.924936, album 0.920861 vs 0.883671, no_ads 0.93488 vs 0.867647; threshold_95_met=false cả 4."
+  },
+  {
+    "id": "PSD-024",
+    "title": "Kiểm soát: component khớp tốt trong cùng cặp ảnh Reception thì không bị chặn",
+    "rules": [
+      "SX-131"
+    ],
+    "origin": "Đối chứng cho PSD-022 (cùng cặp ảnh, chỉ lấy component khớp)",
+    "gate": "psd.fidelity_component",
+    "input": {
+      "kind": "pair",
+      "note": "a = demo đã chốt, b = render Photoshop của PSD đã lưu (render_sha256 trong fidelity_report)",
+      "path": [
+        "corpus:AS94/ui_art/as94/style/concepts/reception__approved.png",
+        "corpus:AS94/ui_art/as94/export/psd/assets/reception__production_v1_check.png"
+      ],
+      "sha256": [
+        "99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b",
+        "fac8c1279df9c79260a37a6412a3eec644ff04b04b49fc53bf1605d72794b93c"
+      ]
+    },
+    "params": {
+      "metric": "ssim_rgb (skimage, channel_axis=2, data_range=255) trên crop bbox component",
+      "floor": 0.85,
+      "review_below": 0.95,
+      "components": {
+        "buttons_btn_settings": [
+          919,
+          27,
+          1060,
+          169
+        ],
+        "buttons_btn_orders": [
+          19,
+          218,
+          241,
+          422
+        ],
+        "buttons_btn_no_ads": [
+          19,
+          411,
+          241,
+          628
+        ],
+        "buttons_btn_table": [
+          19,
+          612,
+          241,
+          827
+        ],
+        "Accept_lettering": [
+          329,
+          1489,
+          752,
+          1576
+        ]
+      }
+    },
+    "expect": "pass",
+    "evidence": "SSIM crop: settings 0.9994, orders 0.9991, no_ads 0.9994, table 0.9995, Accept_lettering 1.0. Đo 04/12."
+  },
+  {
+    "id": "DLV-001",
+    "title": "Kit AS94: verify_psd cũ chấp nhận 4 PSD dù fidelity chưa đạt và report needs_review",
+    "rules": [
+      "SX-143",
+      "SX-136",
+      "SX-130"
+    ],
+    "origin": "Audit P09; \"Kết quả cần xử lý trước\" mục 2; F-scripts #2",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "kit",
+      "path": "corpus:AS94/ui_art/as94",
+      "sha256": null
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ],
+      "require": [
+        "fidelity_verified",
+        "editability_verified",
+        "quality_status == pass"
+      ],
+      "self_declared_flags_ignored": true
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "PSD_FIDELITY_NOT_VERIFIED",
+      "PSD_EDITABILITY_NOT_VERIFIED",
+      "QUALITY_NEEDS_REVIEW"
+    ],
+    "evidence": "Chạy lại game-ui-kit/scripts/delivery.verify_psd 04/12: 4/4 layout ACCEPTED; psd_report fidelity_verified=false x4, không có khóa editability; delivery_report quality_status=needs_review nhưng 4 PSD đã nằm trong export/delivery/PSD (sha256 trùng export/psd)."
+  },
+  {
+    "id": "DLV-002",
+    "title": "Delivery report AS94 needs_review vẫn liệt kê file giao",
+    "rules": [
+      "SX-143",
+      "SX-136"
+    ],
+    "origin": "Audit P09",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/psd/as94_delivery_report_excerpt.json",
+      "sha256": null
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ]
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "QUALITY_NEEDS_REVIEW"
+    ],
+    "evidence": "quality_status=\"needs_review\", structure_verified=true, background_redraw_complete=false, 3 warning (SSIM vùng UI < 0.95, nền chưa vẽ lại), files có 4 PSD + 6 file trong Fonts (5 TTF + Nunito-OFL.txt)."
+  },
+  {
+    "id": "DLV-003",
+    "title": "PSD report AS94: structure_verified=true nhưng fidelity_verified=false, không có editability",
+    "rules": [
+      "SX-130",
+      "SX-133",
+      "SX-136"
+    ],
+    "origin": "Audit P09",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/psd/as94_psd_report_excerpt.json",
+      "sha256": null
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ]
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "PSD_FIDELITY_NOT_VERIFIED",
+      "PSD_EDITABILITY_NOT_VERIFIED"
+    ],
+    "evidence": "4 layout: structure_verified=true, fidelity_verified=false, fidelity.threshold_95_met=false, không có khóa editability/editability_verified; verified_scope chỉ là \"Saved PSD structure and identical reopened Photoshop render\"."
+  },
+  {
+    "id": "DLV-004",
+    "title": "Report giả lập đạt: fidelity theo component + thử sửa thật + quality pass",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "synthetic (dẫn xuất từ fixture AS94, liệt kê trường đã đổi trong _source)",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/psd/synthetic_pass_psd_report.json",
+      "sha256": null
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ]
+    },
+    "expect": "pass",
+    "evidence": "Mọi layout fidelity_verified=true, editability_verified=true, có editability.trials (fill_color, ΔE vùng 18.4), fidelity theo component SSIM 0.962. Không phải dữ liệu thật: chưa có bản giao nào đạt cổng mới."
+  },
+  {
+    "id": "DLV-010",
+    "title": "Delivery report giả lập đạt: quality pass, nền redraw xong, fidelity theo component",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "synthetic (dẫn xuất từ as94_delivery_report_excerpt.json, trường đổi liệt kê trong _source)",
+    "gate": "delivery.quality_gate",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/psd/synthetic_pass_delivery_report.json",
+      "sha256": null
+    },
+    "params": {
+      "formats": [
+        "screen_psd"
+      ]
+    },
+    "expect": "pass",
+    "evidence": "quality_status=pass, fidelity_verified=true, editability_verified=true, background_redraw_complete=true, warnings=[]. Không phải dữ liệu thật."
+  },
+  {
+    "id": "DLV-005",
+    "title": "Brief export AS94 thiếu quality_required nên sprite QA bị bỏ qua",
+    "rules": [
+      "SX-143",
+      "SX-148"
+    ],
+    "origin": "Audit P10; F-scripts #3 (delivery:176-177)",
+    "gate": "delivery.quality_required",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/psd/as94_export_brief.json",
+      "sha256": null
+    },
+    "params": {},
+    "expect": "fail",
+    "expect_codes": [
+      "QUALITY_REQUIRED_MISSING"
+    ],
+    "evidence": "briefs/export.json không có khóa quality_required (đọc bằng delivery.brief_for 04/12: quality_required vắng mặt); delivery.build chỉ gọi validate_delivery khi cờ này đúng."
+  },
+  {
+    "id": "DLV-006",
+    "title": "Brief giả lập có quality_required=true",
+    "rules": [
+      "SX-143"
+    ],
+    "origin": "synthetic (AS94 brief + quality_required=true)",
+    "gate": "delivery.quality_required",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/psd/synthetic_pass_export_brief.json",
+      "sha256": null
+    },
+    "params": {},
+    "expect": "pass",
+    "evidence": "Khác bản thật đúng một khóa quality_required=true."
+  },
+  {
+    "id": "DLV-007",
+    "title": "AS94 chọn nền redraw nhưng background_redraw_complete=false vẫn đóng gói",
+    "rules": [
+      "SX-088",
+      "SX-136",
+      "SX-143"
+    ],
+    "origin": "Audit P06",
+    "gate": "delivery.background_scope",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/psd/as94_background_scope.json",
+      "sha256": null
+    },
+    "params": {},
+    "expect": "fail",
+    "expect_codes": [
+      "BACKGROUND_REDRAW_INCOMPLETE"
+    ],
+    "evidence": "brief background=\"redraw\" (form: \"Vẽ lại bằng shape và effect\"); delivery_report background_redraw_complete=false, warning \"Cảnh nền giữ Smart Object gốc; chưa vẽ lại toàn bộ bằng shape.\", quality_status=needs_review."
+  },
+  {
+    "id": "DLV-008",
+    "title": "Kit AS94 (đầu vào kit): nền redraw chưa xong, PSD giữ cảnh raster và còn upscale",
+    "rules": [
+      "SX-088",
+      "SX-119"
+    ],
+    "origin": "Audit P06",
+    "gate": "delivery.background_scope",
+    "input": {
+      "kind": "kit",
+      "path": "corpus:AS94/ui_art/as94",
+      "sha256": null
+    },
+    "params": {},
+    "expect": "fail",
+    "expect_codes": [
+      "BACKGROUND_REDRAW_INCOMPLETE"
+    ],
+    "evidence": "Brief redraw; reception Background chỉ có SO Reception_clean_scene_original 1080x1920; album/pause Background = SO Workshop_scene_full_resolution nguồn 1448x1086 đặt 2560x1920 (phóng 1.768) + shape Dim_80_percent. psd-tools 04/12."
+  },
+  {
+    "id": "DLV-009",
+    "title": "Kit AS98 chọn nền image: giữ ảnh nền là đúng lựa chọn",
+    "rules": [
+      "SX-088"
+    ],
+    "origin": "briefs/export.json AS98 (background=\"image\")",
+    "gate": "delivery.background_scope",
+    "input": {
+      "kind": "kit",
+      "path": "corpus:AS98/ui_art/as98",
+      "sha256": null
+    },
+    "params": {},
+    "expect": "pass",
+    "evidence": "AS98 briefs/export.json background=\"image\"; delivery_report revision ghi \"Existing Results background embedded unchanged\"."
+  }
+]

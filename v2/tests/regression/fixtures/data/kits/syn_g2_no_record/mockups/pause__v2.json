@@ -1,0 +1,33 @@
+{
+  "size": [
+    1080,
+    1920
+  ],
+  "title": "Pause",
+  "items": [
+    {
+      "wf": "panel",
+      "x": 84,
+      "y": 1032,
+      "w": 912,
+      "h": 840,
+      "label": "Popup body"
+    },
+    {
+      "wf": "title",
+      "x": 261,
+      "y": 832,
+      "w": 564,
+      "h": 331,
+      "label": "PAUSE"
+    },
+    {
+      "wf": "button_primary",
+      "x": 374,
+      "y": 1587,
+      "w": 568,
+      "h": 248,
+      "label": "Resume"
+    }
+  ]
+}

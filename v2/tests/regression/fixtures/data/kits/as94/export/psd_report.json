@@ -1,0 +1,740 @@
+{
+  "album__production_v1": {
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "layout_sha256": "6f38bdbcbd8189556671a48939986040a9cbd354fd835c1f3989cf6730311bef",
+    "psd": "export/psd/album__production_v1.psd",
+    "status": "built in Photoshop",
+    "layers": {
+      "ok": true,
+      "error": "",
+      "shape": 25,
+      "live_shapes": 25,
+      "effects": 18,
+      "effects_failed": 0,
+      "text": 10,
+      "smart": 26,
+      "group": 9,
+      "missing_fonts": []
+    },
+    "reference": "style/concepts/album__approved.png",
+    "warnings": [
+      "Cảnh chi tiết được giữ dưới dạng Smart Object gốc; chưa vẽ lại hoàn toàn bằng shape.",
+      "Font ordinary copy: Arial và Nunito là lựa chọn so khớp, không khẳng định font gốc của ảnh sinh.",
+      "Vùng UI chưa đạt SSIM0.95 so với demo; không chứng nhận đạt ngưỡng tương đồng95%."
+    ],
+    "generated_image_count": 0,
+    "psd_sha256": "cbdf25b2a21144e0651a179f3153a55b515d656a59754c6598bfb76a5dacbbb8",
+    "reopened_verification": {
+      "path": "C:/Users/lanhl/.codex/game-ui-kit/workspaces/AS94/ui_art/as94/export/psd/album__production_v1.psd",
+      "width": 1080,
+      "height": 1920,
+      "shapes": 25,
+      "vector_masks": 25,
+      "text": 10,
+      "smart": 26,
+      "embedded": 26,
+      "linked": 0,
+      "groups": 9,
+      "effects": 18,
+      "fonts": [
+        "Nunito-Black",
+        "Nunito-ExtraBold"
+      ],
+      "details": [
+        {
+          "name": "jacket_illustration",
+          "embedded": true,
+          "sourceWidth": 340,
+          "sourceHeight": 196
+        },
+        {
+          "name": "album__jacket_frame_original_material",
+          "embedded": true,
+          "sourceWidth": 385,
+          "sourceHeight": 219
+        },
+        {
+          "name": "teddy_illustration",
+          "embedded": true,
+          "sourceWidth": 340,
+          "sourceHeight": 196
+        },
+        {
+          "name": "album__teddy_frame_original_material",
+          "embedded": true,
+          "sourceWidth": 385,
+          "sourceHeight": 219
+        },
+        {
+          "name": "ball_lock",
+          "embedded": true,
+          "sourceWidth": 40,
+          "sourceHeight": 47
+        },
+        {
+          "name": "album__ball_caption_clean_material",
+          "embedded": true,
+          "sourceWidth": 343,
+          "sourceHeight": 66
+        },
+        {
+          "name": "ball_illustration",
+          "embedded": true,
+          "sourceWidth": 340,
+          "sourceHeight": 197
+        },
+        {
+          "name": "album__ball_frame_original_material",
+          "embedded": true,
+          "sourceWidth": 385,
+          "sourceHeight": 375
+        },
+        {
+          "name": "boots_lock",
+          "embedded": true,
+          "sourceWidth": 40,
+          "sourceHeight": 47
+        },
+        {
+          "name": "album__boots_caption_clean_material",
+          "embedded": true,
+          "sourceWidth": 343,
+          "sourceHeight": 66
+        },
+        {
+          "name": "boots_illustration",
+          "embedded": true,
+          "sourceWidth": 340,
+          "sourceHeight": 197
+        },
+        {
+          "name": "album__boots_frame_original_material",
+          "embedded": true,
+          "sourceWidth": 385,
+          "sourceHeight": 375
+        },
+        {
+          "name": "album__rug_caption_clean_material",
+          "embedded": true,
+          "sourceWidth": 343,
+          "sourceHeight": 56
+        },
+        {
+          "name": "rug_illustration",
+          "embedded": true,
+          "sourceWidth": 340,
+          "sourceHeight": 213
+        },
+        {
+          "name": "album__rug_frame_original_material",
+          "embedded": true,
+          "sourceWidth": 385,
+          "sourceHeight": 377
+        },
+        {
+          "name": "Replay_coin",
+          "embedded": true,
+          "sourceWidth": 53,
+          "sourceHeight": 53
+        },
+        {
+          "name": "Replay_label",
+          "embedded": true,
+          "sourceWidth": 140,
+          "sourceHeight": 31
+        },
+        {
+          "name": "album__denim_caption_clean_material",
+          "embedded": true,
+          "sourceWidth": 343,
+          "sourceHeight": 56
+        },
+        {
+          "name": "Completed_badge",
+          "embedded": true,
+          "sourceWidth": 97,
+          "sourceHeight": 97
+        },
+        {
+          "name": "denim_illustration",
+          "embedded": true,
+          "sourceWidth": 340,
+          "sourceHeight": 213
+        },
+        {
+          "name": "album__denim_frame_original_material",
+          "embedded": true,
+          "sourceWidth": 385,
+          "sourceHeight": 377
+        },
+        {
+          "name": "icons_icon_close_album_approved_original",
+          "embedded": true,
+          "sourceWidth": 120,
+          "sourceHeight": 118
+        },
+        {
+          "name": "titles_title_album_tools_approved_original",
+          "embedded": true,
+          "sourceWidth": 554,
+          "sourceHeight": 275
+        },
+        {
+          "name": "album__Face_clean_material",
+          "embedded": true,
+          "sourceWidth": 854,
+          "sourceHeight": 1286
+        },
+        {
+          "name": "album__Rim_original_material",
+          "embedded": true,
+          "sourceWidth": 911,
+          "sourceHeight": 1342
+        },
+        {
+          "name": "Workshop_scene_full_resolution",
+          "embedded": true,
+          "sourceWidth": 1448,
+          "sourceHeight": 1086
+        }
+      ],
+      "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\export\\psd\\album__production_v1_reopened.png"
+    },
+    "structure_verified": true,
+    "fidelity": {
+      "full_screen_ssim": 0.920861,
+      "ui_region_ssim": 0.883671,
+      "ui_region": [
+        84,
+        156,
+        996,
+        1688
+      ],
+      "ui_scope": "Tight popup/UI rectangle including its structural surfaces",
+      "ui_region_mean_absolute_rgb_error": 6.341503,
+      "target_sha256": "defbea978923de0dcc0820bb404a51877dcb9f66486c1ed920d18750840813a9",
+      "render_sha256": "2333469195d65fb75e38945bd2557b638f0e33fe58162f8f05009481773c8c80",
+      "reopen_pixels_identical": true,
+      "threshold_95_met": false
+    },
+    "verified_scope": "Saved PSD structure and identical reopened Photoshop render; fidelity limits remain explicitly recorded.",
+    "fidelity_verified": false
+  },
+  "reception__production_v1": {
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "layout_sha256": "7cb1572cc0d88ca7b9f3bdb6f04341a4c061d77bd8a1dcde6eccef042c6eae72",
+    "psd": "export/psd/reception__production_v1.psd",
+    "status": "built in Photoshop",
+    "layers": {
+      "ok": true,
+      "error": "",
+      "shape": 6,
+      "live_shapes": 5,
+      "effects": 5,
+      "effects_failed": 0,
+      "text": 8,
+      "smart": 11,
+      "group": 5,
+      "missing_fonts": []
+    },
+    "reference": "style/concepts/reception__approved.png",
+    "warnings": [
+      "Cảnh chi tiết được giữ dưới dạng Smart Object gốc; chưa vẽ lại hoàn toàn bằng shape.",
+      "Font ordinary copy: Arial và Nunito là lựa chọn so khớp, không khẳng định font gốc của ảnh sinh.",
+      "Vùng UI chưa đạt SSIM0.95 so với demo; không chứng nhận đạt ngưỡng tương đồng95%."
+    ],
+    "generated_image_count": 0,
+    "psd_sha256": "bc1559f0e05dd2b0b500c8200c6f7cbde8dc56ba9d0b7f7fdbe017f1f3cead3c",
+    "reopened_verification": {
+      "path": "C:/Users/lanhl/.codex/game-ui-kit/workspaces/AS94/ui_art/as94/export/psd/reception__production_v1.psd",
+      "width": 1080,
+      "height": 1920,
+      "shapes": 6,
+      "vector_masks": 6,
+      "text": 8,
+      "smart": 11,
+      "embedded": 11,
+      "linked": 0,
+      "groups": 5,
+      "effects": 5,
+      "fonts": [
+        "ArialMT",
+        "Arial-BoldMT"
+      ],
+      "details": [
+        {
+          "name": "Accept_lettering",
+          "embedded": true,
+          "sourceWidth": 423,
+          "sourceHeight": 87
+        },
+        {
+          "name": "reception__Button_accept_paint_original_material",
+          "embedded": true,
+          "sourceWidth": 673,
+          "sourceHeight": 199
+        },
+        {
+          "name": "reception__Button_accept_rim_original_material",
+          "embedded": true,
+          "sourceWidth": 704,
+          "sourceHeight": 236
+        },
+        {
+          "name": "Add_currency",
+          "embedded": true,
+          "sourceWidth": 56,
+          "sourceHeight": 69
+        },
+        {
+          "name": "Coin_original",
+          "embedded": true,
+          "sourceWidth": 104,
+          "sourceHeight": 104
+        },
+        {
+          "name": "titles_title_like_new_shop",
+          "embedded": true,
+          "sourceWidth": 605,
+          "sourceHeight": 328
+        },
+        {
+          "name": "buttons_btn_table",
+          "embedded": true,
+          "sourceWidth": 222,
+          "sourceHeight": 215
+        },
+        {
+          "name": "buttons_btn_no_ads",
+          "embedded": true,
+          "sourceWidth": 222,
+          "sourceHeight": 217
+        },
+        {
+          "name": "buttons_btn_orders",
+          "embedded": true,
+          "sourceWidth": 222,
+          "sourceHeight": 204
+        },
+        {
+          "name": "buttons_btn_settings",
+          "embedded": true,
+          "sourceWidth": 141,
+          "sourceHeight": 142
+        },
+        {
+          "name": "Reception_clean_scene_original",
+          "embedded": true,
+          "sourceWidth": 1080,
+          "sourceHeight": 1920
+        }
+      ],
+      "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\export\\psd\\reception__production_v1_reopened.png"
+    },
+    "structure_verified": true,
+    "fidelity": {
+      "full_screen_ssim": 0.965715,
+      "ui_region_ssim": 0.878981,
+      "ui_region": [
+        0,
+        0,
+        1080,
+        1920
+      ],
+      "ui_scope": "Union of visible UI sprite alpha, excluding unrelated scenery and ad placeholder",
+      "ui_region_mean_absolute_rgb_error": 7.794707,
+      "target_sha256": "99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b",
+      "render_sha256": "fac8c1279df9c79260a37a6412a3eec644ff04b04b49fc53bf1605d72794b93c",
+      "reopen_pixels_identical": true,
+      "threshold_95_met": false
+    },
+    "verified_scope": "Saved PSD structure and identical reopened Photoshop render; fidelity limits remain explicitly recorded.",
+    "fidelity_verified": false
+  },
+  "pause__production_v1": {
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "layout_sha256": "ddb55ae55a0acb0a42edfee63d749263c23edeaadb1983678a87c10dedf6ed05",
+    "psd": "export/psd/pause__production_v1.psd",
+    "status": "built in Photoshop",
+    "layers": {
+      "ok": true,
+      "error": "",
+      "shape": 17,
+      "live_shapes": 17,
+      "effects": 13,
+      "effects_failed": 0,
+      "text": 4,
+      "smart": 21,
+      "group": 8,
+      "missing_fonts": []
+    },
+    "reference": "style/concepts/pause__approved.png",
+    "warnings": [
+      "Cảnh chi tiết được giữ dưới dạng Smart Object gốc; chưa vẽ lại hoàn toàn bằng shape.",
+      "Font ordinary copy: Arial và Nunito là lựa chọn so khớp, không khẳng định font gốc của ảnh sinh.",
+      "Vùng UI chưa đạt SSIM0.95 so với demo; không chứng nhận đạt ngưỡng tương đồng95%."
+    ],
+    "generated_image_count": 0,
+    "psd_sha256": "6adb958b2eecab6ccb5148188b7e8ba379ea6444b709f2ef7690b03d23f7d53b",
+    "reopened_verification": {
+      "path": "C:/Users/lanhl/.codex/game-ui-kit/workspaces/AS94/ui_art/as94/export/psd/pause__production_v1.psd",
+      "width": 1080,
+      "height": 1920,
+      "shapes": 17,
+      "vector_masks": 17,
+      "text": 4,
+      "smart": 21,
+      "embedded": 21,
+      "linked": 0,
+      "groups": 8,
+      "effects": 13,
+      "fonts": [
+        "ArialMT",
+        "Nunito-Black",
+        "Arial-BoldMT"
+      ],
+      "details": [
+        {
+          "name": "Home_symbol",
+          "embedded": true,
+          "sourceWidth": 112,
+          "sourceHeight": 109
+        },
+        {
+          "name": "Resume_lettering",
+          "embedded": true,
+          "sourceWidth": 345,
+          "sourceHeight": 70
+        },
+        {
+          "name": "pause__Button_resume_paint_original_material",
+          "embedded": true,
+          "sourceWidth": 507,
+          "sourceHeight": 175
+        },
+        {
+          "name": "pause__Button_resume_rim_original_material",
+          "embedded": true,
+          "sourceWidth": 527,
+          "sourceHeight": 203
+        },
+        {
+          "name": "pause__Button_home_paint_original_material",
+          "embedded": true,
+          "sourceWidth": 195,
+          "sourceHeight": 178
+        },
+        {
+          "name": "pause__Button_home_rim_original_material",
+          "embedded": true,
+          "sourceWidth": 217,
+          "sourceHeight": 203
+        },
+        {
+          "name": "pause__Toggle_thumb_original_material",
+          "embedded": true,
+          "sourceWidth": 108,
+          "sourceHeight": 108
+        },
+        {
+          "name": "pause__Sound_slider_thumb_original_material",
+          "embedded": true,
+          "sourceWidth": 96,
+          "sourceHeight": 98
+        },
+        {
+          "name": "pause__Sound_slider_fill_original_material",
+          "embedded": true,
+          "sourceWidth": 372,
+          "sourceHeight": 74
+        },
+        {
+          "name": "pause__Sound_slider_track_original_material",
+          "embedded": true,
+          "sourceWidth": 539,
+          "sourceHeight": 74
+        },
+        {
+          "name": "pause__Music_slider_thumb_original_material",
+          "embedded": true,
+          "sourceWidth": 96,
+          "sourceHeight": 98
+        },
+        {
+          "name": "pause__Music_slider_fill_original_material",
+          "embedded": true,
+          "sourceWidth": 372,
+          "sourceHeight": 75
+        },
+        {
+          "name": "pause__Music_slider_track_original_material",
+          "embedded": true,
+          "sourceWidth": 539,
+          "sourceHeight": 75
+        },
+        {
+          "name": "icon_vibrate",
+          "embedded": true,
+          "sourceWidth": 137,
+          "sourceHeight": 109
+        },
+        {
+          "name": "icon_sound",
+          "embedded": true,
+          "sourceWidth": 119,
+          "sourceHeight": 108
+        },
+        {
+          "name": "icon_music",
+          "embedded": true,
+          "sourceWidth": 99,
+          "sourceHeight": 109
+        },
+        {
+          "name": "icons_icon_close_pause_approved_original",
+          "embedded": true,
+          "sourceWidth": 130,
+          "sourceHeight": 132
+        },
+        {
+          "name": "titles_title_pause_tools_approved_original",
+          "embedded": true,
+          "sourceWidth": 605,
+          "sourceHeight": 353
+        },
+        {
+          "name": "pause__Face_clean_material",
+          "embedded": true,
+          "sourceWidth": 859,
+          "sourceHeight": 770
+        },
+        {
+          "name": "pause__Rim_original_material",
+          "embedded": true,
+          "sourceWidth": 912,
+          "sourceHeight": 835
+        },
+        {
+          "name": "Workshop_scene_full_resolution",
+          "embedded": true,
+          "sourceWidth": 1448,
+          "sourceHeight": 1086
+        }
+      ],
+      "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\export\\psd\\pause__production_v1_reopened.png"
+    },
+    "structure_verified": true,
+    "fidelity": {
+      "full_screen_ssim": 0.963606,
+      "ui_region_ssim": 0.924936,
+      "ui_region": [
+        81,
+        832,
+        999,
+        1876
+      ],
+      "ui_scope": "Tight popup/UI rectangle including its structural surfaces",
+      "ui_region_mean_absolute_rgb_error": 4.079342,
+      "target_sha256": "ef92651488f1f5255aa077699c8160474e6d1e7d1d7b34f0e7037130f3644c90",
+      "render_sha256": "795bdec45eefadfc0460465618f709bf8e652ecd6948a848300746fbbf1bc77d",
+      "reopen_pixels_identical": true,
+      "threshold_95_met": false
+    },
+    "verified_scope": "Saved PSD structure and identical reopened Photoshop render; fidelity limits remain explicitly recorded.",
+    "fidelity_verified": false
+  },
+  "no_ads__production_v1": {
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "layout_sha256": "925730e777020e5b78681bfff31dc6d39b3c33bf1c37405dff0bc1ad3cdcac64",
+    "psd": "export/psd/no_ads__production_v1.psd",
+    "status": "built in Photoshop",
+    "layers": {
+      "ok": true,
+      "error": "",
+      "shape": 11,
+      "live_shapes": 10,
+      "effects": 9,
+      "effects_failed": 0,
+      "text": 10,
+      "smart": 18,
+      "group": 8,
+      "missing_fonts": []
+    },
+    "reference": "style/concepts/no_ads__approved.png",
+    "warnings": [
+      "Cảnh chi tiết được giữ dưới dạng Smart Object gốc; chưa vẽ lại hoàn toàn bằng shape.",
+      "Font ordinary copy: Arial và Nunito là lựa chọn so khớp, không khẳng định font gốc của ảnh sinh.",
+      "Vùng UI chưa đạt SSIM0.95 so với demo; không chứng nhận đạt ngưỡng tương đồng95%."
+    ],
+    "generated_image_count": 0,
+    "psd_sha256": "3cb2090b8e97a2058df2fe5a1bcff6b73044193b047ff90ecc0b47e1fdc7cd23",
+    "reopened_verification": {
+      "path": "C:/Users/lanhl/.codex/game-ui-kit/workspaces/AS94/ui_art/as94/export/psd/no_ads__production_v1.psd",
+      "width": 1080,
+      "height": 1920,
+      "shapes": 11,
+      "vector_masks": 11,
+      "text": 10,
+      "smart": 18,
+      "embedded": 18,
+      "linked": 0,
+      "groups": 8,
+      "effects": 9,
+      "fonts": [
+        "Nunito-Bold",
+        "ArialMT",
+        "Arial-BoldMT"
+      ],
+      "details": [
+        {
+          "name": "OK_lettering",
+          "embedded": true,
+          "sourceWidth": 150,
+          "sourceHeight": 79
+        },
+        {
+          "name": "no_ads__Button_ok_paint_original_material",
+          "embedded": true,
+          "sourceWidth": 670,
+          "sourceHeight": 147
+        },
+        {
+          "name": "no_ads__Button_ok_rim_original_material",
+          "embedded": true,
+          "sourceWidth": 702,
+          "sourceHeight": 180
+        },
+        {
+          "name": "icons_icon_close_no_ads_approved_original",
+          "embedded": true,
+          "sourceWidth": 147,
+          "sourceHeight": 144
+        },
+        {
+          "name": "titles_title_no_ads_premium_approved_original",
+          "embedded": true,
+          "sourceWidth": 770,
+          "sourceHeight": 556
+        },
+        {
+          "name": "no_ads__Face_clean_material",
+          "embedded": true,
+          "sourceWidth": 846,
+          "sourceHeight": 533
+        },
+        {
+          "name": "no_ads__Rim_original_material",
+          "embedded": true,
+          "sourceWidth": 912,
+          "sourceHeight": 600
+        },
+        {
+          "name": "Accept_lettering",
+          "embedded": true,
+          "sourceWidth": 423,
+          "sourceHeight": 87
+        },
+        {
+          "name": "reception__Button_accept_paint_original_material",
+          "embedded": true,
+          "sourceWidth": 673,
+          "sourceHeight": 199
+        },
+        {
+          "name": "reception__Button_accept_rim_original_material",
+          "embedded": true,
+          "sourceWidth": 704,
+          "sourceHeight": 236
+        },
+        {
+          "name": "Add_currency",
+          "embedded": true,
+          "sourceWidth": 56,
+          "sourceHeight": 69
+        },
+        {
+          "name": "Coin_original",
+          "embedded": true,
+          "sourceWidth": 104,
+          "sourceHeight": 104
+        },
+        {
+          "name": "titles_title_like_new_shop",
+          "embedded": true,
+          "sourceWidth": 605,
+          "sourceHeight": 328
+        },
+        {
+          "name": "buttons_btn_table",
+          "embedded": true,
+          "sourceWidth": 222,
+          "sourceHeight": 215
+        },
+        {
+          "name": "buttons_btn_no_ads",
+          "embedded": true,
+          "sourceWidth": 222,
+          "sourceHeight": 217
+        },
+        {
+          "name": "buttons_btn_orders",
+          "embedded": true,
+          "sourceWidth": 222,
+          "sourceHeight": 204
+        },
+        {
+          "name": "buttons_btn_settings",
+          "embedded": true,
+          "sourceWidth": 141,
+          "sourceHeight": 142
+        },
+        {
+          "name": "Reception_clean_scene_original",
+          "embedded": true,
+          "sourceWidth": 1080,
+          "sourceHeight": 1920
+        }
+      ],
+      "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\export\\psd\\no_ads__production_v1_reopened.png"
+    },
+    "structure_verified": true,
+    "fidelity": {
+      "full_screen_ssim": 0.93488,
+      "ui_region_ssim": 0.867647,
+      "ui_region": [
+        81,
+        498,
+        1002,
+        1396
+      ],
+      "ui_scope": "Tight popup/UI rectangle including its structural surfaces",
+      "ui_region_mean_absolute_rgb_error": 8.009928,
+      "target_sha256": "6f5df1c8183cfaca0a306f158253f4b8dd8f9b40ee79eb595d8a44b5d6d3dd2a",
+      "render_sha256": "7f86acdef55ed859f57bd48d1e552f89f27dd9fdd5c9094573540e9fdf91b0f2",
+      "reopen_pixels_identical": true,
+      "threshold_95_met": false
+    },
+    "verified_scope": "Saved PSD structure and identical reopened Photoshop render; fidelity limits remain explicitly recorded.",
+    "fidelity_verified": false
+  }
+}

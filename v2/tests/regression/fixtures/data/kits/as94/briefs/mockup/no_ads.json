@@ -1,0 +1,23 @@
+{
+  "screen": "no_ads",
+  "label": "No Ads",
+  "source_form": "briefs/mockup/full_after_reception.json",
+  "options": 2,
+  "ads": {
+    "placement": "none"
+  },
+  "popup_parent": "style/concepts/reception__approved.png",
+  "dim": 0.8,
+  "blur": 0,
+  "body_width": 912,
+  "side_margins": 84,
+  "note": "Giữ shell Settings đã duyệt; frame gradient vàng-cam-đỏ theo ảnh user; dụng cụ premium và No Ads emblem; thông báo chưa khả dụng, không thêm bán hàng.",
+  "source_roles": {
+    "ui": "style/foregrounds/settings_next_option_1.png",
+    "frame_gradient": "inputs/full/screens/no_ads/f7358d8822_image.png",
+    "function": "captures/no_ads/default.png",
+    "parent": "style/concepts/reception__approved.png"
+  },
+  "approved_concept": "style/concepts/no_ads__approved.png",
+  "approved_sha256": "6f5df1c8183cfaca0a306f158253f4b8dd8f9b40ee79eb595d8a44b5d6d3dd2a"
+}

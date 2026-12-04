@@ -1,0 +1,50 @@
+{
+  "size": [
+    1080,
+    1920
+  ],
+  "ads": {
+    "placement": "mrec",
+    "mrec_size": [
+      900,
+      750
+    ]
+  },
+  "ui_boxes": {
+    "popup_foreground": [
+      80,
+      832,
+      920,
+      1044
+    ],
+    "popup_body": [
+      84,
+      1032,
+      912,
+      840
+    ]
+  },
+  "actual_render": {
+    "source_size": [
+      1254,
+      1254
+    ],
+    "source_body_width": 1002,
+    "crop": [
+      121,
+      54,
+      1129,
+      1200
+    ],
+    "uniform_scale_from_fixed_width": 0.9101796407185628,
+    "x": 81,
+    "y": 832,
+    "w": 917,
+    "h": 1043,
+    "requested_body_left": 84,
+    "requested_body_right": 996,
+    "mrec_bottom": 790,
+    "topper_to_mrec_gap": 42
+  },
+  "method": "MREC reserved first; popup content reflowed without Support at fixed 912px body width. No scale-to-remaining-height."
+}

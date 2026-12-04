@@ -1,0 +1,1156 @@
+[
+  {
+    "id": "SPR-001",
+    "title": "Kit AS94 vẫn có sprite nút disabled dù không ai yêu cầu",
+    "rules": [
+      "SX-059",
+      "SX-060"
+    ],
+    "origin": "Audit S11 (E099, quyết định K3); corpus:AS94/ui_art/as94/manifest.json (chép nguyên byte vào fixture)",
+    "gate": "sprite.unrequested_states",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/sprite/as94_kit",
+      "sha256": null
+    },
+    "params": {
+      "state_suffixes": [
+        "_disabled",
+        "_pressed",
+        "_normal",
+        "_hover",
+        "_selected"
+      ],
+      "scan": "manifest element keys + file names",
+      "requested_states": [
+        "completed",
+        "available",
+        "locked"
+      ]
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "STATE_NOT_REQUESTED"
+    ],
+    "evidence": "manifest.json 60 element, có buttons/btn_mint_disabled và buttons/btn_yellow_disabled (derived_from btn_mint/btn_yellow, 1544x480 / 1544x484); state duy nhất được yêu cầu là state card trong briefs/mockup/album__review.json (completed, available, locked), không có disabled. Đếm ngày 04/12."
+  },
+  {
+    "id": "SPR-002",
+    "title": "Kit AS98 không có sprite state ngoài yêu cầu",
+    "rules": [
+      "SX-059"
+    ],
+    "origin": "corpus:AS98/ui_art/as98/manifest.json (chép nguyên byte)",
+    "gate": "sprite.unrequested_states",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/sprite/as98_kit",
+      "sha256": null
+    },
+    "params": {
+      "state_suffixes": [
+        "_disabled",
+        "_pressed",
+        "_normal",
+        "_hover",
+        "_selected"
+      ],
+      "scan": "manifest element keys + file names",
+      "requested_states": []
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "69 element, 0 khóa/tên file chứa _disabled hay _pressed (grep -c = 0)."
+  },
+  {
+    "id": "SPR-003",
+    "title": "Sprite Close AS98 82x85 không chia hết cho 4",
+    "rules": [
+      "SX-038"
+    ],
+    "origin": "Audit S02 (E100, E107, quyết định S2); corpus:AS98/ui_art/as98/elements/settings_buttons_v2/btn_close.png",
+    "gate": "sprite.canvas_multiple_of_4",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as98/elements/settings_buttons_v2/btn_close.png",
+      "sha256": "cbe7f5d83e50b2903edad4c179a34e1e8c39a392a8746d2d42d6044b39837bcf"
+    },
+    "params": {
+      "multiple": 4
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "CANVAS_NOT_MULTIPLE_OF_4"
+    ],
+    "evidence": "82x85: w%4=2, h%4=1."
+  },
+  {
+    "id": "SPR-004",
+    "title": "Icon gem AS39 65x62 không chia hết cho 4",
+    "rules": [
+      "SX-038"
+    ],
+    "origin": "Audit S02 (quyết định S2); corpus:AS39/ui_art/hungry_worm/elements/icons/gem.png",
+    "gate": "sprite.canvas_multiple_of_4",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as39/elements/icons/gem.png",
+      "sha256": "d7af07a4d2bd0daabce0507ceb9695c6851601676dc99f4223a602143e3e6467"
+    },
+    "params": {
+      "multiple": 4
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "CANVAS_NOT_MULTIPLE_OF_4"
+    ],
+    "evidence": "65x62: w%4=1, h%4=2."
+  },
+  {
+    "id": "SPR-005",
+    "title": "Ảnh vũ khí AS98 đã giao (ZIP 4px) chia hết cho 4",
+    "rules": [
+      "SX-038"
+    ],
+    "origin": "E107; corpus:AS98/ui_art/as98/export/delivery/Weapons_All_4px/Weapons_All_4px/03_Additional_Weapons/weapon_07.png",
+    "gate": "sprite.canvas_multiple_of_4",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as98/delivery/03_Additional_Weapons/weapon_07.png",
+      "sha256": "2bf96c62288dd1913a520f1c59d0dc4a02e30412afbc35f9c5ea85b95e7e5552"
+    },
+    "params": {
+      "multiple": 4
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "132x56: w%4=0, h%4=0; weapon_images_4px_qa.json ghi all_dimensions_divisible_by_4=true."
+  },
+  {
+    "id": "SPR-006",
+    "title": "Nút Accept AS94 còn lề trong suốt thừa (chưa trim)",
+    "rules": [
+      "SX-038"
+    ],
+    "origin": "Audit S02/S04 (E100, E103); corpus:AS94/ui_art/as94/elements/buttons/btn_accept.png",
+    "gate": "sprite.trim_margin",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/buttons/btn_accept.png",
+      "sha256": "47e4284bf89f7ed65f5ead396734301804442d6b868479a04a0bcc50f2c273ac"
+    },
+    "params": {
+      "alpha_threshold": 0,
+      "max_margin_per_edge_px": 3,
+      "max_margin_per_axis_px": 3
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "UNTRIMMED_MARGIN"
+    ],
+    "evidence": "808x340; bbox alpha>0 cách mép L21 T34 R21 B6 px, tổng lề trục X 42, trục Y 40 (ngưỡng 3)."
+  },
+  {
+    "id": "SPR-007",
+    "title": "Mô tả No Ads Available AS94 lề ngang ~95 px",
+    "rules": [
+      "SX-038"
+    ],
+    "origin": "Audit S02/S04; corpus:AS94/ui_art/as94/elements/labels/label_no_ads_available_description.png",
+    "gate": "sprite.trim_margin",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/labels/label_no_ads_available_description.png",
+      "sha256": "4233eb94c4dee05aab510d33fad20d84104f5c32c0060a8933ed6e6bc51b552f"
+    },
+    "params": {
+      "alpha_threshold": 0,
+      "max_margin_per_edge_px": 3,
+      "max_margin_per_axis_px": 3
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "UNTRIMMED_MARGIN"
+    ],
+    "evidence": "944x176; lề L96 T12 R93 B5 px, tổng trục X 189, trục Y 17."
+  },
+  {
+    "id": "SPR-008",
+    "title": "Ảnh vũ khí AS98 cắt sát",
+    "rules": [
+      "SX-038"
+    ],
+    "origin": "corpus:AS98/.../03_Additional_Weapons/weapon_06.png",
+    "gate": "sprite.trim_margin",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as98/delivery/03_Additional_Weapons/weapon_06.png",
+      "sha256": "372a9a2391aa05ebf4d5775d7ac39466fa632072b32d47372b514bc72602a104"
+    },
+    "params": {
+      "alpha_threshold": 0,
+      "max_margin_per_edge_px": 3,
+      "max_margin_per_axis_px": 3
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "136x56; lề L1 T0 R2 B0, tổng trục X 3, trục Y 0."
+  },
+  {
+    "id": "SPR-009",
+    "title": "Biên: slider AS94 lề đúng 3 px mỗi trục vẫn đạt",
+    "rules": [
+      "SX-038"
+    ],
+    "origin": "corpus:AS94/ui_art/as94/elements/controls/bar_audio_pause_1.png (chỉ dùng để kiểm biên ngưỡng trim; sprite này lỗi gộp ở SPR khác)",
+    "gate": "sprite.trim_margin",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/controls/bar_audio_pause_1.png",
+      "sha256": "116a61523a03dd7d4ce04b84c2c9adeb72a0b6ca05d0f54f0cab12e106853bd5"
+    },
+    "params": {
+      "alpha_threshold": 0,
+      "max_margin_per_edge_px": 3,
+      "max_margin_per_axis_px": 3
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "600x120; lề L0 T0 R3 B3, tổng mỗi trục = 3 (bằng ngưỡng)."
+  },
+  {
+    "id": "SPR-010",
+    "title": "Icon NO ADS AS94 còn đốm alpha rời",
+    "rules": [
+      "SX-040"
+    ],
+    "origin": "Audit S04 (E103); corpus:AS94/ui_art/as94/elements/buttons/btn_no_ads.png",
+    "gate": "sprite.alpha_specks",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/buttons/btn_no_ads.png",
+      "sha256": "37e7b0122943d0ca97457e02e64c5b02da7a3fbf68879b052c41d76ff0d1548d"
+    },
+    "params": {
+      "alpha_threshold": 0,
+      "connectivity": 8,
+      "min_component_area_px": 64
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "ALPHA_SPECKS"
+    ],
+    "evidence": "8 thành phần liên thông alpha>0 (8-connected): thân 37655 px + 7 đốm rời tổng 41 px (21,14,2,1,1,1,1 px), alpha=1, nằm ở x40-52 y40-59 phía trên-trái biển ADS."
+  },
+  {
+    "id": "SPR-011",
+    "title": "Icon Sound (Settings) AS94 có 11 đốm rời và góc dính alpha",
+    "rules": [
+      "SX-040"
+    ],
+    "origin": "Audit S04; corpus:AS94/ui_art/as94/elements/icons/icon_sound_settings.png",
+    "gate": "sprite.alpha_specks",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/icons/icon_sound_settings.png",
+      "sha256": "0e19f06ee106eda7dba0d839295100fa1d89eb036b79814327ce03663b05670f"
+    },
+    "params": {
+      "alpha_threshold": 0,
+      "connectivity": 8,
+      "min_component_area_px": 64
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "ALPHA_SPECKS"
+    ],
+    "evidence": "14 thành phần; 11 thành phần < 64 px tổng 40 px, alpha tối đa 21; pixel góc (0,0) alpha=13 làm lề trái/trên = 0."
+  },
+  {
+    "id": "SPR-012",
+    "title": "Vũ khí AS98 một khối, không đốm",
+    "rules": [
+      "SX-040"
+    ],
+    "origin": "corpus:AS98/.../03_Additional_Weapons/weapon_07.png",
+    "gate": "sprite.alpha_specks",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as98/delivery/03_Additional_Weapons/weapon_07.png",
+      "sha256": "2bf96c62288dd1913a520f1c59d0dc4a02e30412afbc35f9c5ea85b95e7e5552"
+    },
+    "params": {
+      "alpha_threshold": 0,
+      "connectivity": 8,
+      "min_component_area_px": 64
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "1 thành phần liên thông alpha>0."
+  },
+  {
+    "id": "SPR-013",
+    "title": "Coin AS94 còn nền chữ nhật (alpha chưa cắt)",
+    "rules": [
+      "SX-038",
+      "SX-051"
+    ],
+    "origin": "Audit S12; corpus:AS94/ui_art/as94/export/psd/native_assets/Coin_original.png (vật liệu PSD screen Reception)",
+    "gate": "sprite.opaque_background",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/native_assets/Coin_original.png",
+      "sha256": "b6d8443d33e1ce72ab2c28518c4bf16bfe20aa78dc2a4522833888bde70bf37d"
+    },
+    "params": {
+      "roles_require_transparency": [
+        "icon",
+        "currency_icon",
+        "symbol",
+        "slider_thumb",
+        "item"
+      ],
+      "min_transparent_fraction": 0.01,
+      "corner_alpha_max": 0,
+      "declared_role": "currency_icon"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "OPAQUE_BACKGROUND"
+    ],
+    "evidence": "104x104, 100% pixel alpha=255, 0% pixel trong suốt; 4 góc alpha 255, RGB góc (150,198,231) và (178,164,159) là nền màn chứ không phải coin."
+  },
+  {
+    "id": "SPR-014",
+    "title": "Dấu cộng thanh tiền AS94 còn nền chữ nhật",
+    "rules": [
+      "SX-038",
+      "SX-051"
+    ],
+    "origin": "Audit S12; corpus:AS94/ui_art/as94/export/psd/native_assets/Add_currency.png",
+    "gate": "sprite.opaque_background",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/native_assets/Add_currency.png",
+      "sha256": "7dfda87c7ffb5c66723681e78cd122126d9aa903f36df85aee13c2d160541f1e"
+    },
+    "params": {
+      "roles_require_transparency": [
+        "icon",
+        "currency_icon",
+        "symbol",
+        "slider_thumb",
+        "item"
+      ],
+      "min_transparent_fraction": 0.01,
+      "corner_alpha_max": 0,
+      "declared_role": "symbol"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "OPAQUE_BACKGROUND"
+    ],
+    "evidence": "56x69, 100% alpha=255; RGB góc (251,241,220), (218,196,165) là nền kem của thanh, không thuộc nút cộng xanh."
+  },
+  {
+    "id": "SPR-015",
+    "title": "Thumb slider AS94 còn nền chữ nhật",
+    "rules": [
+      "SX-038",
+      "SX-051"
+    ],
+    "origin": "Audit S12/S08; corpus:AS94/ui_art/as94/export/psd/native_assets/pause_Music_slider_thumb_material.png",
+    "gate": "sprite.opaque_background",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/native_assets/pause_Music_slider_thumb_material.png",
+      "sha256": "88efcca8a2eb5a62a440efcb868e89d70a4370fc81848e16ffae3dd1376fb124"
+    },
+    "params": {
+      "roles_require_transparency": [
+        "icon",
+        "currency_icon",
+        "symbol",
+        "slider_thumb",
+        "item"
+      ],
+      "min_transparent_fraction": 0.01,
+      "corner_alpha_max": 0,
+      "declared_role": "slider_thumb"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "OPAQUE_BACKGROUND"
+    ],
+    "evidence": "96x98, 100% alpha=255; góc RGB (248,233,214) màu kem track; 2.4% pixel vàng của fill dính vào."
+  },
+  {
+    "id": "SPR-016",
+    "title": "Icon gold AS39 nền trong suốt",
+    "rules": [
+      "SX-038"
+    ],
+    "origin": "corpus:AS39/ui_art/hungry_worm/elements/icons/gold.png",
+    "gate": "sprite.opaque_background",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as39/elements/icons/gold.png",
+      "sha256": "f9525fbbf5b5350ae808d21999e1b74be40e8694d421e3ee6c1dc13df6a9ddc4"
+    },
+    "params": {
+      "roles_require_transparency": [
+        "icon",
+        "currency_icon",
+        "symbol",
+        "slider_thumb",
+        "item"
+      ],
+      "min_transparent_fraction": 0.01,
+      "corner_alpha_max": 0,
+      "declared_role": "currency_icon"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "69x71; 4 góc alpha 0; 17.2% pixel alpha=0."
+  },
+  {
+    "id": "SPR-017",
+    "title": "Fill slider AS94 dính một phần thumb",
+    "rules": [
+      "SX-051"
+    ],
+    "origin": "Audit S12; corpus:AS94/ui_art/as94/export/psd/native_assets/pause_Music_slider_fill_material.png",
+    "gate": "sprite.composite_parts",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/sprite/as94/native_assets/pause_Music_slider_fill_material.png",
+        "fixtures/sprite/as94/native_assets/pause_Music_slider_thumb_material.png"
+      ],
+      "sha256": [
+        "6163bf3f0721ef7b81cb4f861c8e3e1d308ef32aeedea5ebfb35a5577c27018e",
+        "88efcca8a2eb5a62a440efcb868e89d70a4370fc81848e16ffae3dd1376fb124"
+      ]
+    },
+    "params": {
+      "max_roles_per_sprite": 1,
+      "foreign_part_max_fraction": 0.01,
+      "declared_role": "slider_fill",
+      "sibling_roles": [
+        "slider_thumb"
+      ],
+      "note": "path[0] là sprite cần kiểm, path[1] là part anh em dùng làm mẫu màu"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "FOREIGN_PART_IN_SPRITE"
+    ],
+    "evidence": "372x75; 11.7% pixel hiển thị (3272 px) là xanh của thumb (B>R+60, B>G+20), dồn ở cột x323-371; thumb mẫu có 79.1% pixel cùng màu xanh."
+  },
+  {
+    "id": "SPR-018",
+    "title": "Slider Pause AS94 gộp track + fill + thumb",
+    "rules": [
+      "SX-051"
+    ],
+    "origin": "Audit S08 (E104); corpus:AS94/ui_art/as94/elements/controls/bar_audio_pause_1.png",
+    "gate": "sprite.composite_parts",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/controls/bar_audio_pause_1.png",
+      "sha256": "116a61523a03dd7d4ce04b84c2c9adeb72a0b6ca05d0f54f0cab12e106853bd5"
+    },
+    "params": {
+      "max_roles_per_sprite": 1,
+      "foreign_part_max_fraction": 0.01,
+      "declared_role": "slider",
+      "expected_parts": [
+        "track",
+        "fill",
+        "thumb"
+      ]
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "COMPOSITE_SPRITE"
+    ],
+    "evidence": "Một PNG 600x120 chứa ba vùng màu: vàng (fill) 56.5%, kem (track) 20.6%, xanh (thumb) 18.2% pixel hiển thị; layout pause__production_v1 chỉ có 1 item cho mỗi slider."
+  },
+  {
+    "id": "SPR-019",
+    "title": "Toggle Haptics AS94 gộp track + thumb + chữ ON",
+    "rules": [
+      "SX-051",
+      "SX-052"
+    ],
+    "origin": "Audit S08; corpus:AS94/ui_art/as94/elements/controls/toggle_haptics_on.png",
+    "gate": "sprite.composite_parts",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/controls/toggle_haptics_on.png",
+      "sha256": "8ff66686aebde9a160ec9864257223a19b0f3c2cebcc7a16ee34f1efff4330e4"
+    },
+    "params": {
+      "max_roles_per_sprite": 1,
+      "foreign_part_max_fraction": 0.01,
+      "declared_role": "toggle",
+      "expected_parts": [
+        "track",
+        "thumb",
+        "label"
+      ]
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "COMPOSITE_SPRITE"
+    ],
+    "evidence": "328x156; xanh lá (track) 56.8%, xanh dương (thumb) 32.7% pixel hiển thị, chữ ON nằm trên track; layout pause có 1 item duy nhất cho toggle."
+  },
+  {
+    "id": "SPR-020",
+    "title": "Thanh tiền AS94 gộp icon coin + nền + số + dấu cộng",
+    "rules": [
+      "SX-051",
+      "SX-052"
+    ],
+    "origin": "Audit S09 (E104); corpus:AS94/ui_art/as94/elements/currency/bar_balance.png",
+    "gate": "sprite.composite_parts",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/currency/bar_balance.png",
+      "sha256": "55ebe6299ff188e63012b52ee903dedc27e51a2bf68bcd6655d9a3182dc1c872"
+    },
+    "params": {
+      "max_roles_per_sprite": 1,
+      "foreign_part_max_fraction": 0.01,
+      "declared_role": "currency_bar",
+      "expected_parts": [
+        "frame",
+        "icon",
+        "amount_text",
+        "plus_button"
+      ]
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "COMPOSITE_SPRITE"
+    ],
+    "evidence": "364x180; vàng coin 26.5%, kem nền 36.0%, xanh lá nút cộng 14.1% pixel hiển thị, số 0 vẽ trong ảnh; assets.json ghi 'native labels retained'; layout reception có 0 item text."
+  },
+  {
+    "id": "SPR-021",
+    "title": "Card Album AS94 gộp frame + item + nhãn + nút PLAY",
+    "rules": [
+      "SX-051",
+      "SX-052"
+    ],
+    "origin": "Audit S06 (E104); corpus:AS94/ui_art/as94/elements/cards/card_rug.png",
+    "gate": "sprite.composite_parts",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/cards/card_rug.png",
+      "sha256": "a1371beacb9d53e1fe64d57dfd9b650860ebc4c62d11002db97cc1a91224af4f"
+    },
+    "params": {
+      "max_roles_per_sprite": 1,
+      "foreign_part_max_fraction": 0.01,
+      "declared_role": "card",
+      "expected_parts": [
+        "frame",
+        "illustration",
+        "caption_text",
+        "action_button"
+      ]
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "COMPOSITE_SPRITE"
+    ],
+    "evidence": "392x384 một PNG: frame xanh 20.6%, nút PLAY xanh lá 12.7% pixel hiển thị, minh họa thảm và chữ 'Rug' cùng ảnh; assets.json: 'Card content + illustration + caption/status remain native bitmap'."
+  },
+  {
+    "id": "SPR-022",
+    "title": "Track toggle AS98 tách riêng (không thumb, không chữ)",
+    "rules": [
+      "SX-051"
+    ],
+    "origin": "corpus:AS98/ui_art/as98/elements/settings_buttons_v2/toggle_on.png",
+    "gate": "sprite.composite_parts",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as98/elements/settings_buttons_v2/toggle_on.png",
+      "sha256": "cce4ce06041f717202e656be46090b2a236387978e97606bd40a10e4e810f549"
+    },
+    "params": {
+      "max_roles_per_sprite": 1,
+      "foreign_part_max_fraction": 0.01,
+      "declared_role": "toggle_track"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "144x88; chỉ thân vàng 69.8% + viền tối 13.3% pixel hiển thị; 0% xanh dương; không có thumb hay chữ (xem ảnh 04/12)."
+  },
+  {
+    "id": "SPR-023",
+    "title": "Thân nút Close AS98 tách khỏi ký hiệu",
+    "rules": [
+      "SX-051"
+    ],
+    "origin": "corpus:AS98/ui_art/as98/elements/settings_buttons_v2/btn_close.png",
+    "gate": "sprite.composite_parts",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as98/elements/settings_buttons_v2/btn_close.png",
+      "sha256": "cbe7f5d83e50b2903edad4c179a34e1e8c39a392a8746d2d42d6044b39837bcf"
+    },
+    "params": {
+      "max_roles_per_sprite": 1,
+      "foreign_part_max_fraction": 0.01,
+      "declared_role": "button_body"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "82x85 thân đỏ trơn, không có ký hiệu X hay chữ (xem ảnh 04/12); 1 thành phần alpha."
+  },
+  {
+    "id": "SPR-024",
+    "title": "Card teddy AS94 bị cắt cụt theo mask cuộn",
+    "rules": [
+      "SX-055",
+      "SX-057"
+    ],
+    "origin": "Audit S07 (E105); corpus:AS94/ui_art/as94/elements/cards/card_teddy_partial.png (+ card_rug làm instance anh em)",
+    "gate": "sprite.truncated_by_mask",
+    "input": {
+      "kind": "png_set",
+      "path": [
+        "fixtures/sprite/as94/elements/cards/card_teddy_partial.png",
+        "fixtures/sprite/as94/elements/cards/card_rug.png"
+      ],
+      "sha256": [
+        "ebe0c1f4eff7b7a7cf4e7bed099e524dce423ed12d2f2b0be4ebdf730a06feef",
+        "a1371beacb9d53e1fe64d57dfd9b650860ebc4c62d11002db97cc1a91224af4f"
+      ]
+    },
+    "params": {
+      "forbidden_name_regex": "_partial(_|$)",
+      "straight_cut_min_width_fraction": 0.95,
+      "straight_cut_rows": 3,
+      "instances_same_component_same_size": true
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "TRUNCATED_BY_MASK",
+      "PARTIAL_NAME"
+    ],
+    "evidence": "Tên *_partial; 392x220 so với card cùng component 392x384 (57%); 3 hàng alpha cuối (y216-218) đều rộng 389/392 px, y216 có 383 px alpha 255: cạnh dưới cắt thẳng hết chiều ngang; card_rug 3 hàng cuối chỉ rộng 331, 325, 319 px (thu hẹp do góc bo)."
+  },
+  {
+    "id": "SPR-025",
+    "title": "Card jacket AS94 bị cắt cụt theo mask cuộn",
+    "rules": [
+      "SX-055",
+      "SX-057"
+    ],
+    "origin": "Audit S07 (E105); corpus:AS94/ui_art/as94/elements/cards/card_jacket_partial.png",
+    "gate": "sprite.truncated_by_mask",
+    "input": {
+      "kind": "png_set",
+      "path": [
+        "fixtures/sprite/as94/elements/cards/card_jacket_partial.png",
+        "fixtures/sprite/as94/elements/cards/card_rug.png"
+      ],
+      "sha256": [
+        "e620441c57d347b335dd7b11f546dcbff11e1dbcb895461c334406c577789f2a",
+        "a1371beacb9d53e1fe64d57dfd9b650860ebc4c62d11002db97cc1a91224af4f"
+      ]
+    },
+    "params": {
+      "forbidden_name_regex": "_partial(_|$)",
+      "straight_cut_min_width_fraction": 0.95,
+      "straight_cut_rows": 3,
+      "instances_same_component_same_size": true
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "TRUNCATED_BY_MASK",
+      "PARTIAL_NAME"
+    ],
+    "evidence": "Tên *_partial; 392x220 so với card cùng component 392x384; 3 hàng alpha cuối (y216-218) đều rộng 389/392 px, y216 có 383 px alpha 255 (cắt thẳng)."
+  },
+  {
+    "id": "SPR-026",
+    "title": "Card rug AS94 đầy đủ hình",
+    "rules": [
+      "SX-055"
+    ],
+    "origin": "corpus:AS94/ui_art/as94/elements/cards/card_rug.png (chỉ kiểm cắt cụt; card này lỗi gộp ở ca composite)",
+    "gate": "sprite.truncated_by_mask",
+    "input": {
+      "kind": "png_set",
+      "path": [
+        "fixtures/sprite/as94/elements/cards/card_rug.png"
+      ],
+      "sha256": [
+        "a1371beacb9d53e1fe64d57dfd9b650860ebc4c62d11002db97cc1a91224af4f"
+      ]
+    },
+    "params": {
+      "forbidden_name_regex": "_partial(_|$)",
+      "straight_cut_min_width_fraction": 0.95,
+      "straight_cut_rows": 3,
+      "instances_same_component_same_size": true
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "392x384; 3 hàng alpha cuối (y379-381) rộng 331, 325, 319 px (84%, 83%, 81% chiều ngang), thu hẹp dần do góc bo, không cắt thẳng."
+  },
+  {
+    "id": "SPR-027",
+    "title": "Năm sprite Close AS94, mỗi màn crop lại, không có master chung",
+    "rules": [
+      "SX-023",
+      "SX-141"
+    ],
+    "origin": "Audit S10 (E106, quyết định S3); corpus:AS94/ui_art/as94/elements/icons/icon_close_*.png",
+    "gate": "sprite.near_duplicate_masters",
+    "input": {
+      "kind": "png_set",
+      "path": [
+        "fixtures/sprite/as94/elements/icons/icon_close_album.png",
+        "fixtures/sprite/as94/elements/icons/icon_close_no_ads.png",
+        "fixtures/sprite/as94/elements/icons/icon_close_no_ads_available.png",
+        "fixtures/sprite/as94/elements/icons/icon_close_pause.png",
+        "fixtures/sprite/as94/elements/icons/icon_close_settings.png"
+      ],
+      "sha256": [
+        "a04cb9f2a594e29777aa255a27dfbedb1b7262844c6d1ae6837814dd97c05ede",
+        "79b9f59fc4443a6b0325ca74980e1f75bc61b5237e9358b1e81f58a2513cf9ae",
+        "b38c2f0f4062966fe03b9f73273a6c581421aae71477482fe99b5c06e9a05001",
+        "7bf6a2c398298c95331163f99ae69f7815580e6b573f746721c4686d14f595ff",
+        "49bf4ca366ae0cfade87ddb7c4a167e422ee7ffef766bbfbbc2d6fe371dcecd1"
+      ]
+    },
+    "params": {
+      "method": "crop bbox(alpha>=128); resize 128x128 LANCZOS; composite lên RGB(128,128,128); grayscale; imagehash.phash hash_size=8 (64 bit)",
+      "phash_max_distance": 6,
+      "per_screen_name_rule": "<function>_<x>_<screen> lặp ở >1 màn mà không có master chung",
+      "screens": [
+        "album",
+        "pause",
+        "settings",
+        "no_ads",
+        "no_ads_available",
+        "reception"
+      ]
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "NEAR_DUPLICATE_NO_MASTER",
+      "PER_SCREEN_COPY"
+    ],
+    "evidence": "5 file khác sha256; pHash (method) no_ads~no_ads_available 2, pause~settings 6, album~pause 10, album~settings 10; SSIM luma 128x128 no_ads~no_ads_available 0.972, pause~settings 0.918."
+  },
+  {
+    "id": "SPR-028",
+    "title": "Icon Music Pause và Settings AS94 gần trùng",
+    "rules": [
+      "SX-023"
+    ],
+    "origin": "Audit S10; corpus:AS94/ui_art/as94/elements/icons/icon_music.png, icon_music_settings.png",
+    "gate": "sprite.near_duplicate_masters",
+    "input": {
+      "kind": "png_set",
+      "path": [
+        "fixtures/sprite/as94/elements/icons/icon_music.png",
+        "fixtures/sprite/as94/elements/icons/icon_music_settings.png"
+      ],
+      "sha256": [
+        "9294798730be5e913d7bb07853d0db3bf5c72b1f982a5dac5d193bf9fb751071",
+        "c6fb32ea9036a0272e45a3bdc3965ab36c2d0643d14ddfffa2d5234230af4d57"
+      ]
+    },
+    "params": {
+      "method": "crop bbox(alpha>=128); resize 128x128 LANCZOS; composite lên RGB(128,128,128); grayscale; imagehash.phash hash_size=8 (64 bit)",
+      "phash_max_distance": 6,
+      "per_screen_name_rule": "<function>_<x>_<screen> lặp ở >1 màn mà không có master chung",
+      "screens": [
+        "album",
+        "pause",
+        "settings",
+        "no_ads",
+        "no_ads_available",
+        "reception"
+      ]
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "NEAR_DUPLICATE_NO_MASTER"
+    ],
+    "evidence": "112x112 và 136x148, sha256 khác; pHash (method) = 2, SSIM luma 128x128 0.893."
+  },
+  {
+    "id": "SPR-029",
+    "title": "Icon Sound Pause và Settings AS94: pHash 8 vượt ngưỡng 6, chỉ bắt được qua luật tên",
+    "rules": [
+      "SX-023"
+    ],
+    "origin": "Audit S10; corpus:AS94/ui_art/as94/elements/icons/icon_sound.png, icon_sound_settings.png",
+    "gate": "sprite.near_duplicate_masters",
+    "input": {
+      "kind": "png_set",
+      "path": [
+        "fixtures/sprite/as94/elements/icons/icon_sound.png",
+        "fixtures/sprite/as94/elements/icons/icon_sound_settings.png"
+      ],
+      "sha256": [
+        "e319a911e2184277a0e8da8bbafebb67885f785a97d601f8ac9274635a99641b",
+        "0e19f06ee106eda7dba0d839295100fa1d89eb036b79814327ce03663b05670f"
+      ]
+    },
+    "params": {
+      "method": "crop bbox(alpha>=128); resize 128x128 LANCZOS; composite lên RGB(128,128,128); grayscale; imagehash.phash hash_size=8 (64 bit)",
+      "phash_max_distance": 6,
+      "per_screen_name_rule": "<function>_<x>_<screen> lặp ở >1 màn mà không có master chung",
+      "screens": [
+        "album",
+        "pause",
+        "settings",
+        "no_ads",
+        "no_ads_available",
+        "reception"
+      ]
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "PER_SCREEN_COPY"
+    ],
+    "evidence": "Cùng thiết kế loa (xem ảnh 04/12) nhưng pHash (method) = 8 > 6, SSIM luma 128x128 0.857; tên icon_sound + icon_sound_settings là bản crop theo màn."
+  },
+  {
+    "id": "SPR-030",
+    "title": "Bốn icon khác thiết kế AS94 không bị coi là trùng",
+    "rules": [
+      "SX-023"
+    ],
+    "origin": "corpus:AS94/ui_art/as94/elements/icons/ (music, sound, vibrate, close_pause)",
+    "gate": "sprite.near_duplicate_masters",
+    "input": {
+      "kind": "png_set",
+      "path": [
+        "fixtures/sprite/as94/elements/icons/icon_music.png",
+        "fixtures/sprite/as94/elements/icons/icon_sound.png",
+        "fixtures/sprite/as94/elements/icons/icon_vibrate.png",
+        "fixtures/sprite/as94/elements/icons/icon_close_pause.png"
+      ],
+      "sha256": [
+        "9294798730be5e913d7bb07853d0db3bf5c72b1f982a5dac5d193bf9fb751071",
+        "e319a911e2184277a0e8da8bbafebb67885f785a97d601f8ac9274635a99641b",
+        "278eb3067ef48eeca1bba91c365b984b99782bb156a2fc9455bdf4be02a4d621",
+        "7bf6a2c398298c95331163f99ae69f7815580e6b573f746721c4686d14f595ff"
+      ]
+    },
+    "params": {
+      "method": "crop bbox(alpha>=128); resize 128x128 LANCZOS; composite lên RGB(128,128,128); grayscale; imagehash.phash hash_size=8 (64 bit)",
+      "phash_max_distance": 6,
+      "per_screen_name_rule": "<function>_<x>_<screen> lặp ở >1 màn mà không có master chung",
+      "screens": [
+        "album",
+        "pause",
+        "settings",
+        "no_ads",
+        "no_ads_available",
+        "reception"
+      ]
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "pHash (method) nhỏ nhất giữa các cặp = 28 (music~vibrate); không có tên lặp theo màn."
+  },
+  {
+    "id": "SPR-031",
+    "title": "Nút OK AS94 nướng chữ OK vào thân nút",
+    "rules": [
+      "SX-052"
+    ],
+    "origin": "Audit S05 (E102); corpus:AS94/ui_art/as94/elements/buttons/btn_ok.png",
+    "gate": "sprite.baked_text",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/buttons/btn_ok.png",
+      "sha256": "85697476613db79c76ef6e8cefb4bec130adfee9d7ab77c4a9e5ae89a3b87ef5"
+    },
+    "params": {
+      "detector": "ocr",
+      "min_ocr_confidence": 0.6,
+      "allowed_roles": [
+        "art",
+        "lettering",
+        "logo",
+        "title_art"
+      ],
+      "declared_role": "button"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "BAKED_TEXT"
+    ],
+    "evidence": "932x264 có chữ 'OK' trắng trên thân mint (xem ảnh 04/12); prompt button_bodies__request.json đòi thân 'no OK or other label'; layout no_ads__production_v1 có 0 item text."
+  },
+  {
+    "id": "SPR-032",
+    "title": "Nút giá AS94 nướng giá $0.12 vào thân nút",
+    "rules": [
+      "SX-052"
+    ],
+    "origin": "Audit S05; corpus:AS94/ui_art/as94/elements/buttons/btn_price_demo.png",
+    "gate": "sprite.baked_text",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/buttons/btn_price_demo.png",
+      "sha256": "3bbcce2b60db54c596ceb83b99001295d99d017bae0961920b211f4d27710bd6"
+    },
+    "params": {
+      "detector": "ocr",
+      "min_ocr_confidence": 0.6,
+      "allowed_roles": [
+        "art",
+        "lettering",
+        "logo",
+        "title_art"
+      ],
+      "declared_role": "button"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "BAKED_TEXT"
+    ],
+    "evidence": "932x264 có chữ '$0.12' trên thân vàng (xem ảnh 04/12); layout no_ads_available__production_v1 có 0 item text."
+  },
+  {
+    "id": "SPR-033",
+    "title": "Đoạn mô tả thường AS94 xuất thành PNG",
+    "rules": [
+      "SX-052"
+    ],
+    "origin": "Audit S05 (E102 'xuất cả text trên demo ra làm cái gì'); corpus:AS94/ui_art/as94/elements/labels/label_no_ads_available_description.png",
+    "gate": "sprite.baked_text",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/labels/label_no_ads_available_description.png",
+      "sha256": "4233eb94c4dee05aab510d33fad20d84104f5c32c0060a8933ed6e6bc51b552f"
+    },
+    "params": {
+      "detector": "ocr",
+      "min_ocr_confidence": 0.6,
+      "allowed_roles": [
+        "art",
+        "lettering",
+        "logo",
+        "title_art"
+      ],
+      "declared_role": "label"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "TEXT_EXPORTED_AS_SPRITE"
+    ],
+    "evidence": "944x176 chỉ gồm câu 'Remove ads for a smoother experience.' font thường (xem ảnh 04/12); 179 thành phần alpha (từng ký tự); layout có 0 item text."
+  },
+  {
+    "id": "SPR-034",
+    "title": "Thân nút mint AS94 trơn, không chữ",
+    "rules": [
+      "SX-052"
+    ],
+    "origin": "corpus:AS94/ui_art/as94/elements/buttons/btn_mint.png",
+    "gate": "sprite.baked_text",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/buttons/btn_mint.png",
+      "sha256": "c6a1325dedd5ce40d7b4f993c92c51938bfc9f819908c166478b9c967f8df7be"
+    },
+    "params": {
+      "detector": "ocr",
+      "min_ocr_confidence": 0.6,
+      "allowed_roles": [
+        "art",
+        "lettering",
+        "logo",
+        "title_art"
+      ],
+      "declared_role": "button_body"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "1544x480 thân trơn không ký tự (xem ảnh 04/12), sinh theo prompt 'no OK or other label'."
+  },
+  {
+    "id": "SPR-035",
+    "title": "Logo LIKE NEW SHOP AS94 là lettering trang trí, được giữ PNG",
+    "rules": [
+      "SX-052"
+    ],
+    "origin": "corpus:AS94/ui_art/as94/elements/titles/title_like_new_shop.png",
+    "gate": "sprite.baked_text",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/titles/title_like_new_shop.png",
+      "sha256": "0d6cb4ec4cff565a79547fcb0b34faad266ac53ed5e6df84b3386ba6b208b262"
+    },
+    "params": {
+      "detector": "ocr",
+      "min_ocr_confidence": 0.6,
+      "allowed_roles": [
+        "art",
+        "lettering",
+        "logo",
+        "title_art"
+      ],
+      "declared_role": "logo",
+      "label": "Like New Shop"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "640x364 logo chữ trang trí có chổi, bọt, sao; assets.json: 'Original decorated logo unchanged'."
+  },
+  {
+    "id": "SPR-036",
+    "title": "9-slice AS94 vẫn 'suggested' mà đã dùng kéo giãn trong layout",
+    "rules": [
+      "SX-067",
+      "SX-068",
+      "SX-143"
+    ],
+    "origin": "Quyết định S1; corpus:AS94/ui_art/as94/manifest.json + mockups/*__production_v1.json",
+    "gate": "sprite.nineslice_approved",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/sprite/as94_kit",
+      "sha256": null
+    },
+    "params": {
+      "required_status": "approved",
+      "require_canvas_sha256_match": true,
+      "require_preview_min_max": true
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "NINESLICE_NOT_APPROVED"
+    ],
+    "evidence": "6/6 nine_slice trong manifest có status 'suggested' (btn_mint, btn_mint_disabled, btn_yellow, btn_yellow_disabled, popup_blue, popup_premium), 0 'approved', không có canvas_sha256; popup_blue (border L114 T117 R112 B133) dùng mode 'nine' ở album 912x1352, pause 912x844, settings 912x788."
+  },
+  {
+    "id": "SPR-037",
+    "title": "Kit AS98 không dùng 9-slice nên không có border chờ duyệt",
+    "rules": [
+      "SX-067"
+    ],
+    "origin": "corpus:AS98/ui_art/as98/manifest.json",
+    "gate": "sprite.nineslice_approved",
+    "input": {
+      "kind": "kit",
+      "path": "fixtures/sprite/as98_kit",
+      "sha256": null
+    },
+    "params": {
+      "required_status": "approved",
+      "require_canvas_sha256_match": true,
+      "require_preview_min_max": true
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "69/69 element có nine_slice = null."
+  },
+  {
+    "id": "SPR-038",
+    "title": "Thân nút mint AS94 lớn gấp >2 lần chỗ dùng lớn nhất",
+    "rules": [
+      "SX-039"
+    ],
+    "origin": "Audit S02 (quyết định S2); corpus:AS94/ui_art/as94/elements/buttons/btn_mint.png; placement lấy từ btn_ok trong mockups/no_ads__production_v1.json (cùng thân mint)",
+    "gate": "sprite.optimal_size",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/as94/elements/buttons/btn_mint.png",
+      "sha256": "c6a1325dedd5ce40d7b4f993c92c51938bfc9f819908c166478b9c967f8df7be"
+    },
+    "params": {
+      "upscale_max_ratio": 1.0,
+      "oversize_max_ratio": 1.5,
+      "scale_probe": "so sprite với vùng nguồn ở các tỉ lệ 0.90-1.45 bước 0.01, chọn MAE RGB nhỏ nhất trên vùng alpha>=250",
+      "max_placement": [
+        729,
+        206
+      ],
+      "stretchable_axes": "x"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "OVERSIZED"
+    ],
+    "evidence": "1544x480 trong khi chỗ đặt lớn nhất của thân mint (btn_ok, no_ads) 729x206: gấp 2.12 lần ngang, 2.33 lần dọc (trục dọc không giãn); vùng giãn giữa 9-slice = 1544-234-235 = 1075 px."
+  },
+  {
+    "id": "SPR-039",
+    "title": "Sprite bị phóng to 2 lần so với nguồn (synthetic)",
+    "rules": [
+      "SX-039"
+    ],
+    "origin": "synthetic: weapon_07.png (corpus:AS98/.../03_Additional_Weapons/weapon_07.png) phóng 2x NEAREST; chưa tìm được mẫu upscale thật trong corpus",
+    "gate": "sprite.optimal_size",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/sprite/synthetic/weapon_07__x2_nearest.png",
+        "fixtures/sprite/as98/delivery/03_Additional_Weapons/weapon_07.png"
+      ],
+      "sha256": [
+        "07139886a494b07f8cbdeee5334177e87e5b983c9645253f1898a2ab37f5cae5",
+        "2bf96c62288dd1913a520f1c59d0dc4a02e30412afbc35f9c5ea85b95e7e5552"
+      ]
+    },
+    "params": {
+      "upscale_max_ratio": 1.0,
+      "oversize_max_ratio": 1.5,
+      "scale_probe": "so sprite với nguồn ở tỉ lệ 0.5-4.0; path[0] là sprite, path[1] là nguồn"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "UPSCALED"
+    ],
+    "evidence": "264x112 = đúng 2.0x của nguồn 132x56; mỗi pixel nguồn thành khối 2x2."
+  },
+  {
+    "id": "SPR-040",
+    "title": "Icon Music AS94 đúng res nguồn, không thừa so với chỗ dùng",
+    "rules": [
+      "SX-039"
+    ],
+    "origin": "corpus:AS94/ui_art/as94/elements/icons/icon_music.png + crop nguyên pixel style/foregrounds/pause_popup_revision_1.png box [243,448,355,559] (theo briefs/production/assets.json)",
+    "gate": "sprite.optimal_size",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/sprite/as94/elements/icons/icon_music.png",
+        "fixtures/sprite/as94/source_crops/icon_music__pause_popup_revision_1__243_448_355_559.png"
+      ],
+      "sha256": [
+        "9294798730be5e913d7bb07853d0db3bf5c72b1f982a5dac5d193bf9fb751071",
+        "300ebb81d0d3cf239df23fdc7b48678a9dbd61f7df6f948a3dd3c3378c63127c"
+      ]
+    },
+    "params": {
+      "upscale_max_ratio": 1.0,
+      "oversize_max_ratio": 1.5,
+      "scale_probe": "so sprite với vùng nguồn ở các tỉ lệ 0.90-1.45 bước 0.01, chọn MAE RGB nhỏ nhất trên vùng alpha>=250",
+      "max_placement": [
+        102,
+        102
+      ]
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Sprite 112x112, nguồn 112x111; tỉ lệ khớp tốt nhất 1.00 (MAE RGB 0.8/255); chỗ đặt pause 102x102 nên sprite/chỗ đặt = 1.10 (<1.5)."
+  }
+]

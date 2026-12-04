@@ -1,0 +1,19 @@
+{
+  "measured_on": "2026-12-04",
+  "measured_by": "regression fixture builder (not written by the old skill)",
+  "source": "corpus:AS94/ui_art/as94/style/concepts/album__concept_2.png",
+  "source_sha256": "09e9cc18d5cba941ed103502dce053482a8b59339d44f6046a7f77421658fa0d",
+  "method": "Region x120..1010, y540..1660; cream mask R>215,G>200,B>170,R-B>10; non-cream opened 2 iterations; connected components with w>250 and h>120; boxes are [x, y, w, h] in canvas px. The inner green PLAY highlight component [577,630,286,167] is excluded.",
+  "size": [1080, 1920],
+  "component": "album_card",
+  "viewport_mask": null,
+  "scrollbar": true,
+  "card_boxes": {
+    "card_1": [148, 571, 370, 375],
+    "card_2": [540, 571, 364, 376],
+    "card_3": [148, 959, 370, 333],
+    "card_4": [541, 959, 364, 333],
+    "card_5": [148, 1306, 370, 333],
+    "card_6": [541, 1306, 364, 333]
+  }
+}

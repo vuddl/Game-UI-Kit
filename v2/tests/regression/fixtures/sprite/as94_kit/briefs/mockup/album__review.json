@@ -1,0 +1,18 @@
+{
+  "status": "draft-selection",
+  "options": 2,
+  "generation_count_this_screen": 2,
+  "generation_count_total": 8,
+  "sources": "briefs/mockup/album_prompts.json",
+  "background_operation": "original plate plus black alpha204 exactly once; blur0",
+  "english_copy": true,
+  "states": [
+    "completed replay50",
+    "available play",
+    "locked"
+  ],
+  "production_sprites_requested": false,
+  "visual_inspection": "Both complete composites inspected: English labels, consistent shell, visible three states, unclipped cards, no ads; native recreation of item illustrations, not source sprites.",
+  "layout_guide_errors": [],
+  "recommendation": "option2: distinct caption bands and stronger locked state contrast"
+}

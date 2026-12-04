@@ -1,0 +1,247 @@
+{
+  "form": "mockup",
+  "submitted": "2026-12-02T04:19:46+00:00",
+  "answers": {
+    "prototype_screens": {
+      "value": [
+        {
+          "choice": "shop",
+          "label": "Shop",
+          "files": [
+            {
+              "path": "inputs/mockup/prototype_screens/shop/db84da99d5_huaban_2675292321.jpg",
+              "name": "huaban-2675292321.jpg",
+              "note": ""
+            }
+          ],
+          "note": "tham khảo tất cả các thành phần ui và style",
+          "noteEdited": true,
+          "ads": {
+            "placement": "none"
+          }
+        }
+      ]
+    },
+    "wireframe": {
+      "value": [
+        {
+          "path": "captures/startup/initial.png",
+          "name": "initial.png",
+          "screen": "Travel Transition",
+          "screen_id": "travel_transition",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/tutorial/aim.png",
+          "name": "aim.png",
+          "screen": "Aim Tutorial",
+          "screen_id": "aim_tutorial",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/upgrade/home.png",
+          "name": "home.png",
+          "screen": "Pre-fight Upgrades",
+          "screen_id": "upgrades",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/guns/owned.png",
+          "name": "owned.png",
+          "screen": "Guns",
+          "screen_id": "guns",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/guns/special_weapons.png",
+          "name": "special_weapons.png",
+          "screen": "Special Weapons",
+          "screen_id": "special_weapons",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/guns/special_insufficient_gems.png",
+          "name": "special_insufficient_gems.png",
+          "screen": "Special Weapons",
+          "screen_id": "special_weapons",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/settings/home.png",
+          "name": "home.png",
+          "screen": "Settings",
+          "screen_id": "settings",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/settings/default.png",
+          "name": "default.png",
+          "screen": "Settings",
+          "screen_id": "settings",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/shop/home.png",
+          "name": "home.png",
+          "screen": "Shop",
+          "screen_id": "shop",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/no_ads/default.png",
+          "name": "default.png",
+          "screen": "No Ads Offer",
+          "screen_id": "no_ads",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/combat/knight.png",
+          "name": "knight.png",
+          "screen": "Campaign Combat",
+          "screen_id": "campaign_combat",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/combat/knight_later.png",
+          "name": "knight_later.png",
+          "screen": "Defeat Reward",
+          "screen_id": "defeat_reward",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/victory/reward_settled.png",
+          "name": "reward_settled.png",
+          "screen": "Weapon Unlock Transition",
+          "screen_id": "weapon_merge",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/victory/final.png",
+          "name": "final.png",
+          "screen": "Level Complete",
+          "screen_id": "level_complete",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/pvp/locked.png",
+          "name": "locked.png",
+          "screen": "PvP",
+          "screen_id": "pvp",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/pvp/locked_after_attempt.png",
+          "name": "locked_after_attempt.png",
+          "screen": "PvP",
+          "screen_id": "pvp",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/ads/fake_interstitial.png",
+          "name": "fake_interstitial.png",
+          "screen": "Interstitial Ad",
+          "screen_id": "fake_interstitial",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        }
+      ]
+    },
+    "kit": {
+      "value": {
+        "choice": "no",
+        "label": "Không"
+      }
+    },
+    "start": {
+      "value": {
+        "choice": "reference",
+        "label": "Có reference",
+        "files": [
+          {
+            "path": "inputs/mockup/start/reference/254b2580e5_huaban_2675266857.webp",
+            "name": "huaban-2675266857.webp",
+            "note": ""
+          },
+          {
+            "path": "inputs/mockup/start/reference/3d72cf6c0a_huaban_2675294144.jpg",
+            "name": "huaban-2675294144.jpg",
+            "note": ""
+          },
+          {
+            "path": "inputs/mockup/start/reference/db84da99d5_huaban_2675292321.jpg",
+            "name": "huaban-2675292321.jpg",
+            "note": ""
+          }
+        ],
+        "note": "tham khảo style và tất cả các thành phần ui, sử dụng lại môi trường, nhân vật không tạo mới",
+        "noteEdited": true
+      }
+    },
+    "colors": {
+      "value": ""
+    },
+    "theme": {
+      "value": {
+        "choice": "bright",
+        "label": "Sáng"
+      }
+    },
+    "ui_style": {
+      "value": {
+        "choice": "pixel",
+        "label": "Pixel"
+      }
+    },
+    "style_note": {
+      "value": ""
+    },
+    "background": {
+      "value": {
+        "choice": "generate",
+        "label": "Không, tự tạo background mới theo art style"
+      }
+    },
+    "background_targets": {
+      "value": ""
+    },
+    "options": {
+      "value": 2
+    }
+  },
+  "options": 2,
+  "screens": [
+    {
+      "screen": "shop",
+      "label": "Shop",
+      "note": "tham khảo tất cả các thành phần ui và style",
+      "files": [
+        {
+          "path": "inputs/mockup/prototype_screens/shop/db84da99d5_huaban_2675292321.jpg",
+          "name": "huaban-2675292321.jpg",
+          "note": ""
+        }
+      ],
+      "ads": {
+        "placement": "none"
+      },
+      "reference_role": "function",
+      "function_references": [
+        {
+          "screen": "shop",
+          "label": "Shop",
+          "note": "Screenshot prototype — tham chiếu chức năng",
+          "file": "captures/shop/home.png"
+        }
+      ]
+    }
+  ],
+  "presentation": "fullscreen",
+  "presentation_evidence": "màn shop này là 1 màn dull màn hình chứ không phải popup",
+  "generated_images": 4,
+  "drafts": [
+    "style/concepts/shop__concept_1__r2.png",
+    "style/concepts/shop__concept_2__r2.png"
+  ],
+  "style_override": "Exact colors and UI components from supplied references; overrides bright form setting",
+  "approved_concept": "style/concepts/shop__approved.png",
+  "approved_sha256": "ef3fe41829442d5eb36b38204aafb165b8d25cd8c7c35e75076fbc66a92fb6d7"
+}

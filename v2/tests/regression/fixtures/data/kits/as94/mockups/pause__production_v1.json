@@ -1,0 +1,140 @@
+{
+  "size": [
+    1080,
+    1920
+  ],
+  "title": "Pause",
+  "background": "backgrounds/bg_workshop_dim",
+  "reference": "style/concepts/pause__approved.png",
+  "font": "fonts/Atelier-Regular.ttf",
+  "items": [
+    {
+      "element": "popups/popup_blue",
+      "x": 84,
+      "y": 1032,
+      "group": "Panel",
+      "mode": "nine",
+      "w": 912,
+      "h": 844,
+      "border_scale": 0.7
+    },
+    {
+      "element": "titles/title_pause_tools",
+      "x": 261,
+      "y": 832,
+      "group": "Header",
+      "mode": "fit",
+      "w": 564,
+      "h": 331
+    },
+    {
+      "element": "icons/icon_close_pause",
+      "x": 834,
+      "y": 1061,
+      "group": "UI",
+      "mode": "fit",
+      "w": 138,
+      "h": 138
+    },
+    {
+      "element": "icons/icon_music",
+      "x": 192,
+      "y": 1191,
+      "group": "UI",
+      "mode": "fit",
+      "w": 102,
+      "h": 102
+    },
+    {
+      "element": "icons/icon_sound",
+      "x": 188,
+      "y": 1311,
+      "group": "UI",
+      "mode": "fit",
+      "w": 120,
+      "h": 106
+    },
+    {
+      "element": "icons/icon_vibrate",
+      "x": 187,
+      "y": 1435,
+      "group": "UI",
+      "mode": "fit",
+      "w": 131,
+      "h": 106
+    },
+    {
+      "element": "controls/bar_audio_pause_1",
+      "x": 344,
+      "y": 1192,
+      "group": "UI",
+      "mode": "fit",
+      "w": 546,
+      "h": 109
+    },
+    {
+      "element": "controls/bar_audio_pause_2",
+      "x": 344,
+      "y": 1308,
+      "group": "UI",
+      "mode": "fit",
+      "w": 546,
+      "h": 109
+    },
+    {
+      "element": "labels/label_haptics",
+      "x": 353,
+      "y": 1465,
+      "group": "UI",
+      "mode": "fit",
+      "w": 222,
+      "h": 51
+    },
+    {
+      "element": "controls/toggle_haptics_on",
+      "x": 616,
+      "y": 1422,
+      "group": "UI",
+      "mode": "fit",
+      "w": 299,
+      "h": 142
+    },
+    {
+      "element": "decor/divider_pause",
+      "x": 160,
+      "y": 1572,
+      "group": "UI",
+      "mode": "fit",
+      "w": 761,
+      "h": 15
+    },
+    {
+      "element": "buttons/btn_home_pause",
+      "x": 143,
+      "y": 1587,
+      "group": "UI",
+      "mode": "fit",
+      "w": 251,
+      "h": 248
+    },
+    {
+      "element": "buttons/btn_resume",
+      "x": 374,
+      "y": 1587,
+      "group": "UI",
+      "mode": "fit",
+      "w": 568,
+      "h": 248
+    },
+    {
+      "element": "guides/ad_mrec",
+      "x": 90,
+      "y": 40,
+      "group": "Ad placeholder",
+      "mode": "fit",
+      "w": 900,
+      "h": 750
+    }
+  ],
+  "background_profile": "briefs/backgrounds/production_workshop.json"
+}

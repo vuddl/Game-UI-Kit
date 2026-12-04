@@ -1,0 +1,376 @@
+{
+  "screens": [
+    {
+      "screen": "settings",
+      "label": "Settings",
+      "drafts": [
+        {
+          "id": "settings__concept_1",
+          "path": "style/concepts/settings__concept_1.png",
+          "foreground": "style/foregrounds/settings_popup_option_1.png",
+          "status": "draft",
+          "approved": false
+        },
+        {
+          "id": "settings__concept_2",
+          "path": "style/concepts/settings__concept_2.png",
+          "foreground": "style/foregrounds/settings_popup_option_2.png",
+          "status": "draft",
+          "approved": false
+        },
+        {
+          "id": "settings__concept_3",
+          "path": "style/concepts/settings__concept_3.png",
+          "foreground": "style/foregrounds/settings_next_option_1.png",
+          "status": "draft",
+          "approved": false,
+          "option": 1,
+          "style_source": "style/concepts/pause__approved.png"
+        },
+        {
+          "id": "settings__concept_4",
+          "path": "style/concepts/settings__concept_4.png",
+          "foreground": "style/foregrounds/settings_next_option_2.png",
+          "status": "draft",
+          "approved": false,
+          "option": 2,
+          "style_source": "style/concepts/pause__approved.png"
+        }
+      ],
+      "options": 2,
+      "status": "review",
+      "reference": "inputs/mockup/prototype_screens/settings/91e4763d6f_image.png",
+      "popup_parent": "style/backgrounds/settings_workshop_master.png",
+      "dim": 0.8,
+      "blur": 0,
+      "ads": {
+        "placement": "mrec",
+        "mrec_size": [
+          900,
+          750
+        ]
+      },
+      "selection_evidence": "Người dùng: Phương án 1 — cyan và mint",
+      "current_drafts": [
+        "style/concepts/settings__concept_3.png",
+        "style/concepts/settings__concept_4.png"
+      ],
+      "function_source": "captures/settings/reception.png",
+      "note": "Settings thực tế: Music, Sound, Continue; style kế thừa Pause đã duyệt.",
+      "side_margins": 84,
+      "body_width": 912,
+      "current_draft": "style/concepts/settings__concept_3.png",
+      "selected_option": 1,
+      "approved_demo": "style/concepts/settings__approved.png",
+      "approved_sha256": "9466b3373353d9b5dc8e649c080245c1184cf1f8408adf13aec5bef5d2d0a6a1",
+      "approval_snapshot": "style/approvals/settings/9466b3373353d9b5dc8e649c080245c1184cf1f8408adf13aec5bef5d2d0a6a1.png",
+      "evidence": "Người dùng: Chốt demo Settings phương án 1 mới — hai hàng thoáng, Music/Sound/Continue, MREC và lề84",
+      "group": "Shop"
+    },
+    {
+      "screen": "pause",
+      "label": "Pause",
+      "status": "review",
+      "options": 1,
+      "source_draft": "style/concepts/settings__concept_1.png",
+      "revision_brief": "briefs/mockup/concept_revisions/settings__concept_1.json",
+      "ads": {
+        "placement": "mrec",
+        "mrec_size": [
+          900,
+          750
+        ]
+      },
+      "side_margins": 84,
+      "body_width": 912,
+      "sprite_production_requested": false,
+      "current_draft": "style/concepts/pause__concept_1.png",
+      "drafts": [
+        {
+          "id": "pause__concept_1",
+          "path": "style/concepts/pause__concept_1.png",
+          "foreground": "style/foregrounds/pause_popup_revision_1.png",
+          "status": "draft",
+          "approved": false,
+          "revision_of": "style/concepts/settings__concept_1.png"
+        }
+      ],
+      "approved_demo": "style/concepts/pause__approved.png",
+      "approved_sha256": "ef92651488f1f5255aa077699c8160474e6d1e7d1d7b34f0e7037130f3644c90",
+      "approval_snapshot": "style/approvals/pause/ef92651488f1f5255aa077699c8160474e6d1e7d1d7b34f0e7037130f3644c90.png",
+      "evidence": "Người dùng chọn Chốt demo trong câu hỏi review bản Pause mới, thân912/lề84 và bỏ Support",
+      "group": "Gameplay"
+    },
+    {
+      "screen": "album",
+      "label": "Album",
+      "group": "Shop",
+      "drafts": [
+        {
+          "id": "album__concept_1",
+          "path": "style/concepts/album__concept_1.png",
+          "foreground": "style/foregrounds/album_option_1.png",
+          "status": "draft",
+          "approved": false,
+          "option": 1,
+          "style_source": "style/concepts/settings__approved.png"
+        },
+        {
+          "id": "album__concept_2",
+          "path": "style/concepts/album__concept_2.png",
+          "foreground": "style/foregrounds/album_option_2.png",
+          "status": "draft",
+          "approved": false,
+          "option": 2,
+          "style_source": "style/concepts/settings__approved.png"
+        },
+        {
+          "id": "album__concept_3",
+          "path": "style/concepts/album__concept_3.png",
+          "foreground": "style/foregrounds/album_revision_1_composed.png",
+          "status": "rejected-internal",
+          "approved": false,
+          "revision_of": "style/concepts/album__concept_2.png",
+          "revision_brief": "briefs/mockup/concept_revisions/album__concept_2.json",
+          "reason": "Surface seams in attempted local component reconstruction; not a valid reference."
+        },
+        {
+          "id": "album__concept_4",
+          "path": "style/concepts/album__concept_4.png",
+          "foreground": "style/foregrounds/album_revision_2.png",
+          "status": "draft",
+          "approved": false,
+          "revision_of": "style/concepts/album__concept_2.png",
+          "revision_brief": "briefs/mockup/concept_revisions/album__concept_2.json",
+          "geometry_guide": "preview/mockups/album_equal_card_guide.png"
+        }
+      ],
+      "status": "review",
+      "current_drafts": [
+        "style/concepts/album__concept_4.png"
+      ],
+      "options": 2,
+      "ads": {
+        "placement": "none"
+      },
+      "function_source": "captures/album/mixed_progress.png",
+      "popup_parent": "style/backgrounds/settings_workshop_master.png",
+      "dim": 0.8,
+      "blur": 0,
+      "side_margins": 84,
+      "body_width": 912,
+      "note": "User card references govern grid/frame; approved Settings/Pause govern popup shell. Item illustrations are recreated concept previews, not original game sprites.",
+      "selected_option": 2,
+      "current_draft": "style/concepts/album__concept_4.png",
+      "selection_evidence": "User selected Phương án2, not final approval",
+      "scrollbar": false,
+      "scroll_cue": "hard-masked partial third row",
+      "card_size": [
+        384,
+        376
+      ],
+      "locked_frame": "gray",
+      "revision_note": "No scrollbar; masked partial third row; equal card geometry based on first row.",
+      "approved_demo": "style/concepts/album__approved.png",
+      "approved_sha256": "defbea978923de0dcc0820bb404a51877dcb9f66486c1ed920d18750840813a9",
+      "approval_snapshot": "style/approvals/album/defbea978923de0dcc0820bb404a51877dcb9f66486c1ed920d18750840813a9.png",
+      "evidence": "User chose Chốt demo for Album revision concept4: equal card geometry, hard mask, gray locked frames"
+    },
+    {
+      "screen": "reception",
+      "label": "Reception",
+      "group": "Shop",
+      "drafts": [
+        {
+          "id": "reception__concept_1",
+          "path": "style/concepts/reception__concept_1.png",
+          "foreground": "style/foregrounds/reception_option_1.png",
+          "status": "draft",
+          "approved": false,
+          "option": 1
+        },
+        {
+          "id": "reception__concept_2",
+          "path": "style/concepts/reception__concept_2.png",
+          "foreground": "style/foregrounds/reception_option_2.png",
+          "status": "draft",
+          "approved": false,
+          "option": 2
+        },
+        {
+          "id": "reception__concept_3",
+          "path": "style/concepts/reception__concept_3.png",
+          "status": "draft",
+          "approved": false,
+          "revision_of": "style/concepts/reception__concept_2.png",
+          "revision_brief": "briefs/mockup/concept_revisions/reception__concept_2.json",
+          "composition_script": ".gui/compose_reception_revision.py"
+        }
+      ],
+      "status": "review",
+      "current_drafts": [
+        "style/concepts/reception__concept_3.png"
+      ],
+      "options": 2,
+      "ads": {
+        "placement": "banner",
+        "banner_edge": "bottom",
+        "banner_size": [
+          960,
+          150
+        ]
+      },
+      "function_source": "captures/reception/default.png",
+      "background": "style/backgrounds/reception_clean_ui_base.png",
+      "note": "Giữ nguyên nhân vật/background/logo/dialogue; chỉ controls theo4 reference; footer flavor text nhường vùng banner. Plus trên balance là artwork theo reference, chưa triển khai runtime.",
+      "current_draft": "style/concepts/reception__concept_3.png",
+      "selected_option": 2,
+      "selection_evidence": "User selected Phương án2, not final approval",
+      "revision_note": "Soft downward shadows, larger/taller ACCEPT, native logo enlarged and centered; dialogue reflowed below/right to prevent overlap.",
+      "approved_demo": "style/concepts/reception__approved.png",
+      "approved_sha256": "99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b",
+      "approval_snapshot": "style/approvals/reception/99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b.png",
+      "evidence": "User chose Chốt demo for Reception concept3: downward shadows, bigger ACCEPT, centered enlarged logo"
+    },
+    {
+      "screen": "no_ads",
+      "label": "No Ads",
+      "source_form": "briefs/mockup/full_after_reception.json",
+      "options": 2,
+      "ads": {
+        "placement": "none"
+      },
+      "popup_parent": "style/concepts/reception__approved.png",
+      "dim": 0.8,
+      "blur": 0,
+      "body_width": 912,
+      "side_margins": 84,
+      "note": "Giữ shell Settings đã duyệt; frame gradient vàng-cam-đỏ theo ảnh user; dụng cụ premium và No Ads emblem; thông báo chưa khả dụng, không thêm bán hàng.",
+      "source_roles": {
+        "ui": "style/foregrounds/settings_next_option_1.png",
+        "frame_gradient": "inputs/full/screens/no_ads/f7358d8822_image.png",
+        "function": "captures/no_ads/default.png",
+        "parent": "style/concepts/reception__approved.png"
+      },
+      "group": "Shop",
+      "drafts": [
+        {
+          "id": "no_ads__concept_1",
+          "path": "style/concepts/no_ads__concept_1.png",
+          "foreground": "style/foregrounds/no_ads_option_1.png",
+          "status": "draft",
+          "approved": false,
+          "option": 1,
+          "generation_request": "briefs/mockup/no_ads__generation_request_1.json"
+        },
+        {
+          "id": "no_ads__concept_2",
+          "path": "style/concepts/no_ads__concept_2.png",
+          "foreground": "style/foregrounds/no_ads_option_2.png",
+          "status": "draft",
+          "approved": false,
+          "option": 2,
+          "generation_request": "briefs/mockup/no_ads__generation_request_2.json"
+        }
+      ],
+      "status": "review",
+      "current_drafts": [
+        "style/concepts/no_ads__concept_1.png",
+        "style/concepts/no_ads__concept_2.png"
+      ],
+      "current_draft": "style/concepts/no_ads__concept_1.png",
+      "selected_option": 1,
+      "selection_evidence": "Người dùng chọn Phương án 1; chưa chốt demo",
+      "approved_demo": "style/concepts/no_ads__approved.png",
+      "approved_sha256": "6f5df1c8183cfaca0a306f158253f4b8dd8f9b40ee79eb595d8a44b5d6d3dd2a",
+      "approval_snapshot": "style/approvals/no_ads/6f5df1c8183cfaca0a306f158253f4b8dd8f9b40ee79eb595d8a44b5d6d3dd2a.png",
+      "evidence": "Người dùng chốt demo No Ads phương án1; yêu cầu riêng thêm bản Available $0.12"
+    },
+    {
+      "screen": "no_ads_available",
+      "label": "No Ads Available",
+      "group": "Shop",
+      "options": 1,
+      "scope_evidence": "User requested exactly one similar available variant with yellow button $0.12 after approving unavailable version.",
+      "description": "Remove ads for a smoother experience.",
+      "price_demo": "$0.12",
+      "ads": {
+        "placement": "none"
+      },
+      "popup_parent": "style/concepts/reception__approved.png",
+      "dim": 0.8,
+      "blur": 0,
+      "approved_ui_source": "style/concepts/no_ads__approved.png",
+      "native_source": "style/foregrounds/no_ads_option_1.png",
+      "status": "review",
+      "current_draft": "style/concepts/no_ads_available__concept_1.png",
+      "drafts": [
+        {
+          "id": "no_ads_available__concept_1",
+          "path": "style/concepts/no_ads_available__concept_1.png",
+          "foreground": "style/foregrounds/no_ads_available_option_1.png",
+          "approved": false,
+          "status": "draft",
+          "option": 1
+        }
+      ],
+      "approved_demo": "style/concepts/no_ads_available__approved.png",
+      "approved_sha256": "638009cd6faf82dfd6cecb04f194a742a1cd944233e9f5cc9f14f45e13d0383f",
+      "approval_snapshot": "style/approvals/no_ads_available/638009cd6faf82dfd6cecb04f194a742a1cd944233e9f5cc9f14f45e13d0383f.png",
+      "evidence": "Người dùng chốt bản No Ads Available: Remove ads for a smoother experience., nút vàng giá demo $0.12"
+    }
+  ],
+  "internal_sprites": {
+    "enabled": true,
+    "registry": "style/reusable_components.json"
+  },
+  "sprite_production": {
+    "requested": true,
+    "screens": [
+      "settings",
+      "pause",
+      "album",
+      "reception",
+      "no_ads",
+      "no_ads_available"
+    ],
+    "evidence": "User selected Tạo UI kit sprite then A — all six approved demos",
+    "source_approvals": {
+      "settings": "9466b3373353d9b5dc8e649c080245c1184cf1f8408adf13aec5bef5d2d0a6a1",
+      "pause": "ef92651488f1f5255aa077699c8160474e6d1e7d1d7b34f0e7037130f3644c90",
+      "album": "defbea978923de0dcc0820bb404a51877dcb9f66486c1ed920d18750840813a9",
+      "reception": "99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b",
+      "no_ads": "6f5df1c8183cfaca0a306f158253f4b8dd8f9b40ee79eb595d8a44b5d6d3dd2a",
+      "no_ads_available": "638009cd6faf82dfd6cecb04f194a742a1cd944233e9f5cc9f14f45e13d0383f"
+    },
+    "status": "assembled-base-review-ready",
+    "asset_count": 60,
+    "ui_sprite_count": 55,
+    "layout_count": 6,
+    "layouts": [
+      "settings__production_v1",
+      "pause__production_v1",
+      "album__production_v1",
+      "reception__production_v1",
+      "no_ads__production_v1",
+      "no_ads_available__production_v1"
+    ],
+    "comparison": "preview/production_comparison.jpg",
+    "qa": "qa_report.json",
+    "material_proof": "export/sprite_quality_report.json",
+    "generated_images_this_production": 3,
+    "supported_demo_size": [
+      1080,
+      1920
+    ],
+    "limitations": [
+      "Alternate-aspect UI simulations show anchor/position errors; not accepted responsive layouts.",
+      "Protected No Ads lower-screen backdrop is exact1080x1920 only.",
+      "Card preview illustrations/captions remain compound native bitmap resources; last-row hidden artwork is not reconstructed.",
+      "Distinctive button/title lettering remains artwork; Atelier font files retained for ordinary dialogue."
+    ]
+  },
+  "generated_image_count": 20,
+  "generation_backend": "built-in image_gen",
+  "style_anchor": "style/style_anchor.png"
+}

@@ -1,0 +1,11 @@
+{
+  "text": "Chọn hướng mỹ thuật cho Main Menu và Coin Shop",
+  "options": [
+    "Vườn đồ chơi",
+    "Bàn chơi arcade"
+  ],
+  "status": "superseded",
+  "created": "2026-11-30T07:02:10+00:00",
+  "evidence": "User invoked standalone $export with Main_Menu_Approved_02.png, superseding the old mockup art-direction question.",
+  "updated": "2026-12-01T10:57:25+00:00"
+}

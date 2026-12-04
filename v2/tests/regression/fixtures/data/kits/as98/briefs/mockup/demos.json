@@ -1,0 +1,609 @@
+{
+  "version": 1,
+  "style_anchor": "style/style_anchor.png",
+  "screens": [
+    {
+      "screen": "shop",
+      "label": "Shop",
+      "group": "Store",
+      "options": 2,
+      "drafts": [
+        "style/concepts/shop__concept_1__r2.png",
+        "style/concepts/shop__concept_2__r2.png"
+      ],
+      "current_draft": "style/concepts/shop__concept_2__r2.png",
+      "approved_demo": "style/concepts/shop__approved.png",
+      "status": "approved",
+      "presentation": "fullscreen",
+      "notes": "User explicitly confirmed fullscreen Shop, not popup. No parent backdrop/dim.",
+      "rejected_drafts": [
+        "style/concepts/shop__concept_1.png",
+        "style/concepts/shop__concept_2.png"
+      ],
+      "revision_evidence": "lÃ m mÃ u sáº¯c vÃ  cÃ¡c thÃ nh pháº§n ui y nhÆ° áº£nh reference mÃ  tÃ´i gá»­i",
+      "generated_images": 4,
+      "review_note": "Dark slate purple, thin stepped borders, flat yellow actions, compact English copy; offer data visually checked. Reference-guided recreation, no pixel identity or production 9-slice claimed. Fullscreen confirmed.",
+      "approved_sha256": "ef3fe41829442d5eb36b38204aafb165b8d25cd8c7c35e75076fbc66a92fb6d7",
+      "approval_snapshot": "style/approvals/shop/ef3fe41829442d5eb36b38204aafb165b8d25cd8c7c35e75076fbc66a92fb6d7.png",
+      "evidence": "chốt option 2",
+      "selected_option": 2
+    },
+    {
+      "screen": "guns",
+      "label": "Guns",
+      "group": "Equipment",
+      "options": 2,
+      "drafts": [
+        "style/concepts/guns__concept_1.png",
+        "style/concepts/guns__concept_2.png",
+        "style/concepts/guns__concept_1__r2.png",
+        "style/concepts/guns__concept_1__r3.png",
+        "style/concepts/guns__concept_1__r4.png",
+        "style/concepts/guns__concept_1__r5.png",
+        "style/concepts/guns__concept_1__r6.png",
+        "style/concepts/guns__concept_1__r7.png"
+      ],
+      "current_draft": "style/concepts/guns__concept_1__r7.png",
+      "approved_demo": "style/concepts/guns__approved.png",
+      "status": "approved",
+      "presentation": "fullscreen",
+      "visible_state": "Special Weapons; Arc selected locked; 0 gems; Starter Rifle equipped",
+      "generated_images": 7,
+      "review_note": "English and all nine catalog names/prices checked; Arc selected and locked distinct from Starter equipped; insufficient gem and IAP disabled explained; no original game files changed. Both concepts show Special Weapons tab, not Owned state. Weapon art reference-guided recreation, original sprite sources preserved.",
+      "selected_option": 1,
+      "selection_evidence": "option 1 chọn để sửa tiếp",
+      "revision_history": [
+        {
+          "source": "style/concepts/guns__concept_1.png",
+          "result": "style/concepts/guns__concept_1__r2.png",
+          "request": "preview right: larger weapon, remove unnecessary information",
+          "outside_changed_pixels": 0
+        },
+        {
+          "source": "style/concepts/guns__concept_1__r2.png",
+          "result": "style/concepts/guns__concept_1__r3.png",
+          "request": "Ảnh1: bỏ NEED 180 MORE GEMS; thiếu thì số gem đỏ. Ảnh2: bỏ STORE UNAVAILABLE, nút xám đủ thể hiện unavailable. Ảnh3: thêm chút nền như reference, chỉ nền pixel, không nhân vật/chữ.",
+          "outside_changed_pixels": 0
+        },
+        {
+          "source": "style/concepts/guns__concept_1__r3.png",
+          "result": "style/concepts/guns__concept_1__r4.png",
+          "request": "Open preview stage/divider, remove same-as-card frame; icon tabs with white-active gray-inactive, no yellow. Keep existing red cost/disabled action/stage. All outside masks exact.",
+          "outside_changed_pixels": 0
+        },
+        {
+          "source": "style/concepts/guns__concept_1__r4.png",
+          "result": "style/concepts/guns__concept_1__r5.png",
+          "request": "Preview requires distinct frame with hard-masked image, not blur; show lock icons beside locked gun names",
+          "outside_changed_pixels": 0
+        },
+        {
+          "source": "style/concepts/guns__concept_1__r5.png",
+          "result": "style/concepts/guns__concept_1__r6.png",
+          "request": "User exact preview reference: kiểu này này",
+          "reference": "inputs/mockup/guns_revision_6/user_preview_target.png",
+          "generated_images": 0,
+          "outside_changed_pixels": 0
+        },
+        {
+          "source": "style/concepts/guns__concept_1__r6.png",
+          "result": "style/concepts/guns__concept_1__r7.png",
+          "request": "icon lock hình vuông đi đừng làm shape tròn thế khó nhận diện; Remove corner X; one Back at upper left; remove duplicate Back to Upgrades on right.",
+          "outside_changed_pixels": 0,
+          "preview_preserved_exactly": true
+        }
+      ],
+      "approved_sha256": "e365bb4204cfb29b72f10bad76f094c98a60e4f07c23bd9523a18dc3aff42298",
+      "approval_snapshot": "style/approvals/guns/e365bb4204cfb29b72f10bad76f094c98a60e4f07c23bd9523a18dc3aff42298.png",
+      "evidence": "Chốt demo",
+      "approved_option": 1,
+      "approved_visible_state": "Special Weapons tab, Arc Carbine locked, balance0; Starter Rifle equipped"
+    },
+    {
+      "screen": "upgrades",
+      "label": "Pre-fight Upgrades",
+      "group": "Campaign",
+      "options": 2,
+      "drafts": [
+        "style/concepts/upgrades__hud_1.png",
+        "style/concepts/upgrades__hud_2.png",
+        "style/concepts/upgrades__hud_2__r2.png",
+        "style/concepts/upgrades__hud_2__r3.png",
+        "style/concepts/upgrades__hud_2__r4.png",
+        "style/concepts/upgrades__hud_2__r5.png",
+        "style/concepts/upgrades__hud_2__r6.png",
+        "style/concepts/upgrades__hud_2__r7.png"
+      ],
+      "current_draft": "style/concepts/upgrades__hud_2__r7.png",
+      "approved_demo": "style/concepts/upgrades__approved.png",
+      "status": "in_review",
+      "visible_state": "Observed wallet6, gems0, Lv0, costs5/5/20, PVPlockedMap2",
+      "generated_images": 12,
+      "rejected_drafts": [
+        "style/concepts/upgrades__concept_1.png",
+        "style/concepts/upgrades__concept_1__native.png",
+        "style/concepts/upgrades__concept_2__rejected_native.png"
+      ],
+      "presentation": "HUD on native full map",
+      "user_correction": "Main view full world/character; banner integrated HUD, no framed scene strip",
+      "review_note": "Corrected after explicit user feedback: full native scene preserved, no viewport frame; banner integrated top HUD, other controls edge overlays. Options differ in purchase button placement. Same observed price/affordability states.",
+      "selected_option": 2,
+      "selection_evidence": "Option 2: nút Upgrade bên phải thẻ",
+      "revision_history": [
+        {
+          "source": "style/concepts/upgrades__hud_2.png",
+          "result": "style/concepts/upgrades__hud_2__r2.png",
+          "request": "Transparent individual HUD bases; remove era/common bar; separated icons/currencies; labels below; Settings icon only; illustrated lockedMap2 aboveGuns;40px margins",
+          "generated_images": 2
+        },
+        {
+          "source": "style/concepts/upgrades__hud_2__r2.png",
+          "result": "style/concepts/upgrades__hud_2__r3.png",
+          "request": "Background opacity approximately65%; maintain previous requested layout; right edge aligned40px",
+          "generated_images": 0
+        },
+        {
+          "source": "style/concepts/upgrades__hud_2__r3.png",
+          "result": "style/concepts/upgrades__hud_2__r4.png",
+          "request": "tăng opacity lên tầm80%; Map2/Guns cấu trúc sắp xếp và độ dài tương tự",
+          "generated_images": 0
+        },
+        {
+          "source": "style/concepts/upgrades__hud_2__r4.png",
+          "result": "style/concepts/upgrades__hud_2__r5.png",
+          "request": "User explicitly wants newly generated icons, different colors; prior reuse insufficient",
+          "generated_images": 2,
+          "outside_icon_changed_pixels": 0
+        },
+        {
+          "source": "style/concepts/upgrades__hud_2__r5.png",
+          "result": "style/concepts/upgrades__hud_2__r6.png",
+          "request": "Regenerate Shop, No Ads and Settings icons per two attached annotated crops",
+          "generated_images": 3,
+          "outside_icon_changed_pixels": 0
+        },
+        {
+          "source": "style/concepts/upgrades__hud_2__r6.png",
+          "result": "style/concepts/upgrades__hud_2__r7.png",
+          "reference": "inputs/mockup/upgrades_revision_7/no_ads_user_reference.png",
+          "request": "User requested red prohibition icon with ADS lettering, converted to pixel style",
+          "native": "style\\references\\upgrades\\new_mode_icons\\no_ads_pixel_reference_native.png",
+          "crop_bbox": [
+            30,
+            42,
+            1224,
+            1236
+          ],
+          "display_size": [
+            68,
+            68
+          ],
+          "display_local_position": [
+            22,
+            8
+          ],
+          "generated_images": 1,
+          "outside_icon_changed_pixels": 0
+        }
+      ],
+      "approved_sha256": "e16059fb84e0c9e2e37333383fc66443b6632e6ea890eb1375e27381aa195236",
+      "approval_snapshot": "style/approvals/upgrades/e16059fb84e0c9e2e37333383fc66443b6632e6ea890eb1375e27381aa195236.png",
+      "evidence": "Chốt demo",
+      "approved_option": 2,
+      "approved_visible_state": "Ingame pre-fight HUD; gear6/gem0; LV0 upgrade prices5/5/20; Map2locked; new colored icons with reference-based pixel ADS icon",
+      "approval_scope": "Static layout, appearance, visible content and states. No runtime/device or game source changes."
+    },
+    {
+      "screen": "weapon_merge",
+      "label": "Weapon Unlock Transition",
+      "group": "Results",
+      "options": 2,
+      "drafts": [
+        "style/concepts/weapon_merge__concept_1.png",
+        "style/concepts/weapon_merge__concept_2.png"
+      ],
+      "current_draft": "style/concepts/weapon_merge__concept_1.png",
+      "approved_demo": "style/concepts/weapon_merge__approved.png",
+      "status": "in_review",
+      "presentation": "Result overlay over native dimmed map",
+      "generated_images": 2,
+      "brief": "briefs/mockup/full_after_hud.json",
+      "parent": "style/references/results/results_parent_clean_composite.png",
+      "dim_opacity": 0.8,
+      "blur": 0,
+      "note": "Image/VFX focused result demos; source original world pixels retained outside old HUD cleanup. Static keyframes; no source project changes.",
+      "selected_option": 1,
+      "selection_evidence": "weapon unlock option 1; level complete option 2",
+      "approved_sha256": "e690392fa2841d552ebb00206e56233debd3f50cfdb7efcd451b0f1a8e76f97b",
+      "approval_snapshot": "style/approvals/weapon_merge/e690392fa2841d552ebb00206e56233debd3f50cfdb7efcd451b0f1a8e76f97b.png",
+      "evidence": "chốt",
+      "approved_option": 1,
+      "approval_scope": "Static keyframe layout/appearance of automatic weapon assembly reveal. Cyan VFX, source brown carbine identity, independent top banner. Runtime animation not implemented."
+    },
+    {
+      "screen": "level_complete",
+      "label": "Level Complete",
+      "group": "Results",
+      "options": 2,
+      "drafts": [
+        "style/concepts/level_complete__concept_1.png",
+        "style/concepts/level_complete__concept_2.png",
+        "style/concepts/level_complete__concept_2__r2.png"
+      ],
+      "current_draft": "style/concepts/level_complete__concept_2__r2.png",
+      "approved_demo": "style/concepts/level_complete__approved.png",
+      "status": "in_review",
+      "presentation": "Result overlay over native dimmed map",
+      "generated_images": 2,
+      "brief": "briefs/mockup/full_after_hud.json",
+      "parent": "style/references/results/results_parent_clean_composite.png",
+      "dim_opacity": 0.8,
+      "blur": 0,
+      "note": "Image/VFX focused result demos; source original world pixels retained outside old HUD cleanup. Static keyframes; no source project changes.",
+      "selected_option": 2,
+      "selection_evidence": "weapon unlock option 1; level complete option 2",
+      "revision_history": [
+        {
+          "source": "style/concepts/level_complete__concept_2.png",
+          "result": "style/concepts/level_complete__concept_2__r2.png",
+          "request": "Align x1 and arrow horizontally through the center of the combined gears+x2 illustration",
+          "source_left_region": [
+            450,
+            560,
+            918,
+            814
+          ],
+          "vertical_offset": -72,
+          "target_visual_center_y": 646,
+          "generated_images": 0,
+          "outside_edit_region_changed_pixels": 0,
+          "gear_x2_title_caption_button_unchanged": true,
+          "notes": "Existing native pixel artwork moved as one group with attached motion trail. Feather limited to energy-only boundary."
+        }
+      ],
+      "approved_sha256": "691aee0243742625e3c9ef760cdf32dd70423c67603f1b01482060b6af72c376",
+      "approval_snapshot": "style/approvals/level_complete/691aee0243742625e3c9ef760cdf32dd70423c67603f1b01482060b6af72c376.png",
+      "evidence": "Chốt demo",
+      "approved_option": 2,
+      "approval_scope": "Static Level1 complete result with income x1 to x2, aligned x1/arrow to combined gears+x2 center, Continue and top banner. No runtime animation implemented."
+    },
+    {
+      "screen": "defeat_reward",
+      "label": "Defeat Reward",
+      "group": "Results",
+      "options": 2,
+      "drafts": [
+        "style/concepts/defeat_reward__concept_1.png",
+        "style/concepts/defeat_reward__concept_2.png",
+        "style/concepts/defeat_reward__concept_1__r2.png"
+      ],
+      "current_draft": "style/concepts/defeat_reward__concept_1__r2.png",
+      "approved_demo": "style/concepts/defeat_reward__approved.png",
+      "status": "in_review",
+      "presentation": "Reward overlay over native dimmed map",
+      "generated_images": 3,
+      "brief": "briefs/mockup/full_after_results.json",
+      "generation_plan": "briefs/mockup/rewards_generation_plan.json",
+      "dim_opacity": 0.8,
+      "blur": 0,
+      "scope_note": "Captured natural loss with NEW HIGHSCORE, base6 gear, video4x coins, Continue. 6m record captured.",
+      "selected_option": 1,
+      "selection_evidence": "User attached option1 crop and said choose this to revise",
+      "selection_reference": "inputs/mockup/defeat_selection/user_selected_defeat_option_1.png",
+      "revision_history": [
+        {
+          "source": "style/concepts/defeat_reward__concept_1.png",
+          "result": "style/concepts/defeat_reward__concept_1__r2.png",
+          "overlay": "style/concepts/defeat_reward__concept_1__r2__overlay.png",
+          "request_brief": "briefs/mockup/concept_revisions/defeat_reward__concept_1.json",
+          "reward_tile_reference": "inputs/revise/versions/defeat_reward_concept_1/263eff9d65_layer_3.png",
+          "changes": [
+            "COINS EARNED plain outlined lettering, no backing",
+            "One gear with count6 bottom-right inside stepped lavender/slate square frame",
+            "4X COINS golden yellow with film icon",
+            "CONTINUE blue with white letters"
+          ],
+          "generated_images": 1,
+          "parts": {
+            "coins_label": {
+              "native_crop": [
+                349,
+                28,
+                1118,
+                134
+              ],
+              "position": [
+                815,
+                584
+              ],
+              "size": [
+                290,
+                40
+              ],
+              "center": [
+                960,
+                604
+              ]
+            },
+            "reward_tile": {
+              "native_crop": [
+                494,
+                153,
+                954,
+                573
+              ],
+              "position": [
+                876,
+                644
+              ],
+              "size": [
+                168,
+                153
+              ],
+              "center": [
+                960,
+                720
+              ]
+            },
+            "ad_button": {
+              "native_crop": [
+                189,
+                594,
+                1260,
+                827
+              ],
+              "position": [
+                730,
+                810
+              ],
+              "size": [
+                460,
+                100
+              ],
+              "center": [
+                960,
+                860
+              ]
+            },
+            "continue_button": {
+              "native_crop": [
+                187,
+                839,
+                1260,
+                1070
+              ],
+              "position": [
+                728,
+                924
+              ],
+              "size": [
+                465,
+                100
+              ],
+              "center": [
+                960,
+                974
+              ]
+            }
+          },
+          "outside_requested_lower_stack_changed_pixels": 0,
+          "upper_title_shield_record_and_parent_preserved": true
+        }
+      ],
+      "approved_sha256": "195e8636ad6fa59e8893f01243671e70bb281d52d3c78578ea96bca132886c6d",
+      "approval_snapshot": "style/approvals/defeat_reward/195e8636ad6fa59e8893f01243671e70bb281d52d3c78578ea96bca132886c6d.png",
+      "evidence": "Chốt demo",
+      "approved_option": 1,
+      "approval_scope": "Static natural-loss reward state: NewBest6m,6gear, rewarded4X Coins gold, Continue blue, plain CoinsEarned, square framed reward tile. No runtime/source modifications."
+    },
+    {
+      "screen": "victory_reward",
+      "label": "Victory Reward",
+      "group": "Results",
+      "options": 2,
+      "drafts": [
+        "style/concepts/victory_reward__concept_1.png",
+        "style/concepts/victory_reward__concept_2.png"
+      ],
+      "current_draft": null,
+      "approved_demo": null,
+      "status": "awaiting_option_selection",
+      "presentation": "Reward overlay over native dimmed map",
+      "generated_images": 2,
+      "brief": "briefs/mockup/full_after_results.json",
+      "generation_plan": "briefs/mockup/rewards_generation_plan.json",
+      "dim_opacity": 0.8,
+      "blur": 0,
+      "scope_note": "New proposed Victory Reward visual variant, not a source-verified existing screen or logic change. Existing success flow proceeds to merge and Level Complete. Victory Continue is proposed next-step presentation; no rewarded-ad action invented for victory."
+    },
+    {
+      "screen": "no_ads",
+      "label": "No Ads Offer",
+      "group": "Store",
+      "options": 2,
+      "drafts": [
+        "style/concepts/no_ads__concept_1.png",
+        "style/concepts/no_ads__concept_2.png",
+        "style/concepts/no_ads__concept_1__r2.png",
+        "style/concepts/no_ads__concept_1__r3.png"
+      ],
+      "current_draft": "style/concepts/no_ads__concept_1__r3.png",
+      "approved_demo": "style/concepts/no_ads__approved.png",
+      "status": "in_review",
+      "presentation": "Modal popup on approved pre-fight HUD",
+      "generated_images": 4,
+      "brief": "briefs/mockup/full_after_defeat.json",
+      "generation_plan": "briefs/mockup/no_ads_generation_plan.json",
+      "parent": "style/references/no_ads/parent_hud_no_banner.png",
+      "dim_opacity": 0.8,
+      "blur": 0,
+      "visible_state": "Pre-purchase No Ads offer, captured price$9.99, permanent forced ads removal and rewarded videos remain available; no ad placement.",
+      "scope_note": "Static visual offer state only. Product availability/localized live pricing/owned/processing states not runtime-verified by this design task.",
+      "selected_option": 1,
+      "selection_evidence": "Option 1: popup ngang",
+      "revision_history": [
+        {
+          "source": "style/concepts/no_ads__concept_1.png",
+          "result": "style/concepts/no_ads__concept_1__r2.png",
+          "overlay": "style/concepts/no_ads__concept_1__r2__overlay.png",
+          "native": "style\\references\\no_ads\\no_ads__concept_1__r2__native.png",
+          "request": "Gold-yellow to purple gradient popup, make it a little more special",
+          "style_scope": "This No Ads popup draft only; first Shop global anchor remains unchanged",
+          "target_rect": [
+            400,
+            274,
+            1120,
+            532
+          ],
+          "source_crop": [
+            71,
+            55,
+            1704,
+            830
+          ],
+          "same_popup_geometry": true,
+          "generated_images": 1,
+          "outside_popup_changed_pixels": 0,
+          "parent_source": "style/references/no_ads/parent_hud_no_banner_dim80.png",
+          "notes": "Warm gold upper-left into vivid violet right/lower-right, transitioning rim and restrained stepped glints. Same content, icon, close/purchase roles and placement retained. No banner."
+        },
+        {
+          "source": "style/concepts/no_ads__concept_1__r2.png",
+          "result": "style/concepts/no_ads__concept_1__r3.png",
+          "overlay": "style/concepts/no_ads__concept_1__r3__overlay.png",
+          "request": "Remove decorative corner light streaks; retain gold-purple gradient and normal frame",
+          "generated_images": 1,
+          "native_corner_masks": [
+            [
+              [
+                100,
+                86
+              ],
+              [
+                228,
+                86
+              ],
+              [
+                228,
+                110
+              ],
+              [
+                149,
+                110
+              ],
+              [
+                149,
+                151
+              ],
+              [
+                100,
+                151
+              ]
+            ],
+            [
+              [
+                99,
+                257
+              ],
+              [
+                230,
+                257
+              ],
+              [
+                230,
+                321
+              ],
+              [
+                99,
+                321
+              ]
+            ],
+            [
+              [
+                1550,
+                733
+              ],
+              [
+                1674,
+                733
+              ],
+              [
+                1674,
+                800
+              ],
+              [
+                1550,
+                800
+              ]
+            ]
+          ],
+          "outside_corner_changed_pixels": 0,
+          "target_rect": [
+            400,
+            274,
+            1120,
+            532
+          ],
+          "parent": "style/references/no_ads/parent_hud_no_banner_dim80.png",
+          "invariants": "Popup geometry, text, ADS icon, divider, gold price and red close exact outside three small corner patches; original alpha retained."
+        }
+      ],
+      "approved_sha256": "90837e626a19ff0126b5d4fecd021a00c07c1d617d810e4429cd3dd7b7f8b116",
+      "approval_snapshot": "style/approvals/no_ads/90837e626a19ff0126b5d4fecd021a00c07c1d617d810e4429cd3dd7b7f8b116.png",
+      "evidence": "chốt demo này",
+      "approved_option": 1,
+      "approval_scope": "Static pre-purchase No Ads offer popup, gold-purple gradient without corner streaks, redADS/redX/gold9.99, explicit no ad placement. Runtime pricing/availability/owned states not validated."
+    },
+    {
+      "screen": "settings",
+      "label": "Settings",
+      "group": "System",
+      "options": 2,
+      "drafts": [
+        "style/concepts/settings__concept_1.png",
+        "style/concepts/settings__concept_2.png"
+      ],
+      "current_draft": "style/concepts/settings__concept_1.png",
+      "approved_demo": "style/concepts/settings__approved.png",
+      "status": "in_review",
+      "presentation": "Settings modal right with separated MREC left over approved HUD",
+      "generated_images": 2,
+      "brief": "briefs/mockup/full_after_no_ads.json",
+      "generation_plan": "briefs/mockup/settings_generation_plan.json",
+      "parent": "style/references/no_ads/parent_hud_no_banner.png",
+      "dim_opacity": 0.8,
+      "blur": 0,
+      "ads": {
+        "placement": "mrec",
+        "rect": [
+          40,
+          290,
+          600,
+          500
+        ]
+      },
+      "visible_state": "Haptics ON; Sound full; Restore Purchases, Join Us community and Close; no new settings invented.",
+      "selected_option": 1,
+      "selection_evidence": "Option 1: xep theo hang",
+      "approved_sha256": "2b68ece2efb30aa501b1c9693bc2ae2df850ac285e01585f78b69fb97c99ea05",
+      "approval_snapshot": "style/approvals/settings/2b68ece2efb30aa501b1c9693bc2ae2df850ac285e01585f78b69fb97c99ea05.png",
+      "evidence": "Chốt demo",
+      "approved_option": 1,
+      "approved_visible_state": "Haptics ON, Sound full slider, Restore Purchases and Join Us; MREC left separate",
+      "approval_scope": "Exact static1920x1080 image; no engine/source edits or runtime ad integration",
+      "figma_archive": {
+        "card_id": "31:2",
+        "image_id": "31:4",
+        "section_id": "9:2",
+        "session_id": "a66b0d86-4a8f-45a6-9e22-ffb448f50154",
+        "image_hash": "f1d2878d99b95d307284d5b45f33848ea9942a55",
+        "verified_screenshot": "preview/reference_review/settings/figma_approved_card.png"
+      }
+    }
+  ],
+  "internal_sprites": {
+    "enabled": true,
+    "registry": "style/reusable_components.json"
+  },
+  "sprite_production": null
+}

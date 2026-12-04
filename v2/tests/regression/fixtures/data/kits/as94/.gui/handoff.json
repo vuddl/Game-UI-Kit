@@ -1,0 +1,153 @@
+{
+  "updated": "2026-12-01T10:31:11+00:00",
+  "kit": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94",
+  "project_workflow": {
+    "input_mode": "prototype",
+    "project_path": "E:\\Projects\\AS94",
+    "figma_url": "https://www.figma.com/design/t6C654sbz9YLP1BxGEYlRU/AS94-Like-New-Shop?node-id=0-1&t=GxaLLhNNOsKadwSb-1",
+    "approved_demo_folder": "D:\\HONGLANH\\AS94\\Ai_Demo",
+    "exported_demo_folder": "D:\\AMUS\\DEV\\AS94\\UI",
+    "layout_workflow": "during_mockup"
+  },
+  "current": "export",
+  "runs": {
+    "setup": {
+      "status": "done",
+      "step": "Setup saved; surveyed 9 screens and first-step HUD for 26 orders; 89 captures retained; 64 selected sources synced and visually verified on configured Figma; deeper gameplay and ad outcomes explicitly unchecked",
+      "started": "2026-12-01T03:43:29+00:00",
+      "periods": 1,
+      "finished": "2026-12-01T04:03:53+00:00"
+    },
+    "mockup": {
+      "status": "paused",
+      "step": "User explicitly requested Tạo UI kit sprite; inventoried six approved demos and native foregrounds; screen scope clarification pending: all six approved demos or only two No Ads states; no generation authorized count planned yet",
+      "started": "2026-12-01T04:08:39+00:00",
+      "periods": 1
+    },
+    "export": {
+      "status": "active",
+      "step": "Đã tạo và bàn giao 4 PSD rà soát trong export/delivery/PSD cùng Fonts; mở lại Photoshop2027 xác nhận shape/effect/text và Smart Object nhúng, render trùng pixel. Export chưa hoàn tất: SSIM vùng UI Album88.37%, Reception87.90%, Pause92.49%, No Ads86.76% dưới95%; cảnh nền vẫn Smart Object thay vì vẽ lại hoàn toàn. Chi tiết export/verification_report.md. 0 ảnh AI sinh mới; chưa gọi done, không thay đổi project game.",
+      "started": "2026-12-01T09:57:16+00:00",
+      "periods": 1
+    }
+  },
+  "pending_question": null,
+  "form": null,
+  "screens": [
+    {
+      "value": "loading",
+      "label": "Loading",
+      "group": "Startup",
+      "hint": "chưa làm · Hiển thị thương hiệu và tiến độ tải.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "reception",
+      "label": "Reception",
+      "group": "Shop",
+      "hint": "đã chốt · Khách giao đồ, hiển thị yêu cầu, nhận đơn và truy cập Album / Settings / No Ads / Table.",
+      "status": "đã chốt"
+    },
+    {
+      "value": "album",
+      "label": "Album",
+      "group": "Shop",
+      "hint": "đã chốt · Duyệt 26 đơn và phân biệt đã hoàn thành, đã mở, đang khóa.",
+      "status": "đã chốt"
+    },
+    {
+      "value": "settings",
+      "label": "Settings",
+      "group": "Shop",
+      "hint": "đã chốt · Điều chỉnh Music / Sound và đóng popup.",
+      "status": "đã chốt"
+    },
+    {
+      "value": "no_ads",
+      "label": "No Ads",
+      "group": "Shop",
+      "hint": "đã chốt · Hiển thị thông tin tính khả dụng của bỏ quảng cáo.",
+      "status": "đã chốt"
+    },
+    {
+      "value": "replay",
+      "label": "Replay",
+      "group": "Shop",
+      "hint": "chưa làm · Thông báo chi phí 50 xu và tùy chọn quảng cáo khi thiếu xu.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "gameplay",
+      "label": "Gameplay",
+      "group": "Gameplay",
+      "hint": "chưa làm · Điều khiển công cụ theo từng tác vụ, hiển thị công cụ hiện tại / kế tiếp, phần trăm và Pause / Exit.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "pause",
+      "label": "Pause",
+      "group": "Gameplay",
+      "hint": "đã chốt · Tạm dừng và cung cấp Continue / Restart cùng thiết lập âm thanh.",
+      "status": "đã chốt"
+    },
+    {
+      "value": "result",
+      "label": "Result",
+      "group": "Completion",
+      "hint": "chưa làm · Hiển thị lời cảm ơn, thưởng xu, Before / After và Next Customer / Back to Shop.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "no_ads_available",
+      "label": "No Ads Available",
+      "group": "Shop",
+      "hint": "đã chốt",
+      "status": "đã chốt"
+    },
+    {
+      "value": "album__production_v1",
+      "label": "Album  Production V1",
+      "group": "Màn của dự án",
+      "hint": "chưa làm",
+      "status": "chưa làm"
+    },
+    {
+      "value": "no_ads__production_v1",
+      "label": "No Ads  Production V1",
+      "group": "Màn của dự án",
+      "hint": "chưa làm",
+      "status": "chưa làm"
+    },
+    {
+      "value": "no_ads_available__production_v1",
+      "label": "No Ads Available  Production V1",
+      "group": "Màn của dự án",
+      "hint": "chưa làm",
+      "status": "chưa làm"
+    },
+    {
+      "value": "pause__production_v1",
+      "label": "Pause  Production V1",
+      "group": "Màn của dự án",
+      "hint": "chưa làm",
+      "status": "chưa làm"
+    },
+    {
+      "value": "reception__production_v1",
+      "label": "Reception  Production V1",
+      "group": "Màn của dự án",
+      "hint": "chưa làm",
+      "status": "chưa làm"
+    },
+    {
+      "value": "settings__production_v1",
+      "label": "Settings  Production V1",
+      "group": "Màn của dự án",
+      "hint": "chưa làm",
+      "status": "chưa làm"
+    }
+  ],
+  "demo_register": "briefs/mockup/demos.json",
+  "sprite_masters": "style/reusable_components.json",
+  "sync_queue": "briefs/project_sync.json"
+}

@@ -1,0 +1,646 @@
+{
+  "elements": {
+    "backgrounds/bg_reception_clean": {
+      "file": "elements/backgrounds/bg_reception_clean.png",
+      "width": 1080,
+      "height": 1920,
+      "imported_from": "backgrounds__bg_reception_clean.png",
+      "has_transparency": false,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "backgrounds/bg_reception_popup_parent": {
+      "file": "elements/backgrounds/bg_reception_popup_parent.png",
+      "width": 1080,
+      "height": 1920,
+      "imported_from": "backgrounds__bg_reception_popup_parent.png",
+      "has_transparency": false,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "backgrounds/bg_workshop_dim": {
+      "file": "elements/backgrounds/bg_workshop_dim.png",
+      "width": 1080,
+      "height": 1920,
+      "imported_from": "backgrounds__bg_workshop_dim.png",
+      "has_transparency": false,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "buttons/btn_accept": {
+      "file": "elements/buttons/btn_accept.png",
+      "width": 808,
+      "height": 340,
+      "imported_from": "buttons__btn_accept.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "buttons/btn_continue": {
+      "file": "elements/buttons/btn_continue.png",
+      "width": 916,
+      "height": 244,
+      "imported_from": "buttons__btn_continue.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "buttons/btn_home_pause": {
+      "file": "elements/buttons/btn_home_pause.png",
+      "width": 276,
+      "height": 272,
+      "imported_from": "buttons__btn_home_pause.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "buttons/btn_mint": {
+      "file": "elements/buttons/btn_mint.png",
+      "width": 1544,
+      "height": 480,
+      "imported_from": "buttons__btn_mint.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": {
+        "status": "suggested",
+        "left": 234,
+        "bottom": 0,
+        "right": 235,
+        "top": 0,
+        "large_borders": []
+      }
+    },
+    "buttons/btn_mint_disabled": {
+      "file": "elements/buttons/btn_mint_disabled.png",
+      "width": 1544,
+      "height": 480,
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": {
+        "status": "suggested",
+        "left": 234,
+        "bottom": 0,
+        "right": 235,
+        "top": 0,
+        "large_borders": []
+      },
+      "derived_from": "buttons/btn_mint"
+    },
+    "buttons/btn_no_ads": {
+      "file": "elements/buttons/btn_no_ads.png",
+      "width": 260,
+      "height": 256,
+      "imported_from": "buttons__btn_no_ads.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "buttons/btn_ok": {
+      "file": "elements/buttons/btn_ok.png",
+      "width": 932,
+      "height": 264,
+      "imported_from": "buttons__btn_ok.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "buttons/btn_orders": {
+      "file": "elements/buttons/btn_orders.png",
+      "width": 260,
+      "height": 244,
+      "imported_from": "buttons__btn_orders.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "buttons/btn_price_demo": {
+      "file": "elements/buttons/btn_price_demo.png",
+      "width": 932,
+      "height": 264,
+      "imported_from": "buttons__btn_price_demo.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "buttons/btn_resume": {
+      "file": "elements/buttons/btn_resume.png",
+      "width": 624,
+      "height": 272,
+      "imported_from": "buttons__btn_resume.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "buttons/btn_settings": {
+      "file": "elements/buttons/btn_settings.png",
+      "width": 180,
+      "height": 180,
+      "imported_from": "buttons__btn_settings.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "buttons/btn_table": {
+      "file": "elements/buttons/btn_table.png",
+      "width": 260,
+      "height": 256,
+      "imported_from": "buttons__btn_table.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "buttons/btn_yellow": {
+      "file": "elements/buttons/btn_yellow.png",
+      "width": 1544,
+      "height": 484,
+      "imported_from": "buttons__btn_yellow.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": {
+        "status": "suggested",
+        "left": 227,
+        "bottom": 0,
+        "right": 230,
+        "top": 0,
+        "large_borders": []
+      }
+    },
+    "buttons/btn_yellow_disabled": {
+      "file": "elements/buttons/btn_yellow_disabled.png",
+      "width": 1544,
+      "height": 484,
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": {
+        "status": "suggested",
+        "left": 227,
+        "bottom": 0,
+        "right": 230,
+        "top": 0,
+        "large_borders": []
+      },
+      "derived_from": "buttons/btn_yellow"
+    },
+    "cards/card_denim_rescue": {
+      "file": "elements/cards/card_denim_rescue.png",
+      "width": 392,
+      "height": 384,
+      "imported_from": "cards__card_denim_rescue.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "cards/card_football_boots": {
+      "file": "elements/cards/card_football_boots.png",
+      "width": 392,
+      "height": 384,
+      "imported_from": "cards__card_football_boots.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "cards/card_jacket_partial": {
+      "file": "elements/cards/card_jacket_partial.png",
+      "width": 392,
+      "height": 220,
+      "imported_from": "cards__card_jacket_partial.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "cards/card_rug": {
+      "file": "elements/cards/card_rug.png",
+      "width": 392,
+      "height": 384,
+      "imported_from": "cards__card_rug.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "cards/card_soccer_ball": {
+      "file": "elements/cards/card_soccer_ball.png",
+      "width": 392,
+      "height": 384,
+      "imported_from": "cards__card_soccer_ball.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "cards/card_teddy_partial": {
+      "file": "elements/cards/card_teddy_partial.png",
+      "width": 392,
+      "height": 220,
+      "imported_from": "cards__card_teddy_partial.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "controls/bar_album_progress": {
+      "file": "elements/controls/bar_album_progress.png",
+      "width": 704,
+      "height": 76,
+      "imported_from": "controls__bar_album_progress.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "controls/bar_audio_pause_1": {
+      "file": "elements/controls/bar_audio_pause_1.png",
+      "width": 600,
+      "height": 120,
+      "imported_from": "controls__bar_audio_pause_1.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "controls/bar_audio_pause_2": {
+      "file": "elements/controls/bar_audio_pause_2.png",
+      "width": 600,
+      "height": 120,
+      "imported_from": "controls__bar_audio_pause_2.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "controls/bar_audio_settings_1": {
+      "file": "elements/controls/bar_audio_settings_1.png",
+      "width": 716,
+      "height": 132,
+      "imported_from": "controls__bar_audio_settings_1.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "controls/bar_audio_settings_2": {
+      "file": "elements/controls/bar_audio_settings_2.png",
+      "width": 716,
+      "height": 136,
+      "imported_from": "controls__bar_audio_settings_2.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "controls/toggle_haptics_on": {
+      "file": "elements/controls/toggle_haptics_on.png",
+      "width": 328,
+      "height": 156,
+      "imported_from": "controls__toggle_haptics_on.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "currency/bar_balance": {
+      "file": "elements/currency/bar_balance.png",
+      "width": 364,
+      "height": 180,
+      "imported_from": "currency__bar_balance.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "decor/divider_pause": {
+      "file": "elements/decor/divider_pause.png",
+      "width": 836,
+      "height": 16,
+      "imported_from": "decor__divider_pause.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "guides/ad_banner": {
+      "file": "elements/guides/ad_banner.png",
+      "width": 960,
+      "height": 152,
+      "imported_from": "guides__ad_banner.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "guides/ad_mrec": {
+      "file": "elements/guides/ad_mrec.png",
+      "width": 900,
+      "height": 752,
+      "imported_from": "guides__ad_mrec.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "icons/icon_close_album": {
+      "file": "elements/icons/icon_close_album.png",
+      "width": 140,
+      "height": 136,
+      "imported_from": "icons__icon_close_album.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "icons/icon_close_no_ads": {
+      "file": "elements/icons/icon_close_no_ads.png",
+      "width": 160,
+      "height": 160,
+      "imported_from": "icons__icon_close_no_ads.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "icons/icon_close_no_ads_available": {
+      "file": "elements/icons/icon_close_no_ads_available.png",
+      "width": 160,
+      "height": 160,
+      "imported_from": "icons__icon_close_no_ads_available.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "icons/icon_close_pause": {
+      "file": "elements/icons/icon_close_pause.png",
+      "width": 152,
+      "height": 152,
+      "imported_from": "icons__icon_close_pause.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "icons/icon_close_settings": {
+      "file": "elements/icons/icon_close_settings.png",
+      "width": 160,
+      "height": 160,
+      "imported_from": "icons__icon_close_settings.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "icons/icon_music": {
+      "file": "elements/icons/icon_music.png",
+      "width": 112,
+      "height": 112,
+      "imported_from": "icons__icon_music.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "icons/icon_music_settings": {
+      "file": "elements/icons/icon_music_settings.png",
+      "width": 136,
+      "height": 148,
+      "imported_from": "icons__icon_music_settings.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "icons/icon_sound": {
+      "file": "elements/icons/icon_sound.png",
+      "width": 132,
+      "height": 116,
+      "imported_from": "icons__icon_sound.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "icons/icon_sound_settings": {
+      "file": "elements/icons/icon_sound_settings.png",
+      "width": 168,
+      "height": 152,
+      "imported_from": "icons__icon_sound_settings.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "icons/icon_vibrate": {
+      "file": "elements/icons/icon_vibrate.png",
+      "width": 144,
+      "height": 116,
+      "imported_from": "icons__icon_vibrate.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "labels/label_album_progress": {
+      "file": "elements/labels/label_album_progress.png",
+      "width": 396,
+      "height": 40,
+      "imported_from": "labels__label_album_progress.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "labels/label_album_unlock": {
+      "file": "elements/labels/label_album_unlock.png",
+      "width": 632,
+      "height": 44,
+      "imported_from": "labels__label_album_unlock.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "labels/label_haptics": {
+      "file": "elements/labels/label_haptics.png",
+      "width": 244,
+      "height": 56,
+      "imported_from": "labels__label_haptics.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "labels/label_music": {
+      "file": "elements/labels/label_music.png",
+      "width": 204,
+      "height": 56,
+      "imported_from": "labels__label_music.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "labels/label_no_ads_available_description": {
+      "file": "elements/labels/label_no_ads_available_description.png",
+      "width": 944,
+      "height": 176,
+      "imported_from": "labels__label_no_ads_available_description.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "labels/label_no_ads_description": {
+      "file": "elements/labels/label_no_ads_description.png",
+      "width": 944,
+      "height": 176,
+      "imported_from": "labels__label_no_ads_description.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "labels/label_sofia_dialogue": {
+      "file": "elements/labels/label_sofia_dialogue.png",
+      "width": 320,
+      "height": 212,
+      "imported_from": "labels__label_sofia_dialogue.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "labels/label_sound": {
+      "file": "elements/labels/label_sound.png",
+      "width": 212,
+      "height": 56,
+      "imported_from": "labels__label_sound.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "panels/panel_dialogue": {
+      "file": "elements/panels/panel_dialogue.png",
+      "width": 424,
+      "height": 324,
+      "imported_from": "panels__panel_dialogue.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "popups/popup_blue": {
+      "file": "elements/popups/popup_blue.png",
+      "width": 1272,
+      "height": 1008,
+      "imported_from": "popups__popup_blue.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": {
+        "status": "suggested",
+        "left": 114,
+        "bottom": 133,
+        "right": 112,
+        "top": 117,
+        "large_borders": []
+      }
+    },
+    "popups/popup_premium": {
+      "file": "elements/popups/popup_premium.png",
+      "width": 1176,
+      "height": 808,
+      "imported_from": "popups__popup_premium.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": {
+        "status": "suggested",
+        "left": 97,
+        "bottom": 0,
+        "right": 102,
+        "top": 0,
+        "large_borders": []
+      }
+    },
+    "titles/title_album_tools": {
+      "file": "elements/titles/title_album_tools.png",
+      "width": 576,
+      "height": 288,
+      "imported_from": "titles__title_album_tools.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "titles/title_like_new_shop": {
+      "file": "elements/titles/title_like_new_shop.png",
+      "width": 640,
+      "height": 364,
+      "imported_from": "titles__title_like_new_shop.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "titles/title_no_ads_available_premium": {
+      "file": "elements/titles/title_no_ads_available_premium.png",
+      "width": 776,
+      "height": 576,
+      "imported_from": "titles__title_no_ads_available_premium.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "titles/title_no_ads_premium": {
+      "file": "elements/titles/title_no_ads_premium.png",
+      "width": 776,
+      "height": 576,
+      "imported_from": "titles__title_no_ads_premium.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "titles/title_pause_tools": {
+      "file": "elements/titles/title_pause_tools.png",
+      "width": 620,
+      "height": 364,
+      "imported_from": "titles__title_pause_tools.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    },
+    "titles/title_settings_tools": {
+      "file": "elements/titles/title_settings_tools.png",
+      "width": 736,
+      "height": 400,
+      "imported_from": "titles__title_settings_tools.png",
+      "has_transparency": true,
+      "key_color": null,
+      "touches_sheet_edge": false,
+      "nine_slice": null
+    }
+  }
+}

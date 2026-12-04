@@ -1,0 +1,845 @@
+{
+  "backgrounds/bg_workshop_dim": {
+    "source": "style/backgrounds/settings_workshop_master.png",
+    "source_box": null,
+    "alpha_mode": "background",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      1080,
+      1920
+    ]
+  },
+  "backgrounds/bg_reception_popup_parent": {
+    "source": "style/concepts/reception__approved.png",
+    "source_box": null,
+    "alpha_mode": "background",
+    "notes": "Exact approved lower screen under black0.8; protected popup parent.",
+    "resize_axes": "none",
+    "size": [
+      1080,
+      1920
+    ]
+  },
+  "guides/ad_mrec": {
+    "source": "deterministic layout placeholder",
+    "source_box": null,
+    "alpha_mode": "background",
+    "notes": "QA/layout placeholder, not game artwork or reusable monetization sprite.",
+    "resize_axes": "none",
+    "size": [
+      900,
+      752
+    ]
+  },
+  "guides/ad_banner": {
+    "source": "deterministic layout placeholder",
+    "source_box": null,
+    "alpha_mode": "background",
+    "notes": "QA/layout placeholder, not game artwork or reusable monetization sprite.",
+    "resize_axes": "none",
+    "size": [
+      960,
+      152
+    ]
+  },
+  "titles/title_pause_tools": {
+    "source": "style/foregrounds/pause_popup_revision_1.png",
+    "source_box": [
+      319,
+      54,
+      938,
+      415
+    ],
+    "alpha_mode": "opaque",
+    "notes": "Native title + tool artwork, fixed aspect ratio; alpha preserved. Glass tint is painted, not inferred recovered glass.",
+    "resize_axes": "none",
+    "size": [
+      620,
+      364
+    ]
+  },
+  "icons/icon_close_pause": {
+    "source": "style/foregrounds/pause_popup_revision_1.png",
+    "source_box": [
+      964,
+      322,
+      1082,
+      440
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      152,
+      152
+    ]
+  },
+  "icons/icon_music": {
+    "source": "style/foregrounds/pause_popup_revision_1.png",
+    "source_box": [
+      243,
+      448,
+      355,
+      559
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      112,
+      112
+    ]
+  },
+  "icons/icon_sound": {
+    "source": "style/foregrounds/pause_popup_revision_1.png",
+    "source_box": [
+      239,
+      580,
+      368,
+      694
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      132,
+      116
+    ]
+  },
+  "icons/icon_vibrate": {
+    "source": "style/foregrounds/pause_popup_revision_1.png",
+    "source_box": [
+      237,
+      716,
+      378,
+      832
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      144,
+      116
+    ]
+  },
+  "controls/bar_audio_pause_1": {
+    "source": "native Pause slider",
+    "source_box": [
+      410,
+      449,
+      1007,
+      566
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      600,
+      120
+    ]
+  },
+  "controls/bar_audio_pause_2": {
+    "source": "native Pause slider",
+    "source_box": [
+      410,
+      577,
+      1007,
+      695
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      600,
+      120
+    ]
+  },
+  "labels/label_haptics": {
+    "source": "style/foregrounds/pause_popup_revision_1.png",
+    "source_box": [
+      420,
+      750,
+      664,
+      804
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      244,
+      56
+    ]
+  },
+  "controls/toggle_haptics_on": {
+    "source": "style/foregrounds/pause_popup_revision_1.png",
+    "source_box": [
+      725,
+      718,
+      1018,
+      840
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      328,
+      156
+    ]
+  },
+  "decor/divider_pause": {
+    "source": "style/foregrounds/pause_popup_revision_1.png",
+    "source_box": [
+      208,
+      867,
+      1043,
+      881
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      836,
+      16
+    ]
+  },
+  "buttons/btn_home_pause": {
+    "source": "style/foregrounds/pause_popup_revision_1.png",
+    "source_box": [
+      205,
+      900,
+      449,
+      1139
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      276,
+      272
+    ]
+  },
+  "buttons/btn_resume": {
+    "source": "style/foregrounds/pause_popup_revision_1.png",
+    "source_box": [
+      459,
+      899,
+      1048,
+      1136
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      624,
+      272
+    ]
+  },
+  "titles/title_settings_tools": {
+    "source": "style/foregrounds/settings_next_option_1.png",
+    "source_box": [
+      247,
+      17,
+      980,
+      414
+    ],
+    "alpha_mode": "opaque",
+    "notes": "Native title + tool artwork, fixed aspect ratio; alpha preserved. Glass tint is painted, not inferred recovered glass.",
+    "resize_axes": "none",
+    "size": [
+      736,
+      400
+    ]
+  },
+  "icons/icon_close_settings": {
+    "source": "style/foregrounds/settings_next_option_1.png",
+    "source_box": [
+      1007,
+      316,
+      1134,
+      441
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      160,
+      160
+    ]
+  },
+  "icons/icon_music_settings": {
+    "source": "style/foregrounds/settings_next_option_1.png",
+    "source_box": [
+      180,
+      490,
+      314,
+      637
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      136,
+      148
+    ]
+  },
+  "icons/icon_sound_settings": {
+    "source": "style/foregrounds/settings_next_option_1.png",
+    "source_box": [
+      173,
+      731,
+      338,
+      880
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      168,
+      152
+    ]
+  },
+  "labels/label_music": {
+    "source": "style/foregrounds/settings_next_option_1.png",
+    "source_box": [
+      363,
+      464,
+      564,
+      520
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      204,
+      56
+    ]
+  },
+  "labels/label_sound": {
+    "source": "style/foregrounds/settings_next_option_1.png",
+    "source_box": [
+      363,
+      694,
+      574,
+      750
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      212,
+      56
+    ]
+  },
+  "controls/bar_audio_settings_1": {
+    "source": "native Settings slider",
+    "source_box": [
+      357,
+      519,
+      1072,
+      651
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      716,
+      132
+    ]
+  },
+  "controls/bar_audio_settings_2": {
+    "source": "native Settings slider",
+    "source_box": [
+      357,
+      752,
+      1072,
+      885
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      716,
+      136
+    ]
+  },
+  "buttons/btn_continue": {
+    "source": "style/foregrounds/settings_next_option_1.png",
+    "source_box": [
+      185,
+      950,
+      1066,
+      1160
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      916,
+      244
+    ]
+  },
+  "titles/title_album_tools": {
+    "source": "style/foregrounds/album_revision_2.png",
+    "source_box": [
+      210,
+      0,
+      784,
+      287
+    ],
+    "alpha_mode": "opaque",
+    "notes": "Native title + tool artwork, fixed aspect ratio; alpha preserved. Glass tint is painted, not inferred recovered glass.",
+    "resize_axes": "none",
+    "size": [
+      576,
+      288
+    ]
+  },
+  "icons/icon_close_album": {
+    "source": "style/foregrounds/album_revision_2.png",
+    "source_box": [
+      806,
+      218,
+      912,
+      321
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      140,
+      136
+    ]
+  },
+  "labels/label_album_progress": {
+    "source": "style/foregrounds/album_revision_2.png",
+    "source_box": [
+      302,
+      295,
+      698,
+      335
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      396,
+      40
+    ]
+  },
+  "controls/bar_album_progress": {
+    "source": "style/foregrounds/album_revision_2.png",
+    "source_box": [
+      163,
+      341,
+      833,
+      385
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      704,
+      76
+    ]
+  },
+  "cards/card_denim_rescue": {
+    "source": "style/foregrounds/album_revision_2.png",
+    "source_box": [
+      102,
+      406,
+      491,
+      788
+    ],
+    "alpha_mode": "opaque",
+    "notes": "Card content + illustration + caption/status remain native bitmap. Partial row is the approved clipped viewport state; hidden lower illustration not invented.",
+    "resize_axes": "none",
+    "size": [
+      392,
+      384
+    ]
+  },
+  "cards/card_rug": {
+    "source": "style/foregrounds/album_revision_2.png",
+    "source_box": [
+      509,
+      406,
+      898,
+      788
+    ],
+    "alpha_mode": "opaque",
+    "notes": "Card content + illustration + caption/status remain native bitmap. Partial row is the approved clipped viewport state; hidden lower illustration not invented.",
+    "resize_axes": "none",
+    "size": [
+      392,
+      384
+    ]
+  },
+  "cards/card_football_boots": {
+    "source": "style/foregrounds/album_revision_2.png",
+    "source_box": [
+      102,
+      799,
+      491,
+      1181
+    ],
+    "alpha_mode": "opaque",
+    "notes": "Card content + illustration + caption/status remain native bitmap. Partial row is the approved clipped viewport state; hidden lower illustration not invented.",
+    "resize_axes": "none",
+    "size": [
+      392,
+      384
+    ]
+  },
+  "cards/card_soccer_ball": {
+    "source": "style/foregrounds/album_revision_2.png",
+    "source_box": [
+      509,
+      799,
+      898,
+      1181
+    ],
+    "alpha_mode": "opaque",
+    "notes": "Card content + illustration + caption/status remain native bitmap. Partial row is the approved clipped viewport state; hidden lower illustration not invented.",
+    "resize_axes": "none",
+    "size": [
+      392,
+      384
+    ]
+  },
+  "cards/card_teddy_partial": {
+    "source": "style/foregrounds/album_revision_2.png",
+    "source_box": [
+      102,
+      1192,
+      491,
+      1411
+    ],
+    "alpha_mode": "opaque",
+    "notes": "Card content + illustration + caption/status remain native bitmap. Partial row is the approved clipped viewport state; hidden lower illustration not invented.",
+    "resize_axes": "none",
+    "size": [
+      392,
+      220
+    ]
+  },
+  "cards/card_jacket_partial": {
+    "source": "style/foregrounds/album_revision_2.png",
+    "source_box": [
+      509,
+      1192,
+      898,
+      1411
+    ],
+    "alpha_mode": "opaque",
+    "notes": "Card content + illustration + caption/status remain native bitmap. Partial row is the approved clipped viewport state; hidden lower illustration not invented.",
+    "resize_axes": "none",
+    "size": [
+      392,
+      220
+    ]
+  },
+  "labels/label_album_unlock": {
+    "source": "style/foregrounds/album_revision_2.png",
+    "source_box": [
+      185,
+      1436,
+      814,
+      1478
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      632,
+      44
+    ]
+  },
+  "titles/title_no_ads_premium": {
+    "source": "style/foregrounds/no_ads_option_1.png",
+    "source_box": [
+      247,
+      48,
+      1022,
+      624
+    ],
+    "alpha_mode": "opaque",
+    "notes": "Native title + tool artwork, fixed aspect ratio; alpha preserved. Glass tint is painted, not inferred recovered glass.",
+    "resize_axes": "none",
+    "size": [
+      776,
+      576
+    ]
+  },
+  "icons/icon_close_no_ads": {
+    "source": "style/foregrounds/no_ads_option_1.png",
+    "source_box": [
+      1021,
+      498,
+      1149,
+      626
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      160,
+      160
+    ]
+  },
+  "labels/label_no_ads_description": {
+    "source": "style/foregrounds/no_ads_option_1.png",
+    "source_box": [
+      160,
+      659,
+      1103,
+      834
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      944,
+      176
+    ]
+  },
+  "buttons/btn_ok": {
+    "source": "style/foregrounds/no_ads_option_1.png",
+    "source_box": [
+      178,
+      891,
+      1075,
+      1121
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      932,
+      264
+    ]
+  },
+  "titles/title_no_ads_available_premium": {
+    "source": "style/foregrounds/no_ads_available_option_1.png",
+    "source_box": [
+      247,
+      48,
+      1022,
+      624
+    ],
+    "alpha_mode": "opaque",
+    "notes": "Native title + tool artwork, fixed aspect ratio; alpha preserved. Glass tint is painted, not inferred recovered glass.",
+    "resize_axes": "none",
+    "size": [
+      776,
+      576
+    ]
+  },
+  "icons/icon_close_no_ads_available": {
+    "source": "style/foregrounds/no_ads_available_option_1.png",
+    "source_box": [
+      1021,
+      498,
+      1149,
+      626
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      160,
+      160
+    ]
+  },
+  "labels/label_no_ads_available_description": {
+    "source": "style/foregrounds/no_ads_available_option_1.png",
+    "source_box": [
+      160,
+      659,
+      1103,
+      834
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      944,
+      176
+    ]
+  },
+  "buttons/btn_price_demo": {
+    "source": "style/foregrounds/no_ads_available_option_1.png",
+    "source_box": [
+      178,
+      891,
+      1075,
+      1121
+    ],
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      932,
+      264
+    ]
+  },
+  "backgrounds/bg_reception_clean": {
+    "source": "native aligned game scenery and character",
+    "source_box": null,
+    "alpha_mode": "background",
+    "notes": "UI removed in existing approved source workflow; native scene and portrait retained.",
+    "resize_axes": "none",
+    "size": [
+      1080,
+      1920
+    ]
+  },
+  "currency/bar_balance": {
+    "source": "native reception controls option2",
+    "source_box": [
+      266,
+      35,
+      884,
+      287
+    ],
+    "alpha_mode": "opaque",
+    "notes": "Uniformly fitted exactly as approved; native labels retained, downward shadow reconstructed with approved parameters.",
+    "resize_axes": "none",
+    "size": [
+      364,
+      180
+    ]
+  },
+  "buttons/btn_settings": {
+    "source": "native reception controls option2",
+    "source_box": [
+      984,
+      30,
+      1255,
+      289
+    ],
+    "alpha_mode": "opaque",
+    "notes": "Uniformly fitted exactly as approved; native labels retained, downward shadow reconstructed with approved parameters.",
+    "resize_axes": "none",
+    "size": [
+      180,
+      180
+    ]
+  },
+  "buttons/btn_orders": {
+    "source": "native reception controls option2",
+    "source_box": [
+      91,
+      320,
+      531,
+      725
+    ],
+    "alpha_mode": "opaque",
+    "notes": "Uniformly fitted exactly as approved; native labels retained, downward shadow reconstructed with approved parameters.",
+    "resize_axes": "none",
+    "size": [
+      260,
+      244
+    ]
+  },
+  "buttons/btn_no_ads": {
+    "source": "native reception controls option2",
+    "source_box": [
+      542,
+      291,
+      996,
+      726
+    ],
+    "alpha_mode": "opaque",
+    "notes": "Uniformly fitted exactly as approved; native labels retained, downward shadow reconstructed with approved parameters.",
+    "resize_axes": "none",
+    "size": [
+      260,
+      256
+    ]
+  },
+  "buttons/btn_table": {
+    "source": "native reception controls option2",
+    "source_box": [
+      1002,
+      291,
+      1444,
+      727
+    ],
+    "alpha_mode": "opaque",
+    "notes": "Uniformly fitted exactly as approved; native labels retained, downward shadow reconstructed with approved parameters.",
+    "resize_axes": "none",
+    "size": [
+      260,
+      256
+    ]
+  },
+  "titles/title_like_new_shop": {
+    "source": "style/reception_sources/logo_original.png",
+    "source_box": null,
+    "alpha_mode": "opaque",
+    "notes": "Original decorated logo unchanged; shadow matches approved composition.",
+    "resize_axes": "none",
+    "size": [
+      640,
+      364
+    ]
+  },
+  "panels/panel_dialogue": {
+    "source": "style/reception_sources/speech_bubble_original.png",
+    "source_box": null,
+    "alpha_mode": "opaque",
+    "notes": "",
+    "resize_axes": "none",
+    "size": [
+      424,
+      324
+    ]
+  },
+  "labels/label_sofia_dialogue": {
+    "source": "actual Atelier Regular/Bold game fonts",
+    "source_box": null,
+    "alpha_mode": "opaque",
+    "notes": "Original wording; fonts retained; editable string source saved in script.",
+    "resize_axes": "none",
+    "size": [
+      320,
+      212
+    ]
+  },
+  "buttons/btn_accept": {
+    "source": "style/foregrounds/reception_accept_revision_1.png",
+    "source_box": null,
+    "alpha_mode": "opaque",
+    "notes": "Exact approved native button; fixed aspect ratio, no stretching.",
+    "resize_axes": "none",
+    "size": [
+      808,
+      340
+    ]
+  },
+  "buttons/btn_mint": {
+    "source": null,
+    "alpha_mode": "opaque",
+    "resize_axes": "horizontal",
+    "notes": "Generated reconstruction of missing blank surface; original source retained. Solid-core opacity repaired preserving contour."
+  },
+  "buttons/btn_yellow": {
+    "source": null,
+    "alpha_mode": "opaque",
+    "resize_axes": "horizontal",
+    "notes": "Generated reconstruction of missing blank surface; original source retained. Solid-core opacity repaired preserving contour."
+  },
+  "popups/popup_blue": {
+    "source": null,
+    "alpha_mode": "opaque",
+    "resize_axes": "both",
+    "notes": "Generated reconstruction of missing blank surface; original source retained. Solid-core opacity repaired preserving contour."
+  },
+  "popups/popup_premium": {
+    "source": null,
+    "alpha_mode": "opaque",
+    "resize_axes": "horizontal",
+    "notes": "Generated reconstruction of missing blank surface; original source retained. Solid-core opacity repaired preserving contour."
+  }
+}

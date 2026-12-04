@@ -1,0 +1,103 @@
+{
+  "size": [
+    1080,
+    1920
+  ],
+  "title": "Reception",
+  "background": "backgrounds/bg_reception_clean",
+  "reference": "style/concepts/reception__approved.png",
+  "font": "fonts/Atelier-Regular.ttf",
+  "items": [
+    {
+      "element": "currency/bar_balance",
+      "x": 9,
+      "y": 0,
+      "group": "Navigation",
+      "mode": "fit",
+      "w": 364,
+      "h": 180
+    },
+    {
+      "element": "buttons/btn_settings",
+      "x": 900,
+      "y": 0,
+      "group": "Navigation",
+      "mode": "fit",
+      "w": 180,
+      "h": 180
+    },
+    {
+      "element": "buttons/btn_orders",
+      "x": 0,
+      "y": 189,
+      "group": "Navigation",
+      "mode": "fit",
+      "w": 260,
+      "h": 244
+    },
+    {
+      "element": "buttons/btn_no_ads",
+      "x": 0,
+      "y": 382,
+      "group": "Navigation",
+      "mode": "fit",
+      "w": 260,
+      "h": 256
+    },
+    {
+      "element": "buttons/btn_table",
+      "x": 0,
+      "y": 583,
+      "group": "Navigation",
+      "mode": "fit",
+      "w": 260,
+      "h": 256
+    },
+    {
+      "element": "titles/title_like_new_shop",
+      "x": 220,
+      "y": 72,
+      "group": "Brand",
+      "mode": "fit",
+      "w": 640,
+      "h": 364
+    },
+    {
+      "element": "panels/panel_dialogue",
+      "x": 648,
+      "y": 388,
+      "group": "Dialogue",
+      "mode": "fit",
+      "w": 424,
+      "h": 324
+    },
+    {
+      "element": "labels/label_sofia_dialogue",
+      "x": 709,
+      "y": 441,
+      "group": "Dialogue",
+      "mode": "fit",
+      "w": 320,
+      "h": 212
+    },
+    {
+      "element": "buttons/btn_accept",
+      "x": 136,
+      "y": 1368,
+      "group": "CTA",
+      "mode": "fit",
+      "w": 808,
+      "h": 340
+    },
+    {
+      "element": "guides/ad_banner",
+      "x": 60,
+      "y": 1730,
+      "group": "Ad placeholder",
+      "mode": "fit",
+      "w": 960,
+      "h": 150
+    }
+  ],
+  "background_profile": "briefs/backgrounds/production_reception.json"
+}

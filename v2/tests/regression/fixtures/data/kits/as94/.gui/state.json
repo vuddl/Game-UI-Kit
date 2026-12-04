@@ -1,0 +1,2655 @@
+{
+  "current": "export",
+  "runs": {
+    "setup": {
+      "status": "done",
+      "step": "Setup saved; surveyed 9 screens and first-step HUD for 26 orders; 89 captures retained; 64 selected sources synced and visually verified on configured Figma; deeper gameplay and ad outcomes explicitly unchecked",
+      "started": "2026-12-01T03:43:29+00:00",
+      "baseline": {},
+      "created": [
+        "briefs/capture_runtime.jsonl",
+        "briefs/order_catalog.json",
+        "briefs/project_screens.json",
+        "briefs/project_sync.json",
+        "briefs/prototype_facts.json",
+        "briefs/reception_ready.jsonl",
+        "briefs/setup.json",
+        "briefs/survey_summary.json",
+        "captures/album/locked.png",
+        "captures/album/mixed_progress.png",
+        "captures/gameplay/00_denim_rescue.png",
+        "captures/gameplay/01_original-2.png",
+        "captures/gameplay/02_original-7.png",
+        "captures/gameplay/03_original-1.png",
+        "captures/gameplay/04_original-3.png",
+        "captures/gameplay/05_care-special-02.png",
+        "captures/gameplay/06_original-4.png",
+        "captures/gameplay/07_original-5.png",
+        "captures/gameplay/08_original-6.png",
+        "captures/gameplay/09_original-8.png",
+        "captures/gameplay/10_care-special-03.png",
+        "captures/gameplay/11_original-9.png",
+        "captures/gameplay/12_original-10.png",
+        "captures/gameplay/13_original-11.png",
+        "captures/gameplay/14_original-12.png",
+        "captures/gameplay/15_care-special-04.png",
+        "captures/gameplay/16_original-13.png",
+        "captures/gameplay/17_original-14.png",
+        "captures/gameplay/18_original-15.png",
+        "captures/gameplay/19_original-16.png",
+        "captures/gameplay/20_care-special-05.png",
+        "captures/gameplay/21_original-17.png",
+        "captures/gameplay/22_original-18.png",
+        "captures/gameplay/23_original-19.png",
+        "captures/gameplay/24_original-20.png",
+        "captures/gameplay/25_basketball-22.png",
+        "captures/gameplay/pause.png",
+        "captures/loading/progress_triggered.png",
+        "captures/loading/welcome_triggered.png",
+        "captures/no_ads/default.png",
+        "captures/reception/01_original-2.png",
+        "captures/reception/01_original-2_ready.png",
+        "captures/reception/02_original-7.png",
+        "captures/reception/02_original-7_ready.png",
+        "captures/reception/03_original-1.png",
+        "captures/reception/03_original-1_ready.png",
+        "captures/reception/04_original-3.png",
+        "captures/reception/04_original-3_ready.png",
+        "captures/reception/05_care-special-02.png",
+        "captures/reception/05_care-special-02_ready.png",
+        "captures/reception/06_original-4.png",
+        "captures/reception/06_original-4_ready.png",
+        "captures/reception/07_original-5.png",
+        "captures/reception/07_original-5_ready.png",
+        "captures/reception/08_original-6.png",
+        "captures/reception/08_original-6_ready.png",
+        "captures/reception/09_original-8.png",
+        "captures/reception/09_original-8_ready.png",
+        "captures/reception/10_care-special-03.png",
+        "captures/reception/10_care-special-03_ready.png",
+        "captures/reception/11_original-9.png",
+        "captures/reception/11_original-9_ready.png",
+        "captures/reception/12_original-10.png",
+        "captures/reception/12_original-10_ready.png",
+        "captures/reception/13_original-11.png",
+        "captures/reception/13_original-11_ready.png",
+        "captures/reception/14_original-12.png",
+        "captures/reception/14_original-12_ready.png",
+        "captures/reception/15_care-special-04.png",
+        "captures/reception/15_care-special-04_ready.png",
+        "captures/reception/16_original-13.png",
+        "captures/reception/16_original-13_ready.png",
+        "captures/reception/17_original-14.png",
+        "captures/reception/17_original-14_ready.png",
+        "captures/reception/18_original-15.png",
+        "captures/reception/18_original-15_ready.png",
+        "captures/reception/19_original-16.png",
+        "captures/reception/19_original-16_ready.png",
+        "captures/reception/20_care-special-05.png",
+        "captures/reception/20_care-special-05_ready.png",
+        "captures/reception/21_original-17.png",
+        "captures/reception/21_original-17_ready.png",
+        "captures/reception/22_original-18.png",
+        "captures/reception/22_original-18_ready.png",
+        "captures/reception/23_original-19.png",
+        "captures/reception/23_original-19_ready.png",
+        "captures/reception/24_original-20.png",
+        "captures/reception/24_original-20_ready.png",
+        "captures/reception/25_basketball-22.png",
+        "captures/reception/25_basketball-22_ready.png",
+        "captures/reception/default.png",
+        "captures/reception/table_ad_unavailable.png",
+        "captures/replay/ad_unavailable.png",
+        "captures/replay/insufficient_coins.png",
+        "captures/result/before_triggered.png",
+        "captures/result/first_completion_triggered.png",
+        "captures/settings/reception.png",
+        "preview/reception_ready_contact.jpg",
+        "preview/survey_contact_sheet.jpg"
+      ],
+      "periods": 1,
+      "finished": "2026-12-01T04:03:53+00:00"
+    },
+    "mockup": {
+      "status": "paused",
+      "step": "User explicitly requested Tạo UI kit sprite; inventoried six approved demos and native foregrounds; screen scope clarification pending: all six approved demos or only two No Ads states; no generation authorized count planned yet",
+      "started": "2026-12-01T04:08:39+00:00",
+      "baseline": {
+        "briefs/capture_runtime.jsonl": [
+          1450,
+          1796097357811673800
+        ],
+        "briefs/order_catalog.json": [
+          32896,
+          1796097309361077400
+        ],
+        "briefs/project_screens.json": [
+          102466,
+          1796097618380943400
+        ],
+        "briefs/project_sync.json": [
+          24011,
+          1796097832691882800
+        ],
+        "briefs/prototype_facts.json": [
+          1453,
+          1796096639371097300
+        ],
+        "briefs/reception_ready.jsonl": [
+          834,
+          1796097557946962700
+        ],
+        "briefs/setup.json": [
+          3232,
+          1796096805352119900
+        ],
+        "briefs/survey_summary.json": [
+          104,
+          1796097623591996400
+        ],
+        "preview/reception_ready_contact.jpg": [
+          424435,
+          1796097722577880100
+        ],
+        "preview/survey_contact_sheet.jpg": [
+          1397893,
+          1796097623590996300
+        ],
+        "captures/album/locked.png": [
+          1523998,
+          1796097028522833500
+        ],
+        "captures/album/mixed_progress.png": [
+          1484621,
+          1796097118600222400
+        ],
+        "captures/gameplay/00_denim_rescue.png": [
+          2484460,
+          1796097142749667400
+        ],
+        "captures/gameplay/01_original-2.png": [
+          3025280,
+          1796097180592947500
+        ],
+        "captures/gameplay/02_original-7.png": [
+          2784916,
+          1796097187803788100
+        ],
+        "captures/gameplay/03_original-1.png": [
+          2886602,
+          1796097195059300900
+        ],
+        "captures/gameplay/04_original-3.png": [
+          3192629,
+          1796097202335651800
+        ],
+        "captures/gameplay/05_care-special-02.png": [
+          2365489,
+          1796097209558993800
+        ],
+        "captures/gameplay/06_original-4.png": [
+          2892901,
+          1796097216783649300
+        ],
+        "captures/gameplay/07_original-5.png": [
+          3034121,
+          1796097224044704200
+        ],
+        "captures/gameplay/08_original-6.png": [
+          2922010,
+          1796097231264638100
+        ],
+        "captures/gameplay/09_original-8.png": [
+          2862179,
+          1796097238501290700
+        ],
+        "captures/gameplay/10_care-special-03.png": [
+          2420544,
+          1796097245722973000
+        ],
+        "captures/gameplay/11_original-9.png": [
+          2884034,
+          1796097252990816900
+        ],
+        "captures/gameplay/12_original-10.png": [
+          2988740,
+          1796097260259543500
+        ],
+        "captures/gameplay/13_original-11.png": [
+          2982353,
+          1796097267492275800
+        ],
+        "captures/gameplay/14_original-12.png": [
+          3209451,
+          1796097274751764100
+        ],
+        "captures/gameplay/15_care-special-04.png": [
+          2341469,
+          1796097281980802500
+        ],
+        "captures/gameplay/16_original-13.png": [
+          3073252,
+          1796097289276911800
+        ],
+        "captures/gameplay/17_original-14.png": [
+          3190260,
+          1796097297505052000
+        ],
+        "captures/gameplay/18_original-15.png": [
+          2984659,
+          1796097304742374700
+        ],
+        "captures/gameplay/19_original-16.png": [
+          3193962,
+          1796097312000548500
+        ],
+        "captures/gameplay/20_care-special-05.png": [
+          2025866,
+          1796097319238258200
+        ],
+        "captures/gameplay/21_original-17.png": [
+          2928033,
+          1796097326447633100
+        ],
+        "captures/gameplay/22_original-18.png": [
+          3005467,
+          1796097333697266000
+        ],
+        "captures/gameplay/23_original-19.png": [
+          2716094,
+          1796097340919173000
+        ],
+        "captures/gameplay/24_original-20.png": [
+          3142925,
+          1796097348190337800
+        ],
+        "captures/gameplay/25_basketball-22.png": [
+          3006126,
+          1796097355438546000
+        ],
+        "captures/gameplay/pause.png": [
+          1600703,
+          1796097147783934600
+        ],
+        "captures/loading/progress_triggered.png": [
+          2497551,
+          1796097414156325500
+        ],
+        "captures/loading/welcome_triggered.png": [
+          2522898,
+          1796097425428566600
+        ],
+        "captures/no_ads/default.png": [
+          1818428,
+          1796097062829039900
+        ],
+        "captures/reception/01_original-2.png": [
+          2754906,
+          1796097178080103300
+        ],
+        "captures/reception/01_original-2_ready.png": [
+          2673257,
+          1796097501075678400
+        ],
+        "captures/reception/02_original-7.png": [
+          2649235,
+          1796097185305295300
+        ],
+        "captures/reception/02_original-7_ready.png": [
+          2565358,
+          1796097503413621300
+        ],
+        "captures/reception/03_original-1.png": [
+          2760566,
+          1796097192567708800
+        ],
+        "captures/reception/03_original-1_ready.png": [
+          2675238,
+          1796097505819077900
+        ],
+        "captures/reception/04_original-3.png": [
+          2746454,
+          1796097199823156000
+        ],
+        "captures/reception/04_original-3_ready.png": [
+          2658003,
+          1796097508198248000
+        ],
+        "captures/reception/05_care-special-02.png": [
+          2643616,
+          1796097207063593200
+        ],
+        "captures/reception/05_care-special-02_ready.png": [
+          2554873,
+          1796097510576739600
+        ],
+        "captures/reception/06_original-4.png": [
+          2717964,
+          1796097214268561400
+        ],
+        "captures/reception/06_original-4_ready.png": [
+          2635295,
+          1796097512934652900
+        ],
+        "captures/reception/07_original-5.png": [
+          2696558,
+          1796097221533580600
+        ],
+        "captures/reception/07_original-5_ready.png": [
+          2607926,
+          1796097515315927500
+        ],
+        "captures/reception/08_original-6.png": [
+          2706377,
+          1796097228755305700
+        ],
+        "captures/reception/08_original-6_ready.png": [
+          2629224,
+          1796097517684980200
+        ],
+        "captures/reception/09_original-8.png": [
+          2678690,
+          1796097235997117900
+        ],
+        "captures/reception/09_original-8_ready.png": [
+          2592118,
+          1796097520072804100
+        ],
+        "captures/reception/10_care-special-03.png": [
+          2576294,
+          1796097243212415600
+        ],
+        "captures/reception/10_care-special-03_ready.png": [
+          2499889,
+          1796097522412471600
+        ],
+        "captures/reception/11_original-9.png": [
+          2604055,
+          1796097250477066500
+        ],
+        "captures/reception/11_original-9_ready.png": [
+          2528171,
+          1796097524780322600
+        ],
+        "captures/reception/12_original-10.png": [
+          2686418,
+          1796097257759909500
+        ],
+        "captures/reception/12_original-10_ready.png": [
+          2604472,
+          1796097527148709200
+        ],
+        "captures/reception/13_original-11.png": [
+          2650588,
+          1796097264996827900
+        ],
+        "captures/reception/13_original-11_ready.png": [
+          2566905,
+          1796097529536145900
+        ],
+        "captures/reception/14_original-12.png": [
+          2642578,
+          1796097272245380300
+        ],
+        "captures/reception/14_original-12_ready.png": [
+          2557223,
+          1796097531891258000
+        ],
+        "captures/reception/15_care-special-04.png": [
+          2607073,
+          1796097279494456200
+        ],
+        "captures/reception/15_care-special-04_ready.png": [
+          2521788,
+          1796097534266341500
+        ],
+        "captures/reception/16_original-13.png": [
+          2590936,
+          1796097286802829000
+        ],
+        "captures/reception/16_original-13_ready.png": [
+          2508365,
+          1796097536644673900
+        ],
+        "captures/reception/17_original-14.png": [
+          2689580,
+          1796097294988799600
+        ],
+        "captures/reception/17_original-14_ready.png": [
+          2605297,
+          1796097539000864700
+        ],
+        "captures/reception/18_original-15.png": [
+          2663484,
+          1796097302285904000
+        ],
+        "captures/reception/18_original-15_ready.png": [
+          2579550,
+          1796097541386703200
+        ],
+        "captures/reception/19_original-16.png": [
+          2640348,
+          1796097309458981600
+        ],
+        "captures/reception/19_original-16_ready.png": [
+          2552294,
+          1796097543726347800
+        ],
+        "captures/reception/20_care-special-05.png": [
+          2556225,
+          1796097316754709100
+        ],
+        "captures/reception/20_care-special-05_ready.png": [
+          2474343,
+          1796097546094435000
+        ],
+        "captures/reception/21_original-17.png": [
+          2722682,
+          1796097323958307500
+        ],
+        "captures/reception/21_original-17_ready.png": [
+          2639803,
+          1796097548473292300
+        ],
+        "captures/reception/22_original-18.png": [
+          2748183,
+          1796097331188049900
+        ],
+        "captures/reception/22_original-18_ready.png": [
+          2664610,
+          1796097550826906100
+        ],
+        "captures/reception/23_original-19.png": [
+          2709905,
+          1796097338416821900
+        ],
+        "captures/reception/23_original-19_ready.png": [
+          2624545,
+          1796097553212934400
+        ],
+        "captures/reception/24_original-20.png": [
+          2782706,
+          1796097345683266600
+        ],
+        "captures/reception/24_original-20_ready.png": [
+          2697564,
+          1796097555574532200
+        ],
+        "captures/reception/25_basketball-22.png": [
+          2683152,
+          1796097352920824500
+        ],
+        "captures/reception/25_basketball-22_ready.png": [
+          2595946,
+          1796097557942932800
+        ],
+        "captures/reception/default.png": [
+          2538381,
+          1796097003751109400
+        ],
+        "captures/reception/table_ad_unavailable.png": [
+          2593864,
+          1796097395820606300
+        ],
+        "captures/replay/ad_unavailable.png": [
+          1815387,
+          1796097104343780100
+        ],
+        "captures/replay/insufficient_coins.png": [
+          1817769,
+          1796097094433188500
+        ],
+        "captures/result/before_triggered.png": [
+          2127206,
+          1796097463608623700
+        ],
+        "captures/result/first_completion_triggered.png": [
+          2131666,
+          1796097441653439900
+        ],
+        "captures/settings/reception.png": [
+          1589181,
+          1796097048633226600
+        ]
+      },
+      "created": [
+        "briefs/backgrounds/settings.json",
+        "briefs/backgrounds/settings_analysis.md",
+        "briefs/mockup/album.json",
+        "briefs/mockup/album__concept_1__measurements.json",
+        "briefs/mockup/album__concept_2__measurements.json",
+        "briefs/mockup/album__concept_3__measurements.json",
+        "briefs/mockup/album__concept_4__measurements.json",
+        "briefs/mockup/album__review.json",
+        "briefs/mockup/album_prompts.json",
+        "briefs/mockup/album_revision__review.json",
+        "briefs/mockup/album_revision_prompts.json",
+        "briefs/mockup/concept_revisions/album__concept_2.json",
+        "briefs/mockup/concept_revisions/reception__concept_2.json",
+        "briefs/mockup/concept_revisions/settings__concept_1.json",
+        "briefs/mockup/demos.json",
+        "briefs/mockup/full.json",
+        "briefs/mockup/full_after_album.json",
+        "briefs/mockup/full_after_reception.json",
+        "briefs/mockup/full_next.json",
+        "briefs/mockup/generation_prompts.json",
+        "briefs/mockup/no_ads.json",
+        "briefs/mockup/no_ads__concept_1__measurements.json",
+        "briefs/mockup/no_ads__concept_2__measurements.json",
+        "briefs/mockup/no_ads__generation_request_1.json",
+        "briefs/mockup/no_ads__generation_request_2.json",
+        "briefs/mockup/no_ads__review.json",
+        "briefs/mockup/no_ads_available.json",
+        "briefs/mockup/no_ads_available__concept_1__measurements.json",
+        "briefs/mockup/no_ads_available__generation_request.json",
+        "briefs/mockup/no_ads_available__review.json",
+        "briefs/mockup/pause.json",
+        "briefs/mockup/pause__concept_1__measurements.json",
+        "briefs/mockup/pause__review.json",
+        "briefs/mockup/reception.json",
+        "briefs/mockup/reception__concept_1__measurements.json",
+        "briefs/mockup/reception__concept_2__measurements.json",
+        "briefs/mockup/reception__concept_3__measurements.json",
+        "briefs/mockup/reception__review.json",
+        "briefs/mockup/reception_background_preservation.json",
+        "briefs/mockup/reception_character_alignment.json",
+        "briefs/mockup/reception_prompts.json",
+        "briefs/mockup/reception_revision__review.json",
+        "briefs/mockup/reception_revision_prompts.json",
+        "briefs/mockup/settings.json",
+        "briefs/mockup/settings__concept_1__measurements.json",
+        "briefs/mockup/settings__concept_2__measurements.json",
+        "briefs/mockup/settings__concept_3__measurements.json",
+        "briefs/mockup/settings__concept_4__measurements.json",
+        "briefs/mockup/settings__review.json",
+        "briefs/mockup/settings_next.json",
+        "briefs/mockup/settings_next__review.json",
+        "briefs/mockup/settings_next_prompts.json",
+        "briefs/production/assets.json",
+        "briefs/production/button_bodies__request.json",
+        "briefs/production/button_repair_map.txt",
+        "briefs/production/fidelity_metrics_v1.json",
+        "briefs/production/import_map.txt",
+        "briefs/production/panel_blue__request.json",
+        "briefs/production/panel_premium__request.json",
+        "briefs/production/plan.json",
+        "compare_report.json",
+        "elements/backgrounds/bg_reception_clean.png",
+        "elements/backgrounds/bg_reception_popup_parent.png",
+        "elements/backgrounds/bg_workshop_dim.png",
+        "elements/buttons/btn_accept.png",
+        "elements/buttons/btn_continue.png",
+        "elements/buttons/btn_home_pause.png",
+        "elements/buttons/btn_mint.png",
+        "elements/buttons/btn_mint_disabled.png",
+        "elements/buttons/btn_no_ads.png",
+        "elements/buttons/btn_ok.png",
+        "elements/buttons/btn_orders.png",
+        "elements/buttons/btn_price_demo.png",
+        "elements/buttons/btn_resume.png",
+        "elements/buttons/btn_settings.png",
+        "elements/buttons/btn_table.png",
+        "elements/buttons/btn_yellow.png",
+        "elements/buttons/btn_yellow_disabled.png",
+        "elements/cards/card_denim_rescue.png",
+        "elements/cards/card_football_boots.png",
+        "elements/cards/card_jacket_partial.png",
+        "elements/cards/card_rug.png",
+        "elements/cards/card_soccer_ball.png",
+        "elements/cards/card_teddy_partial.png",
+        "elements/controls/bar_album_progress.png",
+        "elements/controls/bar_audio_pause_1.png",
+        "elements/controls/bar_audio_pause_2.png",
+        "elements/controls/bar_audio_settings_1.png",
+        "elements/controls/bar_audio_settings_2.png",
+        "elements/controls/toggle_haptics_on.png",
+        "elements/currency/bar_balance.png",
+        "elements/decor/divider_pause.png",
+        "elements/guides/ad_banner.png",
+        "elements/guides/ad_mrec.png",
+        "elements/icons/icon_close_album.png",
+        "elements/icons/icon_close_no_ads.png",
+        "elements/icons/icon_close_no_ads_available.png",
+        "elements/icons/icon_close_pause.png",
+        "elements/icons/icon_close_settings.png",
+        "elements/icons/icon_music.png",
+        "elements/icons/icon_music_settings.png",
+        "elements/icons/icon_sound.png",
+        "elements/icons/icon_sound_settings.png",
+        "elements/icons/icon_vibrate.png",
+        "elements/labels/label_album_progress.png",
+        "elements/labels/label_album_unlock.png",
+        "elements/labels/label_haptics.png",
+        "elements/labels/label_music.png",
+        "elements/labels/label_no_ads_available_description.png",
+        "elements/labels/label_no_ads_description.png",
+        "elements/labels/label_sofia_dialogue.png",
+        "elements/labels/label_sound.png",
+        "elements/panels/panel_dialogue.png",
+        "elements/popups/popup_blue.png",
+        "elements/popups/popup_premium.png",
+        "elements/titles/title_album_tools.png",
+        "elements/titles/title_like_new_shop.png",
+        "elements/titles/title_no_ads_available_premium.png",
+        "elements/titles/title_no_ads_premium.png",
+        "elements/titles/title_pause_tools.png",
+        "elements/titles/title_settings_tools.png",
+        "export/backgrounds/settings.json",
+        "export/sprite_quality_numeric.json",
+        "export/sprite_quality_report.json",
+        "fonts/Atelier-Bold.ttf",
+        "fonts/Atelier-Regular.ttf",
+        "inputs/full/screens/album/367c4038e8_image.png",
+        "inputs/full/screens/album/c95d3f8b76_image.png",
+        "inputs/full/screens/no_ads/f7358d8822_image.png",
+        "inputs/full/screens/reception/1d1adcf495_image.png",
+        "inputs/full/screens/reception/28c1011a14_image.png",
+        "inputs/full/screens/reception/716d42c053_image.png",
+        "inputs/full/screens/reception/a0ff0066c2_image.png",
+        "inputs/mockup/prototype_screens/settings/91e4763d6f_image.png",
+        "inputs/mockup/start/reference/91e4763d6f_image.png",
+        "inputs/revise/versions/album_concept_2/0a2a2fef8e_image.png",
+        "inputs/revise/versions/reception_concept_2/7b764abb87_image.png",
+        "inputs/revise/versions/reception_concept_2/81ccf5fa79_image.png",
+        "manifest.json",
+        "mockup_report.json",
+        "mockups/album__production_v1.json",
+        "mockups/no_ads__production_v1.json",
+        "mockups/no_ads_available__production_v1.json",
+        "mockups/pause__production_v1.json",
+        "mockups/reception__production_v1.json",
+        "mockups/settings__production_v1.json",
+        "preview/backgrounds/settings__clean.png",
+        "preview/backgrounds/settings_option_1__multisize.png",
+        "preview/backgrounds/settings_option_2__multisize.png",
+        "preview/backgrounds/settings_parent_1080x1920.png",
+        "preview/backgrounds/settings_parent_1080x2400.png",
+        "preview/backgrounds/settings_parent_1536x2048.png",
+        "preview/btn_mint__alpha_repair.png",
+        "preview/btn_yellow__alpha_repair.png",
+        "preview/compare.png",
+        "preview/contact_sheet.png",
+        "preview/mockups/album__figma_verified.png",
+        "preview/mockups/album__options.png",
+        "preview/mockups/album__production_v1.png",
+        "preview/mockups/album__production_v1_vs_reference.png",
+        "preview/mockups/album_equal_card_guide.png",
+        "preview/mockups/album_locked_detail.png",
+        "preview/mockups/no_ads__figma_verified.png",
+        "preview/mockups/no_ads__options.png",
+        "preview/mockups/no_ads__production_v1.png",
+        "preview/mockups/no_ads__production_v1_vs_reference.png",
+        "preview/mockups/no_ads_available__figma_verified.png",
+        "preview/mockups/no_ads_available__production_v1.png",
+        "preview/mockups/no_ads_available__production_v1_vs_reference.png",
+        "preview/mockups/pause__production_v1.png",
+        "preview/mockups/pause__production_v1_vs_reference.png",
+        "preview/mockups/reception__figma_verified.png",
+        "preview/mockups/reception__options.png",
+        "preview/mockups/reception__production_v1.png",
+        "preview/mockups/reception__production_v1_vs_reference.png",
+        "preview/mockups/settings__options.png",
+        "preview/mockups/settings__production_v1.png",
+        "preview/mockups/settings__production_v1_vs_reference.png",
+        "preview/mockups/settings_next__options.png",
+        "preview/nineslice/buttons__btn_mint.png",
+        "preview/nineslice/buttons__btn_yellow.png",
+        "preview/nineslice/popups__popup_blue.png",
+        "preview/nineslice/popups__popup_premium.png",
+        "preview/palette.png",
+        "preview/pause_revision_layout_guide.png",
+        "preview/production_all_screens.jpg",
+        "preview/production_assets_1.jpg",
+        "preview/production_assets_2.jpg",
+        "preview/production_assets_3.jpg",
+        "preview/production_assets_4.jpg",
+        "preview/production_assets_5.jpg",
+        "preview/production_button_bodies_v1_labeled.png",
+        "preview/production_comparison.jpg",
+        "preview/production_edge_repair_review.jpg",
+        "preview/production_panel_blue_labeled.png",
+        "preview/production_panel_premium_labeled.png",
+        "preview/production_resize_checks.jpg",
+        "preview/production_sources.jpg",
+        "preview/settings_next_layout_1.png",
+        "preview/settings_next_layout_2.png",
+        "qa_report.json",
+        "sheets/production_button_bodies_v1.png",
+        "sheets/production_button_bodies_v1.txt",
+        "sheets/production_panel_blue.png",
+        "sheets/production_panel_blue.txt",
+        "sheets/production_panel_premium.png",
+        "sheets/production_panel_premium.txt",
+        "style/approvals/album/defbea978923de0dcc0820bb404a51877dcb9f66486c1ed920d18750840813a9.png",
+        "style/approvals/no_ads/6f5df1c8183cfaca0a306f158253f4b8dd8f9b40ee79eb595d8a44b5d6d3dd2a.png",
+        "style/approvals/no_ads_available/638009cd6faf82dfd6cecb04f194a742a1cd944233e9f5cc9f14f45e13d0383f.png",
+        "style/approvals/pause/ef92651488f1f5255aa077699c8160474e6d1e7d1d7b34f0e7037130f3644c90.png",
+        "style/approvals/reception/99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b.png",
+        "style/approvals/settings/9466b3373353d9b5dc8e649c080245c1184cf1f8408adf13aec5bef5d2d0a6a1.png",
+        "style/backgrounds/reception_clean_ui_base.png",
+        "style/backgrounds/reception_native_bg_aligned.png",
+        "style/backgrounds/reception_native_counter_aligned.png",
+        "style/backgrounds/reception_ui_removal_mask.png",
+        "style/backgrounds/settings_workshop_master.png",
+        "style/components/album_blue_cards.png",
+        "style/components/album_gray_locked_cards.png",
+        "style/components/album_masked_row.png",
+        "style/components/no_ads_available_yellow_price_button.png",
+        "style/components/no_ads_gradient_shell.png",
+        "style/components/no_ads_premium_emblem.png",
+        "style/components/pause_audio_controls.png",
+        "style/components/pause_footer_actions.png",
+        "style/components/pause_haptics.png",
+        "style/components/pause_header_tools.png",
+        "style/components/reception_accept.png",
+        "style/components/reception_header_logo.png",
+        "style/components/reception_pedestal_menu.png",
+        "style/components/settings_audio_controls.png",
+        "style/components/settings_continue.png",
+        "style/concepts/album__approved.png",
+        "style/concepts/album__concept_1.png",
+        "style/concepts/album__concept_2.png",
+        "style/concepts/album__concept_3.png",
+        "style/concepts/album__concept_4.png",
+        "style/concepts/no_ads__approved.png",
+        "style/concepts/no_ads__concept_1.png",
+        "style/concepts/no_ads__concept_2.png",
+        "style/concepts/no_ads_available__approved.png",
+        "style/concepts/no_ads_available__concept_1.png",
+        "style/concepts/pause__approved.png",
+        "style/concepts/pause__concept_1.png",
+        "style/concepts/reception__approved.png",
+        "style/concepts/reception__concept_1.png",
+        "style/concepts/reception__concept_2.png",
+        "style/concepts/reception__concept_3.png",
+        "style/concepts/settings__approved.png",
+        "style/concepts/settings__concept_1.png",
+        "style/concepts/settings__concept_2.png",
+        "style/concepts/settings__concept_3.png",
+        "style/concepts/settings__concept_4.png",
+        "style/foregrounds/album_cards_revision_1.png",
+        "style/foregrounds/album_option_1.png",
+        "style/foregrounds/album_option_2.png",
+        "style/foregrounds/album_revision_1.png",
+        "style/foregrounds/album_revision_1_composed.png",
+        "style/foregrounds/album_revision_2.png",
+        "style/foregrounds/no_ads_available_option_1.png",
+        "style/foregrounds/no_ads_option_1.png",
+        "style/foregrounds/no_ads_option_2.png",
+        "style/foregrounds/pause_popup_revision_1.png",
+        "style/foregrounds/reception_accept_revision_1.png",
+        "style/foregrounds/reception_option_1.png",
+        "style/foregrounds/reception_option_2.png",
+        "style/foregrounds/settings_next_option_1.png",
+        "style/foregrounds/settings_next_option_2.png",
+        "style/foregrounds/settings_popup_option_1.png",
+        "style/foregrounds/settings_popup_option_1__trimmed.png",
+        "style/foregrounds/settings_popup_option_2.png",
+        "style/foregrounds/settings_popup_option_2__trimmed.png",
+        "style/palette.json",
+        "style/production_masks/btn_mint.png",
+        "style/production_masks/btn_yellow.png",
+        "style/production_sources/backgrounds__bg_reception_clean.png",
+        "style/production_sources/backgrounds__bg_reception_popup_parent.png",
+        "style/production_sources/backgrounds__bg_workshop_dim.png",
+        "style/production_sources/buttons__btn_accept.png",
+        "style/production_sources/buttons__btn_continue.png",
+        "style/production_sources/buttons__btn_home_pause.png",
+        "style/production_sources/buttons__btn_mint.png",
+        "style/production_sources/buttons__btn_mint_disabled.png",
+        "style/production_sources/buttons__btn_no_ads.png",
+        "style/production_sources/buttons__btn_ok.png",
+        "style/production_sources/buttons__btn_orders.png",
+        "style/production_sources/buttons__btn_price_demo.png",
+        "style/production_sources/buttons__btn_resume.png",
+        "style/production_sources/buttons__btn_settings.png",
+        "style/production_sources/buttons__btn_table.png",
+        "style/production_sources/buttons__btn_yellow.png",
+        "style/production_sources/buttons__btn_yellow_disabled.png",
+        "style/production_sources/cards__card_denim_rescue.png",
+        "style/production_sources/cards__card_football_boots.png",
+        "style/production_sources/cards__card_jacket_partial.png",
+        "style/production_sources/cards__card_rug.png",
+        "style/production_sources/cards__card_soccer_ball.png",
+        "style/production_sources/cards__card_teddy_partial.png",
+        "style/production_sources/controls__bar_album_progress.png",
+        "style/production_sources/controls__bar_audio_pause_1.png",
+        "style/production_sources/controls__bar_audio_pause_2.png",
+        "style/production_sources/controls__bar_audio_settings_1.png",
+        "style/production_sources/controls__bar_audio_settings_2.png",
+        "style/production_sources/controls__toggle_haptics_on.png",
+        "style/production_sources/currency__bar_balance.png",
+        "style/production_sources/decor__divider_pause.png",
+        "style/production_sources/guides__ad_banner.png",
+        "style/production_sources/guides__ad_mrec.png",
+        "style/production_sources/icons__icon_close_album.png",
+        "style/production_sources/icons__icon_close_no_ads.png",
+        "style/production_sources/icons__icon_close_no_ads_available.png",
+        "style/production_sources/icons__icon_close_pause.png",
+        "style/production_sources/icons__icon_close_settings.png",
+        "style/production_sources/icons__icon_music.png",
+        "style/production_sources/icons__icon_music_settings.png",
+        "style/production_sources/icons__icon_sound.png",
+        "style/production_sources/icons__icon_sound_settings.png",
+        "style/production_sources/icons__icon_vibrate.png",
+        "style/production_sources/labels__label_album_progress.png",
+        "style/production_sources/labels__label_album_unlock.png",
+        "style/production_sources/labels__label_haptics.png",
+        "style/production_sources/labels__label_music.png",
+        "style/production_sources/labels__label_no_ads_available_description.png",
+        "style/production_sources/labels__label_no_ads_description.png",
+        "style/production_sources/labels__label_sofia_dialogue.png",
+        "style/production_sources/labels__label_sound.png",
+        "style/production_sources/panels__panel_dialogue.png",
+        "style/production_sources/popups__popup_blue.png",
+        "style/production_sources/popups__popup_premium.png",
+        "style/production_sources/titles__title_album_tools.png",
+        "style/production_sources/titles__title_like_new_shop.png",
+        "style/production_sources/titles__title_no_ads_available_premium.png",
+        "style/production_sources/titles__title_no_ads_premium.png",
+        "style/production_sources/titles__title_pause_tools.png",
+        "style/production_sources/titles__title_settings_tools.png",
+        "style/reception_sources/Main.png",
+        "style/reception_sources/MintOak.png",
+        "style/reception_sources/accept_current.png",
+        "style/reception_sources/character_aligned.png",
+        "style/reception_sources/logo_original.png",
+        "style/reception_sources/speech_bubble_original.png",
+        "style/reusable_components.json",
+        "style/sprite_quality.json",
+        "style/style_anchor.png",
+        "style/style_guide.md"
+      ],
+      "periods": 1
+    },
+    "export": {
+      "status": "active",
+      "step": "Đã tạo và bàn giao 4 PSD rà soát trong export/delivery/PSD cùng Fonts; mở lại Photoshop2027 xác nhận shape/effect/text và Smart Object nhúng, render trùng pixel. Export chưa hoàn tất: SSIM vùng UI Album88.37%, Reception87.90%, Pause92.49%, No Ads86.76% dưới95%; cảnh nền vẫn Smart Object thay vì vẽ lại hoàn toàn. Chi tiết export/verification_report.md. 0 ảnh AI sinh mới; chưa gọi done, không thay đổi project game.",
+      "started": "2026-12-01T09:57:16+00:00",
+      "baseline": {
+        "compare_report.json": [
+          702,
+          1796118795637914200
+        ],
+        "manifest.json": [
+          19966,
+          1796119000701266900
+        ],
+        "mockup_report.json": [
+          5070,
+          1796119006444862200
+        ],
+        "qa_report.json": [
+          509,
+          1796118833479450000
+        ],
+        "briefs/capture_runtime.jsonl": [
+          1450,
+          1796097357811673800
+        ],
+        "briefs/order_catalog.json": [
+          32896,
+          1796097309361077400
+        ],
+        "briefs/project_screens.json": [
+          102466,
+          1796097618380943400
+        ],
+        "briefs/project_sync.json": [
+          30272,
+          1796117721663792000
+        ],
+        "briefs/prototype_facts.json": [
+          1453,
+          1796096639371097300
+        ],
+        "briefs/reception_ready.jsonl": [
+          834,
+          1796097557946962700
+        ],
+        "briefs/setup.json": [
+          3232,
+          1796096805352119900
+        ],
+        "briefs/survey_summary.json": [
+          104,
+          1796097623591996400
+        ],
+        "export/sprite_quality_numeric.json": [
+          24506,
+          1796118832503888300
+        ],
+        "export/sprite_quality_report.json": [
+          25001,
+          1796118793000323400
+        ],
+        "fonts/Atelier-Bold.ttf": [
+          989780,
+          1796095215674601300
+        ],
+        "fonts/Atelier-Regular.ttf": [
+          1045720,
+          1796095215684600200
+        ],
+        "mockups/album__production_v1.json": [
+          2312,
+          1796118995566330400
+        ],
+        "mockups/no_ads_available__production_v1.json": [
+          1186,
+          1796118995567834900
+        ],
+        "mockups/no_ads__production_v1.json": [
+          1128,
+          1796118995566330400
+        ],
+        "mockups/pause__production_v1.json": [
+          2636,
+          1796118995566330400
+        ],
+        "mockups/reception__production_v1.json": [
+          1973,
+          1796118995567834900
+        ],
+        "mockups/settings__production_v1.json": [
+          2158,
+          1796118995566330400
+        ],
+        "preview/btn_mint__alpha_repair.png": [
+          750229,
+          1796118746477841000
+        ],
+        "preview/btn_yellow__alpha_repair.png": [
+          751770,
+          1796118746898722400
+        ],
+        "preview/compare.png": [
+          192785,
+          1796118795636912200
+        ],
+        "preview/contact_sheet.png": [
+          921365,
+          1796118833479450000
+        ],
+        "preview/palette.png": [
+          2784,
+          1796118190035745600
+        ],
+        "preview/pause_revision_layout_guide.png": [
+          26836,
+          1796100857275427300
+        ],
+        "preview/production_all_screens.jpg": [
+          200433,
+          1796118558918862900
+        ],
+        "preview/production_assets_1.jpg": [
+          139217,
+          1796118793103943700
+        ],
+        "preview/production_assets_2.jpg": [
+          173592,
+          1796118793212254700
+        ],
+        "preview/production_assets_3.jpg": [
+          116161,
+          1796118793269729300
+        ],
+        "preview/production_assets_4.jpg": [
+          119962,
+          1796118793366790200
+        ],
+        "preview/production_assets_5.jpg": [
+          140444,
+          1796118793486641500
+        ],
+        "preview/production_button_bodies_v1_labeled.png": [
+          982927,
+          1796118384004614200
+        ],
+        "preview/production_comparison.jpg": [
+          217679,
+          1796119032370935300
+        ],
+        "preview/production_edge_repair_review.jpg": [
+          84966,
+          1796119031828516000
+        ],
+        "preview/production_panel_blue_labeled.png": [
+          978737,
+          1796118189427224900
+        ],
+        "preview/production_panel_premium_labeled.png": [
+          748400,
+          1796118249892972500
+        ],
+        "preview/production_resize_checks.jpg": [
+          133311,
+          1796119032668897500
+        ],
+        "preview/production_sources.jpg": [
+          276756,
+          1796118009433436000
+        ],
+        "preview/reception_ready_contact.jpg": [
+          424435,
+          1796097722577880100
+        ],
+        "preview/settings_next_layout_1.png": [
+          24475,
+          1796101660254449300
+        ],
+        "preview/settings_next_layout_2.png": [
+          23655,
+          1796101660280101600
+        ],
+        "preview/survey_contact_sheet.jpg": [
+          1397893,
+          1796097623590996300
+        ],
+        "sheets/production_button_bodies_v1.png": [
+          1460614,
+          1796118286055808300
+        ],
+        "sheets/production_button_bodies_v1.txt": [
+          38,
+          1796118383304626900
+        ],
+        "sheets/production_panel_blue.png": [
+          1526813,
+          1796118173220623700
+        ],
+        "sheets/production_panel_blue.txt": [
+          19,
+          1796118188575513500
+        ],
+        "sheets/production_panel_premium.png": [
+          1168349,
+          1796118241047495200
+        ],
+        "sheets/production_panel_premium.txt": [
+          22,
+          1796118249137972500
+        ],
+        "style/palette.json": [
+          165,
+          1796118190022054100
+        ],
+        "style/reusable_components.json": [
+          12066,
+          1796117668403127500
+        ],
+        "style/sprite_quality.json": [
+          11078,
+          1796118829878928000
+        ],
+        "style/style_anchor.png": [
+          1068510,
+          1796101149357180200
+        ],
+        "style/style_guide.md": [
+          14005,
+          1796117721664307300
+        ],
+        "briefs/backgrounds/settings.json": [
+          528,
+          1796099994160040600
+        ],
+        "briefs/backgrounds/settings_analysis.md": [
+          1362,
+          1796099993451289200
+        ],
+        "briefs/mockup/album.json": [
+          911,
+          1796110777039993600
+        ],
+        "briefs/mockup/album_prompts.json": [
+          8922,
+          1796108500721793800
+        ],
+        "briefs/mockup/album_revision_prompts.json": [
+          8700,
+          1796110711383426200
+        ],
+        "briefs/mockup/album_revision__review.json": [
+          492,
+          1796110711384423000
+        ],
+        "briefs/mockup/album__concept_1__measurements.json": [
+          520,
+          1796108551199053100
+        ],
+        "briefs/mockup/album__concept_2__measurements.json": [
+          520,
+          1796108551535893500
+        ],
+        "briefs/mockup/album__concept_3__measurements.json": [
+          1103,
+          1796110164824272600
+        ],
+        "briefs/mockup/album__concept_4__measurements.json": [
+          985,
+          1796110711380912100
+        ],
+        "briefs/mockup/album__review.json": [
+          735,
+          1796108608116463000
+        ],
+        "briefs/mockup/demos.json": [
+          14702,
+          1796118303804311100
+        ],
+        "briefs/mockup/full.json": [
+          526,
+          1796101593966522700
+        ],
+        "briefs/mockup/full_after_album.json": [
+          2216,
+          1796112047450176500
+        ],
+        "briefs/mockup/full_after_reception.json": [
+          1524,
+          1796116951298361800
+        ],
+        "briefs/mockup/full_next.json": [
+          1414,
+          1796108032825665900
+        ],
+        "briefs/mockup/generation_prompts.json": [
+          1477,
+          1796099993453215500
+        ],
+        "briefs/mockup/no_ads.json": [
+          915,
+          1796117316029756900
+        ],
+        "briefs/mockup/no_ads_available.json": [
+          786,
+          1796117639897266700
+        ],
+        "briefs/mockup/no_ads_available__concept_1__measurements.json": [
+          700,
+          1796117435269001900
+        ],
+        "briefs/mockup/no_ads_available__generation_request.json": [
+          1955,
+          1796117353124311900
+        ],
+        "briefs/mockup/no_ads_available__review.json": [
+          838,
+          1796117721664307300
+        ],
+        "briefs/mockup/no_ads__concept_1__measurements.json": [
+          636,
+          1796117145522555800
+        ],
+        "briefs/mockup/no_ads__concept_2__measurements.json": [
+          638,
+          1796117145849658700
+        ],
+        "briefs/mockup/no_ads__generation_request_1.json": [
+          3905,
+          1796117011008632600
+        ],
+        "briefs/mockup/no_ads__generation_request_2.json": [
+          3987,
+          1796117011008632600
+        ],
+        "briefs/mockup/no_ads__review.json": [
+          1775,
+          1796117169302805300
+        ],
+        "briefs/mockup/pause.json": [
+          206,
+          1796101149372309100
+        ],
+        "briefs/mockup/pause__concept_1__measurements.json": [
+          876,
+          1796101013580353900
+        ],
+        "briefs/mockup/pause__review.json": [
+          744,
+          1796101013582938300
+        ],
+        "briefs/mockup/reception.json": [
+          918,
+          1796116405838303100
+        ],
+        "briefs/mockup/reception_background_preservation.json": [
+          1237,
+          1796115057865024700
+        ],
+        "briefs/mockup/reception_character_alignment.json": [
+          338,
+          1796115058418800900
+        ],
+        "briefs/mockup/reception_prompts.json": [
+          8664,
+          1796113661186724200
+        ],
+        "briefs/mockup/reception_revision_prompts.json": [
+          1926,
+          1796115419238713700
+        ],
+        "briefs/mockup/reception_revision__review.json": [
+          832,
+          1796115419238713700
+        ],
+        "briefs/mockup/reception__concept_1__measurements.json": [
+          1323,
+          1796113631820108800
+        ],
+        "briefs/mockup/reception__concept_2__measurements.json": [
+          1323,
+          1796113632215819600
+        ],
+        "briefs/mockup/reception__concept_3__measurements.json": [
+          2103,
+          1796115374619118400
+        ],
+        "briefs/mockup/reception__review.json": [
+          595,
+          1796113661186724200
+        ],
+        "briefs/mockup/settings.json": [
+          26903,
+          1796101950882788300
+        ],
+        "briefs/mockup/settings_next.json": [
+          783,
+          1796101660281616100
+        ],
+        "briefs/mockup/settings_next_prompts.json": [
+          4489,
+          1796101792056533300
+        ],
+        "briefs/mockup/settings_next__review.json": [
+          1075,
+          1796101861870087000
+        ],
+        "briefs/mockup/settings__concept_1__measurements.json": [
+          487,
+          1796099994870348300
+        ],
+        "briefs/mockup/settings__concept_2__measurements.json": [
+          487,
+          1796099996396006700
+        ],
+        "briefs/mockup/settings__concept_3__measurements.json": [
+          696,
+          1796101836615887500
+        ],
+        "briefs/mockup/settings__concept_4__measurements.json": [
+          699,
+          1796101836935499600
+        ],
+        "briefs/mockup/settings__review.json": [
+          986,
+          1796100041748956700
+        ],
+        "briefs/production/assets.json": [
+          19042,
+          1796118995565330100
+        ],
+        "briefs/production/button_bodies__request.json": [
+          1666,
+          1796118137757866300
+        ],
+        "briefs/production/button_repair_map.txt": [
+          88,
+          1796118746996209900
+        ],
+        "briefs/production/fidelity_metrics_v1.json": [
+          621,
+          1796118560237934800
+        ],
+        "briefs/production/import_map.txt": [
+          3250,
+          1796118995564324700
+        ],
+        "briefs/production/panel_blue__request.json": [
+          1397,
+          1796118137756855600
+        ],
+        "briefs/production/panel_premium__request.json": [
+          1062,
+          1796118137757866300
+        ],
+        "briefs/production/plan.json": [
+          1113,
+          1796118137759373800
+        ],
+        "briefs/mockup/concept_revisions/album__concept_2.json": [
+          2301,
+          1796109183148651400
+        ],
+        "briefs/mockup/concept_revisions/reception__concept_2.json": [
+          2113,
+          1796114771923411800
+        ],
+        "briefs/mockup/concept_revisions/settings__concept_1.json": [
+          1905,
+          1796100781727588800
+        ],
+        "captures/album/locked.png": [
+          1523998,
+          1796097028522833500
+        ],
+        "captures/album/mixed_progress.png": [
+          1484621,
+          1796097118600222400
+        ],
+        "captures/gameplay/00_denim_rescue.png": [
+          2484460,
+          1796097142749667400
+        ],
+        "captures/gameplay/01_original-2.png": [
+          3025280,
+          1796097180592947500
+        ],
+        "captures/gameplay/02_original-7.png": [
+          2784916,
+          1796097187803788100
+        ],
+        "captures/gameplay/03_original-1.png": [
+          2886602,
+          1796097195059300900
+        ],
+        "captures/gameplay/04_original-3.png": [
+          3192629,
+          1796097202335651800
+        ],
+        "captures/gameplay/05_care-special-02.png": [
+          2365489,
+          1796097209558993800
+        ],
+        "captures/gameplay/06_original-4.png": [
+          2892901,
+          1796097216783649300
+        ],
+        "captures/gameplay/07_original-5.png": [
+          3034121,
+          1796097224044704200
+        ],
+        "captures/gameplay/08_original-6.png": [
+          2922010,
+          1796097231264638100
+        ],
+        "captures/gameplay/09_original-8.png": [
+          2862179,
+          1796097238501290700
+        ],
+        "captures/gameplay/10_care-special-03.png": [
+          2420544,
+          1796097245722973000
+        ],
+        "captures/gameplay/11_original-9.png": [
+          2884034,
+          1796097252990816900
+        ],
+        "captures/gameplay/12_original-10.png": [
+          2988740,
+          1796097260259543500
+        ],
+        "captures/gameplay/13_original-11.png": [
+          2982353,
+          1796097267492275800
+        ],
+        "captures/gameplay/14_original-12.png": [
+          3209451,
+          1796097274751764100
+        ],
+        "captures/gameplay/15_care-special-04.png": [
+          2341469,
+          1796097281980802500
+        ],
+        "captures/gameplay/16_original-13.png": [
+          3073252,
+          1796097289276911800
+        ],
+        "captures/gameplay/17_original-14.png": [
+          3190260,
+          1796097297505052000
+        ],
+        "captures/gameplay/18_original-15.png": [
+          2984659,
+          1796097304742374700
+        ],
+        "captures/gameplay/19_original-16.png": [
+          3193962,
+          1796097312000548500
+        ],
+        "captures/gameplay/20_care-special-05.png": [
+          2025866,
+          1796097319238258200
+        ],
+        "captures/gameplay/21_original-17.png": [
+          2928033,
+          1796097326447633100
+        ],
+        "captures/gameplay/22_original-18.png": [
+          3005467,
+          1796097333697266000
+        ],
+        "captures/gameplay/23_original-19.png": [
+          2716094,
+          1796097340919173000
+        ],
+        "captures/gameplay/24_original-20.png": [
+          3142925,
+          1796097348190337800
+        ],
+        "captures/gameplay/25_basketball-22.png": [
+          3006126,
+          1796097355438546000
+        ],
+        "captures/gameplay/pause.png": [
+          1600703,
+          1796097147783934600
+        ],
+        "captures/loading/progress_triggered.png": [
+          2497551,
+          1796097414156325500
+        ],
+        "captures/loading/welcome_triggered.png": [
+          2522898,
+          1796097425428566600
+        ],
+        "captures/no_ads/default.png": [
+          1818428,
+          1796097062829039900
+        ],
+        "captures/reception/01_original-2.png": [
+          2754906,
+          1796097178080103300
+        ],
+        "captures/reception/01_original-2_ready.png": [
+          2673257,
+          1796097501075678400
+        ],
+        "captures/reception/02_original-7.png": [
+          2649235,
+          1796097185305295300
+        ],
+        "captures/reception/02_original-7_ready.png": [
+          2565358,
+          1796097503413621300
+        ],
+        "captures/reception/03_original-1.png": [
+          2760566,
+          1796097192567708800
+        ],
+        "captures/reception/03_original-1_ready.png": [
+          2675238,
+          1796097505819077900
+        ],
+        "captures/reception/04_original-3.png": [
+          2746454,
+          1796097199823156000
+        ],
+        "captures/reception/04_original-3_ready.png": [
+          2658003,
+          1796097508198248000
+        ],
+        "captures/reception/05_care-special-02.png": [
+          2643616,
+          1796097207063593200
+        ],
+        "captures/reception/05_care-special-02_ready.png": [
+          2554873,
+          1796097510576739600
+        ],
+        "captures/reception/06_original-4.png": [
+          2717964,
+          1796097214268561400
+        ],
+        "captures/reception/06_original-4_ready.png": [
+          2635295,
+          1796097512934652900
+        ],
+        "captures/reception/07_original-5.png": [
+          2696558,
+          1796097221533580600
+        ],
+        "captures/reception/07_original-5_ready.png": [
+          2607926,
+          1796097515315927500
+        ],
+        "captures/reception/08_original-6.png": [
+          2706377,
+          1796097228755305700
+        ],
+        "captures/reception/08_original-6_ready.png": [
+          2629224,
+          1796097517684980200
+        ],
+        "captures/reception/09_original-8.png": [
+          2678690,
+          1796097235997117900
+        ],
+        "captures/reception/09_original-8_ready.png": [
+          2592118,
+          1796097520072804100
+        ],
+        "captures/reception/10_care-special-03.png": [
+          2576294,
+          1796097243212415600
+        ],
+        "captures/reception/10_care-special-03_ready.png": [
+          2499889,
+          1796097522412471600
+        ],
+        "captures/reception/11_original-9.png": [
+          2604055,
+          1796097250477066500
+        ],
+        "captures/reception/11_original-9_ready.png": [
+          2528171,
+          1796097524780322600
+        ],
+        "captures/reception/12_original-10.png": [
+          2686418,
+          1796097257759909500
+        ],
+        "captures/reception/12_original-10_ready.png": [
+          2604472,
+          1796097527148709200
+        ],
+        "captures/reception/13_original-11.png": [
+          2650588,
+          1796097264996827900
+        ],
+        "captures/reception/13_original-11_ready.png": [
+          2566905,
+          1796097529536145900
+        ],
+        "captures/reception/14_original-12.png": [
+          2642578,
+          1796097272245380300
+        ],
+        "captures/reception/14_original-12_ready.png": [
+          2557223,
+          1796097531891258000
+        ],
+        "captures/reception/15_care-special-04.png": [
+          2607073,
+          1796097279494456200
+        ],
+        "captures/reception/15_care-special-04_ready.png": [
+          2521788,
+          1796097534266341500
+        ],
+        "captures/reception/16_original-13.png": [
+          2590936,
+          1796097286802829000
+        ],
+        "captures/reception/16_original-13_ready.png": [
+          2508365,
+          1796097536644673900
+        ],
+        "captures/reception/17_original-14.png": [
+          2689580,
+          1796097294988799600
+        ],
+        "captures/reception/17_original-14_ready.png": [
+          2605297,
+          1796097539000864700
+        ],
+        "captures/reception/18_original-15.png": [
+          2663484,
+          1796097302285904000
+        ],
+        "captures/reception/18_original-15_ready.png": [
+          2579550,
+          1796097541386703200
+        ],
+        "captures/reception/19_original-16.png": [
+          2640348,
+          1796097309458981600
+        ],
+        "captures/reception/19_original-16_ready.png": [
+          2552294,
+          1796097543726347800
+        ],
+        "captures/reception/20_care-special-05.png": [
+          2556225,
+          1796097316754709100
+        ],
+        "captures/reception/20_care-special-05_ready.png": [
+          2474343,
+          1796097546094435000
+        ],
+        "captures/reception/21_original-17.png": [
+          2722682,
+          1796097323958307500
+        ],
+        "captures/reception/21_original-17_ready.png": [
+          2639803,
+          1796097548473292300
+        ],
+        "captures/reception/22_original-18.png": [
+          2748183,
+          1796097331188049900
+        ],
+        "captures/reception/22_original-18_ready.png": [
+          2664610,
+          1796097550826906100
+        ],
+        "captures/reception/23_original-19.png": [
+          2709905,
+          1796097338416821900
+        ],
+        "captures/reception/23_original-19_ready.png": [
+          2624545,
+          1796097553212934400
+        ],
+        "captures/reception/24_original-20.png": [
+          2782706,
+          1796097345683266600
+        ],
+        "captures/reception/24_original-20_ready.png": [
+          2697564,
+          1796097555574532200
+        ],
+        "captures/reception/25_basketball-22.png": [
+          2683152,
+          1796097352920824500
+        ],
+        "captures/reception/25_basketball-22_ready.png": [
+          2595946,
+          1796097557942932800
+        ],
+        "captures/reception/default.png": [
+          2538381,
+          1796097003751109400
+        ],
+        "captures/reception/table_ad_unavailable.png": [
+          2593864,
+          1796097395820606300
+        ],
+        "captures/replay/ad_unavailable.png": [
+          1815387,
+          1796097104343780100
+        ],
+        "captures/replay/insufficient_coins.png": [
+          1817769,
+          1796097094433188500
+        ],
+        "captures/result/before_triggered.png": [
+          2127206,
+          1796097463608623700
+        ],
+        "captures/result/first_completion_triggered.png": [
+          2131666,
+          1796097441653439900
+        ],
+        "captures/settings/reception.png": [
+          1589181,
+          1796097048633226600
+        ],
+        "elements/backgrounds/bg_reception_clean.png": [
+          2613221,
+          1796118996658969100
+        ],
+        "elements/backgrounds/bg_reception_popup_parent.png": [
+          1342223,
+          1796118996621479300
+        ],
+        "elements/backgrounds/bg_workshop_dim.png": [
+          670331,
+          1796118996620473700
+        ],
+        "elements/buttons/btn_accept.png": [
+          196771,
+          1796118996665997700
+        ],
+        "elements/buttons/btn_continue.png": [
+          211386,
+          1796118996639679700
+        ],
+        "elements/buttons/btn_home_pause.png": [
+          71223,
+          1796118996631047900
+        ],
+        "elements/buttons/btn_mint.png": [
+          504033,
+          1796118996666997900
+        ],
+        "elements/buttons/btn_mint_disabled.png": [
+          402698,
+          1796119000527914800
+        ],
+        "elements/buttons/btn_no_ads.png": [
+          55242,
+          1796118996662518300
+        ],
+        "elements/buttons/btn_ok.png": [
+          223158,
+          1796118996652796000
+        ],
+        "elements/buttons/btn_orders.png": [
+          49812,
+          1796118996661481600
+        ],
+        "elements/buttons/btn_price_demo.png": [
+          240112,
+          1796118996657052700
+        ],
+        "elements/buttons/btn_resume.png": [
+          150752,
+          1796118996632555900
+        ],
+        "elements/buttons/btn_settings.png": [
+          19308,
+          1796118996659975100
+        ],
+        "elements/buttons/btn_table.png": [
+          55632,
+          1796118996662518300
+        ],
+        "elements/buttons/btn_yellow.png": [
+          507287,
+          1796118996666997900
+        ],
+        "elements/buttons/btn_yellow_disabled.png": [
+          429394,
+          1796119000700240800
+        ],
+        "elements/cards/card_denim_rescue.png": [
+          218496,
+          1796118996644726900
+        ],
+        "elements/cards/card_football_boots.png": [
+          205750,
+          1796118996645726300
+        ],
+        "elements/cards/card_jacket_partial.png": [
+          119416,
+          1796118996648752400
+        ],
+        "elements/cards/card_rug.png": [
+          213276,
+          1796118996644726900
+        ],
+        "elements/cards/card_soccer_ball.png": [
+          182531,
+          1796118996647232000
+        ],
+        "elements/cards/card_teddy_partial.png": [
+          126934,
+          1796118996647232000
+        ],
+        "elements/controls/bar_album_progress.png": [
+          31006,
+          1796118996643719900
+        ],
+        "elements/controls/bar_audio_pause_1.png": [
+          58223,
+          1796118996628007200
+        ],
+        "elements/controls/bar_audio_pause_2.png": [
+          57656,
+          1796118996628007200
+        ],
+        "elements/controls/bar_audio_settings_1.png": [
+          76993,
+          1796118996637602400
+        ],
+        "elements/controls/bar_audio_settings_2.png": [
+          76648,
+          1796118996639159400
+        ],
+        "elements/controls/toggle_haptics_on.png": [
+          44809,
+          1796118996630041100
+        ],
+        "elements/currency/bar_balance.png": [
+          45059,
+          1796118996659975100
+        ],
+        "elements/decor/divider_pause.png": [
+          8095,
+          1796118996631047900
+        ],
+        "elements/guides/ad_banner.png": [
+          5952,
+          1796118996623991600
+        ],
+        "elements/guides/ad_mrec.png": [
+          9740,
+          1796118996622984500
+        ],
+        "elements/icons/icon_close_album.png": [
+          19011,
+          1796118996640687200
+        ],
+        "elements/icons/icon_close_no_ads.png": [
+          26842,
+          1796118996651787800
+        ],
+        "elements/icons/icon_close_no_ads_available.png": [
+          26710,
+          1796118996655054000
+        ],
+        "elements/icons/icon_close_pause.png": [
+          20604,
+          1796118996625503400
+        ],
+        "elements/icons/icon_close_settings.png": [
+          24649,
+          1796118996634086700
+        ],
+        "elements/icons/icon_music.png": [
+          10278,
+          1796118996625503400
+        ],
+        "elements/icons/icon_music_settings.png": [
+          16326,
+          1796118996635093500
+        ],
+        "elements/icons/icon_sound.png": [
+          13496,
+          1796118996626503000
+        ],
+        "elements/icons/icon_sound_settings.png": [
+          22431,
+          1796118996636096300
+        ],
+        "elements/icons/icon_vibrate.png": [
+          19496,
+          1796118996626503000
+        ],
+        "elements/labels/label_album_progress.png": [
+          23208,
+          1796118996642194500
+        ],
+        "elements/labels/label_album_unlock.png": [
+          34001,
+          1796118996649275200
+        ],
+        "elements/labels/label_haptics.png": [
+          17076,
+          1796118996630041100
+        ],
+        "elements/labels/label_music.png": [
+          17028,
+          1796118996636096300
+        ],
+        "elements/labels/label_no_ads_available_description.png": [
+          98603,
+          1796118996656052000
+        ],
+        "elements/labels/label_no_ads_description.png": [
+          110058,
+          1796118996652796000
+        ],
+        "elements/labels/label_sofia_dialogue.png": [
+          11625,
+          1796118996664999100
+        ],
+        "elements/labels/label_sound.png": [
+          16791,
+          1796118996637602400
+        ],
+        "elements/panels/panel_dialogue.png": [
+          15638,
+          1796118996664999100
+        ],
+        "elements/popups/popup_blue.png": [
+          1095834,
+          1796118996669545900
+        ],
+        "elements/popups/popup_premium.png": [
+          839778,
+          1796118996671052400
+        ],
+        "elements/titles/title_album_tools.png": [
+          115520,
+          1796118996640687200
+        ],
+        "elements/titles/title_like_new_shop.png": [
+          266480,
+          1796118996663992500
+        ],
+        "elements/titles/title_no_ads_available_premium.png": [
+          460699,
+          1796118996653795900
+        ],
+        "elements/titles/title_no_ads_premium.png": [
+          471216,
+          1796118996650281100
+        ],
+        "elements/titles/title_pause_tools.png": [
+          169475,
+          1796118996624497600
+        ],
+        "elements/titles/title_settings_tools.png": [
+          186780,
+          1796118996632555900
+        ],
+        "export/backgrounds/settings.json": [
+          1667,
+          1796100008734144700
+        ],
+        "inputs/full/screens/album/367c4038e8_image.png": [
+          184570,
+          1796107998652541800
+        ],
+        "inputs/full/screens/album/c95d3f8b76_image.png": [
+          180640,
+          1796107990264905300
+        ],
+        "inputs/full/screens/no_ads/f7358d8822_image.png": [
+          1161,
+          1796116892264420100
+        ],
+        "inputs/full/screens/reception/1d1adcf495_image.png": [
+          25818,
+          1796111868205306600
+        ],
+        "inputs/full/screens/reception/28c1011a14_image.png": [
+          66341,
+          1796112000606220300
+        ],
+        "inputs/full/screens/reception/716d42c053_image.png": [
+          4678,
+          1796111830012999200
+        ],
+        "inputs/full/screens/reception/a0ff0066c2_image.png": [
+          10904,
+          1796111852398576600
+        ],
+        "inputs/mockup/prototype_screens/settings/91e4763d6f_image.png": [
+          426409,
+          1796099121440765500
+        ],
+        "inputs/mockup/start/reference/91e4763d6f_image.png": [
+          426409,
+          1796099227530732900
+        ],
+        "inputs/revise/versions/album_concept_2/0a2a2fef8e_image.png": [
+          657642,
+          1796108952528712200
+        ],
+        "inputs/revise/versions/reception_concept_2/7b764abb87_image.png": [
+          90921,
+          1796114770082613800
+        ],
+        "inputs/revise/versions/reception_concept_2/81ccf5fa79_image.png": [
+          118745,
+          1796114673156126900
+        ],
+        "preview/backgrounds/settings_option_1__multisize.png": [
+          359962,
+          1796099995980018100
+        ],
+        "preview/backgrounds/settings_option_2__multisize.png": [
+          358622,
+          1796099996780672200
+        ],
+        "preview/backgrounds/settings_parent_1080x1920.png": [
+          1578658,
+          1796099994666839200
+        ],
+        "preview/backgrounds/settings_parent_1080x2400.png": [
+          1615300,
+          1796099995266466900
+        ],
+        "preview/backgrounds/settings_parent_1536x2048.png": [
+          2213080,
+          1796099995831101000
+        ],
+        "preview/backgrounds/settings__clean.png": [
+          334516,
+          1796100008726577300
+        ],
+        "preview/mockups/album_equal_card_guide.png": [
+          601823,
+          1796110599757081800
+        ],
+        "preview/mockups/album_locked_detail.png": [
+          348720,
+          1796109490882840100
+        ],
+        "preview/mockups/album__figma_verified.png": [
+          1005752,
+          1796111251788455700
+        ],
+        "preview/mockups/album__options.png": [
+          1036753,
+          1796108551782803400
+        ],
+        "preview/mockups/album__production_v1.png": [
+          1692280,
+          1796119001731294300
+        ],
+        "preview/mockups/album__production_v1_vs_reference.png": [
+          3206808,
+          1796119002203875800
+        ],
+        "preview/mockups/no_ads_available__figma_verified.png": [
+          727776,
+          1796117698691463900
+        ],
+        "preview/mockups/no_ads_available__production_v1.png": [
+          1585192,
+          1796119003635165300
+        ],
+        "preview/mockups/no_ads_available__production_v1_vs_reference.png": [
+          2552709,
+          1796119003999104200
+        ],
+        "preview/mockups/no_ads__figma_verified.png": [
+          723228,
+          1796117479863948900
+        ],
+        "preview/mockups/no_ads__options.png": [
+          758848,
+          1796117146081204800
+        ],
+        "preview/mockups/no_ads__production_v1.png": [
+          1582478,
+          1796119002821493900
+        ],
+        "preview/mockups/no_ads__production_v1_vs_reference.png": [
+          2547958,
+          1796119003204017700
+        ],
+        "preview/mockups/pause__production_v1.png": [
+          1038803,
+          1796119004478871200
+        ],
+        "preview/mockups/pause__production_v1_vs_reference.png": [
+          1951489,
+          1796119004800854900
+        ],
+        "preview/mockups/reception__figma_verified.png": [
+          1301597,
+          1796116469591521500
+        ],
+        "preview/mockups/reception__options.png": [
+          823064,
+          1796113632489114200
+        ],
+        "preview/mockups/reception__production_v1.png": [
+          2287027,
+          1796119005270793400
+        ],
+        "preview/mockups/reception__production_v1_vs_reference.png": [
+          2756041,
+          1796119005628292000
+        ],
+        "preview/mockups/settings_next__options.png": [
+          556572,
+          1796101837121549100
+        ],
+        "preview/mockups/settings__options.png": [
+          462336,
+          1796100041748956700
+        ],
+        "preview/mockups/settings__production_v1.png": [
+          985792,
+          1796119006078213500
+        ],
+        "preview/mockups/settings__production_v1_vs_reference.png": [
+          1888653,
+          1796119006408917900
+        ],
+        "preview/nineslice/buttons__btn_mint.png": [
+          637286,
+          1796118997381126600
+        ],
+        "preview/nineslice/buttons__btn_yellow.png": [
+          644637,
+          1796118997735951900
+        ],
+        "preview/nineslice/popups__popup_blue.png": [
+          1569431,
+          1796118999168225700
+        ],
+        "preview/nineslice/popups__popup_premium.png": [
+          1035724,
+          1796118999991986200
+        ],
+        "style/backgrounds/reception_clean_ui_base.png": [
+          2304822,
+          1796115057333239800
+        ],
+        "style/backgrounds/reception_native_bg_aligned.png": [
+          2397223,
+          1796115057681359900
+        ],
+        "style/backgrounds/reception_native_counter_aligned.png": [
+          784860,
+          1796115057767777300
+        ],
+        "style/backgrounds/reception_ui_removal_mask.png": [
+          4310,
+          1796115057771353900
+        ],
+        "style/backgrounds/settings_workshop_master.png": [
+          1739533,
+          1796099764453068700
+        ],
+        "style/components/album_blue_cards.png": [
+          392498,
+          1796110863089408000
+        ],
+        "style/components/album_gray_locked_cards.png": [
+          354787,
+          1796110863360381700
+        ],
+        "style/components/album_masked_row.png": [
+          284427,
+          1796110863600547000
+        ],
+        "style/components/no_ads_available_yellow_price_button.png": [
+          151663,
+          1796117668395931700
+        ],
+        "style/components/no_ads_gradient_shell.png": [
+          598730,
+          1796117464047955700
+        ],
+        "style/components/no_ads_premium_emblem.png": [
+          298776,
+          1796117463747628900
+        ],
+        "style/components/pause_audio_controls.png": [
+          168177,
+          1796101183306036800
+        ],
+        "style/components/pause_footer_actions.png": [
+          178735,
+          1796101183846294200
+        ],
+        "style/components/pause_haptics.png": [
+          101331,
+          1796101183567962700
+        ],
+        "style/components/pause_header_tools.png": [
+          201917,
+          1796101183017062800
+        ],
+        "style/components/reception_accept.png": [
+          239924,
+          1796116434738908400
+        ],
+        "style/components/reception_header_logo.png": [
+          271925,
+          1796116434150290200
+        ],
+        "style/components/reception_pedestal_menu.png": [
+          193044,
+          1796116434448491500
+        ],
+        "style/components/settings_audio_controls.png": [
+          281363,
+          1796101954473665600
+        ],
+        "style/components/settings_continue.png": [
+          142745,
+          1796101954702510800
+        ],
+        "style/concepts/album__approved.png": [
+          1780889,
+          1796110777021536800
+        ],
+        "style/concepts/album__concept_1.png": [
+          1795814,
+          1796108551197548500
+        ],
+        "style/concepts/album__concept_2.png": [
+          1777179,
+          1796108551534893000
+        ],
+        "style/concepts/album__concept_3.png": [
+          1566460,
+          1796110164823271700
+        ],
+        "style/concepts/album__concept_4.png": [
+          1780889,
+          1796110711379904900
+        ],
+        "style/concepts/no_ads_available__approved.png": [
+          1657056,
+          1796117639878834600
+        ],
+        "style/concepts/no_ads_available__concept_1.png": [
+          1657056,
+          1796117435267489800
+        ],
+        "style/concepts/no_ads__approved.png": [
+          1651292,
+          1796117316009457800
+        ],
+        "style/concepts/no_ads__concept_1.png": [
+          1651292,
+          1796117145522555800
+        ],
+        "style/concepts/no_ads__concept_2.png": [
+          1674862,
+          1796117145848655500
+        ],
+        "style/concepts/pause__approved.png": [
+          1068510,
+          1796101149339536800
+        ],
+        "style/concepts/pause__concept_1.png": [
+          1068510,
+          1796101013580353900
+        ],
+        "style/concepts/reception__approved.png": [
+          2281202,
+          1796116405814932800
+        ],
+        "style/concepts/reception__concept_1.png": [
+          2202111,
+          1796113631807881800
+        ],
+        "style/concepts/reception__concept_2.png": [
+          2199275,
+          1796113632196549500
+        ],
+        "style/concepts/reception__concept_3.png": [
+          2281202,
+          1796115374608965800
+        ],
+        "style/concepts/settings__approved.png": [
+          1062862,
+          1796101950865536900
+        ],
+        "style/concepts/settings__concept_1.png": [
+          854149,
+          1796099994868318400
+        ],
+        "style/concepts/settings__concept_2.png": [
+          847981,
+          1796099996396006700
+        ],
+        "style/concepts/settings__concept_3.png": [
+          1062862,
+          1796101836614351400
+        ],
+        "style/concepts/settings__concept_4.png": [
+          1071951,
+          1796101836933458400
+        ],
+        "style/foregrounds/album_cards_revision_1.png": [
+          1612236,
+          1796109721595016200
+        ],
+        "style/foregrounds/album_option_1.png": [
+          1900796,
+          1796108422778594800
+        ],
+        "style/foregrounds/album_option_2.png": [
+          1865178,
+          1796108480609021000
+        ],
+        "style/foregrounds/album_revision_1.png": [
+          1806470,
+          1796109381283149600
+        ],
+        "style/foregrounds/album_revision_1_composed.png": [
+          1431329,
+          1796110164467571000
+        ],
+        "style/foregrounds/album_revision_2.png": [
+          1825214,
+          1796110663458168400
+        ],
+        "style/foregrounds/no_ads_available_option_1.png": [
+          1650118,
+          1796117394978854800
+        ],
+        "style/foregrounds/no_ads_option_1.png": [
+          1707480,
+          1796117058683256500
+        ],
+        "style/foregrounds/no_ads_option_2.png": [
+          1650033,
+          1796117102454476400
+        ],
+        "style/foregrounds/pause_popup_revision_1.png": [
+          1320343,
+          1796100920102150800
+        ],
+        "style/foregrounds/reception_accept_revision_1.png": [
+          1509096,
+          1796115133461304600
+        ],
+        "style/foregrounds/reception_option_1.png": [
+          1675964,
+          1796113388473737400
+        ],
+        "style/foregrounds/reception_option_2.png": [
+          1645019,
+          1796113456718104700
+        ],
+        "style/foregrounds/settings_next_option_1.png": [
+          1593635,
+          1796101711358741100
+        ],
+        "style/foregrounds/settings_next_option_2.png": [
+          1549450,
+          1796101778958855100
+        ],
+        "style/foregrounds/settings_popup_option_1.png": [
+          1129655,
+          1796099821166066400
+        ],
+        "style/foregrounds/settings_popup_option_1__trimmed.png": [
+          1004098,
+          1796099994327320600
+        ],
+        "style/foregrounds/settings_popup_option_2.png": [
+          1118270,
+          1796099896722156300
+        ],
+        "style/foregrounds/settings_popup_option_2__trimmed.png": [
+          987580,
+          1796099996145042200
+        ],
+        "style/production_masks/btn_mint.png": [
+          2865,
+          1796118829415621600
+        ],
+        "style/production_masks/btn_yellow.png": [
+          2874,
+          1796118829650125100
+        ],
+        "style/production_sources/backgrounds__bg_reception_clean.png": [
+          2613221,
+          1796118994243832800
+        ],
+        "style/production_sources/backgrounds__bg_reception_popup_parent.png": [
+          1342223,
+          1796118988683564600
+        ],
+        "style/production_sources/backgrounds__bg_workshop_dim.png": [
+          670331,
+          1796118988371725200
+        ],
+        "style/production_sources/buttons__btn_accept.png": [
+          196771,
+          1796118994737651100
+        ],
+        "style/production_sources/buttons__btn_continue.png": [
+          211386,
+          1796118990312385700
+        ],
+        "style/production_sources/buttons__btn_home_pause.png": [
+          71223,
+          1796118989366636300
+        ],
+        "style/production_sources/buttons__btn_mint.png": [
+          504033,
+          1796118994898482200
+        ],
+        "style/production_sources/buttons__btn_mint_disabled.png": [
+          440287,
+          1796118687174650000
+        ],
+        "style/production_sources/buttons__btn_no_ads.png": [
+          55242,
+          1796118994335677400
+        ],
+        "style/production_sources/buttons__btn_ok.png": [
+          223158,
+          1796118992233521600
+        ],
+        "style/production_sources/buttons__btn_orders.png": [
+          49812,
+          1796118994309633300
+        ],
+        "style/production_sources/buttons__btn_price_demo.png": [
+          240112,
+          1796118993612795700
+        ],
+        "style/production_sources/buttons__btn_resume.png": [
+          150752,
+          1796118989435832000
+        ],
+        "style/production_sources/buttons__btn_settings.png": [
+          19308,
+          1796118994284535800
+        ],
+        "style/production_sources/buttons__btn_table.png": [
+          55632,
+          1796118994361365700
+        ],
+        "style/production_sources/buttons__btn_yellow.png": [
+          507287,
+          1796118995052081500
+        ],
+        "style/production_sources/buttons__btn_yellow_disabled.png": [
+          459036,
+          1796118687626211500
+        ],
+        "style/production_sources/cards__card_denim_rescue.png": [
+          218496,
+          1796118990768254600
+        ],
+        "style/production_sources/cards__card_football_boots.png": [
+          205750,
+          1796118990854009200
+        ],
+        "style/production_sources/cards__card_jacket_partial.png": [
+          119416,
+          1796118990951455300
+        ],
+        "style/production_sources/cards__card_rug.png": [
+          213276,
+          1796118990811208200
+        ],
+        "style/production_sources/cards__card_soccer_ball.png": [
+          182531,
+          1796118990897000400
+        ],
+        "style/production_sources/cards__card_teddy_partial.png": [
+          126934,
+          1796118990924211600
+        ],
+        "style/production_sources/controls__bar_album_progress.png": [
+          31006,
+          1796118990727969000
+        ],
+        "style/production_sources/controls__bar_audio_pause_1.png": [
+          58223,
+          1796118989284005700
+        ],
+        "style/production_sources/controls__bar_audio_pause_2.png": [
+          57656,
+          1796118989305942800
+        ],
+        "style/production_sources/controls__bar_audio_settings_1.png": [
+          76993,
+          1796118990192117500
+        ],
+        "style/production_sources/controls__bar_audio_settings_2.png": [
+          76648,
+          1796118990225641200
+        ],
+        "style/production_sources/controls__toggle_haptics_on.png": [
+          44809,
+          1796118989332794200
+        ],
+        "style/production_sources/currency__bar_balance.png": [
+          45059,
+          1796118994271424400
+        ],
+        "style/production_sources/decor__divider_pause.png": [
+          8095,
+          1796118989338914400
+        ],
+        "style/production_sources/guides__ad_banner.png": [
+          5952,
+          1796118988707858600
+        ],
+        "style/production_sources/guides__ad_mrec.png": [
+          9740,
+          1796118988702168400
+        ],
+        "style/production_sources/icons__icon_close_album.png": [
+          19011,
+          1796118990699567100
+        ],
+        "style/production_sources/icons__icon_close_no_ads.png": [
+          26842,
+          1796118992041809800
+        ],
+        "style/production_sources/icons__icon_close_no_ads_available.png": [
+          26710,
+          1796118993323515100
+        ],
+        "style/production_sources/icons__icon_close_pause.png": [
+          20604,
+          1796118989225039900
+        ],
+        "style/production_sources/icons__icon_close_settings.png": [
+          24649,
+          1796118990123973700
+        ],
+        "style/production_sources/icons__icon_music.png": [
+          10278,
+          1796118989245684500
+        ],
+        "style/production_sources/icons__icon_music_settings.png": [
+          16326,
+          1796118990134027400
+        ],
+        "style/production_sources/icons__icon_sound.png": [
+          13496,
+          1796118989253735800
+        ],
+        "style/production_sources/icons__icon_sound_settings.png": [
+          22431,
+          1796118990149104600
+        ],
+        "style/production_sources/icons__icon_vibrate.png": [
+          19496,
+          1796118989262418200
+        ],
+        "style/production_sources/labels__label_album_progress.png": [
+          23208,
+          1796118990708211100
+        ],
+        "style/production_sources/labels__label_album_unlock.png": [
+          34001,
+          1796118990966293900
+        ],
+        "style/production_sources/labels__label_haptics.png": [
+          17076,
+          1796118989313698200
+        ],
+        "style/production_sources/labels__label_music.png": [
+          17028,
+          1796118990155861200
+        ],
+        "style/production_sources/labels__label_no_ads_available_description.png": [
+          98603,
+          1796118993461184700
+        ],
+        "style/production_sources/labels__label_no_ads_description.png": [
+          110058,
+          1796118992134971700
+        ],
+        "style/production_sources/labels__label_sofia_dialogue.png": [
+          11625,
+          1796118994573752300
+        ],
+        "style/production_sources/labels__label_sound.png": [
+          16791,
+          1796118990163002900
+        ],
+        "style/production_sources/panels__panel_dialogue.png": [
+          15638,
+          1796118994560526000
+        ],
+        "style/production_sources/popups__popup_blue.png": [
+          1095834,
+          1796118995347145400
+        ],
+        "style/production_sources/popups__popup_premium.png": [
+          839778,
+          1796118995563820900
+        ],
+        "style/production_sources/titles__title_album_tools.png": [
+          115520,
+          1796118990689816100
+        ],
+        "style/production_sources/titles__title_like_new_shop.png": [
+          266480,
+          1796118994524988300
+        ],
+        "style/production_sources/titles__title_no_ads_available_premium.png": [
+          460699,
+          1796118993306715400
+        ],
+        "style/production_sources/titles__title_no_ads_premium.png": [
+          471216,
+          1796118992026519700
+        ],
+        "style/production_sources/titles__title_pause_tools.png": [
+          169475,
+          1796118989214727000
+        ],
+        "style/production_sources/titles__title_settings_tools.png": [
+          186780,
+          1796118990111893700
+        ],
+        "style/reception_sources/accept_current.png": [
+          280055,
+          1796115098450920900
+        ],
+        "style/reception_sources/character_aligned.png": [
+          964788,
+          1796115058351147200
+        ],
+        "style/reception_sources/logo_original.png": [
+          1877286,
+          1796095213785659800
+        ],
+        "style/reception_sources/Main.png": [
+          2071725,
+          1796095212428936800
+        ],
+        "style/reception_sources/MintOak.png": [
+          1706626,
+          1796095212834519900
+        ],
+        "style/reception_sources/speech_bubble_original.png": [
+          3911,
+          1796095213523566900
+        ],
+        "style/approvals/album/defbea978923de0dcc0820bb404a51877dcb9f66486c1ed920d18750840813a9.png": [
+          1780889,
+          1796110777002036500
+        ],
+        "style/approvals/no_ads/6f5df1c8183cfaca0a306f158253f4b8dd8f9b40ee79eb595d8a44b5d6d3dd2a.png": [
+          1651292,
+          1796117315985726100
+        ],
+        "style/approvals/no_ads_available/638009cd6faf82dfd6cecb04f194a742a1cd944233e9f5cc9f14f45e13d0383f.png": [
+          1657056,
+          1796117639859767500
+        ],
+        "style/approvals/pause/ef92651488f1f5255aa077699c8160474e6d1e7d1d7b34f0e7037130f3644c90.png": [
+          1068510,
+          1796101149323310000
+        ],
+        "style/approvals/reception/99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b.png": [
+          2281202,
+          1796116405788550800
+        ],
+        "style/approvals/settings/9466b3373353d9b5dc8e649c080245c1184cf1f8408adf13aec5bef5d2d0a6a1.png": [
+          1062862,
+          1796101950851131400
+        ]
+      },
+      "created": [],
+      "periods": 1
+    }
+  }
+}

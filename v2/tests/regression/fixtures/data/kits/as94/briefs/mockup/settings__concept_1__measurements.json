@@ -1,0 +1,36 @@
+{
+  "size": [
+    1080,
+    1920
+  ],
+  "ads": {
+    "placement": "mrec",
+    "mrec_size": [
+      900,
+      750
+    ]
+  },
+  "ui_boxes": {
+    "popup_foreground": [
+      208,
+      840,
+      664,
+      1016
+    ]
+  },
+  "actual_render": {
+    "x": 208,
+    "y": 840,
+    "width": 664,
+    "height": 1016,
+    "native_crop": [
+      14,
+      173,
+      873,
+      1487
+    ],
+    "uniform_scale": 0.7729918509895227
+  },
+  "dim": 0.8,
+  "blur": 0
+}

@@ -1,0 +1,175 @@
+{
+  "updated": "2026-12-01T11:36:05+00:00",
+  "kit": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS39\\ui_art\\hungry_worm",
+  "project_workflow": {
+    "input_mode": "prototype",
+    "project_path": "E:\\Projects\\AS39",
+    "figma_url": "https://www.figma.com/design/2WaWwnCRBUQmpMCHvn63sF/TEST-SKILL-AS39?node-id=0-1&t=jWijZx3NEaV8zynY-1",
+    "approved_demo_folder": "D:\\HONGLANH\\AS39\\Ai_Demo",
+    "exported_demo_folder": "D:\\HONGLANH\\AS39\\Demo_export",
+    "layout_workflow": "during_mockup"
+  },
+  "current": null,
+  "runs": {
+    "setup": {
+      "status": "done",
+      "step": "Setup submitted; 19 screen groups/60 cases, 22 captured cases in 21 original PNGs synced and verified on Figma; remaining runtime cases documented; computer-use kernel reset, Unity MCP only; Play stopped; no tracked game changes",
+      "started": "2026-11-30T05:00:24+00:00",
+      "periods": 1,
+      "finished": "2026-11-30T05:34:32+00:00"
+    },
+    "mockup": {
+      "status": "paused",
+      "step": "waiting for form mockup --out briefs/mockup/_new.json",
+      "started": "2026-11-30T06:34:43+00:00",
+      "periods": 1
+    },
+    "export": {
+      "status": "done",
+      "step": "Delivered selected Main Menu screen PSD and font dependency in chat outputs; reopened in Photoshop 2027, source fidelity and native/embedded/clipping layers verified; original lettering artwork plus 12 hidden substitute text layers, native material limitations recorded; 0 AI images generated",
+      "started": "2026-12-01T10:57:25+00:00",
+      "periods": 1,
+      "finished": "2026-12-01T11:36:05+00:00"
+    }
+  },
+  "pending_question": null,
+  "form": null,
+  "screens": [
+    {
+      "value": "loading",
+      "label": "Loading",
+      "group": "Startup",
+      "hint": "chưa làm · Splash và tải game, cập nhật tiến độ.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "main_menu",
+      "label": "Main Menu",
+      "group": "Home",
+      "hint": "chưa làm · Chọn God/Survival/Parkour/Speed; tiền tệ, shop và các tính năng phụ.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "settings",
+      "label": "Settings",
+      "group": "Home",
+      "hint": "chưa làm · Âm thanh, nhạc, độ nhạy và chất lượng hình ảnh.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "coin_shop",
+      "label": "Coin Shop",
+      "group": "Shop",
+      "hint": "chưa làm · Các tab Gold, Gems, VIP; trạng thái gói mua.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "skin_shop",
+      "label": "Skin Shop",
+      "group": "Shop",
+      "hint": "chưa làm · Xem sâu 3D, chọn/mở skin bằng gem/quảng cáo; tùy chỉnh màu.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "daily_reward",
+      "label": "Daily Reward",
+      "group": "Rewards",
+      "hint": "chưa làm · Lịch quà ngày: vàng, gem, rương, skin; nhận và xem trạng thái.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "lucky_spin",
+      "label": "Lucky Spin",
+      "group": "Rewards",
+      "hint": "chưa làm · Vòng quay Gold/Gems/Skin; lượt miễn phí hoặc quảng cáo và kết quả.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "reward_popup",
+      "label": "Reward Popup",
+      "group": "Global",
+      "hint": "chưa làm · Hiển thị phần thưởng và nhận quà.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "notification_popup",
+      "label": "Notification Popup",
+      "group": "Global",
+      "hint": "chưa làm · Thông báo chung của game.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "rating_popup",
+      "label": "Rating Popup",
+      "group": "Global",
+      "hint": "chưa làm · Mời đánh giá sau điều kiện tiến độ.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "toast",
+      "label": "Toast",
+      "group": "Global",
+      "hint": "chưa làm · Thông báo ngắn: khóa tính năng, thiếu tiền, kết quả thao tác.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "god_hud",
+      "label": "God HUD",
+      "group": "God",
+      "hint": "chưa làm · HUD, điều khiển và trạng thái đặc thù chế độ God.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "survival_hud",
+      "label": "Survival HUD",
+      "group": "Survival",
+      "hint": "chưa làm · HUD, điều khiển và trạng thái đặc thù chế độ Survival.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "parkour_hud",
+      "label": "Parkour HUD",
+      "group": "Parkour",
+      "hint": "chưa làm · HUD, điều khiển và trạng thái đặc thù chế độ Parkour.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "speed_hud",
+      "label": "Speed HUD",
+      "group": "Speed",
+      "hint": "chưa làm · HUD, điều khiển và trạng thái đặc thù chế độ Speed.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "upgrade",
+      "label": "Upgrade",
+      "group": "God",
+      "hint": "chưa làm · Nâng Speed/Stamina, mức hiện tại, mức tiếp theo và giá.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "pause",
+      "label": "Pause",
+      "group": "Gameplay",
+      "hint": "chưa làm · Tạm dừng, tiếp tục, về Home; âm thanh/độ nhạy và vị trí MREC.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "level_complete",
+      "label": "Level Complete",
+      "group": "Results",
+      "hint": "chưa làm · Kết quả thắng, Gold, Next Level/Restart/Home và MREC.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "game_over",
+      "label": "Game Over",
+      "group": "Results",
+      "hint": "chưa làm · Kết quả thua, thử lại hoặc về Home, cơ hội tiếp tục khi có.",
+      "status": "chưa làm"
+    }
+  ],
+  "demo_register": "briefs/mockup/demos.json",
+  "sprite_masters": "style/reusable_components.json",
+  "sync_queue": "briefs/project_sync.json"
+}

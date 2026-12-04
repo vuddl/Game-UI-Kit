@@ -1,0 +1,38 @@
+{
+  "_source": {
+    "brief": {
+      "path": "corpus:AS94/ui_art/as94/briefs/export.json",
+      "sha256": "298a2ca10094c45868adb2299831abf958e0129d745d614afc54e4a7810f3378",
+      "excerpt": "answers.background, answers.background_targets, background",
+      "measured": "2026-12-04"
+    },
+    "delivery_report": {
+      "path": "corpus:AS94/ui_art/as94/export/delivery_report.json",
+      "sha256": "d0cec8bd910a64df53711b24ca7497c4721f09cacee60151d3c00a4e7812a841",
+      "excerpt": "background_redraw_complete, quality_status, warnings[2]",
+      "measured": "2026-12-04"
+    },
+    "note": "Ghép trích đoạn hai file thật; không thêm giá trị mới."
+  },
+  "brief": {
+    "background": "redraw",
+    "answers": {
+      "background": {
+        "value": {
+          "choice": "redraw",
+          "label": "Vẽ lại bằng shape và effect"
+        }
+      },
+      "background_targets": {
+        "value": "vẽ lại dựa vào các ảnh demo đã chốt chứ không phải phiên bản ghép sprite"
+      }
+    }
+  },
+  "delivery_report": {
+    "background_redraw_complete": false,
+    "quality_status": "needs_review",
+    "warnings": [
+      "Cảnh nền giữ Smart Object gốc; chưa vẽ lại toàn bộ bằng shape."
+    ]
+  }
+}

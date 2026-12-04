@@ -1,0 +1,93 @@
+{
+  "form": "setup",
+  "submitted": "2026-12-01T03:46:45+00:00",
+  "answers": {
+    "input_mode": {
+      "value": {
+        "choice": "prototype",
+        "label": "Đã có prototype chơi được"
+      }
+    },
+    "project_path": {
+      "value": "E:\\Projects\\AS94"
+    },
+    "figma_url": {
+      "value": "https://www.figma.com/design/t6C654sbz9YLP1BxGEYlRU/AS94-Like-New-Shop?node-id=0-1&t=GxaLLhNNOsKadwSb-1"
+    },
+    "approved_demo_folder": {
+      "value": "D:\\HONGLANH\\AS94\\Ai_Demo"
+    },
+    "exported_demo_folder": {
+      "value": "D:\\AMUS\\DEV\\AS94\\UI"
+    },
+    "layout_workflow": {
+      "value": {
+        "choice": "during_mockup",
+        "label": "Chỉnh bố cục khi làm mockup"
+      }
+    },
+    "orientation": {
+      "value": {
+        "choice": "portrait",
+        "label": "Dọc"
+      }
+    },
+    "mrec_ads": {
+      "value": {
+        "choice": "yes",
+        "label": "Có"
+      }
+    },
+    "banner_ads": {
+      "value": {
+        "choice": "yes",
+        "label": "Có"
+      }
+    },
+    "ui_margin": {
+      "value": {
+        "choice": "40",
+        "label": "40"
+      }
+    },
+    "game_type": {
+      "value": {
+        "choice": "other",
+        "label": "Cleaning / Restoration Simulation",
+        "note": "Mô phỏng thư giãn: nhận đồ của khách, làm sạch, sửa chữa và phục hồi theo từng bước."
+      }
+    },
+    "gameplay": {
+      "value": "Quản lý cửa tiệm Like New Shop: nhận yêu cầu từ khách, dùng công cụ chạm/kéo để làm sạch, sửa chữa hoặc chăm sóc theo từng bước; xem kết quả trước/sau, nhận xu, mở đơn tiếp theo và xem album đồ đã phục hồi. README ghi 21 đơn thường và 5 care specials; chơi lại đơn đã xong tốn 50 xu, có lựa chọn quảng cáo thưởng khi thiếu xu."
+    }
+  },
+  "size": [
+    1080,
+    1920
+  ],
+  "orientation": "portrait",
+  "ads": {
+    "mrec": true,
+    "banner": true
+  },
+  "layout_guides": {
+    "grid": 4,
+    "margins": {
+      "left": 40,
+      "top": 40,
+      "right": 40,
+      "bottom": 40
+    }
+  },
+  "game_type": "Cleaning / Restoration Simulation",
+  "game_type_description": "Mô phỏng thư giãn: nhận đồ của khách, làm sạch, sửa chữa và phục hồi theo từng bước.",
+  "gameplay": "Quản lý cửa tiệm Like New Shop: nhận yêu cầu từ khách, dùng công cụ chạm/kéo để làm sạch, sửa chữa hoặc chăm sóc theo từng bước; xem kết quả trước/sau, nhận xu, mở đơn tiếp theo và xem album đồ đã phục hồi. README ghi 21 đơn thường và 5 care specials; chơi lại đơn đã xong tốn 50 xu, có lựa chọn quảng cáo thưởng khi thiếu xu.",
+  "project_workflow": {
+    "input_mode": "prototype",
+    "project_path": "E:\\Projects\\AS94",
+    "figma_url": "https://www.figma.com/design/t6C654sbz9YLP1BxGEYlRU/AS94-Like-New-Shop?node-id=0-1&t=GxaLLhNNOsKadwSb-1",
+    "approved_demo_folder": "D:\\HONGLANH\\AS94\\Ai_Demo",
+    "exported_demo_folder": "D:\\AMUS\\DEV\\AS94\\UI",
+    "layout_workflow": "during_mockup"
+  }
+}

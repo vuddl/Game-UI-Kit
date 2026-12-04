@@ -1,0 +1,156 @@
+{
+  "size": [
+    1920,
+    1080
+  ],
+  "title": "Guns - aligned to guides",
+  "background": "#11101d",
+  "font": "fonts/Jersey25-Regular.ttf",
+  "reference": "style/concepts/guns__approved.png",
+  "items": [
+    {
+      "element": "guns_layout_v2/group_00",
+      "x": 0,
+      "y": 0,
+      "w": 1920,
+      "h": 1080,
+      "mode": "fit",
+      "group": "background"
+    },
+    {
+      "element": "guns_layout_v2/group_01",
+      "x": 40,
+      "y": 40,
+      "w": 1840,
+      "h": 86,
+      "mode": "fit",
+      "group": "header_face"
+    },
+    {
+      "element": "guns_layout_v2/group_02",
+      "x": 48,
+      "y": 44,
+      "w": 1832,
+      "h": 79,
+      "mode": "fit",
+      "group": "Header"
+    },
+    {
+      "element": "guns_layout_v2/group_03",
+      "x": 40,
+      "y": 252,
+      "w": 1840,
+      "h": 92,
+      "mode": "fit",
+      "group": "Equipped"
+    },
+    {
+      "element": "guns_layout_v2/group_04",
+      "x": 40,
+      "y": 369,
+      "w": 409,
+      "h": 211,
+      "mode": "fit",
+      "group": "Card_01_arc"
+    },
+    {
+      "element": "guns_layout_v2/group_05",
+      "x": 466,
+      "y": 370,
+      "w": 410,
+      "h": 210,
+      "mode": "fit",
+      "group": "Card_02_magnet"
+    },
+    {
+      "element": "guns_layout_v2/group_06",
+      "x": 892,
+      "y": 370,
+      "w": 410,
+      "h": 210,
+      "mode": "fit",
+      "group": "Card_03_rail"
+    },
+    {
+      "element": "guns_layout_v2/group_07",
+      "x": 40,
+      "y": 590,
+      "w": 410,
+      "h": 210,
+      "mode": "fit",
+      "group": "Card_04_overdrive"
+    },
+    {
+      "element": "guns_layout_v2/group_08",
+      "x": 466,
+      "y": 590,
+      "w": 410,
+      "h": 210,
+      "mode": "fit",
+      "group": "Card_05_ricochet"
+    },
+    {
+      "element": "guns_layout_v2/group_09",
+      "x": 892,
+      "y": 590,
+      "w": 410,
+      "h": 210,
+      "mode": "fit",
+      "group": "Card_06_fork"
+    },
+    {
+      "element": "guns_layout_v2/group_10",
+      "x": 40,
+      "y": 810,
+      "w": 410,
+      "h": 210,
+      "mode": "fit",
+      "group": "Card_07_breach"
+    },
+    {
+      "element": "guns_layout_v2/group_11",
+      "x": 466,
+      "y": 810,
+      "w": 410,
+      "h": 210,
+      "mode": "fit",
+      "group": "Card_08_warden"
+    },
+    {
+      "element": "guns_layout_v2/group_12",
+      "x": 892,
+      "y": 810,
+      "w": 410,
+      "h": 210,
+      "mode": "fit",
+      "group": "Card_09_nova"
+    },
+    {
+      "element": "guns_layout_v2/group_13",
+      "x": 1336,
+      "y": 370,
+      "w": 544,
+      "h": 650,
+      "mode": "fit",
+      "group": "Weapon Preview"
+    },
+    {
+      "element": "guns_layout_v2/group_14",
+      "x": 40,
+      "y": 150,
+      "w": 876,
+      "h": 84,
+      "mode": "fit",
+      "group": "Tabs"
+    },
+    {
+      "element": "guns_layout_v2/group_15",
+      "x": 1318,
+      "y": 370,
+      "w": 4,
+      "h": 650,
+      "mode": "fit",
+      "group": "detail_divider"
+    }
+  ]
+}

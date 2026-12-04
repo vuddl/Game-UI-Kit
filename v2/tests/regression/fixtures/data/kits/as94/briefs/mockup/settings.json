@@ -1,0 +1,733 @@
+{
+  "form": "mockup",
+  "submitted": "2026-12-01T04:34:16+00:00",
+  "answers": {
+    "prototype_screens": {
+      "value": [
+        {
+          "choice": "settings",
+          "label": "Settings",
+          "files": [
+            {
+              "path": "inputs/mockup/prototype_screens/settings/91e4763d6f_image.png",
+              "name": "image.png",
+              "note": ""
+            }
+          ],
+          "note": "popup làm giống hệt như thế này, chỉ đổi các dụng cụ minh họa bên trên title làm sao cho phù hợp với việc cọ rửa hơn thôi",
+          "noteEdited": true,
+          "ads": {
+            "placement": "mrec"
+          }
+        }
+      ]
+    },
+    "wireframe": {
+      "value": [
+        {
+          "path": "captures/loading/welcome_triggered.png",
+          "name": "welcome_triggered.png",
+          "screen": "Loading",
+          "screen_id": "loading",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/loading/progress_triggered.png",
+          "name": "progress_triggered.png",
+          "screen": "Loading",
+          "screen_id": "loading",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/default.png",
+          "name": "default.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/01_original-2_ready.png",
+          "name": "01_original-2_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/01_original-2.png",
+          "name": "01_original-2.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/02_original-7_ready.png",
+          "name": "02_original-7_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/02_original-7.png",
+          "name": "02_original-7.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/03_original-1_ready.png",
+          "name": "03_original-1_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/03_original-1.png",
+          "name": "03_original-1.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/04_original-3_ready.png",
+          "name": "04_original-3_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/04_original-3.png",
+          "name": "04_original-3.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/05_care-special-02_ready.png",
+          "name": "05_care-special-02_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/05_care-special-02.png",
+          "name": "05_care-special-02.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/06_original-4_ready.png",
+          "name": "06_original-4_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/06_original-4.png",
+          "name": "06_original-4.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/07_original-5_ready.png",
+          "name": "07_original-5_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/07_original-5.png",
+          "name": "07_original-5.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/08_original-6_ready.png",
+          "name": "08_original-6_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/08_original-6.png",
+          "name": "08_original-6.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/09_original-8_ready.png",
+          "name": "09_original-8_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/09_original-8.png",
+          "name": "09_original-8.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/10_care-special-03_ready.png",
+          "name": "10_care-special-03_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/10_care-special-03.png",
+          "name": "10_care-special-03.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/11_original-9_ready.png",
+          "name": "11_original-9_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/11_original-9.png",
+          "name": "11_original-9.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/12_original-10_ready.png",
+          "name": "12_original-10_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/12_original-10.png",
+          "name": "12_original-10.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/13_original-11_ready.png",
+          "name": "13_original-11_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/13_original-11.png",
+          "name": "13_original-11.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/14_original-12_ready.png",
+          "name": "14_original-12_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/14_original-12.png",
+          "name": "14_original-12.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/15_care-special-04_ready.png",
+          "name": "15_care-special-04_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/15_care-special-04.png",
+          "name": "15_care-special-04.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/16_original-13_ready.png",
+          "name": "16_original-13_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/16_original-13.png",
+          "name": "16_original-13.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/17_original-14_ready.png",
+          "name": "17_original-14_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/17_original-14.png",
+          "name": "17_original-14.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/18_original-15_ready.png",
+          "name": "18_original-15_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/18_original-15.png",
+          "name": "18_original-15.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/19_original-16_ready.png",
+          "name": "19_original-16_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/19_original-16.png",
+          "name": "19_original-16.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/20_care-special-05_ready.png",
+          "name": "20_care-special-05_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/20_care-special-05.png",
+          "name": "20_care-special-05.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/21_original-17_ready.png",
+          "name": "21_original-17_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/21_original-17.png",
+          "name": "21_original-17.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/22_original-18_ready.png",
+          "name": "22_original-18_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/22_original-18.png",
+          "name": "22_original-18.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/23_original-19_ready.png",
+          "name": "23_original-19_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/23_original-19.png",
+          "name": "23_original-19.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/24_original-20_ready.png",
+          "name": "24_original-20_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/24_original-20.png",
+          "name": "24_original-20.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/25_basketball-22_ready.png",
+          "name": "25_basketball-22_ready.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/25_basketball-22.png",
+          "name": "25_basketball-22.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/reception/table_ad_unavailable.png",
+          "name": "table_ad_unavailable.png",
+          "screen": "Reception",
+          "screen_id": "reception",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/album/locked.png",
+          "name": "locked.png",
+          "screen": "Album",
+          "screen_id": "album",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/album/mixed_progress.png",
+          "name": "mixed_progress.png",
+          "screen": "Album",
+          "screen_id": "album",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/settings/reception.png",
+          "name": "reception.png",
+          "screen": "Settings",
+          "screen_id": "settings",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/no_ads/default.png",
+          "name": "default.png",
+          "screen": "No Ads",
+          "screen_id": "no_ads",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/replay/insufficient_coins.png",
+          "name": "insufficient_coins.png",
+          "screen": "Replay",
+          "screen_id": "replay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/replay/ad_unavailable.png",
+          "name": "ad_unavailable.png",
+          "screen": "Replay",
+          "screen_id": "replay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/00_denim_rescue.png",
+          "name": "00_denim_rescue.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/01_original-2.png",
+          "name": "01_original-2.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/02_original-7.png",
+          "name": "02_original-7.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/03_original-1.png",
+          "name": "03_original-1.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/04_original-3.png",
+          "name": "04_original-3.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/05_care-special-02.png",
+          "name": "05_care-special-02.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/06_original-4.png",
+          "name": "06_original-4.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/07_original-5.png",
+          "name": "07_original-5.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/08_original-6.png",
+          "name": "08_original-6.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/09_original-8.png",
+          "name": "09_original-8.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/10_care-special-03.png",
+          "name": "10_care-special-03.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/11_original-9.png",
+          "name": "11_original-9.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/12_original-10.png",
+          "name": "12_original-10.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/13_original-11.png",
+          "name": "13_original-11.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/14_original-12.png",
+          "name": "14_original-12.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/15_care-special-04.png",
+          "name": "15_care-special-04.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/16_original-13.png",
+          "name": "16_original-13.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/17_original-14.png",
+          "name": "17_original-14.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/18_original-15.png",
+          "name": "18_original-15.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/19_original-16.png",
+          "name": "19_original-16.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/20_care-special-05.png",
+          "name": "20_care-special-05.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/21_original-17.png",
+          "name": "21_original-17.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/22_original-18.png",
+          "name": "22_original-18.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/23_original-19.png",
+          "name": "23_original-19.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/24_original-20.png",
+          "name": "24_original-20.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/25_basketball-22.png",
+          "name": "25_basketball-22.png",
+          "screen": "Gameplay",
+          "screen_id": "gameplay",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/gameplay/pause.png",
+          "name": "pause.png",
+          "screen": "Pause",
+          "screen_id": "pause",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/result/first_completion_triggered.png",
+          "name": "first_completion_triggered.png",
+          "screen": "Result",
+          "screen_id": "result",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/result/before_triggered.png",
+          "name": "before_triggered.png",
+          "screen": "Result",
+          "screen_id": "result",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        }
+      ]
+    },
+    "kit": {
+      "value": {
+        "choice": "no",
+        "label": "Không"
+      }
+    },
+    "start": {
+      "value": {
+        "choice": "reference",
+        "label": "Có reference",
+        "files": [
+          {
+            "path": "inputs/mockup/start/reference/91e4763d6f_image.png",
+            "name": "image.png",
+            "note": ""
+          }
+        ],
+        "note": "tham khảo cách render, button, popup, font",
+        "noteEdited": true
+      }
+    },
+    "colors": {
+      "value": "màu kiểu pastel nhưng không quá nhạt nhòa, vẫn phải tươi tắn"
+    },
+    "theme": {
+      "value": {
+        "choice": "bright",
+        "label": "Sáng"
+      }
+    },
+    "ui_style": {
+      "value": {
+        "choice": "soft_casual",
+        "label": "Soft Casual"
+      }
+    },
+    "style_note": {
+      "value": "render mềm mại, ánh sáng nhẹ nhàng"
+    },
+    "background": {
+      "value": {
+        "choice": "generate",
+        "label": "Không, tự tạo background mới theo art style"
+      }
+    },
+    "background_targets": {
+      "value": ""
+    },
+    "options": {
+      "value": 2
+    }
+  },
+  "options": 2,
+  "screens": [
+    {
+      "screen": "settings",
+      "label": "Settings",
+      "note": "popup làm giống hệt như thế này, chỉ đổi các dụng cụ minh họa bên trên title làm sao cho phù hợp với việc cọ rửa hơn thôi",
+      "files": [
+        {
+          "path": "inputs/mockup/prototype_screens/settings/91e4763d6f_image.png",
+          "name": "image.png",
+          "note": ""
+        }
+      ],
+      "ads": {
+        "placement": "mrec"
+      },
+      "reference_role": "function",
+      "function_references": [
+        {
+          "screen": "settings",
+          "label": "Settings",
+          "note": "Screenshot prototype — tham chiếu chức năng",
+          "file": "captures/settings/reception.png"
+        }
+      ]
+    }
+  ],
+  "approved_concept": "style/concepts/settings__approved.png",
+  "approved_sha256": "9466b3373353d9b5dc8e649c080245c1184cf1f8408adf13aec5bef5d2d0a6a1"
+}

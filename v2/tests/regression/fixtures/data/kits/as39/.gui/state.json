@@ -1,0 +1,449 @@
+{
+  "current": null,
+  "runs": {
+    "setup": {
+      "status": "done",
+      "step": "Setup submitted; 19 screen groups/60 cases, 22 captured cases in 21 original PNGs synced and verified on Figma; remaining runtime cases documented; computer-use kernel reset, Unity MCP only; Play stopped; no tracked game changes",
+      "started": "2026-11-30T05:00:24+00:00",
+      "baseline": {},
+      "created": [
+        "briefs/capture_sync_plan.json",
+        "briefs/project_screens.json",
+        "briefs/project_sync.json",
+        "briefs/prototype_facts.json",
+        "briefs/serialized_ui_evidence.json",
+        "briefs/setup.json",
+        "captures/coin_shop/gems.png",
+        "captures/coin_shop/gold.png",
+        "captures/coin_shop/vip.png",
+        "captures/daily_reward/available.png",
+        "captures/god_hud/tutorial_settled.png",
+        "captures/lucky_spin/free_ready.png",
+        "captures/main_menu/default.png",
+        "captures/main_menu/gift_tutorial.png",
+        "captures/main_menu/name_entry.png",
+        "captures/parkour_hud/tutorial_settled.png",
+        "captures/pause/god.png",
+        "captures/pause/parkour_settled.png",
+        "captures/pause/speed.png",
+        "captures/pause/survival.png",
+        "captures/settings/default.png",
+        "captures/skin_shop/colors.png",
+        "captures/skin_shop/locked.png",
+        "captures/skin_shop/owned.png",
+        "captures/speed_hud/tutorial.png",
+        "captures/survival_hud/tutorial.png",
+        "captures/upgrade/default.png",
+        "preview/survey_contact_sheet.png"
+      ],
+      "periods": 1,
+      "finished": "2026-11-30T05:34:32+00:00"
+    },
+    "mockup": {
+      "status": "paused",
+      "step": "waiting for form mockup --out briefs/mockup/_new.json",
+      "started": "2026-11-30T06:34:43+00:00",
+      "baseline": {
+        "briefs/capture_sync_plan.json": [
+          8921,
+          1796016691285621000
+        ],
+        "briefs/project_screens.json": [
+          44209,
+          1796016691279995200
+        ],
+        "briefs/project_sync.json": [
+          10124,
+          1796016844383334400
+        ],
+        "briefs/prototype_facts.json": [
+          1426,
+          1796014869299461400
+        ],
+        "briefs/serialized_ui_evidence.json": [
+          24985,
+          1796016691285115900
+        ],
+        "briefs/setup.json": [
+          3303,
+          1796015143250708200
+        ],
+        "preview/survey_contact_sheet.png": [
+          2440451,
+          1796016692709362600
+        ],
+        "captures/coin_shop/gems.png": [
+          1236940,
+          1796015840110978100
+        ],
+        "captures/coin_shop/gold.png": [
+          1361135,
+          1796015829011588200
+        ],
+        "captures/coin_shop/vip.png": [
+          973438,
+          1796015851769977100
+        ],
+        "captures/daily_reward/available.png": [
+          1294124,
+          1796015887261786000
+        ],
+        "captures/god_hud/tutorial_settled.png": [
+          1631706,
+          1796016534306187200
+        ],
+        "captures/lucky_spin/free_ready.png": [
+          1097382,
+          1796015909226874500
+        ],
+        "captures/main_menu/default.png": [
+          1899955,
+          1796015816775715300
+        ],
+        "captures/main_menu/gift_tutorial.png": [
+          1734713,
+          1796015724483052800
+        ],
+        "captures/main_menu/name_entry.png": [
+          1711390,
+          1796015631832775300
+        ],
+        "captures/parkour_hud/tutorial_settled.png": [
+          1364728,
+          1796016495088190500
+        ],
+        "captures/pause/god.png": [
+          1316284,
+          1796016033362137100
+        ],
+        "captures/pause/parkour_settled.png": [
+          1013197,
+          1796016497307131000
+        ],
+        "captures/pause/speed.png": [
+          1217167,
+          1796016472278268200
+        ],
+        "captures/pause/survival.png": [
+          1228159,
+          1796016263176895300
+        ],
+        "captures/settings/default.png": [
+          1391524,
+          1796015869658992800
+        ],
+        "captures/skin_shop/colors.png": [
+          1097508,
+          1796015990843509100
+        ],
+        "captures/skin_shop/locked.png": [
+          1127105,
+          1796015949943783600
+        ],
+        "captures/skin_shop/owned.png": [
+          1106099,
+          1796015934161212800
+        ],
+        "captures/speed_hud/tutorial.png": [
+          616728,
+          1796016449364997700
+        ],
+        "captures/survival_hud/tutorial.png": [
+          1724398,
+          1796016251170406200
+        ],
+        "captures/upgrade/default.png": [
+          1441503,
+          1796016550573580200
+        ]
+      },
+      "created": [
+        "briefs/mockup/main_menu.json",
+        "inputs/mockup/start/reference/dd22100870_image.png",
+        "preview/mode_review/cards.png",
+        "preview/mode_review/index.html",
+        "preview/mode_review/wide.png",
+        "style/references/main_menu_directions.png",
+        "style/references/main_menu_flat_direction.png"
+      ],
+      "periods": 1
+    },
+    "export": {
+      "status": "done",
+      "step": "Delivered selected Main Menu screen PSD and font dependency in chat outputs; reopened in Photoshop 2027, source fidelity and native/embedded/clipping layers verified; original lettering artwork plus 12 hidden substitute text layers, native material limitations recorded; 0 AI images generated",
+      "started": "2026-12-01T10:57:25+00:00",
+      "baseline": {
+        "briefs/capture_sync_plan.json": [
+          8921,
+          1796016691285621000
+        ],
+        "briefs/project_screens.json": [
+          44209,
+          1796016691279995200
+        ],
+        "briefs/project_sync.json": [
+          10124,
+          1796016844383334400
+        ],
+        "briefs/prototype_facts.json": [
+          1426,
+          1796014869299461400
+        ],
+        "briefs/serialized_ui_evidence.json": [
+          24985,
+          1796016691285115900
+        ],
+        "briefs/setup.json": [
+          3303,
+          1796015143250708200
+        ],
+        "preview/survey_contact_sheet.png": [
+          2440451,
+          1796016692709362600
+        ],
+        "briefs/mockup/main_menu.json": [
+          9328,
+          1796022076350718700
+        ],
+        "captures/coin_shop/gems.png": [
+          1236940,
+          1796015840110978100
+        ],
+        "captures/coin_shop/gold.png": [
+          1361135,
+          1796015829011588200
+        ],
+        "captures/coin_shop/vip.png": [
+          973438,
+          1796015851769977100
+        ],
+        "captures/daily_reward/available.png": [
+          1294124,
+          1796015887261786000
+        ],
+        "captures/god_hud/tutorial_settled.png": [
+          1631706,
+          1796016534306187200
+        ],
+        "captures/lucky_spin/free_ready.png": [
+          1097382,
+          1796015909226874500
+        ],
+        "captures/main_menu/default.png": [
+          1899955,
+          1796015816775715300
+        ],
+        "captures/main_menu/gift_tutorial.png": [
+          1734713,
+          1796015724483052800
+        ],
+        "captures/main_menu/name_entry.png": [
+          1711390,
+          1796015631832775300
+        ],
+        "captures/parkour_hud/tutorial_settled.png": [
+          1364728,
+          1796016495088190500
+        ],
+        "captures/pause/god.png": [
+          1316284,
+          1796016033362137100
+        ],
+        "captures/pause/parkour_settled.png": [
+          1013197,
+          1796016497307131000
+        ],
+        "captures/pause/speed.png": [
+          1217167,
+          1796016472278268200
+        ],
+        "captures/pause/survival.png": [
+          1228159,
+          1796016263176895300
+        ],
+        "captures/settings/default.png": [
+          1391524,
+          1796015869658992800
+        ],
+        "captures/skin_shop/colors.png": [
+          1097508,
+          1796015990843509100
+        ],
+        "captures/skin_shop/locked.png": [
+          1127105,
+          1796015949943783600
+        ],
+        "captures/skin_shop/owned.png": [
+          1106099,
+          1796015934161212800
+        ],
+        "captures/speed_hud/tutorial.png": [
+          616728,
+          1796016449364997700
+        ],
+        "captures/survival_hud/tutorial.png": [
+          1724398,
+          1796016251170406200
+        ],
+        "captures/upgrade/default.png": [
+          1441503,
+          1796016550573580200
+        ],
+        "inputs/mockup/start/reference/dd22100870_image.png": [
+          610553,
+          1796021876878643400
+        ],
+        "preview/mode_review/cards.png": [
+          1373251,
+          1796023340009320200
+        ],
+        "preview/mode_review/index.html": [
+          4806,
+          1796023338292087300
+        ],
+        "preview/mode_review/wide.png": [
+          1621269,
+          1796023341395108700
+        ],
+        "style/references/main_menu_directions.png": [
+          2448568,
+          1796022759323877000
+        ],
+        "style/references/main_menu_flat_direction.png": [
+          1716345,
+          1796022874932710900
+        ]
+      },
+      "created": [
+        "briefs/backgrounds/main_menu.json",
+        "briefs/backgrounds/main_menu_analysis.md",
+        "briefs/backgrounds/main_menu_review.md",
+        "briefs/export.json",
+        "briefs/export_reconstruction.md",
+        "briefs/export_sources.json",
+        "elements/art/logo.png",
+        "elements/art/profile_avatar.png",
+        "elements/backgrounds/bg_main_menu.png",
+        "elements/badges/hot.png",
+        "elements/badges/new.png",
+        "elements/bars/gems.png",
+        "elements/bars/gold.png",
+        "elements/buttons/play_1515.png",
+        "elements/buttons/play_451.png",
+        "elements/buttons/play_985.png",
+        "elements/buttons/plus_1299.png",
+        "elements/buttons/plus_1494.png",
+        "elements/buttons/settings.png",
+        "elements/cards/mode_god.png",
+        "elements/cards/mode_obby.png",
+        "elements/cards/mode_speed_edge.png",
+        "elements/cards/mode_survival.png",
+        "elements/icons/gem.png",
+        "elements/icons/gold.png",
+        "elements/icons/mode_god.png",
+        "elements/icons/mode_obby.png",
+        "elements/icons/mode_survival.png",
+        "elements/icons/rename.png",
+        "elements/icons/rewards.png",
+        "elements/icons/settings.png",
+        "elements/icons/shop.png",
+        "elements/icons/skins.png",
+        "elements/icons/spin.png",
+        "elements/illustrations/mode_god.png",
+        "elements/illustrations/mode_obby.png",
+        "elements/illustrations/mode_speed_edge.png",
+        "elements/illustrations/mode_survival.png",
+        "elements/lettering/1_245.png",
+        "elements/lettering/24_580.png",
+        "elements/lettering/climb_to_snake_god.png",
+        "elements/lettering/eat_or_be_eaten.png",
+        "elements/lettering/hot.png",
+        "elements/lettering/new.png",
+        "elements/lettering/player.png",
+        "elements/lettering/rewards.png",
+        "elements/lettering/shop.png",
+        "elements/lettering/skins.png",
+        "elements/lettering/snake_obby.png",
+        "elements/lettering/spin.png",
+        "elements/materials/badges_hot.png",
+        "elements/materials/badges_new.png",
+        "elements/materials/bars_gems.png",
+        "elements/materials/bars_gold.png",
+        "elements/materials/buttons_play_1515.png",
+        "elements/materials/buttons_play_451.png",
+        "elements/materials/buttons_play_985.png",
+        "elements/materials/buttons_plus_1299.png",
+        "elements/materials/buttons_plus_1494.png",
+        "elements/materials/buttons_settings.png",
+        "elements/materials/cards_mode_god.png",
+        "elements/materials/cards_mode_obby.png",
+        "elements/materials/cards_mode_speed_edge.png",
+        "elements/materials/cards_mode_survival.png",
+        "elements/materials/navigation_rewards.png",
+        "elements/materials/navigation_shop.png",
+        "elements/materials/navigation_skins.png",
+        "elements/materials/navigation_spin.png",
+        "elements/materials/panels_profile.png",
+        "elements/navigation/rewards.png",
+        "elements/navigation/shop.png",
+        "elements/navigation/skins.png",
+        "elements/navigation/spin.png",
+        "elements/offers/coin_bonus.png",
+        "elements/offers/no_ads.png",
+        "elements/panels/profile.png",
+        "elements/portraits/player_image.png",
+        "export/backgrounds/main_menu.json",
+        "export/delivery/Fonts/Nunito-Black.ttf",
+        "export/delivery/PSD/main_menu__v1.psd",
+        "export/delivery_report.json",
+        "export/inspect_sources.py",
+        "export/psd/assets/main_menu__v1_check.png",
+        "export/psd/existing_source_preview.png",
+        "export/psd/font_check.jsx",
+        "export/psd/inspect_source.jsx",
+        "export/psd/main_menu__v1.jsx",
+        "export/psd/main_menu__v1.psd",
+        "export/psd_report.json",
+        "export/sprite_quality_numeric.json",
+        "export/sprite_quality_report.json",
+        "fonts/ChangaOne.ttf",
+        "fonts/Nunito-Black.ttf",
+        "inputs/export/screens/316081ba2a_main_menu_approved_02.png",
+        "manifest.json",
+        "mockup_report.json",
+        "mockups/main_menu__v1.json",
+        "preview/backgrounds/main_menu__clean.png",
+        "preview/backgrounds/main_menu__main_menu__v1.png",
+        "preview/contact_sheet.png",
+        "preview/export_alpha_board.png",
+        "preview/mockups/main_menu__v1.png",
+        "preview/mockups/main_menu__v1_vs_reference.png",
+        "preview/source_assets.png",
+        "qa_report.json",
+        "style/recipes/backgrounds/bg_main_menu.json",
+        "style/recipes/badges/hot.json",
+        "style/recipes/badges/new.json",
+        "style/recipes/bars/gems.json",
+        "style/recipes/bars/gold.json",
+        "style/recipes/buttons/play_1515.json",
+        "style/recipes/buttons/play_451.json",
+        "style/recipes/buttons/play_985.json",
+        "style/recipes/buttons/plus_1299.json",
+        "style/recipes/buttons/plus_1494.json",
+        "style/recipes/buttons/settings.json",
+        "style/recipes/cards/mode_god.json",
+        "style/recipes/cards/mode_obby.json",
+        "style/recipes/cards/mode_speed_edge.json",
+        "style/recipes/cards/mode_survival.json",
+        "style/recipes/navigation/rewards.json",
+        "style/recipes/navigation/shop.json",
+        "style/recipes/navigation/skins.json",
+        "style/recipes/navigation/spin.json",
+        "style/recipes/panels/profile.json",
+        "style/sprite_quality.json"
+      ],
+      "periods": 1,
+      "finished": "2026-12-01T11:36:05+00:00"
+    }
+  }
+}

@@ -1,0 +1,159 @@
+{
+  "form": "export",
+  "submitted": "2026-12-03T14:31:48+07:00",
+  "answers": {
+    "source": {
+      "value": {
+        "choice": "provided",
+        "label": "Ảnh mockup có sẵn"
+      }
+    },
+    "screens": {
+      "value": [
+        {
+          "path": "inputs/export/screens/2b68ece2ef_settings.png",
+          "name": "settings.png",
+          "screen": "Settings",
+          "note": ""
+        }
+      ]
+    },
+    "format": {
+      "value": [
+        {
+          "choice": "screen_psd",
+          "label": "PSD từng màn"
+        }
+      ]
+    },
+    "photoshop": {
+      "value": {
+        "choice": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+        "label": "Adobe Photoshop 2027 · 28.0"
+      }
+    },
+    "background": {
+      "value": {
+        "choice": "image",
+        "label": "Giữ nền có sẵn theo yêu cầu mới nhất"
+      }
+    },
+    "background_targets": {
+      "value": ""
+    }
+  },
+  "formats": [
+    "screen_psd"
+  ],
+  "source": "provided",
+  "sources": [
+    {
+      "file": "inputs/export/screens/2b68ece2ef_settings.png",
+      "name": "settings.png",
+      "screen": "settings",
+      "label": "Settings",
+      "note": "",
+      "layout": "settings__v1",
+      "size": [
+        1920,
+        1080
+      ],
+      "sha256": "2b68ece2efb30aa501b1c9693bc2ae2df850ac285e01585f78b69fb97c99ea05",
+      "orientation": "landscape"
+    }
+  ],
+  "layouts": [
+    "defeat__v1",
+    "level_complete__v1",
+    "weapon_unlocked__v1"
+  ],
+  "photoshop": {
+    "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+    "label": "Adobe Photoshop 2027",
+    "version": "28.0",
+    "product_name": "Adobe Photoshop 2027"
+  },
+  "background": "image",
+  "user_notes": "Explicit user request: Defeat, Level Complete and Weapon Unlocked PSD from supplied no_ads.psd, button.psd, guns.psd, shop.psd. Preserve user originals, live text, native structural/decorative shapes and effects, existing background and selected Photoshop 2027. Add missing components. No image generation.",
+  "revisions": [
+    {
+      "source": "export/delivery/PSD/settings__v1.psd",
+      "reference": "inputs/export/revisions/button_depth_reference.png",
+      "result": "settings__v2",
+      "notes": "Button skins share the supplied pixel bevel and thick lower wall, recolored by palette; all existing live type and background preserved."
+    },
+    {
+      "source": "export/delivery/PSD/guns__v1.psd",
+      "source_sha256": "fec953d46a157b83765d45fc0c3b6a54632d7a551c8a2f5a0d7dbcde3109608c",
+      "result": "guns__v2",
+      "notes": "Honor 40/40/40/60 guides; preserve user edits; full Gem+add and gear currency like Pre-fight Upgrades; flat approved Guns tabs,430px each."
+    }
+  ],
+  "export_history": [
+    {
+      "layouts": [
+        "settings__v2"
+      ],
+      "formats": [
+        "screen_psd"
+      ]
+    },
+    {
+      "layouts": [
+        "guns__v1"
+      ],
+      "formats": [
+        "screen_psd"
+      ]
+    },
+    {
+      "layouts": [
+        "guns__v1"
+      ],
+      "formats": [
+        "screen_psd"
+      ]
+    },
+    {
+      "layouts": [
+        "guns__v2"
+      ],
+      "formats": [
+        "screen_psd"
+      ]
+    },
+    {
+      "layouts": [
+        "shop__v1",
+        "pre_fight_upgrades__v1",
+        "no_ads_offers__v1"
+      ],
+      "formats": [
+        "screen_psd"
+      ]
+    }
+  ],
+  "source_component_psd": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\shop_no_ads\\guns_user_source.psd",
+  "source_component_psds": {
+    "no_ads": {
+      "source": "D:\\HONGLANH\\AS98\\no_ads.psd",
+      "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\no_ads_source.psd",
+      "sha256": "88c5e31772e0808172a7e45d2ac752ad51b4c8e8e95aca77b3001af1d1bd4016"
+    },
+    "button": {
+      "source": "D:\\HONGLANH\\AS98\\button.psd",
+      "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\button_source.psd",
+      "sha256": "b6cab9bf7337729b1afae7653c7ed10d8829673dbd5e74a8e88c60cbc4ae116e"
+    },
+    "guns": {
+      "source": "D:\\HONGLANH\\AS98\\guns.psd",
+      "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\guns_source.psd",
+      "sha256": "16c0c8c053ba7bdd785060e68f4fb66429b19dc82da30a353e8a5f630a03809f"
+    },
+    "shop": {
+      "source": "D:\\HONGLANH\\AS98\\shop.psd",
+      "snapshot": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\psd\\assets\\results_native\\shop_source.psd",
+      "sha256": "56a2e5f03030557f7e611977899b76d9d96a0b9db8d477e49208fe0727593c29"
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "_source": {
+    "synthetic": true,
+    "derived_from": "AS94 fixture cùng thư mục",
+    "changed_fields": [
+      "quality_status=pass",
+      "background_redraw_complete=true",
+      "warnings=[]",
+      "fidelity.<screen> thay bằng số đo theo component (SSIM >= 0.95), bỏ full_screen_ssim/ui_region_ssim",
+      "fidelity_verified=true",
+      "editability_verified=true"
+    ],
+    "why": "Chưa có report giao hàng thật nào đạt cổng mới; mẫu này chỉ để cổng không chặn nhầm."
+  },
+  "version": 1,
+  "formats": [
+    "screen_psd"
+  ],
+  "layouts": [
+    "album__production_v1",
+    "reception__production_v1",
+    "pause__production_v1",
+    "no_ads__production_v1"
+  ],
+  "resources": {
+    "_omitted_count": 44
+  },
+  "warnings": [],
+  "files": [
+    "export/delivery/Fonts/Atelier-Bold.ttf",
+    "export/delivery/Fonts/Atelier-Regular.ttf",
+    "export/delivery/Fonts/Nunito-Black.ttf",
+    "export/delivery/Fonts/Nunito-Bold.ttf",
+    "export/delivery/Fonts/Nunito-ExtraBold.ttf",
+    "export/delivery/Fonts/Nunito-OFL.txt",
+    "export/delivery/PSD/album__production_v1.psd",
+    "export/delivery/PSD/no_ads__production_v1.psd",
+    "export/delivery/PSD/pause__production_v1.psd",
+    "export/delivery/PSD/reception__production_v1.psd"
+  ],
+  "quality_status": "pass",
+  "background_redraw_complete": true,
+  "structure_verified": true,
+  "generated_image_count": 0,
+  "fidelity": {
+    "album": {
+      "metric": "ssim_rgb_component_crop",
+      "components": {
+        "Button_accept": {
+          "ssim": 0.962,
+          "delta_e00": 2.1
+        }
+      },
+      "threshold_95_met": true
+    },
+    "reception": {
+      "metric": "ssim_rgb_component_crop",
+      "components": {
+        "Button_accept": {
+          "ssim": 0.962,
+          "delta_e00": 2.1
+        }
+      },
+      "threshold_95_met": true
+    },
+    "pause": {
+      "metric": "ssim_rgb_component_crop",
+      "components": {
+        "Button_accept": {
+          "ssim": 0.962,
+          "delta_e00": 2.1
+        }
+      },
+      "threshold_95_met": true
+    },
+    "no_ads": {
+      "metric": "ssim_rgb_component_crop",
+      "components": {
+        "Button_accept": {
+          "ssim": 0.962,
+          "delta_e00": 2.1
+        }
+      },
+      "threshold_95_met": true
+    }
+  },
+  "verification_report": "export/verification_report.md",
+  "fidelity_verified": true,
+  "editability_verified": true
+}

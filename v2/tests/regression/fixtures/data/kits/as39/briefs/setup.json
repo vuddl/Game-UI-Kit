@@ -1,0 +1,93 @@
+{
+  "form": "setup",
+  "submitted": "2026-11-30T05:05:43+00:00",
+  "answers": {
+    "input_mode": {
+      "value": {
+        "choice": "prototype",
+        "label": "Đã có prototype chơi được"
+      }
+    },
+    "project_path": {
+      "value": "E:\\Projects\\AS39"
+    },
+    "figma_url": {
+      "value": "https://www.figma.com/design/2WaWwnCRBUQmpMCHvn63sF/TEST-SKILL-AS39?node-id=0-1&t=jWijZx3NEaV8zynY-1"
+    },
+    "approved_demo_folder": {
+      "value": "D:\\HONGLANH\\AS39\\Ai_Demo"
+    },
+    "exported_demo_folder": {
+      "value": "D:\\HONGLANH\\AS39\\Demo_export"
+    },
+    "layout_workflow": {
+      "value": {
+        "choice": "during_mockup",
+        "label": "Chỉnh bố cục khi làm mockup"
+      }
+    },
+    "orientation": {
+      "value": {
+        "choice": "landscape",
+        "label": "Ngang"
+      }
+    },
+    "mrec_ads": {
+      "value": {
+        "choice": "yes",
+        "label": "Có"
+      }
+    },
+    "banner_ads": {
+      "value": {
+        "choice": "no",
+        "label": "Không"
+      }
+    },
+    "ui_margin": {
+      "value": {
+        "choice": "40",
+        "label": "40"
+      }
+    },
+    "game_type": {
+      "value": {
+        "choice": "other",
+        "label": "Casual 3D Worm Arcade",
+        "note": "Điều khiển sâu 3D, ăn để tăng trưởng; có chế độ sinh tồn và vượt chướng ngại vật."
+      }
+    },
+    "gameplay": {
+      "value": "Điều khiển sâu bằng joystick. Main Menu mở bốn chế độ God, Survival, Parkour, Speed. God/Survival có tăng trưởng khi ăn; Survival tích điểm trong thời gian giới hạn rồi đối đầu boss. Parkour/Speed dùng luật đua, không tăng trưởng; vượt các chặng và checkpoint để đến đích. Có Gold và hệ thống nâng cấp. Các mô tả này được đọc từ source, chưa xác minh bằng chơi thử."
+    }
+  },
+  "size": [
+    1920,
+    1080
+  ],
+  "orientation": "landscape",
+  "ads": {
+    "mrec": true,
+    "banner": false
+  },
+  "layout_guides": {
+    "grid": 4,
+    "margins": {
+      "left": 40,
+      "top": 40,
+      "right": 40,
+      "bottom": 40
+    }
+  },
+  "game_type": "Casual 3D Worm Arcade",
+  "game_type_description": "Điều khiển sâu 3D, ăn để tăng trưởng; có chế độ sinh tồn và vượt chướng ngại vật.",
+  "gameplay": "Điều khiển sâu bằng joystick. Main Menu mở bốn chế độ God, Survival, Parkour, Speed. God/Survival có tăng trưởng khi ăn; Survival tích điểm trong thời gian giới hạn rồi đối đầu boss. Parkour/Speed dùng luật đua, không tăng trưởng; vượt các chặng và checkpoint để đến đích. Có Gold và hệ thống nâng cấp. Các mô tả này được đọc từ source, chưa xác minh bằng chơi thử.",
+  "project_workflow": {
+    "input_mode": "prototype",
+    "project_path": "E:\\Projects\\AS39",
+    "figma_url": "https://www.figma.com/design/2WaWwnCRBUQmpMCHvn63sF/TEST-SKILL-AS39?node-id=0-1&t=jWijZx3NEaV8zynY-1",
+    "approved_demo_folder": "D:\\HONGLANH\\AS39\\Ai_Demo",
+    "exported_demo_folder": "D:\\HONGLANH\\AS39\\Demo_export",
+    "layout_workflow": "during_mockup"
+  }
+}

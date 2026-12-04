@@ -1,0 +1,280 @@
+{
+  "updated": "2026-12-03T11:28:03+00:00",
+  "kit": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98",
+  "project_workflow": {
+    "input_mode": "prototype",
+    "project_path": "E:\\Projects\\AS98",
+    "figma_url": "https://www.figma.com/design/bhzbfILzilATRPKqXmwnkq/AS98?node-id=0-1&t=YLaqs5nyqCIrZELZ-1",
+    "approved_demo_folder": "D:\\HONGLANH\\AS98\\Ai_Demo",
+    "exported_demo_folder": "D:\\HONGLANH\\AS98\\UI_export",
+    "layout_workflow": "during_mockup"
+  },
+  "current": null,
+  "runs": {
+    "setup": {
+      "status": "done",
+      "step": "Setup saved; 33-screen catalog, 14 captured screens and 15 original images verified on Figma; runtime survey partial; user prohibits computer-use/mouse/keyboard; Play Mode stopped and saves restored; do not resume runtime survey automatically",
+      "started": "2026-12-02T03:43:56+00:00",
+      "periods": 1,
+      "finished": "2026-12-02T04:05:33+00:00"
+    },
+    "mockup": {
+      "status": "paused",
+      "step": "Settings option1 approved, exact PNG archived D:/HONGLANH/AS98/Ai_Demo/settings.png; Figma31:4 verified image hash/dimensions/full card screenshot. Eight approved screens. Awaiting next action; no sprite production requested.",
+      "started": "2026-12-02T04:10:36+00:00",
+      "periods": 1
+    },
+    "export": {
+      "status": "done",
+      "step": "Đã xuất và mở lại kiểm tra Defeat, Level Complete, Weapon Unlocked; live text Jersey25, shape/effect cho UI, chỉ nền cảnh là embedded Smart Object. Đã kiểm tra ảnh render và hash bản giao tại D:/HONGLANH/AS98. Cả 4 PSD nguồn giữ nguyên.",
+      "started": "2026-12-03T11:15:48+00:00",
+      "periods": 1,
+      "finished": "2026-12-03T11:28:03+00:00"
+    }
+  },
+  "pending_question": null,
+  "form": null,
+  "screens": [
+    {
+      "value": "startup_loading",
+      "label": "Startup Loading",
+      "group": "Startup",
+      "hint": "chưa làm · Khởi tạo SDK và tải scene đầu tiên.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "travel_transition",
+      "label": "Travel Transition",
+      "group": "Startup",
+      "hint": "chưa làm · Chuyển cảnh giữa các khu vực.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "aim_tutorial",
+      "label": "Aim Tutorial",
+      "group": "Startup",
+      "hint": "chưa làm · Hướng dẫn vuốt để ngắm trước lượt đầu.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "upgrades",
+      "label": "Pre-fight Upgrades",
+      "group": "Campaign",
+      "hint": "đã chốt · Nâng Gun DMG, Fire Rate, Income và bắt đầu trận.",
+      "status": "đã chốt"
+    },
+    {
+      "value": "guns",
+      "label": "Guns",
+      "group": "Equipment",
+      "hint": "đã chốt · Chọn vũ khí đã sở hữu trước khi Fight.",
+      "status": "đã chốt"
+    },
+    {
+      "value": "special_weapons",
+      "label": "Special Weapons",
+      "group": "Equipment",
+      "hint": "chưa làm · Xem đặc tính và mở khóa vũ khí đặc biệt.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "settings",
+      "label": "Settings",
+      "group": "System",
+      "hint": "đã chốt · Âm thanh, haptics và phục hồi giao dịch.",
+      "status": "đã chốt"
+    },
+    {
+      "value": "shop",
+      "label": "Shop",
+      "group": "Store",
+      "hint": "đã chốt · Starter Pack, No Ads, gems và rewarded video.",
+      "status": "đã chốt"
+    },
+    {
+      "value": "no_ads",
+      "label": "No Ads Offer",
+      "group": "Store",
+      "hint": "đã chốt · Ưu đãi bỏ quảng cáo bắt buộc.",
+      "status": "đã chốt"
+    },
+    {
+      "value": "campaign_combat",
+      "label": "Campaign Combat",
+      "group": "Campaign",
+      "hint": "chưa làm · Chiến đấu, đo tiến trình và nhận mảnh vũ khí.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "defeat_reward",
+      "label": "Defeat Reward",
+      "group": "Results",
+      "hint": "đã chốt · Hiển thị kỷ lục, coin, 4X Coins và Continue sau thua.",
+      "status": "đã chốt"
+    },
+    {
+      "value": "weapon_merge",
+      "label": "Weapon Unlock Transition",
+      "group": "Results",
+      "hint": "đã chốt · Ghép mảnh và trình diễn vũ khí sau hoàn thành map.",
+      "status": "đã chốt"
+    },
+    {
+      "value": "level_complete",
+      "label": "Level Complete",
+      "group": "Results",
+      "hint": "đã chốt · Thông báo hoàn thành map, tăng income và Continue.",
+      "status": "đã chốt"
+    },
+    {
+      "value": "pvp",
+      "label": "PvP",
+      "group": "Modes",
+      "hint": "chưa làm · Khóa chế độ PvP và giao diện vào chế độ sau mở khóa.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "fake_interstitial",
+      "label": "Interstitial Ad",
+      "group": "System",
+      "hint": "chưa làm · Quảng cáo giả lập của bản phát triển.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "timeline",
+      "label": "Timeline",
+      "group": "Startup",
+      "hint": "chưa làm · Trình diễn thời đại và vị trí của map.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "skills",
+      "label": "Skills",
+      "group": "Progression",
+      "hint": "chưa làm · Danh sách kỹ năng, summon, tự trang bị và nâng cấp.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "skill_details",
+      "label": "Skill Details",
+      "group": "Progression",
+      "hint": "chưa làm · Chi tiết kỹ năng và equip / unequip.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "skill_summon",
+      "label": "Skill Summon",
+      "group": "Progression",
+      "hint": "chưa làm · Hiển thị 5 kỹ năng sau mỗi lần summon.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "summon_probabilities",
+      "label": "Summon Probabilities",
+      "group": "Progression",
+      "hint": "chưa làm · Bảng xác suất độ hiếm khi summon.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "dungeons",
+      "label": "Dungeons",
+      "group": "Modes",
+      "hint": "chưa làm · Chọn dungeon; nút mở ở 35m, Dungeon 2 yêu cầu Map 2.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "dungeon_entry",
+      "label": "Dungeon Entry",
+      "group": "Modes",
+      "hint": "chưa làm · Chọn cấp dungeon, vé ngày, sweep và vào trận.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "coin_dungeon",
+      "label": "Coin Dungeon",
+      "group": "Modes",
+      "hint": "chưa làm · Trận dungeon nhận coin.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "skills_dungeon",
+      "label": "Skills Dungeon",
+      "group": "Modes",
+      "hint": "chưa làm · Trận dungeon nhận tài nguyên kỹ năng.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "dungeon_complete",
+      "label": "Dungeon Complete",
+      "group": "Results",
+      "hint": "chưa làm · Thưởng hoàn thành dungeon.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "dungeon_defeat",
+      "label": "Dungeon Defeat",
+      "group": "Results",
+      "hint": "chưa làm · Thua dungeon; Retry hoặc Menu.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "pvp_search",
+      "label": "PvP Search",
+      "group": "Modes",
+      "hint": "chưa làm · Tìm đối thủ bằng vé hoặc gems.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "pvp_combat",
+      "label": "PvP Combat",
+      "group": "Modes",
+      "hint": "chưa làm · Trận đấu với đối thủ PvP.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "pvp_victory",
+      "label": "PvP Victory",
+      "group": "Results",
+      "hint": "chưa làm · Thưởng thắng PvP.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "pvp_defeat",
+      "label": "PvP Defeat",
+      "group": "Results",
+      "hint": "chưa làm · Kết quả thua PvP.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "rate_us",
+      "label": "Rate Us",
+      "group": "System",
+      "hint": "chưa làm · Popup đánh giá được gọi khi tới map index 1.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "pause_menu",
+      "label": "Pause Menu",
+      "group": "System",
+      "hint": "chưa làm · Menu tạm dừng có trong source / scene; chưa kiểm chứng khả năng truy cập.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "purchase_processing",
+      "label": "Purchase Processing",
+      "group": "System",
+      "hint": "chưa làm · Trạng thái chờ xử lý IAP.",
+      "status": "chưa làm"
+    },
+    {
+      "value": "victory_reward",
+      "label": "Victory Reward",
+      "group": "Results",
+      "hint": "đang sửa",
+      "status": "đang sửa"
+    }
+  ],
+  "demo_register": "briefs/mockup/demos.json",
+  "sprite_masters": "style/reusable_components.json",
+  "sync_queue": "briefs/project_sync.json"
+}

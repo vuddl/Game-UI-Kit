@@ -1,0 +1,151 @@
+{
+  "count": 6,
+  "screens": {
+    "album__production_v1": {
+      "image": "preview/mockups/album__production_v1.png",
+      "versus_reference": "preview/mockups/album__production_v1_vs_reference.png",
+      "items": 12,
+      "layers": 13,
+      "missing": [],
+      "warnings": [
+        "canvas is 1080x1920, the default is 1920x1080"
+      ],
+      "used": [
+        "backgrounds/bg_workshop_dim",
+        "cards/card_denim_rescue",
+        "cards/card_football_boots",
+        "cards/card_jacket_partial",
+        "cards/card_rug",
+        "cards/card_soccer_ball",
+        "cards/card_teddy_partial",
+        "controls/bar_album_progress",
+        "icons/icon_close_album",
+        "labels/label_album_progress",
+        "labels/label_album_unlock",
+        "popups/popup_blue",
+        "titles/title_album_tools"
+      ]
+    },
+    "no_ads__production_v1": {
+      "image": "preview/mockups/no_ads__production_v1.png",
+      "versus_reference": "preview/mockups/no_ads__production_v1_vs_reference.png",
+      "items": 5,
+      "layers": 6,
+      "missing": [],
+      "warnings": [
+        "canvas is 1080x1920, the default is 1920x1080"
+      ],
+      "used": [
+        "backgrounds/bg_reception_popup_parent",
+        "buttons/btn_ok",
+        "icons/icon_close_no_ads",
+        "labels/label_no_ads_description",
+        "popups/popup_premium",
+        "titles/title_no_ads_premium"
+      ]
+    },
+    "no_ads_available__production_v1": {
+      "image": "preview/mockups/no_ads_available__production_v1.png",
+      "versus_reference": "preview/mockups/no_ads_available__production_v1_vs_reference.png",
+      "items": 5,
+      "layers": 6,
+      "missing": [],
+      "warnings": [
+        "canvas is 1080x1920, the default is 1920x1080"
+      ],
+      "used": [
+        "backgrounds/bg_reception_popup_parent",
+        "buttons/btn_price_demo",
+        "icons/icon_close_no_ads_available",
+        "labels/label_no_ads_available_description",
+        "popups/popup_premium",
+        "titles/title_no_ads_available_premium"
+      ]
+    },
+    "pause__production_v1": {
+      "image": "preview/mockups/pause__production_v1.png",
+      "versus_reference": "preview/mockups/pause__production_v1_vs_reference.png",
+      "items": 14,
+      "layers": 15,
+      "missing": [],
+      "warnings": [
+        "canvas is 1080x1920, the default is 1920x1080",
+        "icons/icon_sound and icons/icon_vibrate: left edges are 1 px apart, almost aligned"
+      ],
+      "used": [
+        "backgrounds/bg_workshop_dim",
+        "buttons/btn_home_pause",
+        "buttons/btn_resume",
+        "controls/bar_audio_pause_1",
+        "controls/bar_audio_pause_2",
+        "controls/toggle_haptics_on",
+        "decor/divider_pause",
+        "guides/ad_mrec",
+        "icons/icon_close_pause",
+        "icons/icon_music",
+        "icons/icon_sound",
+        "icons/icon_vibrate",
+        "labels/label_haptics",
+        "popups/popup_blue",
+        "titles/title_pause_tools"
+      ]
+    },
+    "reception__production_v1": {
+      "image": "preview/mockups/reception__production_v1.png",
+      "versus_reference": "preview/mockups/reception__production_v1_vs_reference.png",
+      "items": 10,
+      "layers": 11,
+      "missing": [],
+      "warnings": [
+        "canvas is 1080x1920, the default is 1920x1080",
+        "buttons/btn_settings: tappable item is within 22 px of the screen edge",
+        "buttons/btn_orders: tappable item is within 22 px of the screen edge",
+        "buttons/btn_no_ads: tappable item is within 22 px of the screen edge",
+        "buttons/btn_table: tappable item is within 22 px of the screen edge"
+      ],
+      "used": [
+        "backgrounds/bg_reception_clean",
+        "buttons/btn_accept",
+        "buttons/btn_no_ads",
+        "buttons/btn_orders",
+        "buttons/btn_settings",
+        "buttons/btn_table",
+        "currency/bar_balance",
+        "guides/ad_banner",
+        "labels/label_sofia_dialogue",
+        "panels/panel_dialogue",
+        "titles/title_like_new_shop"
+      ]
+    },
+    "settings__production_v1": {
+      "image": "preview/mockups/settings__production_v1.png",
+      "versus_reference": "preview/mockups/settings__production_v1_vs_reference.png",
+      "items": 11,
+      "layers": 12,
+      "missing": [],
+      "warnings": [
+        "canvas is 1080x1920, the default is 1920x1080"
+      ],
+      "used": [
+        "backgrounds/bg_workshop_dim",
+        "buttons/btn_continue",
+        "controls/bar_audio_settings_1",
+        "controls/bar_audio_settings_2",
+        "guides/ad_mrec",
+        "icons/icon_close_settings",
+        "icons/icon_music_settings",
+        "icons/icon_sound_settings",
+        "labels/label_music",
+        "labels/label_sound",
+        "popups/popup_blue",
+        "titles/title_settings_tools"
+      ]
+    }
+  },
+  "variant_boards": {},
+  "unused_elements": [
+    "buttons/btn_mint",
+    "buttons/btn_yellow"
+  ],
+  "richness": {}
+}

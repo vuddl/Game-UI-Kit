@@ -1,0 +1,71 @@
+{
+  "size": [
+    1080,
+    1920
+  ],
+  "ads": {
+    "placement": "none"
+  },
+  "ui_boxes": {
+    "popup_foreground": [
+      80,
+      156,
+      920,
+      1568
+    ],
+    "popup_body": [
+      84,
+      336,
+      912,
+      1352
+    ]
+  },
+  "card_guide_size": [
+    384,
+    376
+  ],
+  "card_guide_boxes_native": [
+    [
+      104,
+      408,
+      384,
+      376
+    ],
+    [
+      510,
+      408,
+      384,
+      376
+    ],
+    [
+      104,
+      800,
+      384,
+      376
+    ],
+    [
+      510,
+      800,
+      384,
+      376
+    ],
+    [
+      104,
+      1192,
+      384,
+      376
+    ],
+    [
+      510,
+      1192,
+      384,
+      376
+    ]
+  ],
+  "mask_bottom_native": 1410,
+  "scrollbar": false,
+  "dim": 0.8,
+  "blur": 0,
+  "uniform_scale": 0.9956331877729258,
+  "note": "Final image follows equal-size guide, approximately384x376 per body; partial third-row art intentional. Static demo only."
+}

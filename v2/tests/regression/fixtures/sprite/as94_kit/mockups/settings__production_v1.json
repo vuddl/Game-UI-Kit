@@ -1,0 +1,113 @@
+{
+  "size": [
+    1080,
+    1920
+  ],
+  "title": "Settings",
+  "background": "backgrounds/bg_workshop_dim",
+  "reference": "style/concepts/settings__approved.png",
+  "font": "fonts/Atelier-Regular.ttf",
+  "items": [
+    {
+      "element": "popups/popup_blue",
+      "x": 84,
+      "y": 1036,
+      "group": "Panel",
+      "mode": "nine",
+      "w": 912,
+      "h": 788,
+      "border_scale": 0.7
+    },
+    {
+      "element": "titles/title_settings_tools",
+      "x": 230,
+      "y": 832,
+      "group": "Header",
+      "mode": "fit",
+      "w": 600,
+      "h": 326
+    },
+    {
+      "element": "icons/icon_close_settings",
+      "x": 837,
+      "y": 1063,
+      "group": "UI",
+      "mode": "fit",
+      "w": 131,
+      "h": 131
+    },
+    {
+      "element": "icons/icon_music_settings",
+      "x": 175,
+      "y": 1218,
+      "group": "UI",
+      "mode": "fit",
+      "w": 111,
+      "h": 121
+    },
+    {
+      "element": "icons/icon_sound_settings",
+      "x": 170,
+      "y": 1414,
+      "group": "UI",
+      "mode": "fit",
+      "w": 137,
+      "h": 124
+    },
+    {
+      "element": "labels/label_music",
+      "x": 325,
+      "y": 1197,
+      "group": "UI",
+      "mode": "fit",
+      "w": 166,
+      "h": 46
+    },
+    {
+      "element": "labels/label_sound",
+      "x": 325,
+      "y": 1384,
+      "group": "UI",
+      "mode": "fit",
+      "w": 173,
+      "h": 46
+    },
+    {
+      "element": "controls/bar_audio_settings_1",
+      "x": 320,
+      "y": 1242,
+      "group": "UI",
+      "mode": "fit",
+      "w": 584,
+      "h": 108
+    },
+    {
+      "element": "controls/bar_audio_settings_2",
+      "x": 320,
+      "y": 1432,
+      "group": "UI",
+      "mode": "fit",
+      "w": 584,
+      "h": 111
+    },
+    {
+      "element": "buttons/btn_continue",
+      "x": 166,
+      "y": 1580,
+      "group": "UI",
+      "mode": "fit",
+      "w": 747,
+      "h": 199
+    },
+    {
+      "element": "guides/ad_mrec",
+      "x": 90,
+      "y": 40,
+      "group": "Ad placeholder",
+      "mode": "fit",
+      "w": 900,
+      "h": 750
+    }
+  ],
+  "background_profile": "briefs/backgrounds/production_workshop.json"
+}

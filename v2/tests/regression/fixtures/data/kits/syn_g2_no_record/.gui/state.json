@@ -1,0 +1,16 @@
+{
+  "current": "mockup",
+  "runs": {
+    "wireframe": {
+      "status": "done",
+      "step": "User approved wireframe pause__v2; layout locked (keep) for mockup",
+      "started": "2026-12-01T03:09:00+00:00",
+      "finished": "2026-12-01T03:40:00+00:00"
+    },
+    "mockup": {
+      "status": "active",
+      "step": "Generating Pause demo from approved wireframe pause__v2",
+      "started": "2026-12-01T03:41:00+00:00"
+    }
+  }
+}

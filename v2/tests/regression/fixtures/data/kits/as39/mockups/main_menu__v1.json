@@ -1,0 +1,693 @@
+{
+  "size": [
+    1670,
+    941
+  ],
+  "title": "Main Menu",
+  "background": "backgrounds/bg_main_menu",
+  "reference": "inputs/export/screens/316081ba2a_main_menu_approved_02.png",
+  "font": "fonts/Nunito-Black.ttf",
+  "items": [
+    {
+      "element": "cards/mode_god",
+      "x": 37,
+      "y": 274,
+      "w": 522,
+      "h": 470,
+      "role": "ui",
+      "group": "cards",
+      "mode": "fit"
+    },
+    {
+      "element": "materials/cards_mode_god",
+      "x": 37,
+      "y": 274,
+      "w": 522,
+      "h": 470,
+      "mode": "fit",
+      "role": "art",
+      "group": "cards"
+    },
+    {
+      "element": "illustrations/mode_god",
+      "x": 53,
+      "y": 288,
+      "w": 491,
+      "h": 349,
+      "role": "art",
+      "group": "mode_god",
+      "mode": "fit"
+    },
+    {
+      "element": "cards/mode_survival",
+      "x": 568,
+      "y": 274,
+      "w": 522,
+      "h": 470,
+      "role": "ui",
+      "group": "cards",
+      "mode": "fit"
+    },
+    {
+      "element": "materials/cards_mode_survival",
+      "x": 568,
+      "y": 274,
+      "w": 522,
+      "h": 470,
+      "mode": "fit",
+      "role": "art",
+      "group": "cards"
+    },
+    {
+      "element": "illustrations/mode_survival",
+      "x": 583,
+      "y": 288,
+      "w": 491,
+      "h": 349,
+      "role": "art",
+      "group": "mode_survival",
+      "mode": "fit"
+    },
+    {
+      "element": "cards/mode_obby",
+      "x": 1100,
+      "y": 274,
+      "w": 522,
+      "h": 470,
+      "role": "ui",
+      "group": "cards",
+      "mode": "fit"
+    },
+    {
+      "element": "materials/cards_mode_obby",
+      "x": 1100,
+      "y": 274,
+      "w": 522,
+      "h": 470,
+      "mode": "fit",
+      "role": "art",
+      "group": "cards"
+    },
+    {
+      "element": "illustrations/mode_obby",
+      "x": 1116,
+      "y": 289,
+      "w": 491,
+      "h": 348,
+      "role": "art",
+      "group": "mode_obby",
+      "mode": "fit"
+    },
+    {
+      "element": "cards/mode_speed_edge",
+      "x": 1630,
+      "y": 274,
+      "w": 522,
+      "h": 470,
+      "role": "ui",
+      "group": "cards",
+      "mode": "fit"
+    },
+    {
+      "element": "materials/cards_mode_speed_edge",
+      "x": 1630,
+      "y": 274,
+      "w": 40,
+      "h": 470,
+      "mode": "fit",
+      "role": "art",
+      "group": "cards"
+    },
+    {
+      "element": "illustrations/mode_speed_edge",
+      "x": 1647,
+      "y": 289,
+      "w": 23,
+      "h": 348,
+      "role": "art",
+      "group": "mode_speed",
+      "mode": "fit"
+    },
+    {
+      "element": "panels/profile",
+      "x": 41,
+      "y": 67,
+      "w": 330,
+      "h": 99,
+      "role": "ui",
+      "group": "panels",
+      "mode": "fit"
+    },
+    {
+      "element": "materials/panels_profile",
+      "x": 41,
+      "y": 67,
+      "w": 330,
+      "h": 99,
+      "mode": "fit",
+      "role": "art",
+      "group": "panels"
+    },
+    {
+      "element": "portraits/player_image",
+      "x": 54,
+      "y": 51,
+      "w": 111,
+      "h": 108,
+      "mode": "fit",
+      "role": "art",
+      "group": "Profile"
+    },
+    {
+      "element": "art/profile_avatar",
+      "x": 40,
+      "y": 37,
+      "w": 138,
+      "h": 143,
+      "role": "art",
+      "group": "Profile",
+      "mode": "fit"
+    },
+    {
+      "element": "icons/rename",
+      "x": 312,
+      "y": 87,
+      "w": 36,
+      "h": 35,
+      "role": "art",
+      "group": "Profile",
+      "mode": "fit"
+    },
+    {
+      "element": "lettering/player",
+      "x": 188,
+      "y": 88,
+      "w": 105,
+      "h": 34,
+      "mode": "fit",
+      "role": "art",
+      "group": "Profile"
+    },
+    {
+      "element": "art/logo",
+      "x": 594,
+      "y": 24,
+      "w": 493,
+      "h": 212,
+      "role": "art",
+      "group": "Logo",
+      "mode": "fit"
+    },
+    {
+      "element": "bars/gold",
+      "x": 1160,
+      "y": 52,
+      "w": 190,
+      "h": 57,
+      "role": "ui",
+      "group": "bars",
+      "mode": "fit"
+    },
+    {
+      "element": "materials/bars_gold",
+      "x": 1160,
+      "y": 52,
+      "w": 190,
+      "h": 57,
+      "mode": "fit",
+      "role": "art",
+      "group": "bars"
+    },
+    {
+      "element": "bars/gems",
+      "x": 1383,
+      "y": 52,
+      "w": 161,
+      "h": 57,
+      "role": "ui",
+      "group": "bars",
+      "mode": "fit"
+    },
+    {
+      "element": "materials/bars_gems",
+      "x": 1383,
+      "y": 52,
+      "w": 161,
+      "h": 57,
+      "mode": "fit",
+      "role": "art",
+      "group": "bars"
+    },
+    {
+      "element": "icons/gold",
+      "x": 1137,
+      "y": 43,
+      "w": 69,
+      "h": 71,
+      "role": "art",
+      "group": "Currency",
+      "mode": "fit"
+    },
+    {
+      "element": "icons/gem",
+      "x": 1356,
+      "y": 47,
+      "w": 65,
+      "h": 62,
+      "role": "art",
+      "group": "Currency",
+      "mode": "fit"
+    },
+    {
+      "element": "buttons/plus_1299",
+      "x": 1299,
+      "y": 53,
+      "w": 53,
+      "h": 57,
+      "role": "ui",
+      "group": "buttons",
+      "mode": "fit"
+    },
+    {
+      "element": "materials/buttons_plus_1299",
+      "x": 1299,
+      "y": 53,
+      "w": 53,
+      "h": 57,
+      "mode": "fit",
+      "role": "art",
+      "group": "buttons"
+    },
+    {
+      "element": "buttons/plus_1494",
+      "x": 1494,
+      "y": 53,
+      "w": 53,
+      "h": 57,
+      "role": "ui",
+      "group": "buttons",
+      "mode": "fit"
+    },
+    {
+      "element": "materials/buttons_plus_1494",
+      "x": 1494,
+      "y": 53,
+      "w": 53,
+      "h": 57,
+      "mode": "fit",
+      "role": "art",
+      "group": "buttons"
+    },
+    {
+      "element": "lettering/24_580",
+      "x": 1205,
+      "y": 65,
+      "w": 89,
+      "h": 30,
+      "mode": "fit",
+      "role": "art",
+      "group": "Currency"
+    },
+    {
+      "element": "lettering/1_245",
+      "x": 1420,
+      "y": 65,
+      "w": 71,
+      "h": 30,
+      "mode": "fit",
+      "role": "art",
+      "group": "Currency"
+    },
+    {
+      "element": "buttons/settings",
+      "x": 1563,
+      "y": 40,
+      "w": 78,
+      "h": 85,
+      "role": "ui",
+      "group": "buttons",
+      "mode": "fit"
+    },
+    {
+      "element": "materials/buttons_settings",
+      "x": 1563,
+      "y": 40,
+      "w": 78,
+      "h": 85,
+      "mode": "fit",
+      "role": "art",
+      "group": "buttons"
+    },
+    {
+      "element": "icons/settings",
+      "x": 1578,
+      "y": 56,
+      "w": 48,
+      "h": 46,
+      "role": "art",
+      "group": "Settings",
+      "mode": "fit"
+    },
+    {
+      "element": "buttons/play_451",
+      "x": 451,
+      "y": 648,
+      "w": 84,
+      "h": 66,
+      "role": "ui",
+      "group": "buttons",
+      "mode": "fit"
+    },
+    {
+      "element": "materials/buttons_play_451",
+      "x": 451,
+      "y": 648,
+      "w": 84,
+      "h": 66,
+      "mode": "fit",
+      "role": "art",
+      "group": "buttons"
+    },
+    {
+      "element": "buttons/play_985",
+      "x": 985,
+      "y": 648,
+      "w": 84,
+      "h": 66,
+      "role": "ui",
+      "group": "buttons",
+      "mode": "fit"
+    },
+    {
+      "element": "materials/buttons_play_985",
+      "x": 985,
+      "y": 648,
+      "w": 84,
+      "h": 66,
+      "mode": "fit",
+      "role": "art",
+      "group": "buttons"
+    },
+    {
+      "element": "buttons/play_1515",
+      "x": 1515,
+      "y": 648,
+      "w": 84,
+      "h": 66,
+      "role": "ui",
+      "group": "buttons",
+      "mode": "fit"
+    },
+    {
+      "element": "materials/buttons_play_1515",
+      "x": 1515,
+      "y": 648,
+      "w": 84,
+      "h": 66,
+      "mode": "fit",
+      "role": "art",
+      "group": "buttons"
+    },
+    {
+      "element": "icons/mode_god",
+      "x": 59,
+      "y": 638,
+      "w": 73,
+      "h": 78,
+      "role": "art",
+      "group": "mode_god",
+      "mode": "fit"
+    },
+    {
+      "element": "icons/mode_survival",
+      "x": 589,
+      "y": 645,
+      "w": 81,
+      "h": 71,
+      "role": "art",
+      "group": "mode_survival",
+      "mode": "fit"
+    },
+    {
+      "element": "icons/mode_obby",
+      "x": 1118,
+      "y": 647,
+      "w": 105,
+      "h": 68,
+      "role": "art",
+      "group": "mode_obby",
+      "mode": "fit"
+    },
+    {
+      "element": "lettering/climb_to_snake_god",
+      "x": 139,
+      "y": 658,
+      "w": 297,
+      "h": 42,
+      "mode": "fit",
+      "role": "art",
+      "group": "mode_god"
+    },
+    {
+      "element": "lettering/eat_or_be_eaten",
+      "x": 677,
+      "y": 658,
+      "w": 273,
+      "h": 42,
+      "mode": "fit",
+      "role": "art",
+      "group": "mode_survival"
+    },
+    {
+      "element": "lettering/snake_obby",
+      "x": 1232,
+      "y": 657,
+      "w": 216,
+      "h": 44,
+      "mode": "fit",
+      "role": "art",
+      "group": "mode_obby"
+    },
+    {
+      "element": "badges/hot",
+      "x": 948,
+      "y": 277,
+      "w": 138,
+      "h": 70,
+      "role": "ui",
+      "group": "badges",
+      "mode": "fit"
+    },
+    {
+      "element": "lettering/hot",
+      "x": 973,
+      "y": 290,
+      "w": 93,
+      "h": 43,
+      "mode": "fit",
+      "role": "art",
+      "group": "Badges"
+    },
+    {
+      "element": "badges/new",
+      "x": 1481,
+      "y": 277,
+      "w": 138,
+      "h": 70,
+      "role": "ui",
+      "group": "badges",
+      "mode": "fit"
+    },
+    {
+      "element": "lettering/new",
+      "x": 1502,
+      "y": 290,
+      "w": 94,
+      "h": 43,
+      "mode": "fit",
+      "role": "art",
+      "group": "Badges"
+    },
+    {
+      "element": "navigation/rewards",
+      "x": 1019,
+      "y": 795,
+      "w": 153,
+      "h": 131,
+      "role": "ui",
+      "group": "navigation",
+      "mode": "fit"
+    },
+    {
+      "element": "materials/navigation_rewards",
+      "x": 1019,
+      "y": 795,
+      "w": 153,
+      "h": 131,
+      "mode": "fit",
+      "role": "art",
+      "group": "navigation"
+    },
+    {
+      "element": "icons/rewards",
+      "x": 1046,
+      "y": 766,
+      "w": 101,
+      "h": 95,
+      "role": "art",
+      "group": "Navigation",
+      "mode": "fit"
+    },
+    {
+      "element": "lettering/rewards",
+      "x": 1035,
+      "y": 865,
+      "w": 123,
+      "h": 33,
+      "mode": "fit",
+      "role": "art",
+      "group": "Navigation"
+    },
+    {
+      "element": "navigation/skins",
+      "x": 1181,
+      "y": 795,
+      "w": 148,
+      "h": 131,
+      "role": "ui",
+      "group": "navigation",
+      "mode": "fit"
+    },
+    {
+      "element": "materials/navigation_skins",
+      "x": 1181,
+      "y": 795,
+      "w": 153,
+      "h": 131,
+      "mode": "fit",
+      "role": "art",
+      "group": "navigation"
+    },
+    {
+      "element": "icons/skins",
+      "x": 1196,
+      "y": 768,
+      "w": 118,
+      "h": 91,
+      "role": "art",
+      "group": "Navigation",
+      "mode": "fit"
+    },
+    {
+      "element": "lettering/skins",
+      "x": 1216,
+      "y": 865,
+      "w": 81,
+      "h": 33,
+      "mode": "fit",
+      "role": "art",
+      "group": "Navigation"
+    },
+    {
+      "element": "navigation/spin",
+      "x": 1338,
+      "y": 795,
+      "w": 146,
+      "h": 131,
+      "role": "ui",
+      "group": "navigation",
+      "mode": "fit"
+    },
+    {
+      "element": "materials/navigation_spin",
+      "x": 1339,
+      "y": 795,
+      "w": 153,
+      "h": 131,
+      "mode": "fit",
+      "role": "art",
+      "group": "navigation"
+    },
+    {
+      "element": "icons/spin",
+      "x": 1358,
+      "y": 762,
+      "w": 103,
+      "h": 100,
+      "role": "art",
+      "group": "Navigation",
+      "mode": "fit"
+    },
+    {
+      "element": "lettering/spin",
+      "x": 1376,
+      "y": 865,
+      "w": 71,
+      "h": 33,
+      "mode": "fit",
+      "role": "art",
+      "group": "Navigation"
+    },
+    {
+      "element": "navigation/shop",
+      "x": 1493,
+      "y": 795,
+      "w": 151,
+      "h": 131,
+      "role": "ui",
+      "group": "navigation",
+      "mode": "fit"
+    },
+    {
+      "element": "materials/navigation_shop",
+      "x": 1493,
+      "y": 795,
+      "w": 153,
+      "h": 131,
+      "mode": "fit",
+      "role": "art",
+      "group": "navigation"
+    },
+    {
+      "element": "icons/shop",
+      "x": 1509,
+      "y": 768,
+      "w": 122,
+      "h": 93,
+      "role": "art",
+      "group": "Navigation",
+      "mode": "fit"
+    },
+    {
+      "element": "lettering/shop",
+      "x": 1530,
+      "y": 865,
+      "w": 81,
+      "h": 33,
+      "mode": "fit",
+      "role": "art",
+      "group": "Navigation"
+    },
+    {
+      "element": "offers/no_ads",
+      "x": 36,
+      "y": 782,
+      "w": 140,
+      "h": 137,
+      "role": "art",
+      "group": "Offers",
+      "mode": "fit"
+    },
+    {
+      "element": "offers/coin_bonus",
+      "x": 190,
+      "y": 774,
+      "w": 136,
+      "h": 145,
+      "role": "art",
+      "group": "Offers",
+      "mode": "fit"
+    }
+  ],
+  "background_profile": "briefs/backgrounds/main_menu.json"
+}

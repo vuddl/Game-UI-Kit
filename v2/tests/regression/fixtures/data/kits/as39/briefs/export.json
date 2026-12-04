@@ -1,0 +1,76 @@
+{
+  "form": "export",
+  "submitted": "2026-12-01T11:09:20+00:00",
+  "answers": {
+    "source": {
+      "value": {
+        "choice": "provided",
+        "label": "\u00e1\u00ba\u00a2nh mockup c\u00c3\u00b3 s\u00e1\u00ba\u00b5n"
+      }
+    },
+    "screens": {
+      "value": [
+        {
+          "path": "inputs/export/screens/316081ba2a_main_menu_approved_02.png",
+          "name": "Main_Menu_Approved_02.png",
+          "screen": "Main Menu",
+          "note": ""
+        }
+      ]
+    },
+    "format": {
+      "value": [
+        {
+          "choice": "screen_psd",
+          "label": "PSD t\u00e1\u00bb\u00abng m\u00c3\u00a0n"
+        }
+      ]
+    },
+    "photoshop": {
+      "value": {
+        "choice": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+        "label": "Adobe Photoshop 2027 \u00c2\u00b7 28.0"
+      }
+    },
+    "background": {
+      "value": {
+        "choice": "redraw",
+        "label": "V\u00e1\u00ba\u00bd l\u00e1\u00ba\u00a1i b\u00e1\u00ba\u00b1ng shape v\u00c3\u00a0 effect"
+      }
+    },
+    "background_targets": {
+      "value": ""
+    }
+  },
+  "formats": [
+    "screen_psd"
+  ],
+  "source": "provided",
+  "sources": [
+    {
+      "file": "inputs/export/screens/316081ba2a_main_menu_approved_02.png",
+      "name": "Main_Menu_Approved_02.png",
+      "screen": "main_menu",
+      "label": "Main Menu",
+      "note": "",
+      "layout": "main_menu__v1",
+      "size": [
+        1670,
+        941
+      ],
+      "sha256": "316081ba2a7d50f1a778594adc0eafa6532b16219355422bf03a315f26089f91",
+      "orientation": "landscape"
+    }
+  ],
+  "layouts": [
+    "main_menu__v1"
+  ],
+  "photoshop": {
+    "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+    "label": "Adobe Photoshop 2027",
+    "version": "28.0",
+    "product_name": "Adobe Photoshop 2027"
+  },
+  "background": "redraw",
+  "quality_required": true
+}

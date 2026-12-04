@@ -1,0 +1,778 @@
+{
+  "version": 1,
+  "formats": [
+    "screen_psd"
+  ],
+  "layouts": [
+    "album__production_v1",
+    "reception__production_v1",
+    "pause__production_v1",
+    "no_ads__production_v1"
+  ],
+  "resources": {
+    "backgrounds/bg_reception_clean": {
+      "source": "elements/backgrounds/bg_reception_clean.png",
+      "filename": "backgrounds__bg_reception_clean.png",
+      "family": "backgrounds",
+      "aliases": [
+        "backgrounds/bg_reception_clean"
+      ],
+      "screens": [
+        "reception__production_v1"
+      ],
+      "sha256": "06b7b932caaf10e1c9760941af0cb6e4a7863afd4a3e9794d67a07c2e7fb4450",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "backgrounds/bg_reception_popup_parent": {
+      "source": "elements/backgrounds/bg_reception_popup_parent.png",
+      "filename": "backgrounds__bg_reception_popup_parent.png",
+      "family": "backgrounds",
+      "aliases": [
+        "backgrounds/bg_reception_popup_parent"
+      ],
+      "screens": [
+        "no_ads__production_v1"
+      ],
+      "sha256": "bc918a8718af702df310dee172e16ea8858bce0b029f3bf0b2af9af9fe8bfb70",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "backgrounds/bg_workshop_dim": {
+      "source": "elements/backgrounds/bg_workshop_dim.png",
+      "filename": "backgrounds__bg_workshop_dim.png",
+      "family": "backgrounds",
+      "aliases": [
+        "backgrounds/bg_workshop_dim"
+      ],
+      "screens": [
+        "album__production_v1",
+        "pause__production_v1"
+      ],
+      "sha256": "343de622f8de216a0d8e005c118ea8d9dc7b600a2f42764d9666798297621c06",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "buttons/btn_accept": {
+      "source": "elements/buttons/btn_accept.png",
+      "filename": "buttons__btn_accept.png",
+      "family": "buttons",
+      "aliases": [
+        "buttons/btn_accept"
+      ],
+      "screens": [
+        "reception__production_v1"
+      ],
+      "sha256": "4b189827199cda4d777ee92cf0bffcff86e52f5b911bf5857a9d1826fc83133b",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "buttons/btn_home_pause": {
+      "source": "elements/buttons/btn_home_pause.png",
+      "filename": "buttons__btn_home_pause.png",
+      "family": "buttons",
+      "aliases": [
+        "buttons/btn_home_pause"
+      ],
+      "screens": [
+        "pause__production_v1"
+      ],
+      "sha256": "a8b5f692a3f5cd52c6125a3c828ef686c6fd3405283590a6b8f59959482a8ca7",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "buttons/btn_no_ads": {
+      "source": "elements/buttons/btn_no_ads.png",
+      "filename": "buttons__btn_no_ads.png",
+      "family": "buttons",
+      "aliases": [
+        "buttons/btn_no_ads"
+      ],
+      "screens": [
+        "reception__production_v1"
+      ],
+      "sha256": "324c1555e4f8b27232f6df989b00c28b90117553fe8ff98e1b747225e62343ad",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "buttons/btn_ok": {
+      "source": "elements/buttons/btn_ok.png",
+      "filename": "buttons__btn_ok.png",
+      "family": "buttons",
+      "aliases": [
+        "buttons/btn_ok"
+      ],
+      "screens": [
+        "no_ads__production_v1"
+      ],
+      "sha256": "d144772e64e481dd9c74d0f464fde2c584f9261e606dbcba76d62d0360895f36",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "buttons/btn_orders": {
+      "source": "elements/buttons/btn_orders.png",
+      "filename": "buttons__btn_orders.png",
+      "family": "buttons",
+      "aliases": [
+        "buttons/btn_orders"
+      ],
+      "screens": [
+        "reception__production_v1"
+      ],
+      "sha256": "fbbf6f62d66f1e7e7f148db24d960206730248f387e07cc4e223bac51ab39bc3",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "buttons/btn_resume": {
+      "source": "elements/buttons/btn_resume.png",
+      "filename": "buttons__btn_resume.png",
+      "family": "buttons",
+      "aliases": [
+        "buttons/btn_resume"
+      ],
+      "screens": [
+        "pause__production_v1"
+      ],
+      "sha256": "78cee8f6de8089d9b833fd995ef4c900d2b3f20b9156adaaa9f229588dbae3a7",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "buttons/btn_settings": {
+      "source": "elements/buttons/btn_settings.png",
+      "filename": "buttons__btn_settings.png",
+      "family": "buttons",
+      "aliases": [
+        "buttons/btn_settings"
+      ],
+      "screens": [
+        "reception__production_v1"
+      ],
+      "sha256": "63ac9d7bb4ca9fa9a41caab350985ea291b64834012cb8aa4d221213e654c99f",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "buttons/btn_table": {
+      "source": "elements/buttons/btn_table.png",
+      "filename": "buttons__btn_table.png",
+      "family": "buttons",
+      "aliases": [
+        "buttons/btn_table"
+      ],
+      "screens": [
+        "reception__production_v1"
+      ],
+      "sha256": "7364173ae1e60bebb6ffb9d39f33c1d07dca3cd4e84133d835acd9ed519c0fc5",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "cards/card_denim_rescue": {
+      "source": "elements/cards/card_denim_rescue.png",
+      "filename": "cards__card_denim_rescue.png",
+      "family": "cards",
+      "aliases": [
+        "cards/card_denim_rescue"
+      ],
+      "screens": [
+        "album__production_v1"
+      ],
+      "sha256": "2dd4d8e2f5c9e06d729e01753f7539ba50e40841b9d664d55319c15c4439f423",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "cards/card_football_boots": {
+      "source": "elements/cards/card_football_boots.png",
+      "filename": "cards__card_football_boots.png",
+      "family": "cards",
+      "aliases": [
+        "cards/card_football_boots"
+      ],
+      "screens": [
+        "album__production_v1"
+      ],
+      "sha256": "a5b9fbf1803ea9c0d28a477127987b309dd1c962cf0a872358b864807642b635",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "cards/card_jacket_partial": {
+      "source": "elements/cards/card_jacket_partial.png",
+      "filename": "cards__card_jacket_partial.png",
+      "family": "cards",
+      "aliases": [
+        "cards/card_jacket_partial"
+      ],
+      "screens": [
+        "album__production_v1"
+      ],
+      "sha256": "cef5f58fa44f579707d7488908a16543499d2c110293f5542584800840350700",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "cards/card_rug": {
+      "source": "elements/cards/card_rug.png",
+      "filename": "cards__card_rug.png",
+      "family": "cards",
+      "aliases": [
+        "cards/card_rug"
+      ],
+      "screens": [
+        "album__production_v1"
+      ],
+      "sha256": "595e964bddc6e6cc66ce28f6513e55ea0e37eed04406db6ac946eb8ad9d99f36",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "cards/card_soccer_ball": {
+      "source": "elements/cards/card_soccer_ball.png",
+      "filename": "cards__card_soccer_ball.png",
+      "family": "cards",
+      "aliases": [
+        "cards/card_soccer_ball"
+      ],
+      "screens": [
+        "album__production_v1"
+      ],
+      "sha256": "ddce798328fac94f5bce259e939d65f9ff61e56613cf05966689149cedbcb02b",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "cards/card_teddy_partial": {
+      "source": "elements/cards/card_teddy_partial.png",
+      "filename": "cards__card_teddy_partial.png",
+      "family": "cards",
+      "aliases": [
+        "cards/card_teddy_partial"
+      ],
+      "screens": [
+        "album__production_v1"
+      ],
+      "sha256": "d5d2e200da1a29f1b78a623b2b254a28b9959bb36760879c001c16273d4cd184",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "controls/bar_album_progress": {
+      "source": "elements/controls/bar_album_progress.png",
+      "filename": "controls__bar_album_progress.png",
+      "family": "controls",
+      "aliases": [
+        "controls/bar_album_progress"
+      ],
+      "screens": [
+        "album__production_v1"
+      ],
+      "sha256": "f3ef01c6d6556911d752cf7c339de97616b27ac0fab3f6567f8724d6b816cdf4",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "controls/bar_audio_pause_1": {
+      "source": "elements/controls/bar_audio_pause_1.png",
+      "filename": "controls__bar_audio_pause_1.png",
+      "family": "controls",
+      "aliases": [
+        "controls/bar_audio_pause_1"
+      ],
+      "screens": [
+        "pause__production_v1"
+      ],
+      "sha256": "5bf4fc039a18c361e3a9db9e0bd31e018353218a54f2549317d23c52a0ee23d2",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "controls/bar_audio_pause_2": {
+      "source": "elements/controls/bar_audio_pause_2.png",
+      "filename": "controls__bar_audio_pause_2.png",
+      "family": "controls",
+      "aliases": [
+        "controls/bar_audio_pause_2"
+      ],
+      "screens": [
+        "pause__production_v1"
+      ],
+      "sha256": "787b6b810dcff2180df0db73ef71c71729fe4d66452c6768d95bbd64b9b821a1",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "controls/toggle_haptics_on": {
+      "source": "elements/controls/toggle_haptics_on.png",
+      "filename": "controls__toggle_haptics_on.png",
+      "family": "controls",
+      "aliases": [
+        "controls/toggle_haptics_on"
+      ],
+      "screens": [
+        "pause__production_v1"
+      ],
+      "sha256": "cea0d2414a9d24666f62e1ff5f6376800a058cf4cd43b0d527c115929f1c77a8",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "currency/bar_balance": {
+      "source": "elements/currency/bar_balance.png",
+      "filename": "currency__bar_balance.png",
+      "family": "currency",
+      "aliases": [
+        "currency/bar_balance"
+      ],
+      "screens": [
+        "reception__production_v1"
+      ],
+      "sha256": "bdad2055469fad2e8602c79ee314b06d6a6e0ef167253a81806d36f7c45392a6",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "decor/divider_pause": {
+      "source": "elements/decor/divider_pause.png",
+      "filename": "decor__divider_pause.png",
+      "family": "decor",
+      "aliases": [
+        "decor/divider_pause"
+      ],
+      "screens": [
+        "pause__production_v1"
+      ],
+      "sha256": "54e85fbe13c22be8d5fe73066e152d14f88bd411b96a5f1c5ecade70bdb6a1eb",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "font:b3658eadae55e682b5f69eb64c439c1ecc8f196c0bb8d4756d145d13bc86476a": {
+      "source": "fonts/Atelier-Regular.ttf",
+      "filename": "Atelier-Regular.ttf",
+      "family": "Font",
+      "aliases": [],
+      "screens": [
+        "album__production_v1",
+        "no_ads__production_v1",
+        "pause__production_v1",
+        "reception__production_v1"
+      ],
+      "sha256": "b3658eadae55e682b5f69eb64c439c1ecc8f196c0bb8d4756d145d13bc86476a",
+      "kind": "font",
+      "file": "Fonts/Atelier-Regular.ttf"
+    },
+    "guides/ad_banner": {
+      "source": "elements/guides/ad_banner.png",
+      "filename": "guides__ad_banner.png",
+      "family": "guides",
+      "aliases": [
+        "guides/ad_banner"
+      ],
+      "screens": [
+        "reception__production_v1"
+      ],
+      "sha256": "99d1307ff00e80edc87fbf946041beb421ed3b8683aaf50f279a4a33b0343aed",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "guides/ad_mrec": {
+      "source": "elements/guides/ad_mrec.png",
+      "filename": "guides__ad_mrec.png",
+      "family": "guides",
+      "aliases": [
+        "guides/ad_mrec"
+      ],
+      "screens": [
+        "pause__production_v1"
+      ],
+      "sha256": "d71eac5bfc3e50f1f72dce15c051342a8f268eac6c19986983c7047ab73c23a6",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "icons/icon_close_album": {
+      "source": "elements/icons/icon_close_album.png",
+      "filename": "icons__icon_close_album.png",
+      "family": "icons",
+      "aliases": [
+        "icons/icon_close_album"
+      ],
+      "screens": [
+        "album__production_v1"
+      ],
+      "sha256": "f6eb86558fad098aed57b600961a739799656a3755d54cc76c7e1c86a170302e",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "icons/icon_close_no_ads": {
+      "source": "elements/icons/icon_close_no_ads.png",
+      "filename": "icons__icon_close_no_ads.png",
+      "family": "icons",
+      "aliases": [
+        "icons/icon_close_no_ads"
+      ],
+      "screens": [
+        "no_ads__production_v1"
+      ],
+      "sha256": "a1ce5aecf31a15a3b708f38d3950a9b08abf46dc865934b49bdbe2e665f7a930",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "icons/icon_close_pause": {
+      "source": "elements/icons/icon_close_pause.png",
+      "filename": "icons__icon_close_pause.png",
+      "family": "icons",
+      "aliases": [
+        "icons/icon_close_pause"
+      ],
+      "screens": [
+        "pause__production_v1"
+      ],
+      "sha256": "e9af978b0e39f48c2564a63a4a198f96d55aa41236959b52bb77f7a42c93080f",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "icons/icon_music": {
+      "source": "elements/icons/icon_music.png",
+      "filename": "icons__icon_music.png",
+      "family": "icons",
+      "aliases": [
+        "icons/icon_music"
+      ],
+      "screens": [
+        "pause__production_v1"
+      ],
+      "sha256": "d11ab5613f0affd24fea5bfb2bcdda0154004e607009f84c558b7df6324bbd8e",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "icons/icon_sound": {
+      "source": "elements/icons/icon_sound.png",
+      "filename": "icons__icon_sound.png",
+      "family": "icons",
+      "aliases": [
+        "icons/icon_sound"
+      ],
+      "screens": [
+        "pause__production_v1"
+      ],
+      "sha256": "57620176c9113dfe971ab033b75a4d298ff20420f7fd2b25222c26cb05336b85",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "icons/icon_vibrate": {
+      "source": "elements/icons/icon_vibrate.png",
+      "filename": "icons__icon_vibrate.png",
+      "family": "icons",
+      "aliases": [
+        "icons/icon_vibrate"
+      ],
+      "screens": [
+        "pause__production_v1"
+      ],
+      "sha256": "04963fa876404c2890c4cd9812ebb687c36d5bcde3b583d4461e699366ce8c42",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "labels/label_album_progress": {
+      "source": "elements/labels/label_album_progress.png",
+      "filename": "labels__label_album_progress.png",
+      "family": "labels",
+      "aliases": [
+        "labels/label_album_progress"
+      ],
+      "screens": [
+        "album__production_v1"
+      ],
+      "sha256": "47a6a92829ab1dcd53706f54149b392d37bb7d5bca15f660e317d8d00904466b",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "labels/label_album_unlock": {
+      "source": "elements/labels/label_album_unlock.png",
+      "filename": "labels__label_album_unlock.png",
+      "family": "labels",
+      "aliases": [
+        "labels/label_album_unlock"
+      ],
+      "screens": [
+        "album__production_v1"
+      ],
+      "sha256": "86f004f0b343bb23eac94a157fe31346de15824135d6e6a11b3b290685711ce1",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "labels/label_haptics": {
+      "source": "elements/labels/label_haptics.png",
+      "filename": "labels__label_haptics.png",
+      "family": "labels",
+      "aliases": [
+        "labels/label_haptics"
+      ],
+      "screens": [
+        "pause__production_v1"
+      ],
+      "sha256": "b99faa24d0bd8fcbac1813e09d687668e42b9514b8f79fd672a08e50bde7c477",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "labels/label_no_ads_description": {
+      "source": "elements/labels/label_no_ads_description.png",
+      "filename": "labels__label_no_ads_description.png",
+      "family": "labels",
+      "aliases": [
+        "labels/label_no_ads_description"
+      ],
+      "screens": [
+        "no_ads__production_v1"
+      ],
+      "sha256": "52dfa5d36243991a0b68a5e75e415b1eb979ef30df45163122bb8bfb8b110471",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "labels/label_sofia_dialogue": {
+      "source": "elements/labels/label_sofia_dialogue.png",
+      "filename": "labels__label_sofia_dialogue.png",
+      "family": "labels",
+      "aliases": [
+        "labels/label_sofia_dialogue"
+      ],
+      "screens": [
+        "reception__production_v1"
+      ],
+      "sha256": "1c305e845642a529bf2f2b3213dcc561082c053dfdb6e174c2fa4a4e335c83fc",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "panels/panel_dialogue": {
+      "source": "elements/panels/panel_dialogue.png",
+      "filename": "panels__panel_dialogue.png",
+      "family": "panels",
+      "aliases": [
+        "panels/panel_dialogue"
+      ],
+      "screens": [
+        "reception__production_v1"
+      ],
+      "sha256": "3abff57d78754bf4ee6c275800659a5a7da5e6ea3a7e778d5f05576dd1f59b1a",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "popups/popup_blue": {
+      "source": "elements/popups/popup_blue.png",
+      "filename": "popups__popup_blue.png",
+      "family": "popups",
+      "aliases": [
+        "popups/popup_blue"
+      ],
+      "screens": [
+        "album__production_v1",
+        "pause__production_v1"
+      ],
+      "sha256": "e4644163f974617ca39ebcd79bfb819a00da2283c47ae1f75e2cb5ca98def2c7",
+      "kind": "image",
+      "nine_slice": {
+        "status": "suggested",
+        "left": 114,
+        "bottom": 133,
+        "right": 112,
+        "top": 117,
+        "large_borders": []
+      },
+      "file": null
+    },
+    "popups/popup_premium": {
+      "source": "elements/popups/popup_premium.png",
+      "filename": "popups__popup_premium.png",
+      "family": "popups",
+      "aliases": [
+        "popups/popup_premium"
+      ],
+      "screens": [
+        "no_ads__production_v1"
+      ],
+      "sha256": "62c5e37a859d0e86df26312e9094007d5fa0b63ba06fd3df9a66e208c4f5311c",
+      "kind": "image",
+      "nine_slice": {
+        "status": "suggested",
+        "left": 97,
+        "bottom": 0,
+        "right": 102,
+        "top": 0,
+        "large_borders": []
+      },
+      "file": null
+    },
+    "titles/title_album_tools": {
+      "source": "elements/titles/title_album_tools.png",
+      "filename": "titles__title_album_tools.png",
+      "family": "titles",
+      "aliases": [
+        "titles/title_album_tools"
+      ],
+      "screens": [
+        "album__production_v1"
+      ],
+      "sha256": "1f31e0abb481df6b10350d67ff9f57e1728f3f1dcc7d62289092e03bd04f673e",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "titles/title_like_new_shop": {
+      "source": "elements/titles/title_like_new_shop.png",
+      "filename": "titles__title_like_new_shop.png",
+      "family": "titles",
+      "aliases": [
+        "titles/title_like_new_shop"
+      ],
+      "screens": [
+        "reception__production_v1"
+      ],
+      "sha256": "4481675f4ccf17b2b7d5ebd814f6637d9b772e59bb4c62662a077866fb7faa3c",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "titles/title_no_ads_premium": {
+      "source": "elements/titles/title_no_ads_premium.png",
+      "filename": "titles__title_no_ads_premium.png",
+      "family": "titles",
+      "aliases": [
+        "titles/title_no_ads_premium"
+      ],
+      "screens": [
+        "no_ads__production_v1"
+      ],
+      "sha256": "bd3d22982a76056fd59f740173ffdc0e7d71138d9fb3b8ce4494edbce085b2a1",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    },
+    "titles/title_pause_tools": {
+      "source": "elements/titles/title_pause_tools.png",
+      "filename": "titles__title_pause_tools.png",
+      "family": "titles",
+      "aliases": [
+        "titles/title_pause_tools"
+      ],
+      "screens": [
+        "pause__production_v1"
+      ],
+      "sha256": "34322ecfbd5b86d9a86228e7e1f12749ea2a50ac5956f32ac63ae6833fcc6436",
+      "kind": "image",
+      "nine_slice": null,
+      "file": null
+    }
+  },
+  "warnings": [
+    "Album/Pause/No Ads: SSIM vùng UI dưới0.95; chưa xác nhận đạt tương đồng95%.",
+    "Album/Reception/Pause/No Ads: SSIM vùng UI dưới0.95; chưa xác nhận đạt tương đồng95%.",
+    "Cảnh nền giữ Smart Object gốc; chưa vẽ lại toàn bộ bằng shape."
+  ],
+  "files": [
+    "export/delivery/Fonts/Atelier-Bold.ttf",
+    "export/delivery/Fonts/Atelier-Regular.ttf",
+    "export/delivery/Fonts/Nunito-Black.ttf",
+    "export/delivery/Fonts/Nunito-Bold.ttf",
+    "export/delivery/Fonts/Nunito-ExtraBold.ttf",
+    "export/delivery/Fonts/Nunito-OFL.txt",
+    "export/delivery/PSD/album__production_v1.psd",
+    "export/delivery/PSD/no_ads__production_v1.psd",
+    "export/delivery/PSD/pause__production_v1.psd",
+    "export/delivery/PSD/reception__production_v1.psd"
+  ],
+  "quality_status": "needs_review",
+  "background_redraw_complete": false,
+  "structure_verified": true,
+  "generated_image_count": 0,
+  "fidelity": {
+    "album": {
+      "full_screen_ssim": 0.920861,
+      "ui_region_ssim": 0.883671,
+      "ui_region": [
+        84,
+        156,
+        996,
+        1688
+      ],
+      "ui_scope": "Tight popup/UI rectangle including its structural surfaces",
+      "ui_region_mean_absolute_rgb_error": 6.341503,
+      "target_sha256": "defbea978923de0dcc0820bb404a51877dcb9f66486c1ed920d18750840813a9",
+      "render_sha256": "2333469195d65fb75e38945bd2557b638f0e33fe58162f8f05009481773c8c80",
+      "reopen_pixels_identical": true,
+      "threshold_95_met": false
+    },
+    "reception": {
+      "full_screen_ssim": 0.965715,
+      "ui_region_ssim": 0.878981,
+      "ui_region": [
+        0,
+        0,
+        1080,
+        1920
+      ],
+      "ui_scope": "Union of visible UI sprite alpha, excluding unrelated scenery and ad placeholder",
+      "ui_region_mean_absolute_rgb_error": 7.794707,
+      "target_sha256": "99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b",
+      "render_sha256": "fac8c1279df9c79260a37a6412a3eec644ff04b04b49fc53bf1605d72794b93c",
+      "reopen_pixels_identical": true,
+      "threshold_95_met": false
+    },
+    "pause": {
+      "full_screen_ssim": 0.963606,
+      "ui_region_ssim": 0.924936,
+      "ui_region": [
+        81,
+        832,
+        999,
+        1876
+      ],
+      "ui_scope": "Tight popup/UI rectangle including its structural surfaces",
+      "ui_region_mean_absolute_rgb_error": 4.079342,
+      "target_sha256": "ef92651488f1f5255aa077699c8160474e6d1e7d1d7b34f0e7037130f3644c90",
+      "render_sha256": "795bdec45eefadfc0460465618f709bf8e652ecd6948a848300746fbbf1bc77d",
+      "reopen_pixels_identical": true,
+      "threshold_95_met": false
+    },
+    "no_ads": {
+      "full_screen_ssim": 0.93488,
+      "ui_region_ssim": 0.867647,
+      "ui_region": [
+        81,
+        498,
+        1002,
+        1396
+      ],
+      "ui_scope": "Tight popup/UI rectangle including its structural surfaces",
+      "ui_region_mean_absolute_rgb_error": 8.009928,
+      "target_sha256": "6f5df1c8183cfaca0a306f158253f4b8dd8f9b40ee79eb595d8a44b5d6d3dd2a",
+      "render_sha256": "7f86acdef55ed859f57bd48d1e552f89f27dd9fdd5c9094573540e9fdf91b0f2",
+      "reopen_pixels_identical": true,
+      "threshold_95_met": false
+    }
+  },
+  "verification_report": "export/verification_report.md"
+}

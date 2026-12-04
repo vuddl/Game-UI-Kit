@@ -1,0 +1,80 @@
+{
+  "_source": {
+    "synthetic": true,
+    "derived_from": "AS94 fixture cùng thư mục",
+    "changed_fields": [
+      "quality_required=true"
+    ],
+    "why": "Chưa có report giao hàng thật nào đạt cổng mới; mẫu này chỉ để cổng không chặn nhầm."
+  },
+  "form": "export",
+  "submitted": "2026-12-01T10:01:05+00:00",
+  "answers": {
+    "source": {
+      "value": {
+        "choice": "existing"
+      }
+    },
+    "layouts": {
+      "value": [
+        {
+          "choice": "album__production_v1",
+          "label": "Album  Production V1, option 1"
+        },
+        {
+          "choice": "reception__production_v1",
+          "label": "Reception  Production V1, option 1"
+        },
+        {
+          "choice": "pause__production_v1",
+          "label": "Pause  Production V1, option 1"
+        },
+        {
+          "choice": "no_ads__production_v1",
+          "label": "No Ads  Production V1, option 1"
+        }
+      ]
+    },
+    "format": {
+      "value": [
+        {
+          "choice": "screen_psd",
+          "label": "PSD từng màn"
+        }
+      ]
+    },
+    "photoshop": {
+      "value": {
+        "choice": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+        "label": "Adobe Photoshop 2027 · 28.0"
+      }
+    },
+    "background": {
+      "value": {
+        "choice": "redraw",
+        "label": "Vẽ lại bằng shape và effect"
+      }
+    },
+    "background_targets": {
+      "value": "vẽ lại dựa vào các ảnh demo đã chốt chứ không phải phiên bản ghép sprite"
+    }
+  },
+  "formats": [
+    "screen_psd"
+  ],
+  "source": "existing",
+  "layouts": [
+    "album__production_v1",
+    "reception__production_v1",
+    "pause__production_v1",
+    "no_ads__production_v1"
+  ],
+  "photoshop": {
+    "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+    "label": "Adobe Photoshop 2027",
+    "version": "28.0",
+    "product_name": "Adobe Photoshop 2027"
+  },
+  "background": "redraw",
+  "quality_required": true
+}

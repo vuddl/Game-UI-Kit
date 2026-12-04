@@ -1,0 +1,296 @@
+{
+  "form": "mockup",
+  "submitted": "2026-11-30T07:01:16+00:00",
+  "answers": {
+    "prototype_screens": {
+      "value": [
+        {
+          "choice": "main_menu",
+          "label": "Main Menu",
+          "ads": {
+            "placement": "none"
+          }
+        },
+        {
+          "choice": "coin_shop",
+          "label": "Coin Shop",
+          "ads": {
+            "placement": "none"
+          }
+        }
+      ]
+    },
+    "wireframe": {
+      "value": [
+        {
+          "path": "captures/main_menu/default.png",
+          "name": "default.png",
+          "screen": "Main Menu",
+          "screen_id": "main_menu",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/main_menu/name_entry.png",
+          "name": "name_entry.png",
+          "screen": "Main Menu",
+          "screen_id": "main_menu",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/main_menu/gift_tutorial.png",
+          "name": "gift_tutorial.png",
+          "screen": "Main Menu",
+          "screen_id": "main_menu",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/settings/default.png",
+          "name": "default.png",
+          "screen": "Settings",
+          "screen_id": "settings",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/coin_shop/gold.png",
+          "name": "gold.png",
+          "screen": "Coin Shop",
+          "screen_id": "coin_shop",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/coin_shop/gems.png",
+          "name": "gems.png",
+          "screen": "Coin Shop",
+          "screen_id": "coin_shop",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/coin_shop/vip.png",
+          "name": "vip.png",
+          "screen": "Coin Shop",
+          "screen_id": "coin_shop",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/skin_shop/owned.png",
+          "name": "owned.png",
+          "screen": "Skin Shop",
+          "screen_id": "skin_shop",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/skin_shop/locked.png",
+          "name": "locked.png",
+          "screen": "Skin Shop",
+          "screen_id": "skin_shop",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/skin_shop/colors.png",
+          "name": "colors.png",
+          "screen": "Skin Shop",
+          "screen_id": "skin_shop",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/daily_reward/available.png",
+          "name": "available.png",
+          "screen": "Daily Reward",
+          "screen_id": "daily_reward",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/daily_reward/available.png",
+          "name": "available.png",
+          "screen": "Daily Reward",
+          "screen_id": "daily_reward",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/lucky_spin/free_ready.png",
+          "name": "free_ready.png",
+          "screen": "Lucky Spin",
+          "screen_id": "lucky_spin",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/god_hud/tutorial_settled.png",
+          "name": "tutorial_settled.png",
+          "screen": "God HUD",
+          "screen_id": "god_hud",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/survival_hud/tutorial.png",
+          "name": "tutorial.png",
+          "screen": "Survival HUD",
+          "screen_id": "survival_hud",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/parkour_hud/tutorial_settled.png",
+          "name": "tutorial_settled.png",
+          "screen": "Parkour HUD",
+          "screen_id": "parkour_hud",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/speed_hud/tutorial.png",
+          "name": "tutorial.png",
+          "screen": "Speed HUD",
+          "screen_id": "speed_hud",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/upgrade/default.png",
+          "name": "default.png",
+          "screen": "Upgrade",
+          "screen_id": "upgrade",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/pause/god.png",
+          "name": "god.png",
+          "screen": "Pause",
+          "screen_id": "pause",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/pause/survival.png",
+          "name": "survival.png",
+          "screen": "Pause",
+          "screen_id": "pause",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/pause/parkour_settled.png",
+          "name": "parkour_settled.png",
+          "screen": "Pause",
+          "screen_id": "pause",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        },
+        {
+          "path": "captures/pause/speed.png",
+          "name": "speed.png",
+          "screen": "Pause",
+          "screen_id": "pause",
+          "note": "Screenshot prototype — tham chiếu chức năng"
+        }
+      ]
+    },
+    "kit": {
+      "value": {
+        "choice": "no",
+        "label": "Không"
+      }
+    },
+    "start": {
+      "value": {
+        "choice": "reference",
+        "label": "Có reference",
+        "files": [
+          {
+            "path": "inputs/mockup/start/reference/dd22100870_image.png",
+            "name": "image.png",
+            "note": ""
+          }
+        ],
+        "note": "- ảnh 1: tham khảo font, cách làm các nút, currencies\nhttps://play.google.com/store/apps/details?id=com.playsidestudios.toywarfare tham khảo ui visual của game này",
+        "noteEdited": true
+      }
+    },
+    "colors": {
+      "value": "màu sắc rực rỡ nhưng không dùng quá nhiều màu. Chọn 3-4 màu và tự chọn màu chủ đạo, màu phụ, màu nhấn, màu trung tính."
+    },
+    "theme": {
+      "value": {
+        "choice": "bright",
+        "label": "Sáng"
+      }
+    },
+    "ui_style": {
+      "value": {
+        "choice": "casual_playful_bold_cartoon",
+        "label": "Casual / Playful / Bold Cartoon"
+      }
+    },
+    "style_note": {
+      "value": ""
+    },
+    "background": {
+      "value": {
+        "choice": "generate",
+        "label": "Không, tự tạo background mới theo art style"
+      }
+    },
+    "background_targets": {
+      "value": ""
+    },
+    "options": {
+      "value": 2
+    }
+  },
+  "options": 2,
+  "screens": [
+    {
+      "screen": "main_menu",
+      "label": "Main Menu",
+      "note": "",
+      "files": [],
+      "ads": {
+        "placement": "none"
+      },
+      "reference_role": "function",
+      "function_references": [
+        {
+          "screen": "main_menu",
+          "label": "Main Menu",
+          "note": "Screenshot prototype — tham chiếu chức năng",
+          "file": "captures/main_menu/default.png"
+        },
+        {
+          "screen": "main_menu",
+          "label": "Main Menu",
+          "note": "Screenshot prototype — tham chiếu chức năng",
+          "file": "captures/main_menu/name_entry.png"
+        },
+        {
+          "screen": "main_menu",
+          "label": "Main Menu",
+          "note": "Screenshot prototype — tham chiếu chức năng",
+          "file": "captures/main_menu/gift_tutorial.png"
+        }
+      ]
+    },
+    {
+      "screen": "coin_shop",
+      "label": "Coin Shop",
+      "note": "",
+      "files": [],
+      "ads": {
+        "placement": "none"
+      },
+      "reference_role": "function",
+      "function_references": [
+        {
+          "screen": "coin_shop",
+          "label": "Coin Shop",
+          "note": "Screenshot prototype — tham chiếu chức năng",
+          "file": "captures/coin_shop/gold.png"
+        },
+        {
+          "screen": "coin_shop",
+          "label": "Coin Shop",
+          "note": "Screenshot prototype — tham chiếu chức năng",
+          "file": "captures/coin_shop/gems.png"
+        },
+        {
+          "screen": "coin_shop",
+          "label": "Coin Shop",
+          "note": "Screenshot prototype — tham chiếu chức năng",
+          "file": "captures/coin_shop/vip.png"
+        }
+      ]
+    }
+  ]
+}

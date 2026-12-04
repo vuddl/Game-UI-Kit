@@ -1,0 +1,304 @@
+{
+  "_source": {
+    "synthetic": true,
+    "derived_from": "AS94 fixture cùng thư mục",
+    "changed_fields": [
+      "<layout>.fidelity_verified=true",
+      "<layout>.editability_verified=true",
+      "<layout>.editability (thêm: bản ghi thử sửa thật)",
+      "<layout>.fidelity thay bằng số đo theo component",
+      "<layout>.warnings=[]"
+    ],
+    "why": "Chưa có report giao hàng thật nào đạt cổng mới; mẫu này chỉ để cổng không chặn nhầm."
+  },
+  "album__production_v1": {
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "layout_sha256": "6f38bdbcbd8189556671a48939986040a9cbd354fd835c1f3989cf6730311bef",
+    "psd": "export/psd/album__production_v1.psd",
+    "status": "built in Photoshop",
+    "layers": {
+      "ok": true,
+      "error": "",
+      "shape": 25,
+      "live_shapes": 25,
+      "effects": 18,
+      "effects_failed": 0,
+      "text": 10,
+      "smart": 26,
+      "group": 9,
+      "missing_fonts": []
+    },
+    "reference": "style/concepts/album__approved.png",
+    "warnings": [],
+    "generated_image_count": 0,
+    "psd_sha256": "cbdf25b2a21144e0651a179f3153a55b515d656a59754c6598bfb76a5dacbbb8",
+    "reopened_verification": {
+      "path": "C:/Users/lanhl/.codex/game-ui-kit/workspaces/AS94/ui_art/as94/export/psd/album__production_v1.psd",
+      "width": 1080,
+      "height": 1920,
+      "shapes": 25,
+      "vector_masks": 25,
+      "text": 10,
+      "smart": 26,
+      "embedded": 26,
+      "linked": 0,
+      "groups": 9,
+      "effects": 18,
+      "fonts": [
+        "Nunito-Black",
+        "Nunito-ExtraBold"
+      ],
+      "details": {
+        "_omitted_count": 26
+      },
+      "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\export\\psd\\album__production_v1_reopened.png"
+    },
+    "structure_verified": true,
+    "fidelity": {
+      "metric": "ssim_rgb_component_crop",
+      "components": {
+        "Button_accept": {
+          "ssim": 0.962,
+          "delta_e00": 2.1
+        }
+      },
+      "threshold_95_met": true
+    },
+    "verified_scope": "Saved PSD structure and identical reopened Photoshop render; fidelity limits remain explicitly recorded.",
+    "fidelity_verified": true,
+    "editability_verified": true,
+    "editability": {
+      "trials": [
+        {
+          "component": "Button_accept",
+          "property": "fill_color",
+          "region_delta_e_mean": 18.4,
+          "ok": true
+        }
+      ]
+    }
+  },
+  "reception__production_v1": {
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "layout_sha256": "7cb1572cc0d88ca7b9f3bdb6f04341a4c061d77bd8a1dcde6eccef042c6eae72",
+    "psd": "export/psd/reception__production_v1.psd",
+    "status": "built in Photoshop",
+    "layers": {
+      "ok": true,
+      "error": "",
+      "shape": 6,
+      "live_shapes": 5,
+      "effects": 5,
+      "effects_failed": 0,
+      "text": 8,
+      "smart": 11,
+      "group": 5,
+      "missing_fonts": []
+    },
+    "reference": "style/concepts/reception__approved.png",
+    "warnings": [],
+    "generated_image_count": 0,
+    "psd_sha256": "bc1559f0e05dd2b0b500c8200c6f7cbde8dc56ba9d0b7f7fdbe017f1f3cead3c",
+    "reopened_verification": {
+      "path": "C:/Users/lanhl/.codex/game-ui-kit/workspaces/AS94/ui_art/as94/export/psd/reception__production_v1.psd",
+      "width": 1080,
+      "height": 1920,
+      "shapes": 6,
+      "vector_masks": 6,
+      "text": 8,
+      "smart": 11,
+      "embedded": 11,
+      "linked": 0,
+      "groups": 5,
+      "effects": 5,
+      "fonts": [
+        "ArialMT",
+        "Arial-BoldMT"
+      ],
+      "details": {
+        "_omitted_count": 11
+      },
+      "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\export\\psd\\reception__production_v1_reopened.png"
+    },
+    "structure_verified": true,
+    "fidelity": {
+      "metric": "ssim_rgb_component_crop",
+      "components": {
+        "Button_accept": {
+          "ssim": 0.962,
+          "delta_e00": 2.1
+        }
+      },
+      "threshold_95_met": true
+    },
+    "verified_scope": "Saved PSD structure and identical reopened Photoshop render; fidelity limits remain explicitly recorded.",
+    "fidelity_verified": true,
+    "editability_verified": true,
+    "editability": {
+      "trials": [
+        {
+          "component": "Button_accept",
+          "property": "fill_color",
+          "region_delta_e_mean": 18.4,
+          "ok": true
+        }
+      ]
+    }
+  },
+  "pause__production_v1": {
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "layout_sha256": "ddb55ae55a0acb0a42edfee63d749263c23edeaadb1983678a87c10dedf6ed05",
+    "psd": "export/psd/pause__production_v1.psd",
+    "status": "built in Photoshop",
+    "layers": {
+      "ok": true,
+      "error": "",
+      "shape": 17,
+      "live_shapes": 17,
+      "effects": 13,
+      "effects_failed": 0,
+      "text": 4,
+      "smart": 21,
+      "group": 8,
+      "missing_fonts": []
+    },
+    "reference": "style/concepts/pause__approved.png",
+    "warnings": [],
+    "generated_image_count": 0,
+    "psd_sha256": "6adb958b2eecab6ccb5148188b7e8ba379ea6444b709f2ef7690b03d23f7d53b",
+    "reopened_verification": {
+      "path": "C:/Users/lanhl/.codex/game-ui-kit/workspaces/AS94/ui_art/as94/export/psd/pause__production_v1.psd",
+      "width": 1080,
+      "height": 1920,
+      "shapes": 17,
+      "vector_masks": 17,
+      "text": 4,
+      "smart": 21,
+      "embedded": 21,
+      "linked": 0,
+      "groups": 8,
+      "effects": 13,
+      "fonts": [
+        "ArialMT",
+        "Nunito-Black",
+        "Arial-BoldMT"
+      ],
+      "details": {
+        "_omitted_count": 21
+      },
+      "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\export\\psd\\pause__production_v1_reopened.png"
+    },
+    "structure_verified": true,
+    "fidelity": {
+      "metric": "ssim_rgb_component_crop",
+      "components": {
+        "Button_accept": {
+          "ssim": 0.962,
+          "delta_e00": 2.1
+        }
+      },
+      "threshold_95_met": true
+    },
+    "verified_scope": "Saved PSD structure and identical reopened Photoshop render; fidelity limits remain explicitly recorded.",
+    "fidelity_verified": true,
+    "editability_verified": true,
+    "editability": {
+      "trials": [
+        {
+          "component": "Button_accept",
+          "property": "fill_color",
+          "region_delta_e_mean": 18.4,
+          "ok": true
+        }
+      ]
+    }
+  },
+  "no_ads__production_v1": {
+    "photoshop": {
+      "path": "C:\\Program Files\\Adobe\\Adobe Photoshop 2027\\Photoshop.exe",
+      "label": "Adobe Photoshop 2027",
+      "version": "28.0",
+      "product_name": "Adobe Photoshop 2027"
+    },
+    "layout_sha256": "925730e777020e5b78681bfff31dc6d39b3c33bf1c37405dff0bc1ad3cdcac64",
+    "psd": "export/psd/no_ads__production_v1.psd",
+    "status": "built in Photoshop",
+    "layers": {
+      "ok": true,
+      "error": "",
+      "shape": 11,
+      "live_shapes": 10,
+      "effects": 9,
+      "effects_failed": 0,
+      "text": 10,
+      "smart": 18,
+      "group": 8,
+      "missing_fonts": []
+    },
+    "reference": "style/concepts/no_ads__approved.png",
+    "warnings": [],
+    "generated_image_count": 0,
+    "psd_sha256": "3cb2090b8e97a2058df2fe5a1bcff6b73044193b047ff90ecc0b47e1fdc7cd23",
+    "reopened_verification": {
+      "path": "C:/Users/lanhl/.codex/game-ui-kit/workspaces/AS94/ui_art/as94/export/psd/no_ads__production_v1.psd",
+      "width": 1080,
+      "height": 1920,
+      "shapes": 11,
+      "vector_masks": 11,
+      "text": 10,
+      "smart": 18,
+      "embedded": 18,
+      "linked": 0,
+      "groups": 8,
+      "effects": 9,
+      "fonts": [
+        "Nunito-Bold",
+        "ArialMT",
+        "Arial-BoldMT"
+      ],
+      "details": {
+        "_omitted_count": 18
+      },
+      "render": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\export\\psd\\no_ads__production_v1_reopened.png"
+    },
+    "structure_verified": true,
+    "fidelity": {
+      "metric": "ssim_rgb_component_crop",
+      "components": {
+        "Button_accept": {
+          "ssim": 0.962,
+          "delta_e00": 2.1
+        }
+      },
+      "threshold_95_met": true
+    },
+    "verified_scope": "Saved PSD structure and identical reopened Photoshop render; fidelity limits remain explicitly recorded.",
+    "fidelity_verified": true,
+    "editability_verified": true,
+    "editability": {
+      "trials": [
+        {
+          "component": "Button_accept",
+          "property": "fill_color",
+          "region_delta_e_mean": 18.4,
+          "ok": true
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,525 @@
+{
+  "_about": {
+    "measured": "2026-12-04",
+    "tool": "psd-tools (v2/.venv), đọc tĩnh, không mở Photoshop",
+    "definitions": {
+      "shape": "layer.kind == \"shape\" (mọi layer có vector mask ở các mẫu này đều là shape)",
+      "type_visible/type_hidden": "type layer, tính hiển thị theo cả chuỗi group cha",
+      "fx_layers": "layer (kể cả group/type/SO) có layer effect đang bật",
+      "fx_shapes_visible": "shape hiển thị có layer effect bật",
+      "name_material": "tên layer/group chứa \"material\" (không phân biệt hoa thường)",
+      "raster_over_shape": "cặp (shape hiển thị, SO/pixel hiển thị nằm trên theo z-order toàn file, opacity>=128, blend normal) mà raster alpha>=200 phủ >= ngưỡng phần diện tích shape còn thấy (sau khi trừ shape khác phía trên); bỏ shape >=90% canvas; miễn shape không effect có tên window/viewport/mask",
+      "so_opaque_rect": "SO raster có >=95% viền alpha>=250 và >=95% pixel alpha>=250 (crop chữ nhật có nền); số trong file này là đếm thô, CHƯA trừ nền >=90% canvas, layer ẩn và ảnh clip vào shape window",
+      "so_upscaled": "SO raster đặt lớn hơn nguồn (placed/source > 1.0) theo SX-119"
+    }
+  },
+  "files": [
+    {
+      "path": "corpus:AS39/ui_art/hungry_worm/export/psd/main_menu__v1.psd",
+      "sha256": "444a27e3ef43c2d828fb79b0b076c03067b06f37de3e40c95c2936eb22f72144",
+      "role": "fail",
+      "note": "Main Menu AS39 (audit P01/P02/P03)",
+      "canvas": [
+        1670,
+        941
+      ],
+      "layers": 340,
+      "groups": 101,
+      "shape": 157,
+      "shape_visible": 144,
+      "type_total": 13,
+      "type_visible": 0,
+      "type_hidden": 13,
+      "type_hidden_names": [
+        "EDIT TEXT - Player (font substitute)",
+        "EDIT TEXT - 24,580 (font substitute)",
+        "EDIT TEXT - 1,245 (font substitute)",
+        "EDIT TEXT - Climb to Snake God (font substitute)",
+        "EDIT TEXT - Eat or Be Eaten (font substitute)",
+        "EDIT TEXT - Snake Obby (font substitute)",
+        "EDIT TEXT - HOT (font substitute)",
+        "EDIT TEXT - NEW (font substitute)",
+        "EDIT TEXT - Rewards (font substitute)",
+        "EDIT TEXT - Skins (font substitute)",
+        "EDIT TEXT - Spin (font substitute)",
+        "EDIT TEXT - Shop (font substitute)",
+        "README - Layer editing"
+      ],
+      "smart_object": 69,
+      "smart_object_visible": 49,
+      "smart_object_embedded_psd": 0,
+      "pixel": 0,
+      "fx_layers": 1,
+      "fx_layers_visible": 0,
+      "name_material": 21,
+      "name_partial": 0,
+      "clipped_layers": 1,
+      "raster_over_shape_cov_ge_0_5": {
+        "pairs": 72,
+        "shapes": 56
+      },
+      "raster_over_shape_cov_ge_0_85": {
+        "pairs": 50,
+        "shapes": 37
+      },
+      "so_raster_opaque_rect": 4,
+      "so_upscaled": [],
+      "groups_beyond_canvas": [
+        {
+          "name": "cards_4",
+          "bbox": [
+            1629,
+            273,
+            2153,
+            743
+          ]
+        },
+        {
+          "name": "cards__mode_speed_edge",
+          "bbox": [
+            1629,
+            273,
+            2153,
+            743
+          ]
+        }
+      ]
+    },
+    {
+      "path": "corpus:AS94/ui_art/as94/export/psd/album__production_v1.psd",
+      "sha256": "cbdf25b2a21144e0651a179f3153a55b515d656a59754c6598bfb76a5dacbbb8",
+      "role": "fail",
+      "note": "AS94 Album (P01/P07/S07/P09)",
+      "canvas": [
+        1080,
+        1920
+      ],
+      "layers": 70,
+      "groups": 9,
+      "shape": 25,
+      "shape_visible": 25,
+      "type_total": 10,
+      "type_visible": 10,
+      "type_hidden": 0,
+      "type_hidden_names": [],
+      "smart_object": 26,
+      "smart_object_visible": 26,
+      "smart_object_embedded_psd": 0,
+      "pixel": 0,
+      "fx_layers": 18,
+      "fx_layers_visible": 18,
+      "name_material": 12,
+      "name_partial": 0,
+      "clipped_layers": 12,
+      "raster_over_shape_cov_ge_0_5": {
+        "pairs": 12,
+        "shapes": 12
+      },
+      "raster_over_shape_cov_ge_0_85": {
+        "pairs": 12,
+        "shapes": 12
+      },
+      "so_raster_opaque_rect": 14,
+      "so_upscaled": [
+        {
+          "name": "Workshop_scene_full_resolution",
+          "source": [
+            1448,
+            1086
+          ],
+          "placed": [
+            2560,
+            1920
+          ],
+          "scale": 1.768
+        }
+      ],
+      "groups_beyond_canvas": [
+        {
+          "name": "Background",
+          "bbox": [
+            -740,
+            -1,
+            1820,
+            1921
+          ]
+        }
+      ]
+    },
+    {
+      "path": "corpus:AS94/ui_art/as94/export/psd/pause__production_v1.psd",
+      "sha256": "6adb958b2eecab6ccb5148188b7e8ba379ea6444b709f2ef7690b03d23f7d53b",
+      "role": "fail",
+      "note": "AS94 Pause (P01 slider/P07/P09)",
+      "canvas": [
+        1080,
+        1920
+      ],
+      "layers": 50,
+      "groups": 8,
+      "shape": 17,
+      "shape_visible": 17,
+      "type_total": 4,
+      "type_visible": 4,
+      "type_hidden": 0,
+      "type_hidden_names": [],
+      "smart_object": 21,
+      "smart_object_visible": 21,
+      "smart_object_embedded_psd": 0,
+      "pixel": 0,
+      "fx_layers": 13,
+      "fx_layers_visible": 13,
+      "name_material": 13,
+      "name_partial": 0,
+      "clipped_layers": 13,
+      "raster_over_shape_cov_ge_0_5": {
+        "pairs": 13,
+        "shapes": 13
+      },
+      "raster_over_shape_cov_ge_0_85": {
+        "pairs": 11,
+        "shapes": 11
+      },
+      "so_raster_opaque_rect": 10,
+      "so_upscaled": [
+        {
+          "name": "Workshop_scene_full_resolution",
+          "source": [
+            1448,
+            1086
+          ],
+          "placed": [
+            2560,
+            1920
+          ],
+          "scale": 1.768
+        }
+      ],
+      "groups_beyond_canvas": [
+        {
+          "name": "Background",
+          "bbox": [
+            -740,
+            -1,
+            1820,
+            1921
+          ]
+        }
+      ]
+    },
+    {
+      "path": "corpus:AS94/ui_art/as94/export/psd/reception__production_v1.psd",
+      "sha256": "bc1559f0e05dd2b0b500c8200c6f7cbde8dc56ba9d0b7f7fdbe017f1f3cead3c",
+      "role": "fail",
+      "note": "AS94 Reception (P01/P06/P08/P09)",
+      "canvas": [
+        1080,
+        1920
+      ],
+      "layers": 30,
+      "groups": 5,
+      "shape": 6,
+      "shape_visible": 6,
+      "type_total": 8,
+      "type_visible": 8,
+      "type_hidden": 0,
+      "type_hidden_names": [],
+      "smart_object": 11,
+      "smart_object_visible": 11,
+      "smart_object_embedded_psd": 0,
+      "pixel": 0,
+      "fx_layers": 5,
+      "fx_layers_visible": 5,
+      "name_material": 2,
+      "name_partial": 0,
+      "clipped_layers": 2,
+      "raster_over_shape_cov_ge_0_5": {
+        "pairs": 2,
+        "shapes": 2
+      },
+      "raster_over_shape_cov_ge_0_85": {
+        "pairs": 1,
+        "shapes": 1
+      },
+      "so_raster_opaque_rect": 3,
+      "so_upscaled": [],
+      "groups_beyond_canvas": []
+    },
+    {
+      "path": "corpus:AS94/ui_art/as94/export/psd/no_ads__production_v1.psd",
+      "sha256": "3cb2090b8e97a2058df2fe5a1bcff6b73044193b047ff90ecc0b47e1fdc7cd23",
+      "role": "fail",
+      "note": "AS94 No Ads (P01/P09)",
+      "canvas": [
+        1080,
+        1920
+      ],
+      "layers": 47,
+      "groups": 8,
+      "shape": 11,
+      "shape_visible": 11,
+      "type_total": 10,
+      "type_visible": 10,
+      "type_hidden": 0,
+      "type_hidden_names": [],
+      "smart_object": 18,
+      "smart_object_visible": 18,
+      "smart_object_embedded_psd": 0,
+      "pixel": 0,
+      "fx_layers": 9,
+      "fx_layers_visible": 9,
+      "name_material": 6,
+      "name_partial": 0,
+      "clipped_layers": 6,
+      "raster_over_shape_cov_ge_0_5": {
+        "pairs": 4,
+        "shapes": 4
+      },
+      "raster_over_shape_cov_ge_0_85": {
+        "pairs": 3,
+        "shapes": 3
+      },
+      "so_raster_opaque_rect": 4,
+      "so_upscaled": [],
+      "groups_beyond_canvas": []
+    },
+    {
+      "path": "corpus:AS98/ui_art/as98/export/delivery/PSD/guns__v2.psd",
+      "sha256": "f7235b9962b1f639a6e7925245f714a0b786b02e44d581352931f66eafb0610d",
+      "role": "pass",
+      "note": "AS98 guns__v2, bản trong delivery (mẫu đạt mức cấu trúc)",
+      "canvas": [
+        1920,
+        1080
+      ],
+      "layers": 205,
+      "groups": 36,
+      "shape": 116,
+      "shape_visible": 116,
+      "type_total": 30,
+      "type_visible": 30,
+      "type_hidden": 0,
+      "type_hidden_names": [],
+      "smart_object": 23,
+      "smart_object_visible": 23,
+      "smart_object_embedded_psd": 0,
+      "pixel": 0,
+      "fx_layers": 90,
+      "fx_layers_visible": 90,
+      "name_material": 0,
+      "name_partial": 0,
+      "clipped_layers": 1,
+      "raster_over_shape_cov_ge_0_5": {
+        "pairs": 0,
+        "shapes": 0
+      },
+      "raster_over_shape_cov_ge_0_85": {
+        "pairs": 0,
+        "shapes": 0
+      },
+      "so_raster_opaque_rect": 1,
+      "so_upscaled": [
+        {
+          "name": "starter_rifle",
+          "source": [
+            116,
+            50
+          ],
+          "placed": [
+            150,
+            48
+          ],
+          "scale": 1.293
+        },
+        {
+          "name": "preview_arc_carbine",
+          "source": [
+            236,
+            100
+          ],
+          "placed": [
+            466,
+            147
+          ],
+          "scale": 1.975
+        }
+      ],
+      "groups_beyond_canvas": []
+    },
+    {
+      "path": "corpus:AS98/ui_art/as98/export/psd/guns__v2.psd",
+      "sha256": "885565da0c62c2b70754e85f94f2153ea34dbe775ab688dcc885e14d76da1ce6",
+      "role": "pass",
+      "note": "AS98 guns__v2, bản trong export/psd (khác hash bản delivery; đây là bản audit đã đếm 117/31/91)",
+      "canvas": [
+        1920,
+        1080
+      ],
+      "layers": 207,
+      "groups": 36,
+      "shape": 117,
+      "shape_visible": 117,
+      "type_total": 31,
+      "type_visible": 31,
+      "type_hidden": 0,
+      "type_hidden_names": [],
+      "smart_object": 23,
+      "smart_object_visible": 23,
+      "smart_object_embedded_psd": 0,
+      "pixel": 0,
+      "fx_layers": 91,
+      "fx_layers_visible": 91,
+      "name_material": 0,
+      "name_partial": 0,
+      "clipped_layers": 1,
+      "raster_over_shape_cov_ge_0_5": {
+        "pairs": 0,
+        "shapes": 0
+      },
+      "raster_over_shape_cov_ge_0_85": {
+        "pairs": 0,
+        "shapes": 0
+      },
+      "so_raster_opaque_rect": 1,
+      "so_upscaled": [
+        {
+          "name": "starter_rifle",
+          "source": [
+            116,
+            50
+          ],
+          "placed": [
+            150,
+            48
+          ],
+          "scale": 1.293
+        },
+        {
+          "name": "preview_arc_carbine",
+          "source": [
+            236,
+            100
+          ],
+          "placed": [
+            466,
+            147
+          ],
+          "scale": 1.975
+        }
+      ],
+      "groups_beyond_canvas": []
+    },
+    {
+      "path": "abs:D:/HONGLANH/AS94/Pause-screen.psd",
+      "sha256": "1554df44e65c059860174da3db72aebd48d54d6974a669ac5657256aa00a50dd",
+      "role": "pass",
+      "note": "File đồng nghiệp, mức cấu trúc tối thiểu (P05)",
+      "canvas": [
+        1080,
+        1920
+      ],
+      "layers": 40,
+      "groups": 11,
+      "shape": 10,
+      "shape_visible": 10,
+      "type_total": 6,
+      "type_visible": 6,
+      "type_hidden": 0,
+      "type_hidden_names": [],
+      "smart_object": 12,
+      "smart_object_visible": 12,
+      "smart_object_embedded_psd": 6,
+      "pixel": 1,
+      "fx_layers": 12,
+      "fx_layers_visible": 12,
+      "name_material": 0,
+      "name_partial": 0,
+      "clipped_layers": 1,
+      "raster_over_shape_cov_ge_0_5": {
+        "pairs": 0,
+        "shapes": 0
+      },
+      "raster_over_shape_cov_ge_0_85": {
+        "pairs": 0,
+        "shapes": 0
+      },
+      "so_raster_opaque_rect": 1,
+      "so_upscaled": [],
+      "groups_beyond_canvas": [],
+      "embedded_psd": [
+        {
+          "smart_object": "Cream panel | editable path",
+          "canvas": [
+            941,
+            865
+          ],
+          "shape": 2,
+          "type": 0,
+          "pixel": 0,
+          "fx_layers": 2,
+          "raster_over_shape_cov_ge_0_5": 0
+        },
+        {
+          "smart_object": "Microfiber_cloth",
+          "canvas": [
+            507,
+            228
+          ],
+          "shape": 0,
+          "type": 0,
+          "pixel": 1,
+          "fx_layers": 0,
+          "raster_over_shape_cov_ge_0_5": 0
+        },
+        {
+          "smart_object": "Title capsule",
+          "canvas": [
+            545,
+            143
+          ],
+          "shape": 1,
+          "type": 0,
+          "pixel": 0,
+          "fx_layers": 1,
+          "raster_over_shape_cov_ge_0_5": 0
+        },
+        {
+          "smart_object": "Close button surface | Smart Object",
+          "canvas": [
+            109,
+            115
+          ],
+          "shape": 1,
+          "type": 0,
+          "pixel": 0,
+          "fx_layers": 1,
+          "raster_over_shape_cov_ge_0_5": 0
+        },
+        {
+          "smart_object": "Home button surface | Smart Object",
+          "canvas": [
+            234,
+            223
+          ],
+          "shape": 2,
+          "type": 0,
+          "pixel": 0,
+          "fx_layers": 2,
+          "raster_over_shape_cov_ge_0_5": 0
+        },
+        {
+          "smart_object": "Resume button surface | Smart Object",
+          "canvas": [
+            549,
+            223
+          ],
+          "shape": 2,
+          "type": 0,
+          "pixel": 0,
+          "fx_layers": 2,
+          "raster_over_shape_cov_ge_0_5": 0
+        }
+      ]
+    }
+  ]
+}

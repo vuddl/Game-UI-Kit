@@ -1,0 +1,59 @@
+{
+  "size": [
+    1080,
+    1920
+  ],
+  "title": "No Ads",
+  "background": "backgrounds/bg_reception_popup_parent",
+  "reference": "style/concepts/no_ads__approved.png",
+  "font": "fonts/Atelier-Regular.ttf",
+  "items": [
+    {
+      "element": "popups/popup_premium",
+      "x": 82,
+      "y": 797,
+      "group": "Panel",
+      "mode": "nine",
+      "w": 920,
+      "h": 633,
+      "border_scale": 0.7
+    },
+    {
+      "element": "titles/title_no_ads_premium",
+      "x": 244,
+      "y": 498,
+      "group": "Header",
+      "mode": "fit",
+      "w": 607,
+      "h": 451
+    },
+    {
+      "element": "icons/icon_close_no_ads",
+      "x": 837,
+      "y": 837,
+      "group": "UI",
+      "mode": "fit",
+      "w": 125,
+      "h": 125
+    },
+    {
+      "element": "labels/label_no_ads_description",
+      "x": 176,
+      "y": 975,
+      "group": "UI",
+      "mode": "fit",
+      "w": 738,
+      "h": 138
+    },
+    {
+      "element": "buttons/btn_ok",
+      "x": 178,
+      "y": 1144,
+      "group": "UI",
+      "mode": "fit",
+      "w": 729,
+      "h": 206
+    }
+  ],
+  "background_profile": "briefs/backgrounds/production_popup_parent.json"
+}

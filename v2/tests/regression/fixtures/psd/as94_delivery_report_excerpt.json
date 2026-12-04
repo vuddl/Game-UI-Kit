@@ -1,0 +1,109 @@
+{
+  "_source": {
+    "path": "corpus:AS94/ui_art/as94/export/delivery_report.json",
+    "sha256": "d0cec8bd910a64df53711b24ca7497c4721f09cacee60151d3c00a4e7812a841",
+    "excerpt": "Giữ nguyên mọi khóa cấp cao trừ \"resources\" (thay bằng số lượng). Không sửa giá trị.",
+    "measured": "2026-12-04"
+  },
+  "version": 1,
+  "formats": [
+    "screen_psd"
+  ],
+  "layouts": [
+    "album__production_v1",
+    "reception__production_v1",
+    "pause__production_v1",
+    "no_ads__production_v1"
+  ],
+  "resources": {
+    "_omitted_count": 44
+  },
+  "warnings": [
+    "Album/Pause/No Ads: SSIM vùng UI dưới0.95; chưa xác nhận đạt tương đồng95%.",
+    "Album/Reception/Pause/No Ads: SSIM vùng UI dưới0.95; chưa xác nhận đạt tương đồng95%.",
+    "Cảnh nền giữ Smart Object gốc; chưa vẽ lại toàn bộ bằng shape."
+  ],
+  "files": [
+    "export/delivery/Fonts/Atelier-Bold.ttf",
+    "export/delivery/Fonts/Atelier-Regular.ttf",
+    "export/delivery/Fonts/Nunito-Black.ttf",
+    "export/delivery/Fonts/Nunito-Bold.ttf",
+    "export/delivery/Fonts/Nunito-ExtraBold.ttf",
+    "export/delivery/Fonts/Nunito-OFL.txt",
+    "export/delivery/PSD/album__production_v1.psd",
+    "export/delivery/PSD/no_ads__production_v1.psd",
+    "export/delivery/PSD/pause__production_v1.psd",
+    "export/delivery/PSD/reception__production_v1.psd"
+  ],
+  "quality_status": "needs_review",
+  "background_redraw_complete": false,
+  "structure_verified": true,
+  "generated_image_count": 0,
+  "fidelity": {
+    "album": {
+      "full_screen_ssim": 0.920861,
+      "ui_region_ssim": 0.883671,
+      "ui_region": [
+        84,
+        156,
+        996,
+        1688
+      ],
+      "ui_scope": "Tight popup/UI rectangle including its structural surfaces",
+      "ui_region_mean_absolute_rgb_error": 6.341503,
+      "target_sha256": "defbea978923de0dcc0820bb404a51877dcb9f66486c1ed920d18750840813a9",
+      "render_sha256": "2333469195d65fb75e38945bd2557b638f0e33fe58162f8f05009481773c8c80",
+      "reopen_pixels_identical": true,
+      "threshold_95_met": false
+    },
+    "reception": {
+      "full_screen_ssim": 0.965715,
+      "ui_region_ssim": 0.878981,
+      "ui_region": [
+        0,
+        0,
+        1080,
+        1920
+      ],
+      "ui_scope": "Union of visible UI sprite alpha, excluding unrelated scenery and ad placeholder",
+      "ui_region_mean_absolute_rgb_error": 7.794707,
+      "target_sha256": "99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b",
+      "render_sha256": "fac8c1279df9c79260a37a6412a3eec644ff04b04b49fc53bf1605d72794b93c",
+      "reopen_pixels_identical": true,
+      "threshold_95_met": false
+    },
+    "pause": {
+      "full_screen_ssim": 0.963606,
+      "ui_region_ssim": 0.924936,
+      "ui_region": [
+        81,
+        832,
+        999,
+        1876
+      ],
+      "ui_scope": "Tight popup/UI rectangle including its structural surfaces",
+      "ui_region_mean_absolute_rgb_error": 4.079342,
+      "target_sha256": "ef92651488f1f5255aa077699c8160474e6d1e7d1d7b34f0e7037130f3644c90",
+      "render_sha256": "795bdec45eefadfc0460465618f709bf8e652ecd6948a848300746fbbf1bc77d",
+      "reopen_pixels_identical": true,
+      "threshold_95_met": false
+    },
+    "no_ads": {
+      "full_screen_ssim": 0.93488,
+      "ui_region_ssim": 0.867647,
+      "ui_region": [
+        81,
+        498,
+        1002,
+        1396
+      ],
+      "ui_scope": "Tight popup/UI rectangle including its structural surfaces",
+      "ui_region_mean_absolute_rgb_error": 8.009928,
+      "target_sha256": "6f5df1c8183cfaca0a306f158253f4b8dd8f9b40ee79eb595d8a44b5d6d3dd2a",
+      "render_sha256": "7f86acdef55ed859f57bd48d1e552f89f27dd9fdd5c9094573540e9fdf91b0f2",
+      "reopen_pixels_identical": true,
+      "threshold_95_met": false
+    }
+  },
+  "verification_report": "export/verification_report.md"
+}
