@@ -57,7 +57,7 @@ Trả lời form quyết định. Mã câu hỏi theo [0-tong-quan.md](0-tong-qu
 | N1 | Lề trong suốt chỉ được là phần đệm để cạnh chia hết cho 4: tối đa 3 px mỗi trục. Bóng/glow (alpha > 0) tính là nội dung. |
 | N2 | Đốm rác: phần rời dưới 64 px có alpha tối đa ≤ 32 là lỗi. Nhãn chữ/lettering được miễn. |
 | N3 | Trùng master: pHash ≤ 6/64, cộng luật tên (cùng chức năng có hậu tố theo màn xuất hiện ở nhiều màn). |
-| N4 | **Chưa chốt.** Người dùng cần giải thích kèm ảnh: sprite lớn hơn chỗ đặt lớn nhất bao nhiêu lần thì chặn hay chỉ cảnh báo. |
+| N4 | Sprite lớn hơn chỗ đặt lớn nhất trên 1,5 lần là lỗi chặn (theo chiều không giãn được; chiều giãn được theo S2 phải là bản gọn nhất). Ví dụ: btn_mint AS94 1544×480 so với chỗ đặt 729×206. |
 | N5 | Smart Object trong PSD bị phóng to so với nguồn: không tính là lỗi. |
 | N6 | Độ giống theo component: dưới 0.80 thì chặn; từ 0.80 đến dưới 0.95 thì bắt review. |
 | N7 | Shape bị ảnh material che từ 50% trở lên là lỗi. |
