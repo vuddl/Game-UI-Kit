@@ -1171,8 +1171,9 @@
         206
       ],
       "stretchable_axes": "x",
-      "max_uniform_stretch_run_px": 16,
-      "threshold_ref": "N4: >1.5 lần chỗ đặt lớn nhất (trục không giãn) là lỗi chặn; phóng to >1.0 là lỗi; trục giãn phải là bản gọn nhất (S2)"
+      "max_uniform_stretch_run_px": 32,
+      "threshold_ref": "N4: >1.5 lần chỗ đặt lớn nhất (trục không giãn) là lỗi chặn; phóng to >1.0 là lỗi; trục giãn phải là bản gọn nhất (S2)",
+      "threshold_ref_stretch": "M5 (người dùng chốt 04/12): 32 px"
     },
     "expect": "fail",
     "expect_codes": [

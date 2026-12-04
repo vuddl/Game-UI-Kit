@@ -823,9 +823,9 @@ def optimal_size(spec, params):
       `upscale_max_ratio` (1.0), i.e. the smallest sprite/placement ratio
       < 1 / upscale_max_ratio.
     Stretchable axes: NOT_COMPACT_STRETCH if a run of identical rows/cols
-    (max neighbour diff <= 8) exceeds `max_uniform_stretch_run_px` (16): the
-    9-slice centre should be minimal, not baked at display width. The value
-    16 is self-set, not yet confirmed by the user.
+    (max neighbour diff <= 8) exceeds `max_uniform_stretch_run_px` (32): the
+    9-slice centre should be minimal, not baked at display width. 32 px was
+    decided by the user (M5, 04/12).
     UPSCALED: with a source image (pair input), sprite content bbox / source
     content bbox > `upscale_max_ratio` (2 px tolerance per axis); without one,
     the sprite is an exact nearest-neighbour 2-4x block upscale.
@@ -872,7 +872,7 @@ def optimal_size(spec, params):
     else:
         codes.append("PLACEMENT_UNVERIFIED")
 
-    run_max = int(params.get("max_uniform_stretch_run_px", 16))
+    run_max = int(params.get("max_uniform_stretch_run_px", 32))
     a = rgba.astype(np.int16)
     for axis in ("x", "y"):
         if axis not in stretch:

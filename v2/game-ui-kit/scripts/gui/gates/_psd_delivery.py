@@ -95,6 +95,8 @@ all in EVIDENCE_DEFAULTS unless noted:
                                     (C3; same level as min_region_delta_e)
   trial_min_component_overlap 0.5   share of a reported trial bbox on the component
   min_trials 1                      valid trials needed per layout
+  required_trial_kinds fill, text   decided by the user (M6, 04/12); a floor that
+                                    params can extend but never lower
   ocr_min_confidence 0.6            OCR of the text trial
   mask alpha 128 (_layer_mask)      alpha level that counts as "the layer draws here"
   OCR padding max(8, h/2) and max(16, h) px around the text region (_measure_trial)
@@ -525,6 +527,8 @@ def _measure_fidelity(ctx: Ctx, doc: D.Doc, layout: str, fid: Any, p: dict,
 # ---------------------------------------------------------------------------
 # editability trials, re-measured against the PSD saved after the edit (B2)
 # ---------------------------------------------------------------------------
+REQUIRED_TRIAL_KINDS = ("fill", "text")  # M6: every delivered PSD, cannot be lowered
+
 TRIAL_PROPERTIES = {
     "fill": ("fill", "fill_color", "color", "colour", "solid_fill"),
     "text": ("text", "content", "contents", "label"),
@@ -1146,8 +1150,11 @@ def assess_psd(ctx: Ctx, params: dict) -> dict:
                      "before_not_of_psd", "property_unsupported", "extra_changes", "component_hidden"):
             src = "mismatch" if flag == "trial_mismatch" else flag
             rec[f"trial_{flag}" if not flag.startswith("trial_") else flag] = sum(bool(t.get(src)) for t in tr)
+        valid_kinds = {_property_kind(t.get("property")) for t in tr if t["status"] == "valid"}
+        required = set(REQUIRED_TRIAL_KINDS) | set(p.get("required_trial_kinds") or [])
+        rec["missing_trial_kinds"] = sorted(required - valid_kinds)
         rec["editability_verified"] = rec["valid_trials"] >= p["min_trials"] and not rec["unverified_trials"] \
-            and not any(t["status"] == "invalid" for t in tr)
+            and not any(t["status"] == "invalid" for t in tr) and not rec["missing_trial_kinds"]
         rec["unbound"] = sorted(set(fr["unbound"] + [k for t in tr for k in t.get("unbound", [])]
                                     + (["psd"] if rec["hash"] == "unbound" else [])))
         rec["stale"] = sorted(set(fr["stale"] + [k for t in tr for k in t.get("stale", [])]

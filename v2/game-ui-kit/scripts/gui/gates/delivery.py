@@ -278,7 +278,9 @@ def quality_gate(spec, params):
     RENDER_NOT_OF_PSD            an external render differs from the composite saved
                                  in the PSD on ANY component or the whole screen
                                  (SSIM < 0.98), or has another size (B3).
-    PSD_EDITABILITY_NOT_VERIFIED no valid trial (min_trials, default 1), or any trial
+    PSD_EDITABILITY_NOT_VERIFIED no valid trial (min_trials, default 1), a required
+                                 kind missing (M6: one fill and one text trial;
+                                 also EDIT_TRIAL_KINDS_MISSING), or any trial
                                  is unverifiable or invalid (B2, see _psd_delivery).
     EDIT_TRIAL_MISMATCH          a trial does not hold: after_psd changes more than
                                  the component, does not change the property, the
@@ -349,6 +351,8 @@ def quality_gate(spec, params):
                 review[lay] = r["needs_review"]
             if not r.get("editability_verified"):
                 codes.append("PSD_EDITABILITY_NOT_VERIFIED")
+            if r.get("missing_trial_kinds"):
+                codes.append("EDIT_TRIAL_KINDS_MISSING")
             _fidelity_codes(r, codes)
             _trial_codes(r, codes)
             _binding_codes(r, codes)
