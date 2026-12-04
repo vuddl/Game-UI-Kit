@@ -41,6 +41,29 @@ other content of the same screen:
   parallel_px 16, parallel_min_ratio 0.5, parallel_max_share 0.6,
   parallel_color_ratio 0.3.
 Override with params.cut_edge = {name: value}.
+
+Redraw mode (M2) with the PSD at hand: structural evidence required.
+A screen redrawn on purpose (pixel art rebuilt from the demo, layout moved,
+text re-typeset, frames widened) has long straight edges everywhere the demo
+has none, all drawn by native shapes / type / cleanly cut-out sprites (checked
+04/12 on every AS98 screen: guns, shop, no_ads_offers, pre_fight_upgrades,
+defeat, level_complete, weapon_unlocked, settings and the user's edited PSDs;
+no edge was a crop). There the image test alone cannot tell a cut from a
+redrawn edge, so `structural_split` keeps an edge as CUT_EDGE only when the PSD
+shows the cut: a visible raster leaf (pixel layer, or a smart object that is not
+built natively, _psd_doc.so_native) has a bbox side on the edge line (within
+±redraw_side_px, sharing >= redraw_span_share of the edge span) and that side
+is a square cut: opaque (alpha >= redraw_opaque_alpha) on >= redraw_side_cover
+of its length AND at both corners. A drawn sprite with pixel-bevelled corners,
+a padded raster or a shape is not. Other edges are returned as unconfirmed
+(listed in the details, not blocking). In standard mode, or without the PSD
+(composite.region_fidelity, a pair without context.psd), every edge counts
+(unchanged, fail-safe). Limitation: a crop baked into a larger raster has no
+structural trace and is not caught in redraw mode.
+Thresholds, chưa được người dùng chốt (04/12, calibrated on the AS98 screens
+above and on the AS94 reception crops Coin_original / Add_currency):
+  redraw_side_px 2, redraw_span_share 0.5, redraw_side_cover 0.95,
+  redraw_opaque_alpha 250.
 """
 
 from __future__ import annotations
@@ -60,6 +83,11 @@ CUT_EDGE_DEFAULTS = {
     "parallel_min_ratio": 0.5,
     "parallel_max_share": 0.6,
     "parallel_color_ratio": 0.3,
+    # redraw mode only (structural_split)
+    "redraw_side_px": 2,
+    "redraw_span_share": 0.5,
+    "redraw_side_cover": 0.95,
+    "redraw_opaque_alpha": 250,
 }
 THRESHOLD_STATUS = "chưa được người dùng chốt"
 _K = 2  # px averaged on each side of a boundary
@@ -230,6 +258,56 @@ def find_cut_edges(cand: np.ndarray, ref: np.ndarray, box, cfg: dict | None = No
                         "min_length": e["need"], "step": round(e["step"], 1), "ref_ratio": round(e["ratio"], 3),
                         "parallel_share": e["parallel_share"], "ref_shift": [dx, dy]})
     return out
+
+
+def _square_sides(doc, x, s: dict) -> list[tuple[str, int, int, int]]:
+    """Sides of raster leaf x that are square cuts: (orientation, at, from, to)
+    in canvas coordinates, `at` as in find_cut_edges (boundary after pixel at)."""
+    a = doc.alpha(x)
+    if a is None or a.ndim != 2 or min(a.shape) < 2:
+        return []
+    op = a >= s["redraw_opaque_alpha"]
+    x0, y0, x1, y1 = x.bbox
+    out = []
+    for orient, line, at, lo, hi in (("horizontal", op[0], y0 - 1, x0, x1), ("horizontal", op[-1], y1 - 1, x0, x1),
+                                     ("vertical", op[:, 0], x0 - 1, y0, y1), ("vertical", op[:, -1], x1 - 1, y0, y1)):
+        if line[0] and line[-1] and float(line.mean()) >= s["redraw_side_cover"]:
+            out.append((orient, at, lo, hi))
+    return out
+
+
+def structural_split(doc, cuts: dict[str, list[dict]], cfg: dict | None = None) -> tuple[dict, dict]:
+    """Redraw mode: (confirmed, unconfirmed) cut edges. An edge is confirmed when
+    a visible raster leaf of `doc` (pixel layer or a smart object not built
+    natively) has a square-cut side on it (see module doc). Confirmed edges get
+    `layer` (path of that raster)."""
+    s = {k: type(v)((cfg or {}).get(k, v)) for k, v in CUT_EDGE_DEFAULTS.items()}
+    if not cuts:
+        return {}, {}
+    key = ("square_sides", s["redraw_side_cover"], s["redraw_opaque_alpha"])
+    sides = doc.memo.get(key)
+    if sides is None:
+        sides = []
+        for x in doc.leaves():
+            if x.kind not in ("pixel", "smartobject") or not x.visible or x.opacity <= 0:
+                continue
+            if x.kind == "smartobject" and doc.so_native(x):
+                continue
+            sides += [(x.path,) + sd for sd in _square_sides(doc, x, s)]
+        doc.memo[key] = sides
+    tol, share = s["redraw_side_px"], s["redraw_span_share"]
+    ok: dict[str, list[dict]] = {}
+    unc: dict[str, list[dict]] = {}
+    for name, es in cuts.items():
+        for e in es:
+            f, t = e["span"]
+            hit = next((p for p, o, at, lo, hi in sides if o == e["orientation"] and abs(at - e["at"]) <= tol
+                        and min(t, hi) - max(f, lo) >= share * max(1, t - f)), None)
+            if hit is not None:
+                ok.setdefault(name, []).append({**e, "layer": hit})
+            else:
+                unc.setdefault(name, []).append(e)
+    return ok, unc
 
 
 def scan(cand: np.ndarray, ref: np.ndarray, boxes: dict, cfg: dict | None = None) -> dict[str, list[dict]]:

@@ -1,0 +1,17 @@
+{
+ "_source": {
+  "synthetic": true,
+  "origin": "brief giả định: khai reception__production_v1 là redraw để thử ảnh crop đục dán vào màn redraw (AS94 thật là màn sao chép)"
+ },
+ "form": "export",
+ "formats": [
+  "screen_psd"
+ ],
+ "sources": [
+  {
+   "screen": "reception",
+   "layout": "reception__production_v1",
+   "fidelity_mode": "redraw"
+  }
+ ]
+}

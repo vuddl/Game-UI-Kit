@@ -81,7 +81,8 @@ Per delivered PSD layout (kit mode):
               (component_verdicts: {name: {verdict pass|review|block, reasons,
               similarity}}): block when the component is below floor, has a
               CUT_EDGE (a long pixel-straight edge in the composite that the
-              approved demo does not have: an opaque rectangular crop, _cut_edges),
+              approved demo does not have: an opaque rectangular crop, _cut_edges;
+              in redraw mode only on a square-cut opaque raster side of the PSD),
               or a layer in it / placed over it fails a structural check
               (SO_OPAQUE_RECT_CROP, RASTER_OVER_SHAPE, HIDDEN_TYPE_LAYER, and
               truncated_by_mask codes when params.instance_groups is given);
@@ -544,6 +545,12 @@ def _measure_fidelity(ctx: Ctx, doc: D.Doc, layout: str, fid: Any, p: dict, th: 
     cfg = dict(p.get("cut_edge") or CE.settings({}).items())
     ck = ("cut", doc.sha256, t["sha256"], p["container_canvas_ratio"], tuple(sorted(cfg.items())))
     res["cut_edges"] = _MEASURE_CACHE.get_or(ck, lambda: CE.scan(comp, target, boxes, cfg))
+    if th.get("mode") == "redraw":
+        # redraw (M2): a redrawn screen has straight edges the demo lacks; only an
+        # edge on a square-cut opaque raster side of this PSD is a cut (structural
+        # evidence, _cut_edges.structural_split); the rest is listed, not blocking.
+        res["cut_edges"], res["cut_edges_unconfirmed"] = CE.structural_split(doc, res["cut_edges"], cfg)
+        res["cut_edge_structure"] = "redraw: CUT_EDGE only on a square-cut opaque raster side of the PSD"
     g = E.metric_lists(E.component_verdicts(res["component_measures"], th, None, ev["texts"]))
     sv, _, sblock = F.judge(screen_m1, th)
     if sblock:

@@ -333,7 +333,10 @@ def fidelity_component(spec, params):
                            the demo does not have (an opaque rectangular crop pasted
                            over the shape, _cut_edges; thresholds chưa được người dùng
                            chốt) -> blocks in every mode, whatever the score (user,
-                           04/12: a square cut is never "review").
+                           04/12: a square cut is never "review"). In redraw mode
+                           with context.psd (same canvas) an edge counts only on a
+                           square-cut opaque raster side of the PSD (structural
+                           evidence; others in details.cut_edges_unconfirmed).
     needs_review           SSIM < review_below (0.95) or ΔE00 > delta_e_review (5)
                            and no blocker: ok, listed in details (never a blocked
                            component).
@@ -361,8 +364,20 @@ def fidelity_component(spec, params):
         mode, source = _pair_mode(spec)
         th = F.thresholds(mode, params)
         psd = (spec.get("context") or {}).get("psd")
-        ev = F.evaluate(a, b, boxes, D.load(psd) if psd else None)
-        cuts = CE.scan(b, a, boxes, CE.settings(params))
+        doc = D.load(psd) if psd else None
+        ev = F.evaluate(a, b, boxes, doc)
+        cfg = CE.settings(params)
+        cuts = CE.scan(b, a, boxes, cfg)
+        # redraw mode with the PSD: a cut edge needs structural evidence (an opaque
+        # square-cut raster side on it, _cut_edges.structural_split); without the
+        # PSD, or in standard mode, every edge counts (fail-safe).
+        unconfirmed: dict = {}
+        if mode == "redraw" and doc is not None and (doc.height, doc.width) == b.shape[:2]:
+            cuts, unconfirmed = CE.structural_split(doc, cuts, cfg)
+            structure = "redraw: CUT_EDGE only on a square-cut opaque raster side of the PSD"
+        else:
+            structure = "image only: every straight edge counts" + (
+                " (redraw mode without a PSD of the same canvas: fail-safe)" if mode == "redraw" else "")
         verdicts = E.component_verdicts(
             ev["measures"], th, {n: [E.cut_edge_reason(e) for e in es] for n, es in cuts.items()}, ev["texts"])
         lists = E.verdict_lists(verdicts)
@@ -372,7 +387,8 @@ def fidelity_component(spec, params):
                    "components": F.public_measures(ev["measures"]), "skipped_small": ev["skipped"],
                    "text_components": {n: {k: v for k, v in t.items()} for n, t in ev["texts"].items()},
                    "full_screen_ssim_rgb": round(full, 4), **g, "cut_edges": cuts,
-                   "cut_edge_thresholds": {**CE.settings(params), "status": CE.THRESHOLD_STATUS},
+                   "cut_edges_unconfirmed": unconfirmed, "cut_edge_structure": structure,
+                   "cut_edge_thresholds": {**cfg, "status": CE.THRESHOLD_STATUS},
                    "component_verdicts": verdicts, "blocked": lists["blocked"]}
         reasons = [r for v in verdicts.values() if v.get("metric_block") for r in v["reasons"]]
         codes = (["COMPONENT_BELOW_FLOOR"] if g["below_floor"] else [])             + (["COMPONENT_DELTA_E_HIGH"] if any(r.startswith("ΔE00") for r in reasons) else [])             + (["OCR_TEXT_MISMATCH"] if any(r.startswith("OCR_TEXT_MISMATCH") for r in reasons) else [])             + (["CUT_EDGE"] if cuts else [])

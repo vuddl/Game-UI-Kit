@@ -76,5 +76,32 @@
    116
   ],
   "sha256": "624ca5b0f38279104cd1a8c66975fd8a007e74f8f08ec56495e2d7fdba87a8b7"
+ },
+ "as98_shop_v1_redraw": {
+  "demo": {
+   "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\style\\approvals\\shop\\ef3fe41829442d5eb36b38204aafb165b8d25cd8c7c35e75076fbc66a92fb6d7.png",
+   "sha256": "ef3fe41829442d5eb36b38204aafb165b8d25cd8c7c35e75076fbc66a92fb6d7"
+  },
+  "psd": {
+   "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS98\\ui_art\\as98\\export\\delivery\\PSD\\shop__v1.psd",
+   "sha256": "4cc8f1c96c3ac2a20635c3c7f484a24895345b01d4a31014a27ad4a62c824161",
+   "composite": "saved composite (psd-tools, _psd_delivery.composite), whole canvas",
+   "file": "as98_shop_v1__psd_composite.png",
+   "file_sha256": "a52427ba60fe4a4478593d1efe7397ffe4058d6298511faccbfa6602e29aad00"
+  }
+ },
+ "as94_reception_currency_fullcanvas": {
+  "demo": {
+   "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\style\\approvals\\reception\\99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b.png",
+   "sha256": "99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b"
+  },
+  "psd": {
+   "path": "C:\\Users\\lanhl\\.codex\\game-ui-kit\\workspaces\\AS94\\ui_art\\as94\\export\\delivery\\PSD\\reception__production_v1.psd",
+   "sha256": "bc1559f0e05dd2b0b500c8200c6f7cbde8dc56ba9d0b7f7fdbe017f1f3cead3c",
+   "composite": "saved composite (psd-tools, _psd_delivery.composite)",
+   "file": "as94_reception_currency_fullcanvas__psd_composite.png",
+   "file_sha256": "99d88157fb4ce28404cf645abb9ea1c7d8af5a22d278623417c886c185ba39df"
+  },
+  "recipe": "whole canvas 1080x1920 (same as the PSD, so the gate can read the layers); composite pixels kept in [0, 0, 378, 191] (Currency box [47, 39, 330, 143] + 48 px), black elsewhere (outside the measured component; keeps the fixture small)"
  }
 }

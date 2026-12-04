@@ -3798,5 +3798,210 @@
     },
     "expect": "pass",
     "evidence": "Đo 04/12: SSIM RGB cũ 0.453; M1 SSIM 0.725 (< 0.80, sẽ chặn nếu không phải chữ), ΔE00 9.77 (≤ 10). Type layer phủ 100% bbox; OCR demo đọc 'Ad removal is not available yet.' = chữ trong PSD → match → review, không chặn."
+  },
+  {
+    "id": "PSD-042",
+    "title": "M2 redraw + PSD: màn AS98 vẽ lại bằng shape/type có nhiều cạnh thẳng mới không bị CUT_EDGE",
+    "rules": [
+      "SX-131",
+      "M2",
+      "CUT_EDGE"
+    ],
+    "origin": "Dữ liệu thật AS98 shop__v1 (vẽ lại pixel-art, khung thẻ rộng hơn, nút giá đổi chỗ); soát bằng mắt 04/12: mọi cạnh bị bắt là mép shape/type vẽ lại, không có ảnh crop",
+    "gate": "psd.fidelity_component",
+    "input": {
+      "kind": "pair",
+      "note": "a = demo shop đã duyệt, b = composite của shop__v1.psd (cả canvas); context.psd để đọc cấu trúc layer, context.brief khai redraw",
+      "path": [
+        "corpus:AS98/ui_art/as98/style/approvals/shop/ef3fe41829442d5eb36b38204aafb165b8d25cd8c7c35e75076fbc66a92fb6d7.png",
+        "fixtures/psd/cut_edge/as98_shop_v1__psd_composite.png"
+      ],
+      "sha256": [
+        "ef3fe41829442d5eb36b38204aafb165b8d25cd8c7c35e75076fbc66a92fb6d7",
+        "a52427ba60fe4a4478593d1efe7397ffe4058d6298511faccbfa6602e29aad00"
+      ],
+      "context": {
+        "psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/shop__v1.psd",
+        "brief": "fixtures/psd/cut_edge/as98_brief_shop_v1_redraw.json"
+      }
+    },
+    "fixture_source": {
+      "how": "fixtures/psd/cut_edge/sources.json (as98_shop_v1_redraw)"
+    },
+    "params": {
+      "metric": "M1 + M2 redraw; CUT_EDGE ở redraw chỉ tính khi mép trùng cạnh vuông đục của một raster/SO không native trong PSD (ngưỡng cấu trúc redraw_side_px 2, redraw_span_share 0.5, redraw_side_cover 0.95, redraw_opaque_alpha 250: chưa được người dùng chốt)",
+      "components": {
+        "Header": [
+          38,
+          38,
+          1882,
+          130
+        ],
+        "Starter Pack": [
+          38,
+          166,
+          1121,
+          382
+        ],
+        "No Ads": [
+          1143,
+          166,
+          1882,
+          382
+        ],
+        "Gem Pack 1": [
+          38,
+          482,
+          483,
+          1021
+        ],
+        "Gem Pack 10": [
+          504,
+          482,
+          949,
+          1021
+        ],
+        "Gem Pack 30": [
+          971,
+          482,
+          1416,
+          1021
+        ],
+        "Gem Pack 100": [
+          1437,
+          482,
+          1882,
+          1021
+        ]
+      },
+      "expect_verdict": "review (mọi component)"
+    },
+    "expect": "pass",
+    "evidence": "Đo 04/12: trước khi đòi bằng chứng cấu trúc, 7/7 component bị CUT_EDGE (46 cạnh: khung thẻ, nút $9.99, nét chữ) → chặn. Mọi cạnh nằm trên mép layer shape/type, không raster đục nào có cạnh trên đó. Sau: 0 cạnh xác nhận, 7 component review theo điểm M2 (SSIM 0.45–0.95)."
+  },
+  {
+    "id": "PSD-043",
+    "title": "Chế độ thường (không brief redraw): cùng cặp shop AS98 vẫn CUT_EDGE như cũ",
+    "rules": [
+      "SX-131",
+      "CUT_EDGE"
+    ],
+    "origin": "Cặp của PSD-042 không có brief: hành vi chế độ sao chép giữ nguyên",
+    "gate": "psd.fidelity_component",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "corpus:AS98/ui_art/as98/style/approvals/shop/ef3fe41829442d5eb36b38204aafb165b8d25cd8c7c35e75076fbc66a92fb6d7.png",
+        "fixtures/psd/cut_edge/as98_shop_v1__psd_composite.png"
+      ],
+      "sha256": [
+        "ef3fe41829442d5eb36b38204aafb165b8d25cd8c7c35e75076fbc66a92fb6d7",
+        "a52427ba60fe4a4478593d1efe7397ffe4058d6298511faccbfa6602e29aad00"
+      ],
+      "context": {
+        "psd": "corpus:AS98/ui_art/as98/export/delivery/PSD/shop__v1.psd"
+      }
+    },
+    "fixture_source": {
+      "how": "fixtures/psd/cut_edge/sources.json (as98_shop_v1_redraw)"
+    },
+    "params": {
+      "metric": "M1 chế độ thường; CUT_EDGE theo ảnh (không cần bằng chứng cấu trúc)",
+      "components": {
+        "Header": [
+          38,
+          38,
+          1882,
+          130
+        ],
+        "Starter Pack": [
+          38,
+          166,
+          1121,
+          382
+        ],
+        "No Ads": [
+          1143,
+          166,
+          1882,
+          382
+        ],
+        "Gem Pack 1": [
+          38,
+          482,
+          483,
+          1021
+        ],
+        "Gem Pack 10": [
+          504,
+          482,
+          949,
+          1021
+        ],
+        "Gem Pack 30": [
+          971,
+          482,
+          1416,
+          1021
+        ],
+        "Gem Pack 100": [
+          1437,
+          482,
+          1882,
+          1021
+        ]
+      }
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "CUT_EDGE"
+    ],
+    "evidence": "Đo 04/12: chế độ standard, cạnh thẳng mới không có trong demo đều tính (khung thẻ, nút giá) → CUT_EDGE."
+  },
+  {
+    "id": "PSD-044",
+    "title": "M2 redraw + PSD: ảnh chữ nhật đục dán vào (Currency AS94) vẫn CHẶN vì CUT_EDGE",
+    "rules": [
+      "SX-131",
+      "M2",
+      "CUT_EDGE"
+    ],
+    "origin": "Dữ liệu thật AS94 reception: Coin_original 104x104 và Add_currency 56x69 là SO đục hình chữ nhật; brief giả định khai màn là redraw",
+    "gate": "psd.fidelity_component",
+    "input": {
+      "kind": "pair",
+      "note": "a = demo reception đã duyệt, b = composite reception__production_v1.psd cả canvas, chỉ giữ vùng Currency (+48 px)",
+      "path": [
+        "corpus:AS94/ui_art/as94/style/approvals/reception/99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b.png",
+        "fixtures/psd/cut_edge/as94_reception_currency_fullcanvas__psd_composite.png"
+      ],
+      "sha256": [
+        "99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b",
+        "99d88157fb4ce28404cf645abb9ea1c7d8af5a22d278623417c886c185ba39df"
+      ],
+      "context": {
+        "psd": "corpus:AS94/ui_art/as94/export/delivery/PSD/reception__production_v1.psd",
+        "brief": "fixtures/psd/cut_edge/as94_brief_reception_redraw.json"
+      }
+    },
+    "fixture_source": {
+      "how": "fixtures/psd/cut_edge/sources.json (as94_reception_currency_fullcanvas)"
+    },
+    "params": {
+      "metric": "M1 + M2 redraw; ngưỡng cấu trúc redraw_side_px 2, redraw_span_share 0.5, redraw_side_cover 0.95, redraw_opaque_alpha 250: chưa được người dùng chốt",
+      "components": {
+        "Currency": [
+          47,
+          39,
+          330,
+          143
+        ]
+      }
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "CUT_EDGE"
+    ],
+    "evidence": "Đo 04/12 (redraw): cạnh ngang y=143 x 71–151 = đáy SO Coin_original (đục 100%, 4 góc đục), cạnh dọc x=267 y 65–114 = mép trái SO Add_currency (đục 100%) → 2 cạnh xác nhận bằng cấu trúc, CHẶN."
   }
 ]

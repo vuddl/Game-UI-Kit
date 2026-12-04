@@ -107,7 +107,8 @@ def cut_edge_reason(e: dict) -> str:
         where = f"y={e['at'] + 1}, x {e['span'][0]}-{e['span'][1]}"
     else:
         where = f"x={e['at'] + 1}, y {e['span'][0]}-{e['span'][1]}"
-    return (f"CUT_EDGE: straight {e['orientation']} cut edge at {where} ({e['length']} px) not in the "
+    layer = f", side of opaque raster {e['layer']}" if e.get("layer") else ""
+    return (f"CUT_EDGE: straight {e['orientation']} cut edge at {where} ({e['length']} px{layer}) not in the "
             f"approved image: opaque rectangular crop / object not rebuilt (cắt vuông, ảnh chữ nhật đục)")
 
 
