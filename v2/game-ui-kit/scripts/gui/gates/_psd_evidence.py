@@ -1,0 +1,218 @@
+"""Evidence helpers for PSD fidelity / editability and delivery reports.
+
+Reads report JSON written by the export pipeline and pulls out the *measured*
+numbers (component SSIM, edit-trial deltas, file hashes). Self-declared flags
+(`verified`, `structure_verified`, `fidelity_verified`, `editability_verified`,
+`threshold_95_met`, `quality_required`, a trial's own `ok`) are never read as
+proof; they are only listed back in details so a reviewer can see them.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+SELF_DECLARED = ("verified", "structure_verified", "fidelity_verified", "editability_verified",
+                 "threshold_95_met", "quality_required", "reopened", "visual_reviewed_all")
+
+FIDELITY_DEFAULTS = {"floor": 0.80, "review_below": 0.95}     # N6
+EDIT_DEFAULTS = {"min_region_delta_e": 10.0}                   # SX-117 / SX-133
+
+
+def read_json(path: Path) -> Any:
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def public_items(d: dict):
+    return [(k, v) for k, v in d.items() if not str(k).startswith("_")]
+
+
+def declared_flags(obj: Any, prefix: str = "") -> dict:
+    """Collect self-declared flags (for details only)."""
+    out = {}
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k in SELF_DECLARED and isinstance(v, bool):
+                out[prefix + k] = v
+            elif isinstance(v, dict) and not str(k).startswith("_"):
+                out.update(declared_flags(v, f"{prefix}{k}."))
+    return out
+
+
+# ---------------------------------------------------------------------------
+# fidelity
+# ---------------------------------------------------------------------------
+def _num(v) -> float | None:
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)) and 0.0 <= float(v) <= 1.0:
+        return float(v)
+    return None
+
+
+def component_scores(fid: Any) -> dict[str, float] | None:
+    """Per-component similarity numbers from a fidelity block, or None.
+
+    Accepts {"components": {name: 0.97 | {"ssim": 0.97, ...}}} or a list of
+    {"name"/"component", "ssim"}. Whole-screen / region numbers do not count.
+    """
+    if not isinstance(fid, dict):
+        return None
+    comps = fid.get("components")
+    out: dict[str, float] = {}
+    if isinstance(comps, dict):
+        items = comps.items()
+    elif isinstance(comps, list):
+        items = [((c or {}).get("name") or (c or {}).get("component"), c) for c in comps if isinstance(c, dict)]
+    else:
+        return None
+    for name, v in items:
+        score = _num(v) if not isinstance(v, dict) else _num(v.get("ssim", v.get("score")))
+        if name is None or score is None:
+            return None  # malformed entry: the block is not usable evidence
+        out[str(name)] = score
+    return out or None
+
+
+def grade(scores: dict[str, float], floor: float, review_below: float) -> dict:
+    below = {k: round(v, 4) for k, v in scores.items() if v < floor}
+    review = {k: round(v, 4) for k, v in scores.items() if floor <= v < review_below}
+    return {"below_floor": below, "needs_review": review,
+            "passed": {k: round(v, 4) for k, v in scores.items() if v >= review_below}}
+
+
+def ssim_rgb(a: np.ndarray, b: np.ndarray) -> float:
+    from skimage.metrics import structural_similarity
+
+    h, w = a.shape[:2]
+    win = min(7, h, w)
+    if win % 2 == 0:
+        win -= 1
+    if win < 3:
+        return float(np.mean(a == b))
+    return float(structural_similarity(a, b, channel_axis=2, data_range=255, win_size=win))
+
+
+def fidelity_entries(report: Any) -> dict[str, Any]:
+    """Map screen/layout -> fidelity block for a fidelity, psd or delivery report."""
+    if not isinstance(report, dict):
+        return {}
+    if isinstance(report.get("fidelity"), dict) and ("files" in report or "formats" in report):
+        return {k: v for k, v in public_items(report["fidelity"])}
+    out = {}
+    for k, v in public_items(report):
+        if isinstance(v, dict):
+            out[k] = v.get("fidelity", v) if ("psd" in v or "fidelity" in v) else v
+    return out
+
+
+def is_psd_report(obj: Any) -> bool:
+    if not isinstance(obj, dict) or "files" in obj or "formats" in obj:
+        return False
+    vals = [v for _, v in public_items(obj)]
+    return bool(vals) and all(isinstance(v, dict) and ("psd" in v or "psd_sha256" in v) for v in vals)
+
+
+def is_delivery_report(obj: Any) -> bool:
+    return isinstance(obj, dict) and "files" in obj and ("formats" in obj or "layouts" in obj)
+
+
+def match_layout(key: str, layout: str) -> bool:
+    """`album` (screen) matches `album__production_v1` (layout stem, SX-097)."""
+    return key == layout or layout.startswith(key + "__")
+
+
+def find_for_layout(mapping: dict, layout: str):
+    if layout in mapping:
+        return mapping[layout]
+    for k, v in mapping.items():
+        if match_layout(k, layout):
+            return v
+    return None
+
+
+# ---------------------------------------------------------------------------
+# editability (K2 / SX-133): a real edit trial, measured
+# ---------------------------------------------------------------------------
+def edit_trials(entry: Any, min_delta_e: float) -> dict:
+    ed = entry.get("editability") if isinstance(entry, dict) else None
+    trials = ed.get("trials") if isinstance(ed, dict) else None
+    good, bad = [], []
+    for t in trials or []:
+        if not isinstance(t, dict) or not t.get("component") or not t.get("property"):
+            bad.append({"trial": t, "why": "missing component/property"})
+            continue
+        de = t.get("region_delta_e_mean", t.get("delta_e"))
+        if isinstance(de, (int, float)) and not isinstance(de, bool):
+            (good if de >= min_delta_e else bad).append(
+                {"component": t["component"], "property": t["property"], "region_delta_e_mean": de,
+                 **({} if de >= min_delta_e else {"why": f"visible change {de} < {min_delta_e}"})})
+            continue
+        exp, got = t.get("expected_text"), t.get("ocr_after")
+        if isinstance(exp, str) and exp and isinstance(got, str):
+            (good if got.strip() == exp.strip() else bad).append(
+                {"component": t["component"], "property": t["property"], "expected_text": exp, "ocr_after": got,
+                 **({} if got.strip() == exp.strip() else {"why": "OCR after edit does not read the new text"})})
+            continue
+        bad.append({"component": t["component"], "property": t["property"], "why": "no measured change"})
+    return {"measured": good, "rejected": bad, "has_block": isinstance(ed, dict)}
+
+
+# ---------------------------------------------------------------------------
+# kit layout
+# ---------------------------------------------------------------------------
+class Kit:
+    """A kit directory: briefs/export.json and export/*_report.json."""
+
+    def __init__(self, root: Path):
+        self.root = Path(root)
+
+    def _opt(self, rel: str):
+        p = self.root / rel
+        return read_json(p) if p.is_file() else None
+
+    @property
+    def brief(self):
+        return self._opt("briefs/export.json")
+
+    @property
+    def delivery_report(self):
+        return self._opt("export/delivery_report.json")
+
+    @property
+    def psd_report(self):
+        return self._opt("export/psd_report.json")
+
+    @property
+    def fidelity_report(self):
+        return self._opt("export/fidelity_report.json")
+
+    @property
+    def sprite_report(self):
+        return self._opt("export/sprite_quality_report.json")
+
+    def path(self, rel: str) -> Path:
+        p = Path(rel)
+        return p if p.is_absolute() else self.root / rel
+
+    def delivered(self, delivery: dict | None) -> list[str]:
+        files = list((delivery or {}).get("files") or [])
+        if not files:
+            d = self.root / "export" / "delivery"
+            files = [str(p.relative_to(self.root)).replace("\\", "/") for p in d.rglob("*") if p.is_file()] \
+                if d.is_dir() else []
+        return files
+
+
+def layout_of_file(rel: str) -> str:
+    return Path(rel).stem
+
+
+def formats_of(*objs) -> list[str]:
+    for o in objs:
+        if isinstance(o, dict) and isinstance(o.get("formats"), list):
+            return [str(f) for f in o["formats"]]
+    return []

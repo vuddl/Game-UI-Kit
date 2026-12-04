@@ -212,10 +212,12 @@
       "sha256": [
         null,
         null
-      ]
+      ],
+      "context": {
+        "layout": "fixtures/data/kits/as94/mockups/pause__production_v1.json"
+      }
     },
     "params": {
-      "regions_from_layout": "fixtures/data/kits/as94/mockups/pause__production_v1.json",
       "extra_text_regions": {
         "title_label_PAUSE": [
           403,
@@ -224,7 +226,7 @@
           1125
         ]
       },
-      "ssim_floor": 0.7,
+      "ssim_floor": 0.8,
       "ssim_review": 0.95,
       "edge_ratio_range": [
         0.8,
@@ -238,7 +240,8 @@
     "expect_codes": [
       "REGION_CONTENT_MISSING"
     ],
-    "evidence": "Đo 04/12: MAE toàn ảnh 5.007/255 (pixel lệch >32: 5.79%), xấp xỉ bản ghép thật Album 5.064 vốn không mất nội dung; vùng title_label SSIM 0.406, tỷ lệ cạnh 0.005; vùng titles/title_pause_tools SSIM 0.890, tỷ lệ cạnh 0.782."
+    "evidence": "Đo 04/12: MAE toàn ảnh 5.007/255 (pixel lệch >32: 5.79%), xấp xỉ bản ghép thật Album 5.064 vốn không mất nội dung; vùng title_label SSIM 0.406, tỷ lệ cạnh 0.005; vùng titles/title_pause_tools SSIM 0.890, tỷ lệ cạnh 0.782.",
+    "revision": "N6 (04/12): ssim_floor 0.70 -> 0.80 (dưới 0.80 chặn, 0.80–<0.95 needs_review). Layout vùng chuyển từ params.regions_from_layout sang input.context.layout để test harness resolve đường dẫn."
   },
   {
     "id": "CMP-007",
@@ -257,10 +260,12 @@
       "sha256": [
         null,
         null
-      ]
+      ],
+      "context": {
+        "layout": "fixtures/data/kits/as94/mockups/pause__production_v1.json"
+      }
     },
     "params": {
-      "regions_from_layout": "fixtures/data/kits/as94/mockups/pause__production_v1.json",
       "extra_text_regions": {
         "title_label_PAUSE": [
           403,
@@ -269,7 +274,7 @@
           1125
         ]
       },
-      "ssim_floor": 0.7,
+      "ssim_floor": 0.8,
       "ssim_review": 0.95,
       "edge_ratio_range": [
         0.8,
@@ -284,7 +289,8 @@
     },
     "expect": "pass",
     "expect_codes": [],
-    "evidence": "Đo 04/12: title_label SSIM 0.981, tỷ lệ cạnh 1.011; 13 vùng item có tỷ lệ cạnh 0.838–1.166; SSIM thấp nhất icon_close_pause 0.823 (≥ sàn 0.70, < 0.95 → review theo K2, không phải fail)."
+    "evidence": "Đo 04/12: title_label SSIM 0.981, tỷ lệ cạnh 1.011; 13 vùng item có tỷ lệ cạnh 0.838–1.166; SSIM thấp nhất icon_close_pause 0.823 (≥ sàn 0.70, < 0.95 → review theo K2, không phải fail).",
+    "revision": "N6 (04/12): ssim_floor 0.70 -> 0.80 (dưới 0.80 chặn, 0.80–<0.95 needs_review). Layout vùng chuyển từ params.regions_from_layout sang input.context.layout để test harness resolve đường dẫn."
   },
   {
     "id": "CMP-008",
@@ -303,12 +309,14 @@
       "sha256": [
         "a64fe8fd06369ad06ee7c98002e1307751d61194b7797d63e01f793eda015a65",
         "99d63bb53c1a7a8b0065af849d3e69ea3761bff9461b0c366aa669ecbe04f96b"
-      ]
+      ],
+      "context": {
+        "layout": "fixtures/data/kits/as94/mockups/reception__production_v1.json"
+      }
     },
     "params": {
-      "regions_from_layout": "fixtures/data/kits/as94/mockups/reception__production_v1.json",
       "extra_text_regions": {},
-      "ssim_floor": 0.7,
+      "ssim_floor": 0.8,
       "ssim_review": 0.95,
       "edge_ratio_range": [
         0.8,
@@ -320,7 +328,8 @@
     },
     "expect": "pass",
     "expect_codes": [],
-    "evidence": "Đo 04/12: 9 vùng item SSIM 0.9994–1.0000, pixel lệch >32 = 0; MAE toàn ảnh 0.301."
+    "evidence": "Đo 04/12: 9 vùng item SSIM 0.9994–1.0000, pixel lệch >32 = 0; MAE toàn ảnh 0.301.",
+    "revision": "N6 (04/12): ssim_floor 0.70 -> 0.80 (dưới 0.80 chặn, 0.80–<0.95 needs_review). Layout vùng chuyển từ params.regions_from_layout sang input.context.layout để test harness resolve đường dẫn."
   },
   {
     "id": "DAT-001",
@@ -430,75 +439,88 @@
   },
   {
     "id": "DAT-005",
-    "title": "Brief export AS94 thiếu quality_required nên QA sprite bị bỏ qua lặng lẽ",
+    "title": "Export AS94 chưa done và có QA đo số cho 4/4 layout: không lỗi dù brief không có quality_required",
     "rules": [
       "SX-049",
       "SX-143"
     ],
     "origin": "Audit P10; G10; F-scripts 6.5 (không script nào ghi quality_required; delivery:176 đọc). Brief thật AS94 briefs/export.json.",
-    "gate": "data.quality_required_present",
+    "gate": "data.export_quality_report",
     "input": {
-      "kind": "json",
-      "path": "fixtures/data/kits/as94/briefs/export.json",
+      "kind": "kit",
+      "path": "fixtures/data/kits/as94",
       "sha256": null
     },
     "params": {
-      "field": "quality_required",
-      "required_value": true,
-      "applies_to_formats": "any"
+      "floor": 0.8,
+      "review": 0.95,
+      "qa_sources": [
+        "export/psd_report.json:<layout>.fidelity",
+        "export/fidelity_report.json:<layout>"
+      ],
+      "done_signal": ".gui/state.json runs.export.status == done"
     },
-    "expect": "fail",
-    "expect_codes": [
-      "QUALITY_REQUIRED_MISSING"
-    ],
-    "evidence": "Khóa cấp gốc: form, submitted, answers, formats, source, layouts, photoshop, background — không có quality_required; formats=[screen_psd]; export/delivery_report.json vẫn quality_status=needs_review."
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Đo 04/12: state.runs.export.status=active (step 'Export chưa hoàn tất'); delivery_report.layouts 4 stem; psd_report[<stem>].fidelity.ui_region_ssim album 0.884, reception 0.879, pause 0.925, no_ads 0.868 (≥0.80, <0.95 → needs_review); delivery_report.quality_status=needs_review. Ca cũ (cờ quality_required vắng) đo trên briefs/export.json: khóa gốc form, submitted, answers, formats, source, layouts, photoshop, background.",
+    "revision": "N9 (04/12): bỏ cờ quality_required, kiểm tra chất lượng luôn chạy. Cờ vắng không còn là lỗi; AS94 đã chạy QA và không tự đánh dấu export done nên trạng thái đúng theo quy tắc mới → expect fail→pass. Gate data.quality_required_present thay bằng data.export_quality_report; ca lỗi của quy tắc mới là DAT-006."
   },
   {
     "id": "DAT-006",
-    "title": "Brief export AS98 cũng thiếu quality_required",
+    "title": "Export AS98 đánh dấu done nhưng 3 layout giao không có QA độ giống nào",
     "rules": [
       "SX-049",
       "SX-143"
     ],
     "origin": "Audit P10. Brief thật AS98 briefs/export.json.",
-    "gate": "data.quality_required_present",
+    "gate": "data.export_quality_report",
     "input": {
-      "kind": "json",
-      "path": "fixtures/data/kits/as98/briefs/export.json",
+      "kind": "kit",
+      "path": "corpus:AS98/ui_art/as98",
       "sha256": null
     },
     "params": {
-      "field": "quality_required",
-      "required_value": true,
-      "applies_to_formats": "any"
+      "floor": 0.8,
+      "review": 0.95,
+      "qa_sources": [
+        "export/psd_report.json:<layout>.fidelity",
+        "export/fidelity_report.json:<layout>"
+      ],
+      "done_signal": ".gui/state.json runs.export.status == done"
     },
     "expect": "fail",
     "expect_codes": [
-      "QUALITY_REQUIRED_MISSING"
+      "EXPORT_QA_MISSING"
     ],
-    "evidence": "14 khóa cấp gốc (form … source_component_psds), không có quality_required; formats=[screen_psd], layouts=[defeat__v1, level_complete__v1, weapon_unlocked__v1]."
+    "evidence": "Đo 04/12 trên corpus AS98: state.runs.export.status=done (finished 2026-12-03T11:28:03); export/delivery_report.json layouts=[defeat__v1, level_complete__v1, weapon_unlocked__v1]; psd_report của 3 layout không có khóa fidelity (chỉ verified=true tự khai, warnings 'không xác nhận trùng pixel với demo'); không có export/fidelity_report.json; briefs/export.json không có quality_required.",
+    "revision": "N9 (04/12): cờ quality_required bị bỏ; ca viết lại theo ý mới — export không được coi là hoàn tất nếu thiếu report QA. Input đổi từ briefs/export.json sang thư mục kit corpus (cần state + export reports, fixture không có export/)."
   },
   {
     "id": "DAT-007",
-    "title": "Brief export AS39 có quality_required=true",
+    "title": "Export AS39 done kèm QA độ giống theo từng vùng cho layout đã giao",
     "rules": [
       "SX-049"
     ],
     "origin": "Dữ liệu thật AS39 briefs/export.json.",
-    "gate": "data.quality_required_present",
+    "gate": "data.export_quality_report",
     "input": {
-      "kind": "json",
-      "path": "fixtures/data/kits/as39/briefs/export.json",
+      "kind": "kit",
+      "path": "fixtures/data/kits/as39",
       "sha256": null
     },
     "params": {
-      "field": "quality_required",
-      "required_value": true,
-      "applies_to_formats": "any"
+      "floor": 0.8,
+      "review": 0.95,
+      "qa_sources": [
+        "export/psd_report.json:<layout>.fidelity",
+        "export/fidelity_report.json:<layout>"
+      ],
+      "done_signal": ".gui/state.json runs.export.status == done"
     },
     "expect": "pass",
     "expect_codes": [],
-    "evidence": "quality_required=true, formats=[screen_psd], layouts=[main_menu__v1]."
+    "evidence": "state.runs.export.status=done; delivery_report.layouts=[main_menu__v1]; psd_report.main_menu__v1.fidelity.regions mode_cards 0.990, profile 0.971, reward_panel 0.951, skins_panel 0.928, spin_panel 0.916, shop_panel 0.945 (≥0.80; 3 vùng <0.95 → needs_review); fidelity.source_sha256 = briefs/export.json sources[0].sha256 (316081ba…).",
+    "revision": "N9 (04/12): gate đổi sang data.export_quality_report; kỳ vọng pass giữ nguyên, không còn dựa vào cờ quality_required."
   },
   {
     "id": "DAT-008",
@@ -611,17 +633,20 @@
     "input": {
       "kind": "kit",
       "path": "fixtures/data/kits/syn_g6_overwrite",
-      "sha256": null
+      "sha256": null,
+      "context": {
+        "image_root": "corpus:AS94/ui_art/as94"
+      }
     },
     "params": {
-      "screen": "settings",
-      "image_root": "corpus:AS94/ui_art/as94"
+      "screen": "settings"
     },
     "expect": "fail",
     "expect_codes": [
       "APPROVED_CONCEPT_LOST"
     ],
-    "evidence": "demos.json settings: approved_demo=style/concepts/settings__approved.png, approved_sha256=9466b337… (khớp file corpus); brief settings.json không có approved_concept/approved_sha256 (bản thật có cả hai)."
+    "evidence": "demos.json settings: approved_demo=style/concepts/settings__approved.png, approved_sha256=9466b337… (khớp file corpus); brief settings.json không có approved_concept/approved_sha256 (bản thật có cả hai).",
+    "revision": "Không đổi kỳ vọng: params.image_root chuyển sang input.context.image_root để test harness resolve corpus (và skip khi thiếu)."
   },
   {
     "id": "DAT-013",
@@ -666,17 +691,20 @@
     "input": {
       "kind": "kit",
       "path": "fixtures/data/kits/as98",
-      "sha256": null
+      "sha256": null,
+      "context": {
+        "image_root": "corpus:AS98/ui_art/as98"
+      }
     },
     "params": {
-      "screen": "settings",
-      "image_root": "corpus:AS98/ui_art/as98"
+      "screen": "settings"
     },
     "expect": "fail",
     "expect_codes": [
       "APPROVAL_STATUS_CONFLICT"
     ],
-    "evidence": "settings: status=\"in_review\" trong khi approved_demo=style/concepts/settings__approved.png, approved_sha256=2b68ece2… (khớp file), approval_snapshot tồn tại, evidence \"Chốt demo\". Cùng mâu thuẫn ở 6/8 màn AS98 và 6/6 màn AS94 (status \"review\")."
+    "evidence": "settings: status=\"in_review\" trong khi approved_demo=style/concepts/settings__approved.png, approved_sha256=2b68ece2… (khớp file), approval_snapshot tồn tại, evidence \"Chốt demo\". Cùng mâu thuẫn ở 6/8 màn AS98 và 6/6 màn AS94 (status \"review\").",
+    "revision": "Không đổi kỳ vọng: params.image_root chuyển sang input.context.image_root để test harness resolve corpus (và skip khi thiếu)."
   },
   {
     "id": "DAT-015",
@@ -690,15 +718,18 @@
     "input": {
       "kind": "kit",
       "path": "fixtures/data/kits/as98",
-      "sha256": null
+      "sha256": null,
+      "context": {
+        "image_root": "corpus:AS98/ui_art/as98"
+      }
     },
     "params": {
-      "screen": "shop",
-      "image_root": "corpus:AS98/ui_art/as98"
+      "screen": "shop"
     },
     "expect": "pass",
     "expect_codes": [],
-    "evidence": "status=approved; brief.approved_concept = demos.approved_demo = style/concepts/shop__approved.png; sha ef3fe418… khớp file corpus; snapshot style/approvals/shop/ef3fe418….png tồn tại; evidence \"chốt option 2\"."
+    "evidence": "status=approved; brief.approved_concept = demos.approved_demo = style/concepts/shop__approved.png; sha ef3fe418… khớp file corpus; snapshot style/approvals/shop/ef3fe418….png tồn tại; evidence \"chốt option 2\".",
+    "revision": "Không đổi kỳ vọng: params.image_root chuyển sang input.context.image_root để test harness resolve corpus (và skip khi thiếu)."
   },
   {
     "id": "DAT-016",
@@ -853,7 +884,8 @@
         "card_1",
         "card_2"
       ],
-      "clip_allowed_only_with_declared_viewport_mask": true
+      "clip_allowed_only_with_declared_viewport_mask": true,
+      "boxes_key": "card_boxes"
     },
     "expect": "fail",
     "expect_codes": [
@@ -1063,5 +1095,57 @@
     "expect": "pass",
     "expect_codes": [],
     "evidence": "Ba step không chứa marker chờ; question.json superseded có evidence; handoff.pending_question=null."
+  },
+  {
+    "id": "DAT-026",
+    "title": "Layout Main Menu AS39 1670×941 khác setup 1920×1080 nhưng khớp ảnh nguồn export ghi trong brief",
+    "rules": [
+      "TK-052",
+      "SX-097"
+    ],
+    "origin": "Quyết định N12 (04/12). Dữ liệu thật AS39 mockups/main_menu__v1.json, briefs/setup.json, briefs/export.json; ảnh nguồn ở corpus.",
+    "gate": "data.canvas_matches_setup",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/data/kits/as39/mockups/main_menu__v1.json",
+      "sha256": null,
+      "context": {
+        "setup": "fixtures/data/kits/as39/briefs/setup.json",
+        "export": "fixtures/data/kits/as39/briefs/export.json",
+        "source_image": "corpus:AS39/ui_art/hungry_worm/inputs/export/screens/316081ba2a_main_menu_approved_02.png"
+      }
+    },
+    "params": {
+      "allow_extra_targets_from_setup": true
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Đo 04/12: layout.size=[1670,941]; setup.size=[1920,1080]; export.sources[0] layout=main_menu__v1, size=[1670,941], sha256=316081ba…; ảnh corpus đo 1670×941, sha256 khớp."
+  },
+  {
+    "id": "DAT-027",
+    "title": "Cùng layout AS39 1670×941 nhưng không có bản ghi nguồn export: lệch setup là lỗi",
+    "rules": [
+      "TK-052",
+      "SX-097"
+    ],
+    "origin": "Quyết định N12 (04/12), mặt ngược của DAT-026: cùng layout và setup thật AS39, không đưa brief export (không có ghi chép nào giải thích kích thước khác setup).",
+    "gate": "data.canvas_matches_setup",
+    "input": {
+      "kind": "json",
+      "path": "fixtures/data/kits/as39/mockups/main_menu__v1.json",
+      "sha256": null,
+      "context": {
+        "setup": "fixtures/data/kits/as39/briefs/setup.json"
+      }
+    },
+    "params": {
+      "allow_extra_targets_from_setup": true
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "CANVAS_SIZE_MISMATCH"
+    ],
+    "evidence": "layout.size=[1670,941] ≠ setup.size=[1920,1080]; không có export source nào cho stem main_menu__v1."
   }
 ]

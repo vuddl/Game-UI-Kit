@@ -103,7 +103,8 @@
       "window_requires_no_fx": true,
       "z_order": "global (raster ở group khác nằm trên vẫn tính)",
       "include_embedded_psd": true,
-      "coverage_definition": "tỷ lệ pixel shape còn thấy (shape alpha>=128 trừ shape khác phía trên alpha>=200) bị raster alpha>=200 phía trên che; raster clip vào shape khác bị giới hạn trong mask của shape đó"
+      "coverage_definition": "tỷ lệ pixel shape còn thấy (shape alpha>=128 trừ shape khác phía trên alpha>=200) bị raster alpha>=200 phía trên che; raster clip vào shape khác bị giới hạn trong mask của shape đó",
+      "decision": "N7: shape bị raster che >= 50% là lỗi"
     },
     "expect": "fail",
     "expect_codes": [
@@ -140,7 +141,8 @@
       "window_requires_no_fx": true,
       "z_order": "global (raster ở group khác nằm trên vẫn tính)",
       "include_embedded_psd": true,
-      "coverage_definition": "tỷ lệ pixel shape còn thấy (shape alpha>=128 trừ shape khác phía trên alpha>=200) bị raster alpha>=200 phía trên che; raster clip vào shape khác bị giới hạn trong mask của shape đó"
+      "coverage_definition": "tỷ lệ pixel shape còn thấy (shape alpha>=128 trừ shape khác phía trên alpha>=200) bị raster alpha>=200 phía trên che; raster clip vào shape khác bị giới hạn trong mask của shape đó",
+      "decision": "N7: shape bị raster che >= 50% là lỗi"
     },
     "expect": "fail",
     "expect_codes": [
@@ -176,7 +178,8 @@
       "window_requires_no_fx": true,
       "z_order": "global (raster ở group khác nằm trên vẫn tính)",
       "include_embedded_psd": true,
-      "coverage_definition": "tỷ lệ pixel shape còn thấy (shape alpha>=128 trừ shape khác phía trên alpha>=200) bị raster alpha>=200 phía trên che; raster clip vào shape khác bị giới hạn trong mask của shape đó"
+      "coverage_definition": "tỷ lệ pixel shape còn thấy (shape alpha>=128 trừ shape khác phía trên alpha>=200) bị raster alpha>=200 phía trên che; raster clip vào shape khác bị giới hạn trong mask của shape đó",
+      "decision": "N7: shape bị raster che >= 50% là lỗi"
     },
     "expect": "fail",
     "expect_codes": [
@@ -212,7 +215,8 @@
       "window_requires_no_fx": true,
       "z_order": "global (raster ở group khác nằm trên vẫn tính)",
       "include_embedded_psd": true,
-      "coverage_definition": "tỷ lệ pixel shape còn thấy (shape alpha>=128 trừ shape khác phía trên alpha>=200) bị raster alpha>=200 phía trên che; raster clip vào shape khác bị giới hạn trong mask của shape đó"
+      "coverage_definition": "tỷ lệ pixel shape còn thấy (shape alpha>=128 trừ shape khác phía trên alpha>=200) bị raster alpha>=200 phía trên che; raster clip vào shape khác bị giới hạn trong mask của shape đó",
+      "decision": "N7: shape bị raster che >= 50% là lỗi"
     },
     "expect": "fail",
     "expect_codes": [
@@ -249,7 +253,8 @@
       "window_requires_no_fx": true,
       "z_order": "global (raster ở group khác nằm trên vẫn tính)",
       "include_embedded_psd": true,
-      "coverage_definition": "tỷ lệ pixel shape còn thấy (shape alpha>=128 trừ shape khác phía trên alpha>=200) bị raster alpha>=200 phía trên che; raster clip vào shape khác bị giới hạn trong mask của shape đó"
+      "coverage_definition": "tỷ lệ pixel shape còn thấy (shape alpha>=128 trừ shape khác phía trên alpha>=200) bị raster alpha>=200 phía trên che; raster clip vào shape khác bị giới hạn trong mask của shape đó",
+      "decision": "N7: shape bị raster che >= 50% là lỗi"
     },
     "expect": "pass",
     "evidence": "0 cặp >= 30% sau miễn trừ; cặp duy nhất là Weapon Preview/scene_viewport (không effect) ← preview_stage_clean_master clip, che 100%, được miễn theo window_name_regex (SX-120). 0 layer tên material. psd-tools, 04/12."
@@ -283,7 +288,8 @@
       "window_requires_no_fx": true,
       "z_order": "global (raster ở group khác nằm trên vẫn tính)",
       "include_embedded_psd": true,
-      "coverage_definition": "tỷ lệ pixel shape còn thấy (shape alpha>=128 trừ shape khác phía trên alpha>=200) bị raster alpha>=200 phía trên che; raster clip vào shape khác bị giới hạn trong mask của shape đó"
+      "coverage_definition": "tỷ lệ pixel shape còn thấy (shape alpha>=128 trừ shape khác phía trên alpha>=200) bị raster alpha>=200 phía trên che; raster clip vào shape khác bị giới hạn trong mask của shape đó",
+      "decision": "N7: shape bị raster che >= 50% là lỗi"
     },
     "expect": "pass",
     "evidence": "0 cặp ở cấp gốc và trong 6 Smart Object PSB nhúng (Cream panel, Title capsule, 3 button surface: tổng 8 shape, 8 layer effect). psd-tools, 04/12."
@@ -307,7 +313,8 @@
       "max_hidden_fx_shape_ratio": 0.1,
       "hidden_coverage": 0.5,
       "min_visible_shapes": 5,
-      "definition": "effective = shape hiển thị có effect bật VÀ không bị raster che >= hidden_coverage (xem psd.material_over_shape); ratio = effective / shape hiển thị; hidden = shape có effect bị che / shape có effect"
+      "definition": "effective = shape hiển thị có effect bật VÀ không bị raster che >= hidden_coverage (xem psd.material_over_shape); ratio = effective / shape hiển thị; hidden = shape có effect bị che / shape có effect",
+      "include_embedded_psd": true
     },
     "expect": "fail",
     "expect_codes": [
@@ -335,7 +342,8 @@
       "max_hidden_fx_shape_ratio": 0.1,
       "hidden_coverage": 0.5,
       "min_visible_shapes": 5,
-      "definition": "effective = shape hiển thị có effect bật VÀ không bị raster che >= hidden_coverage (xem psd.material_over_shape); ratio = effective / shape hiển thị; hidden = shape có effect bị che / shape có effect"
+      "definition": "effective = shape hiển thị có effect bật VÀ không bị raster che >= hidden_coverage (xem psd.material_over_shape); ratio = effective / shape hiển thị; hidden = shape có effect bị che / shape có effect",
+      "include_embedded_psd": true
     },
     "expect": "fail",
     "expect_codes": [
@@ -362,7 +370,8 @@
       "max_hidden_fx_shape_ratio": 0.1,
       "hidden_coverage": 0.5,
       "min_visible_shapes": 5,
-      "definition": "effective = shape hiển thị có effect bật VÀ không bị raster che >= hidden_coverage (xem psd.material_over_shape); ratio = effective / shape hiển thị; hidden = shape có effect bị che / shape có effect"
+      "definition": "effective = shape hiển thị có effect bật VÀ không bị raster che >= hidden_coverage (xem psd.material_over_shape); ratio = effective / shape hiển thị; hidden = shape có effect bị che / shape có effect",
+      "include_embedded_psd": true
     },
     "expect": "pass",
     "evidence": "116 shape hiển thị, 49 shape có effect, 0 bị che → tỷ lệ hiệu dụng 0.422; 90 layer có effect trong file. psd-tools, 04/12."
@@ -386,7 +395,8 @@
       "max_hidden_fx_shape_ratio": 0.1,
       "hidden_coverage": 0.5,
       "min_visible_shapes": 5,
-      "definition": "effective = shape hiển thị có effect bật VÀ không bị raster che >= hidden_coverage (xem psd.material_over_shape); ratio = effective / shape hiển thị; hidden = shape có effect bị che / shape có effect"
+      "definition": "effective = shape hiển thị có effect bật VÀ không bị raster che >= hidden_coverage (xem psd.material_over_shape); ratio = effective / shape hiển thị; hidden = shape có effect bị che / shape có effect",
+      "include_embedded_psd": true
     },
     "expect": "pass",
     "evidence": "Cấp gốc 10 shape hiển thị, 8 shape có effect, 0 bị che (0.8); 12 layer có effect; PSB nhúng thêm 8 shape / 8 effect. psd-tools, 04/12."
@@ -529,7 +539,8 @@
           "regex": "^Card_",
           "measure": "group_bbox"
         }
-      ]
+      ],
+      "decision": "N8: layer PSD cùng component lệch tối đa 5% ((max-min)/max mỗi chiều)"
     },
     "expect": "fail",
     "expect_codes": [
@@ -565,7 +576,8 @@
           "measure": "layer_bbox",
           "visible_only": true
         }
-      ]
+      ],
+      "decision": "N8: layer PSD cùng component lệch tối đa 5% ((max-min)/max mỗi chiều)"
     },
     "expect": "fail",
     "expect_codes": [
@@ -596,7 +608,8 @@
           "regex": "^Card_\\d\\d_",
           "measure": "group_bbox"
         }
-      ]
+      ],
+      "decision": "N8: layer PSD cùng component lệch tối đa 5% ((max-min)/max mỗi chiều)"
     },
     "expect": "pass",
     "evidence": "Card_01..09: 401–405 x 203–205 px (lệch <= 1%), mỗi card 12 layer; không SO nào chạm mép canvas. psd-tools, 04/12."
@@ -624,7 +637,8 @@
           "regex": " slider$",
           "measure": "group_bbox"
         }
-      ]
+      ],
+      "decision": "N8: layer PSD cùng component lệch tối đa 5% ((max-min)/max mỗi chiều)"
     },
     "expect": "pass",
     "evidence": "Music slider 686x107, Sound slider 694x102 (lệch 1.2% / 4.7%, cùng 4 layer). psd-tools, 04/12."
@@ -653,7 +667,7 @@
     },
     "params": {
       "metric": "ssim_rgb (skimage, channel_axis=2, data_range=255) trên crop bbox component",
-      "floor": 0.85,
+      "floor": 0.8,
       "review_below": 0.95,
       "components": {
         "Currency": [
@@ -681,7 +695,8 @@
           1881
         ]
       },
-      "bbox_source": "bbox group cấp gốc trong reception__production_v1.psd"
+      "bbox_source": "bbox group cấp gốc trong reception__production_v1.psd",
+      "decision": "N6: <0.80 chặn; 0.80–<0.95 review (ok=True, details.needs_review)"
     },
     "expect": "fail",
     "expect_codes": [
@@ -705,8 +720,9 @@
     },
     "params": {
       "require": "components[] mỗi màn",
-      "floor": 0.85,
-      "review_below": 0.95
+      "floor": 0.8,
+      "review_below": 0.95,
+      "decision": "N6: <0.80 chặn; 0.80–<0.95 review (ok=True, details.needs_review)"
     },
     "expect": "fail",
     "expect_codes": [
@@ -736,7 +752,7 @@
     },
     "params": {
       "metric": "ssim_rgb (skimage, channel_axis=2, data_range=255) trên crop bbox component",
-      "floor": 0.85,
+      "floor": 0.8,
       "review_below": 0.95,
       "components": {
         "buttons_btn_settings": [
@@ -769,7 +785,8 @@
           752,
           1576
         ]
-      }
+      },
+      "decision": "N6: <0.80 chặn; 0.80–<0.95 review (ok=True, details.needs_review)"
     },
     "expect": "pass",
     "evidence": "SSIM crop: settings 0.9994, orders 0.9991, no_ads 0.9994, table 0.9995, Accept_lettering 1.0. Đo 04/12."
@@ -793,12 +810,11 @@
       "formats": [
         "screen_psd"
       ],
-      "require": [
-        "fidelity_verified",
-        "editability_verified",
-        "quality_status == pass"
-      ],
-      "self_declared_flags_ignored": true
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua",
+      "static_checks": true
     },
     "expect": "fail",
     "expect_codes": [
@@ -825,7 +841,11 @@
     "params": {
       "formats": [
         "screen_psd"
-      ]
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -851,7 +871,11 @@
     "params": {
       "formats": [
         "screen_psd"
-      ]
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "fail",
     "expect_codes": [
@@ -876,7 +900,11 @@
     "params": {
       "formats": [
         "screen_psd"
-      ]
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "pass",
     "evidence": "Mọi layout fidelity_verified=true, editability_verified=true, có editability.trials (fill_color, ΔE vùng 18.4), fidelity theo component SSIM 0.962. Không phải dữ liệu thật: chưa có bản giao nào đạt cổng mới."
@@ -892,53 +920,71 @@
     "input": {
       "kind": "json",
       "path": "fixtures/psd/synthetic_pass_delivery_report.json",
-      "sha256": null
+      "sha256": null,
+      "context": {
+        "psd_report": "fixtures/psd/synthetic_pass_psd_report.json"
+      }
     },
     "params": {
       "formats": [
         "screen_psd"
-      ]
+      ],
+      "floor": 0.8,
+      "review_below": 0.95,
+      "min_region_delta_e": 10.0,
+      "decision": "K2/N6: fidelity theo component (sàn 0.80, review <0.95) + thử sửa thật đo được (ΔE vùng >= 10 hoặc OCR chữ mới); cờ tự khai bị bỏ qua"
     },
     "expect": "pass",
-    "evidence": "quality_status=pass, fidelity_verified=true, editability_verified=true, background_redraw_complete=true, warnings=[]. Không phải dữ liệu thật."
+    "evidence": "quality_status=pass, fidelity_verified=true, editability_verified=true, background_redraw_complete=true, warnings=[]. Không phải dữ liệu thật.",
+    "revision": "Thêm context psd_report: delivery report chỉ là manifest, không chứa bằng chứng thử sửa; theo K2 cổng đòi report editability đo được thay vì cờ editability_verified (siết chặt, không làm yếu)."
   },
   {
     "id": "DLV-005",
-    "title": "Brief export AS94 thiếu quality_required nên sprite QA bị bỏ qua",
+    "title": "Kit AS94: gói giao 4 PSD thiếu bằng chứng QA đo được (không fidelity theo component, không thử sửa thật)",
     "rules": [
       "SX-143",
-      "SX-148"
+      "SX-049",
+      "SX-133"
     ],
     "origin": "Audit P10; F-scripts #3 (delivery:176-177)",
-    "gate": "delivery.quality_required",
+    "gate": "delivery.qa_evidence",
     "input": {
-      "kind": "json",
-      "path": "fixtures/psd/as94_export_brief.json",
+      "kind": "kit",
+      "path": "corpus:AS94/ui_art/as94",
       "sha256": null
     },
-    "params": {},
+    "params": {
+      "decision": "N9: kiểm tra chất lượng luôn bắt buộc, không có cờ bật/tắt; gói giao phải có report QA thật cho mọi file giao"
+    },
     "expect": "fail",
     "expect_codes": [
-      "QUALITY_REQUIRED_MISSING"
+      "QA_EVIDENCE_MISSING"
     ],
-    "evidence": "briefs/export.json không có khóa quality_required (đọc bằng delivery.brief_for 04/12: quality_required vắng mặt); delivery.build chỉ gọi validate_delivery khi cờ này đúng."
+    "evidence": "export/delivery_report.json formats=[screen_psd], 4 PSD trong export/delivery/PSD; export/psd_report.json có entry cho cả 4 layout nhưng fidelity chỉ có full_screen_ssim/ui_region_ssim (không số theo component) và không có khóa editability. Brief không có quality_required (bản cũ dựa vào cờ này để bỏ QA). Đọc 04/12.",
+    "revision": "N9 bỏ cờ quality_required: ca cũ kiểm cờ (QUALITY_REQUIRED_MISSING) trên brief, nay kiểm gói giao có thiếu bằng chứng QA thật không. Đổi gate delivery.quality_required -> delivery.qa_evidence, input brief -> kit, mã -> QA_EVIDENCE_MISSING."
   },
   {
     "id": "DLV-006",
-    "title": "Brief giả lập có quality_required=true",
+    "title": "Gói giao giả lập có report QA đo được cho mọi layout",
     "rules": [
       "SX-143"
     ],
     "origin": "synthetic (AS94 brief + quality_required=true)",
-    "gate": "delivery.quality_required",
+    "gate": "delivery.qa_evidence",
     "input": {
       "kind": "json",
-      "path": "fixtures/psd/synthetic_pass_export_brief.json",
-      "sha256": null
+      "path": "fixtures/psd/synthetic_pass_delivery_report.json",
+      "sha256": null,
+      "context": {
+        "psd_report": "fixtures/psd/synthetic_pass_psd_report.json"
+      }
     },
-    "params": {},
+    "params": {
+      "decision": "N9"
+    },
     "expect": "pass",
-    "evidence": "Khác bản thật đúng một khóa quality_required=true."
+    "evidence": "4 layout trong delivery report; psd_report giả lập có fidelity theo component (SSIM 0.962) và editability.trials (fill_color, ΔE vùng 18.4) cho cả 4. Không phải dữ liệu thật.",
+    "revision": "N9 bỏ cờ quality_required: ca cũ đạt nhờ cờ quality_required=true; nay đạt nhờ có report QA đo được. Đổi gate -> delivery.qa_evidence, input brief -> delivery report + psd_report."
   },
   {
     "id": "DLV-007",
@@ -955,7 +1001,10 @@
       "path": "fixtures/psd/as94_background_scope.json",
       "sha256": null
     },
-    "params": {},
+    "params": {
+      "background_min_canvas_ratio": 0.9,
+      "decision": "SX-088; N5: SO phóng to không tính lỗi"
+    },
     "expect": "fail",
     "expect_codes": [
       "BACKGROUND_REDRAW_INCOMPLETE"
@@ -976,7 +1025,10 @@
       "path": "corpus:AS94/ui_art/as94",
       "sha256": null
     },
-    "params": {},
+    "params": {
+      "background_min_canvas_ratio": 0.9,
+      "decision": "SX-088; N5: SO phóng to không tính lỗi"
+    },
     "expect": "fail",
     "expect_codes": [
       "BACKGROUND_REDRAW_INCOMPLETE"
@@ -996,8 +1048,36 @@
       "path": "corpus:AS98/ui_art/as98",
       "sha256": null
     },
-    "params": {},
+    "params": {
+      "background_min_canvas_ratio": 0.9,
+      "decision": "SX-088; N5: SO phóng to không tính lỗi"
+    },
     "expect": "pass",
     "evidence": "AS98 briefs/export.json background=\"image\"; delivery_report revision ghi \"Existing Results background embedded unchanged\"."
+  },
+  {
+    "id": "DLV-011",
+    "title": "Kit AS39 Main Menu: brief quality_required=true, psd_report verified=true nhưng không có bằng chứng QA đo được",
+    "rules": [
+      "SX-143",
+      "SX-049",
+      "SX-130",
+      "SX-133"
+    ],
+    "origin": "Audit P03/P09; N9 (cờ tự khai không thay được report QA)",
+    "gate": "delivery.qa_evidence",
+    "input": {
+      "kind": "kit",
+      "path": "corpus:AS39/ui_art/hungry_worm",
+      "sha256": null
+    },
+    "params": {
+      "decision": "N9: kiểm tra chất lượng luôn bắt buộc; cờ verified/quality_required không được tính"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "QA_EVIDENCE_MISSING"
+    ],
+    "evidence": "briefs/export.json quality_required=true; export/psd_report.json main_menu__v1 có verified=true, reopened=true, fidelity.regions (full_screen 0.972, spin_panel 0.916...) theo vùng tự chọn, không có số theo component và không có khóa editability; delivery_report giao export/delivery/PSD/main_menu__v1.psd (sha256 444a27e3... trùng psd_sha256). Đọc 04/12."
   }
 ]
