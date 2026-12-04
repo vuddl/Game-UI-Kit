@@ -146,7 +146,7 @@ from . import _cut_edges as CE
 from . import _fidelity as F
 
 PSD_FORMATS = ("screen_psd", "components_psd")
-SPRITE_FORMATS = ("ui_kit",)
+SPRITE_FORMATS = ("ui_kit", "sprites_png")     # sprites_png: the same sprites without the assembled demo (K1, D4)
 KNOWN_FORMATS = PSD_FORMATS + SPRITE_FORMATS
 REPORT_NAMES = ("psd_report", "delivery_report", "brief", "fidelity_report", "sprite_report")
 PSD_EXT = (".psd", ".psb")
@@ -243,7 +243,11 @@ class Ctx:
 
     def listed_files(self) -> list[str] | None:
         files = (self.delivery or {}).get("files") if isinstance(self.delivery, dict) else None
-        return [E.Kit.norm(f) for f in files if isinstance(f, str)] if isinstance(files, list) else None
+        if not isinstance(files, list):
+            return None
+        # an entry is a path, or {"path", "sha256", ...} (gui.delivery_report/2, design 3.5.10)
+        names = [f if isinstance(f, str) else f.get("path") if isinstance(f, dict) else None for f in files]
+        return [E.Kit.norm(f) for f in names if isinstance(f, str)]
 
     def delivery_listing(self) -> dict:
         """B5: delivered files not in the report list, listed files not delivered."""
@@ -1371,7 +1375,10 @@ def _review_ok(ctx: Ctx, e: dict, pixel_hashes: set[str]) -> tuple[bool, str]:
     """A visual review counts only as a record bound to the preview image that
     was looked at: visual_review {preview {path, sha256}, reviewed_at,
     sprite_sha256?}. The preview must exist with that sha256; when the record
-    names the sprite's sha256 it must be the current pixels."""
+    names the sprite's sha256 it must be the current pixels.
+    A kit with an approval ledger (v2) also needs `approval_id`: the signed
+    sprite_review answer that showed this preview and binds these bytes
+    (gates/sprite_review.signed_review, review 3 S4)."""
     vr = e.get("visual_review")
     if not isinstance(vr, dict):
         return False, "no visual_review record (a boolean is not a review)"
@@ -1383,6 +1390,15 @@ def _review_ok(ctx: Ctx, e: dict, pixel_hashes: set[str]) -> tuple[bool, str]:
     s = vr.get("sprite_sha256")
     if s and s not in pixel_hashes:
         return False, "review was of other pixels"
+    from ..ask import approvals as AP
+
+    if ctx.kit is not None and AP.is_ledger_kit(ctx.kit.root):
+        # v2 kit (review 3, S4): the review must be the user's signed answer on a review page.
+        from .sprite_review import signed_review
+
+        ok, why, _ = signed_review(ctx.kit.root, e, pixel_hashes)
+        if not ok:
+            return False, why
     return True, "ok"
 
 

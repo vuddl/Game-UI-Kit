@@ -1,0 +1,274 @@
+"""E9 assemble (design 3.3, 6.2): put every screen back together from the sprites and
+live text, and measure it against the approved image, component by component.
+
+The layout is derived from the plan (nobody draws boxes again). Gates, all
+through the runner: sprite.nineslice_approved (a 9-slice that the user has not
+approved cannot be used, S1), composite.popup_backdrop (T5 / N13) when the
+plan has a backdrop, composite.region_fidelity (M1 / M2, cut edges),
+layout.same_component_same_size (N8). layout.ads_reserved is not run: an
+export plan carries no ad placement to check.
+
+One verdict per component, every check together: `block` (a cut edge, missing
+or added content, below the floor) is never shown to the user as "please
+look" — the component goes back to masters (K8); `review` is listed for the
+sprite review page; `pass`.
+A screen with a component that K8 stopped is not assembled and not delivered
+(Đ6); it is listed with the reason.
+"""
+
+from __future__ import annotations
+
+import io as _io
+
+from ..gates import data_export as G
+from ..kit import io, paths
+from ..kit.errors import EXIT_GATE, GuiError
+from ..layout import model as LM
+from ..layout import render as LR
+from ..policy import policy as P
+from ..runner import retry, specs
+from ..runner.run_gate import run_gate
+from ..state import machine, store
+from . import masters as M
+
+WORK = "export/work/assemble"
+_REGION_CODES = ("CUT_EDGE", "REGION_CONTENT_MISSING", "REGION_CONTENT_ADDED", "REGION_MISALIGNED")
+
+
+def deliverable(plan: dict, units: dict) -> tuple[list[str], list[dict]]:
+    """(layouts whose every component has a sprite, the others with the reason)."""
+    ok, out = [], []
+    for layout, target in plan["targets"].items():
+        bad = []
+        for cid, comp in plan["components"].items():
+            if comp["role"] in specs.NO_SPRITE_ROLES or layout not in specs.layouts_of(comp):
+                continue
+            src = specs.source_of(plan, cid)
+            unit = units.get(src) or {}
+            if unit.get("status") != "passed":
+                bad.append({"component": cid, "status": unit.get("status", "pending"),
+                            "codes": unit.get("stopped_because") or [], "attempts": retry.history(unit)})
+        if bad:
+            out.append({"layout": layout, "screen": target["screen"], "components": bad,
+                        "reason": "Component không đạt sau các lần thử (K8): " + ", ".join(
+                            f"{b['component']} ({', '.join(b['codes']) or b['status']})" for b in bad)})
+        else:
+            ok.append(layout)
+    return ok, out
+
+
+def _png(im) -> bytes:
+    buf = _io.BytesIO()
+    im.save(buf, "PNG")
+    return buf.getvalue()
+
+
+def _background(kit: paths.Kit, plan: dict, layout: str) -> tuple[dict, dict[str, bytes], str | None]:
+    """(layout background, files to write, parent path for the backdrop gate)."""
+    from PIL import Image
+
+    planned = LM.backdrop_of(plan, layout)
+    target = plan["targets"][layout]
+    if planned is None:
+        boxes = [p["box"] for c in plan["components"].values() for p in c["placements"] if p["layout"] == layout]
+        with Image.open(kit.path(target["image"])) as demo:
+            return {"kind": "flat", "color": LR.flat_ground(demo, boxes),
+                    "note": "nền phẳng để đo, không phải sprite giao"}, {}, None
+    cid, comp = planned
+    master = comp["master"]
+    parent = plan["targets"][master["parent_layout"]]["image"] if master.get("parent_layout") else master["parent"]["path"]
+    with Image.open(kit.path(parent)) as im:
+        data = _png(LR.backdrop(im))
+    rel = f"backgrounds/{cid}__{layout}.png"
+    pol = P.load()
+    return ({"kind": "backdrop", "component": cid, "file": rel, "sha256": io.sha256_bytes(data),
+             "parent": {"path": parent, "sha256": kit.sha(parent)},
+             "dim_opacity": pol.value(LR.BACKDROP_GATE, "dim_opacity"),
+             "dim_color": pol.value(LR.BACKDROP_GATE, "dim_color"), "blur": 0}, {rel: data}, parent)
+
+
+def _codes_of(reasons: list[str]) -> list[str]:
+    return list(dict.fromkeys(r.split(":", 1)[0].strip() for r in reasons if r.split(":", 1)[0].strip() in _REGION_CODES))
+
+
+def run(kit: paths.Kit) -> dict:
+    state = store.load(kit)
+    run_ = machine._active_run(state, "export")
+    machine.require_stage(run_, "export", "assemble")
+    plan = kit.read_json(paths.PLAN, "gui.plan/2")
+    manifest = kit.read_json(paths.MANIFEST, "gui.manifest/2")
+    units = M.units_of(run_)
+    layouts, not_delivered = deliverable(plan, units)
+
+    def blocked(code: str, message: str, codes: list[str], **more):
+        machine.set_stage(kit, "export", "assemble", "blocked", reason=message,
+                          extra={"codes": codes, "problems": more.get("problems") or []}, step_text=message)
+        return GuiError(code, message, EXIT_GATE, codes=codes, **more)
+
+    if not layouts:
+        raise blocked("NOTHING_DELIVERABLE", "Không còn màn nào đủ sprite để ghép và giao.", ["NOTHING_DELIVERABLE"],
+                      not_delivered=not_delivered)
+    r = run_gate("sprite.nineslice_approved", {"kind": "kit", "path": kit.root})
+    if not r.ok:
+        raise blocked("NINESLICE_NOT_APPROVED", "Có 9-slice chưa được người dùng duyệt nên chưa được dùng (S1).",
+                      r.codes, problems=[{"gate": r.gate, "elements": r.details.get("elements"),
+                                          "used_in_layouts": r.details.get("used_in_layouts")}],
+                      fix="Gọi `export next`: trang duyệt 9-slice phải được người dùng trả lời trước.")
+
+    report = {"schema": "gui.assemble/2", "run_id": run_["run_id"], "layouts": {}, "components": {},
+              "not_delivered": not_delivered, "policy_sha256": P.load().sha256}
+    writes: dict[str, bytes] = {}
+    docs: dict[str, dict] = {}
+    parents: dict[str, str] = {}
+    for layout in layouts:
+        bg, files, parent = _background(kit, plan, layout)
+        writes.update(files)
+        if parent:
+            parents[layout] = parent
+        docs[layout] = LM.build(plan, layout, manifest, bg, run_["run_id"])
+    deletes = [f"{paths.MOCKUPS_DIR}/{d['layout']}.json" for d in not_delivered] + [
+        f"{paths.MOCKUPS_DIR}/render/{d['layout']}.png" for d in not_delivered]
+
+    def write_bg(tx: store.Tx) -> None:
+        for rel in deletes:
+            tx.delete(rel)
+        for rel, data in writes.items():
+            if kit.sha(rel) != io.sha256_bytes(data):
+                tx.write_bytes(rel, data)
+
+    store.update(kit, write_bg, "export.assemble.background", "export")
+    renders: dict[str, bytes] = {}
+    infos = {}
+    for layout, doc in docs.items():
+        image, infos[layout] = LR.render(kit, doc, manifest)
+        renders[layout] = _png(image)
+
+    work: dict[str, bytes] = {}               # box lists for layout.same_component_same_size (fixed components only)
+    same_size: dict[tuple[str, str], str] = {}
+    for layout, doc in docs.items():
+        for cid in dict.fromkeys(i["component"] for i in doc["items"]):
+            boxes = {i["name"]: [i["x"], i["y"], i["w"], i["h"]] for i in doc["items"] if i["component"] == cid}
+            if len(boxes) >= 2 and not G.axes_of(plan["components"][cid]):
+                same_size[(layout, cid)] = rel = f"{WORK}/{layout}/{cid}.boxes.json"
+                work[rel] = io.json_bytes({"layout": layout, "component": cid, "boxes": boxes})
+
+    def write(tx: store.Tx) -> None:
+        for layout, doc in docs.items():
+            tx.write_json(f"{paths.MOCKUPS_DIR}/{layout}.json", doc)
+            tx.write_bytes(f"{paths.MOCKUPS_DIR}/render/{layout}.png", renders[layout])
+        for rel, data in work.items():
+            if kit.sha(rel) != io.sha256_bytes(data):
+                tx.write_bytes(rel, data)
+
+    store.update(kit, write, "export.assemble.render", "export")
+
+    problems: list[dict] = []                 # layout-level: the plan or a derived file is wrong, a retry cannot fix it
+    comp_codes: dict[str, list[str]] = {}
+    for layout, doc in docs.items():
+        target = plan["targets"][layout]
+        lay_rel, ren_rel = f"{paths.MOCKUPS_DIR}/{layout}.json", f"{paths.MOCKUPS_DIR}/render/{layout}.png"
+        row = {"screen": target["screen"], "layout_file": {"path": lay_rel, "sha256": kit.sha(lay_rel)},
+               "render": {"path": ren_rel, "sha256": kit.sha(ren_rel)},
+               "target": {"path": target["image"], "sha256": target["sha256"]},
+               "background": doc["background"], "texts": infos[layout]["texts"], "gates": [], "regions": {},
+               "components": {}}
+        report["layouts"][layout] = row
+        if infos[layout]["missing"]:
+            problems.append({"layout": layout, "codes": ["SPRITE_MISSING"], "items": infos[layout]["missing"]})
+        if layout in parents:
+            g = run_gate("composite.popup_backdrop", {"kind": "pair", "path": [kit.path(doc["background"]["file"]),
+                                                                              kit.path(parents[layout])]})
+            row["gates"].append(g.summary())
+            if not g.ok:
+                problems.append({"layout": layout, "gate": g.gate, "codes": g.codes,
+                                 "fix": "Backdrop phải là đúng ảnh parent đã duyệt, cùng kích thước với màn popup."})
+        g = run_gate("composite.region_fidelity",
+                     {"kind": "pair", "path": [kit.path(ren_rel), kit.path(target["image"])], "layout": layout,
+                      "context": {"layout": kit.path(lay_rel), "brief": kit.path(paths.BRIEF_EXPORT)}})
+        row["gates"].append(g.summary())
+        verdicts = g.details.get("region_verdicts")
+        if verdicts is None:
+            problems.append({"layout": layout, "gate": g.gate, "codes": g.codes})
+            verdicts = {}
+        row["fidelity"] = g.details.get("fidelity")
+        measures = g.details.get("regions") or {}
+        by_comp: dict[str, list[str]] = {}
+        for item in doc["items"]:
+            by_comp.setdefault(item["component"], []).append(item["name"])
+        for cid, names in by_comp.items():
+            regs = {}
+            for name in names:
+                v = verdicts.get(name) or {"verdict": "pass", "reasons": []}
+                m = measures.get(name) or {}
+                regs[name] = {"verdict": v["verdict"], "reasons": v["reasons"], "ssim": m.get("ssim"),
+                              "delta_e": m.get("delta_e"), "box": m.get("box"),
+                              "measured": name in measures}
+                row["regions"][name] = regs[name]
+            reasons = [r for x in regs.values() for r in x["reasons"]]
+            verdict = ("block" if any(x["verdict"] == "block" for x in regs.values())
+                       else "review" if any(x["verdict"] == "review" for x in regs.values()) else "pass")
+            codes = _codes_of(reasons) if verdict == "block" else []
+            if (layout, cid) in same_size:
+                rel = same_size[(layout, cid)]
+                s = run_gate("layout.same_component_same_size", {"kind": "json", "path": kit.path(rel)},
+                             facts={"boxes_key": "boxes"})
+                row["gates"].append({**s.summary(), "component": cid})
+                if not s.ok:
+                    problems.append({"layout": layout, "gate": s.gate, "codes": s.codes, "component": cid,
+                                     "mismatched": s.details.get("mismatched"),
+                                     "fix": "Các chỗ đặt của một component phải cùng kích thước: sửa box trong plan."})
+            row["components"][cid] = {"verdict": verdict, "reasons": reasons, "codes": codes, "regions": regs}
+            src = specs.source_of(plan, cid)
+            agg = report["components"].setdefault(src, {"verdict": "pass", "codes": [], "layouts": {}})
+            agg["layouts"][layout] = {"verdict": verdict, "reasons": reasons,
+                                      "ssim": min((x["ssim"] for x in regs.values() if x["ssim"] is not None), default=None),
+                                      "delta_e": max((x["delta_e"] for x in regs.values() if x["delta_e"] is not None),
+                                                     default=None)}
+            if verdict == "block":
+                agg["verdict"] = "block"
+                agg["codes"] = list(dict.fromkeys(agg["codes"] + (codes or ["REGION_BLOCKED"])))
+                comp_codes[src] = agg["codes"]
+            elif verdict == "review" and agg["verdict"] == "pass":
+                agg["verdict"] = "review"
+        row["blocked"] = sorted(c for c, v in row["components"].items() if v["verdict"] == "block")
+        row["needs_review"] = sorted(c for c, v in row["components"].items() if v["verdict"] == "review")
+
+    status: dict[str, str] = {}
+
+    def record(tx: store.Tx) -> None:
+        r_ = tx.state["runs"]["export"]
+        us = M.units_of(r_)
+        for cid, codes in comp_codes.items():
+            status[cid] = retry.fail(us[cid], codes, "assemble")
+        tx.write_json(paths.ASSEMBLE_REPORT, report)
+        if comp_codes:
+            machine.reopen(r_, "export", "masters", "component bị chặn khi ghép: " + ", ".join(sorted(comp_codes)))
+            r_["step"] = "component bị chặn khi ghép, làm lại theo K8"
+
+    store.update(kit, record, "export.assemble", "export")
+    summary = {"layouts": {name: {"blocked": row["blocked"], "needs_review": row["needs_review"],
+                                  "render": row["render"]["path"]} for name, row in report["layouts"].items()},
+               "not_delivered": [{"layout": d["layout"], "reason": d["reason"]} for d in not_delivered],
+               "report": paths.ASSEMBLE_REPORT}
+    if comp_codes:
+        units = M.units_of(store.load(kit)["runs"]["export"])
+        raise GuiError("ASSEMBLE_BLOCKED", "Component không đạt khi ghép lại so với demo (lỗi chặn, không đưa duyệt): "
+                       + ", ".join(f"{c} ({', '.join(v)})" for c, v in sorted(comp_codes.items())), EXIT_GATE,
+                       codes=sorted({c for v in comp_codes.values() for c in v}),
+                       blocked={c: {"codes": v, "status": status.get(c), "attempts_left": retry.left(units.get(c))}
+                                for c, v in comp_codes.items()}, **summary,
+                       fix="Gọi `export next`: component bị chặn được làm lại theo K8.")
+    if problems:
+        codes = sorted({c for p in problems for c in p["codes"]})
+        raise blocked("ASSEMBLE_BLOCKED", "Bản ghép chưa đạt: " + ", ".join(codes), codes, problems=problems, **summary)
+    used = sorted({i["element"] for d in docs.values() for i in d["items"]})
+    inputs = [paths.PLAN, paths.MANIFEST] + [manifest["elements"][k]["file"] for k in used] + sorted(
+        {plan["targets"][name]["image"] for name in docs} | set(parents.values()))
+    outputs = [paths.ASSEMBLE_REPORT] + [f"{paths.MOCKUPS_DIR}/{name}.json" for name in docs] + [
+        f"{paths.MOCKUPS_DIR}/render/{name}.png" for name in docs] + sorted(writes)
+    review = sorted(c for c, v in report["components"].items() if v["verdict"] == "review")
+    machine.set_stage(kit, "export", "assemble", "passed", inputs=inputs, outputs=outputs,
+                      extra={"layouts": sorted(docs), "needs_review": review,
+                             "not_delivered": [d["layout"] for d in not_delivered]},
+                      step_text=f"đã ghép {len(docs)} màn; {len(review)} component cần người dùng xem")
+    return {**summary, "needs_review": review}

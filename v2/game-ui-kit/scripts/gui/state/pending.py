@@ -172,11 +172,14 @@ def open_form(kit, *, form: str, page_id: str, url: str, text: str, blocks: dict
 
 
 def close_page(kit, page_id: str, status: str, *, answer=None, evidence=None,
-               files: dict[str, bytes] | None = None) -> dict | None:
+               files: dict[str, bytes] | None = None, created: list[str] | None = None) -> dict | None:
     """FOR THE FORM / REVIEW SERVER: the user submitted (`answered`) or closed
     (`cancelled`) the page. Only when the record still belongs to `page_id` and
     waits; otherwise nothing changes and None is returned. `files` (kit path ->
-    bytes, e.g. the brief of a form) are written in the same journalled write."""
+    bytes, e.g. the brief of a form) are written in the same journalled write.
+    `created` are kit files the page itself stored while it was open (the images
+    attached to a form): they are entered in the journal of this write as created
+    by it, so `reset` removes them with the run."""
     kit = _kit(kit)
     if status not in ("answered", "cancelled"):
         raise GuiError("QUESTION_STATUS_INVALID", f"Trạng thái không hợp lệ: {status}")
@@ -191,6 +194,10 @@ def close_page(kit, page_id: str, status: str, *, answer=None, evidence=None,
             return None
         for rel, data in (files or {}).items():
             tx.write_bytes(rel, data)
+        for rel in dict.fromkeys(created or []):
+            sha = kit.sha(rel)
+            if sha is not None and not rel.startswith((".gui/", "approvals/")):
+                tx.files.append({"path": rel, "before": None, "after": sha})
         q.update(status=status, answer=answer, evidence=evidence, closed=io.now())
         return dict(q)
 

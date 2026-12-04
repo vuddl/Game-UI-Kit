@@ -17,7 +17,7 @@ runs quality_gate too (same spec, params) and fails with QUALITY_GATE_FAILED
 when it fails; data.export_quality_report passes exactly when quality_gate
 passes. A runner may call any of them; it should still run both delivery gates
 to get every code.
-Formats other than screen_psd / components_psd / ui_kit cannot be verified
+Formats other than screen_psd / components_psd / ui_kit / sprites_png cannot be verified
 yet and fail closed (UNSUPPORTED_FORMAT_UNVERIFIED).
 
 What a valid QA report looks like (kit mode, per delivered PSD layout):

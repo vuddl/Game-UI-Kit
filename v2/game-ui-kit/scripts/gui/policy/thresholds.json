@@ -69,7 +69,9 @@
   "flow.single_question_record": "",
   "flow.state_consistent": "lát 2; không có param",
   "data.brief_schema": "lát 4 (E2): brief export đúng gui.brief.export/2; gate tự đọc brief và ảnh nguồn",
-  "data.component_plan": "lát 4 (E4): kế hoạch component (K3/M4, S2/N4, S3/N3, SX-051/052/055); gate tự đọc brief, plan, ảnh nguồn"
+  "data.component_plan": "lát 4 (E4): kế hoạch component (K3/M4, S2/N4, S3/N3, SX-051/052/055); gate tự đọc brief, plan, ảnh nguồn",
+  "flow.retry_budget": "lát 5 (K8): mỗi unit tối đa 3 lần thử; lần 2 cùng cách, lần 3 đổi cách, rồi dừng",
+  "sprite.visual_review_signed": "lát 6 (R3-S4, M3): duyệt sprite bằng mắt chỉ tính khi trỏ bản ghi duyệt có chữ ký; không có param"
  },
  "thresholds": [
   {
@@ -2826,6 +2828,121 @@
    "status": "unconfirmed",
    "decision": "M7",
    "note": "crop nhỏ hơn số này không so pHash"
+  },
+  {
+   "id": "K8.flow.retry_budget.max_attempts",
+   "gate": "flow.retry_budget",
+   "param": "max_attempts",
+   "value": 3,
+   "rule": "max",
+   "status": "decided",
+   "decision": "K8"
+  },
+  {
+   "id": "K8.flow.retry_budget.same_method_attempts",
+   "gate": "flow.retry_budget",
+   "param": "same_method_attempts",
+   "value": 2,
+   "rule": "exact",
+   "status": "decided",
+   "decision": "K8"
   }
- ]
+ ],
+ "runner": {
+  "slice.key_tolerance": {
+   "value": 24,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "khoảng cách màu tới màu nền khóa vẫn tính là nền (bản cũ: 24)"
+  },
+  "slice.min_flat_share": {
+   "value": 0.9,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "tỷ lệ viền ảnh phải cùng một màu để coi là nền khóa (bản cũ: 0.9)"
+  },
+  "slice.gap_px": {
+   "value": 6,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "các phần cách nhau dưới số px này thuộc cùng một sprite khi cắt sheet (bản cũ: 6)"
+  },
+  "slice.min_area_px": {
+   "value": 64,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "vùng nhỏ hơn số px này trên sheet là rác, không phải sprite (bản cũ: 64)"
+  },
+  "normalize.aspect_snap_ratio": {
+   "value": 0.06,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "master lệch tỷ lệ so với chỗ đặt trong mức này thì ép khít chỗ đặt; lệch hơn thì giữ tỷ lệ và để cổng kích thước xét"
+  },
+  "nineslice.band_tolerance": {
+   "value": 8,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "chênh lệch giữa hai dòng kề nhau vẫn coi là dải đồng đều (bản cũ: 8)"
+  },
+  "nineslice.band_min_share": {
+   "value": 0.08,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "dải giãn tối thiểu so với cạnh (bản cũ: 0.08)"
+  },
+  "nineslice.center_keep_px": {
+   "value": 8,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "số px giữ lại ở giữa sau khi thu gọn (phải <= M5 32 px)"
+  },
+  "nineslice.band_inset_px": {
+   "value": 2,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "lùi vào trong dải giãn mỗi bên để border ôm trọn phần chuyển tiếp"
+  },
+  "retry.alternate": {
+   "value": {
+    "gen_sheet": "gen_single",
+    "gen_single": "gen_sheet",
+    "reuse": "gen_single",
+    "crop_clean": "gen_single"
+   },
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "K8 lần 3: cách làm thay thế cho từng cách làm"
+  },
+  "request.cell_gap_px": {
+   "value": 48,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "khoảng trống tối thiểu giữa các phần tử trên sheet (ghi trong prompt)"
+  },
+  "layout.native_paste_max_px": {
+   "value": 3,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "sprite lệch chỗ đặt không quá số px này (phần đệm chia hết 4) thì dán nguyên kích thước, không resample"
+  },
+  "layout.text_size_ratio": {
+   "value": 0.45,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "cỡ chữ mặc định so với chiều cao ô chữ khi plan không ghi"
+  },
+  "layout.text_fit_ratio": {
+   "value": 0.9,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "chữ được thu nhỏ để nằm trong tỷ lệ này của ô chữ"
+  },
+  "review.sheet_cell_px": {
+   "value": 160,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "ô tối đa của mỗi sprite trên bảng sprite của trang duyệt"
+  }
+ }
 }

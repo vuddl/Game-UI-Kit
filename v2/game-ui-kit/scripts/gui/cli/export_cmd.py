@@ -1,4 +1,5 @@
-"""export next | add-source | prepare | plan (design 4.1, 6.2). `begin` / `done` live in run_cmd.
+"""export next | add-source | prepare | plan | add-image | sprites | assemble | redo | package | report
+(design 4.1, 6.2). `begin` / `done` live in run_cmd.
 
 These are the business commands of the first export stages. Each records the
 result of its own stage; there is no command that sets a stage.
@@ -6,7 +7,7 @@ result of its own stage; there is no command that sets a stage.
 
 from __future__ import annotations
 
-from ..kit.errors import EXIT_OK
+from ..kit.errors import EXIT_GATE, EXIT_OK
 from ..kit import paths
 
 
@@ -25,6 +26,30 @@ def extend(sub, common) -> None:
     common(p)
     p.add_argument("--from", dest="source", default=paths.PLAN_DRAFT, help="file nháp trong drafts/")
     p.set_defaults(handler=plan)
+    p = sub.add_parser("add-image", help="nộp ảnh vừa gen cho một yêu cầu ảnh đang mở")
+    common(p)
+    p.add_argument("--request", required=True, help="mã yêu cầu trong action generate")
+    p.add_argument("--file", required=True, help="ảnh image_gen vừa tạo")
+    p.add_argument("--names", help="tên component theo thứ tự đọc trên ảnh, cách nhau dấu phẩy (khi khác thứ tự yêu cầu)")
+    p.set_defaults(handler=add_image)
+    p = sub.add_parser("sprites", help="cắt, chuẩn hóa sprite, đề xuất 9-slice, chạy cổng sprite")
+    common(p)
+    p.set_defaults(handler=sprites)
+    p = sub.add_parser("assemble", help="ghép lại từng màn từ sprite và đo so với demo")
+    common(p)
+    p.set_defaults(handler=assemble)
+    p = sub.add_parser("redo", help="làm lại component người dùng từ chối trên trang duyệt sprite")
+    common(p)
+    p.add_argument("--component", required=True, action="append", help="id component (lặp lại được)")
+    p.add_argument("--note", required=True, help="lời người dùng")
+    p.set_defaults(handler=redo)
+    p = sub.add_parser("package", help="dựng gói giao và chạy cổng delivery")
+    common(p)
+    p.add_argument("--force", action="store_true", help="thay bản giao cũ (chỉ khi người dùng yêu cầu)")
+    p.set_defaults(handler=package)
+    p = sub.add_parser("report", help="in báo cáo tiếng Việt của bản giao")
+    common(p)
+    p.set_defaults(handler=report)
 
 
 def next_(args):
@@ -66,3 +91,71 @@ def plan(args):
     return {"ok": True, "stage": "plan", **out, "then": flow.cmd(kit, "export next"),
             "message": f"Kế hoạch đạt: {out['summary']['components']} component, "
                        f"{out['summary']['image_gen_total']} ảnh sẽ gen. Gọi `export next` để mở trang duyệt."}, EXIT_OK
+
+
+def add_image(args):
+    from . import open_kit
+    from ..export import flow, masters
+
+    kit = open_kit(args)
+    names = [n.strip() for n in args.names.split(",") if n.strip()] if args.names else None
+    out = masters.add_image(kit, args.request, args.file, names)
+    ok = not out["codes"]
+    message = (f"Đã nhận ảnh cho {args.request} và cắt được {len(out['components'])} master. " if ok else
+               f"Đã nhận ảnh cho {args.request} nhưng không cắt được ({', '.join(out['codes'])}); lần thử này đã tính. ")
+    return {"ok": ok, "stage": "masters", **out, "then": flow.cmd(kit, "export next"),
+            "message": message + f"Ảnh đã dùng: {out['budget']['used']}/{out['budget']['approved_max'] + out['budget']['extra_granted']}. "
+                       "Gọi `export next`."}, EXIT_OK if ok else EXIT_GATE
+
+
+def sprites(args):
+    from . import open_kit
+    from ..export import flow, sprites as SP
+
+    kit = open_kit(args)
+    out = SP.run(kit)
+    return {"ok": True, "stage": "sprites", **out, "then": flow.cmd(kit, "export next"),
+            "message": f"{len(out['passed'])} sprite đã qua mọi cổng sprite. Gọi `export next`."}, EXIT_OK
+
+
+def assemble(args):
+    from . import open_kit
+    from ..export import assemble as A, flow
+
+    kit = open_kit(args)
+    out = A.run(kit)
+    return {"ok": True, "stage": "assemble", **out, "then": flow.cmd(kit, "export next"),
+            "message": f"Đã ghép {len(out['layouts'])} màn; {len(out['needs_review'])} component cần người dùng xem. "
+                       "Gọi `export next`."}, EXIT_OK
+
+
+def redo(args):
+    from . import open_kit
+    from ..export import flow
+
+    kit = open_kit(args)
+    out = flow.redo(kit, args.component, args.note)
+    return {"ok": True, "stage": "sprite_review", **out, "then": flow.cmd(kit, "export next"),
+            "message": "Đã đưa " + ", ".join(out["components"]) + " về làm lại theo lời người dùng. Gọi `export next`."}, EXIT_OK
+
+
+def package(args):
+    from . import open_kit
+    from ..export import flow, package as PK
+
+    kit = open_kit(args)
+    out = PK.package(kit, args.force)
+    message = f"Đã đóng gói {out['sprites']} sprite ({out['files']} file) vào {out['delivery']}; mọi cổng delivery đạt."
+    if out["not_delivered"]:
+        message += f" {len(out['not_delivered'])} màn KHÔNG được giao (xem not_delivered)."
+    return {"ok": True, "stage": "package", **out, "then": flow.cmd(kit, "export next"),
+            "message": message + " Gọi `export next`."}, EXIT_OK
+
+
+def report(args):
+    from . import open_kit
+    from ..export import report as R
+
+    kit = open_kit(args)
+    return {"ok": True, "report": paths.REPORT_TEXT, "text": R.text(kit),
+            "message": "Đọc nguyên văn `text` cho người dùng."}, EXIT_OK

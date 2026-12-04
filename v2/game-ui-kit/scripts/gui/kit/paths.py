@@ -26,6 +26,22 @@ PLAN = "components/plan.json"
 PLAN_DRAFT = "drafts/plan.json"                 # written by the model, imported by `export plan`
 PLAN_REVIEW = "export/plan_review.json"         # stage plan_review: which approvals passed it
 LEDGER = "approvals/ledger.jsonl"
+REQUESTS_DIR = "export/requests"                # image requests for the model (design 6.3)
+GEN_DIR = "components/gen"                      # images the model handed in with `export add-image`
+MASTERS_DIR = "components/masters"
+MASTERS = "components/masters.json"             # stage masters: which image every component is cut from
+NINESLICE_DIR = "components/nineslice"          # 9-slice previews at the smallest / largest real placement
+MANIFEST = "manifest.json"
+ELEMENTS_DIR = "elements"
+SPRITE_QA = "export/sprite_qa.json"             # stage sprites: gate results per component (script QA)
+NINESLICE_REVIEW = "export/nineslice_review.json"
+MOCKUPS_DIR = "mockups"
+ASSEMBLE_REPORT = "export/assemble_report.json"
+SPRITE_REPORT = "export/sprite_quality_report.json"   # read by the delivery gates
+DELIVERY_DIR = "export/delivery"
+DELIVERY_REPORT = "export/delivery_report.json"
+REPORT_TEXT = "export/report.md"
+SPRITE_FORMATS = ("sprites_png", "ui_kit")      # what this skill version can deliver (PSD, zip: later slices)
 
 
 def home() -> Path:

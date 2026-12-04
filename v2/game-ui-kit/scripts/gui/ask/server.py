@@ -324,7 +324,9 @@ class Handler(BaseHTTPRequestHandler):
             files = {out: json_bytes(brief)}             # written with the answer, in one journalled write
             answer.update(out=out, submission_id=page.submission_id)
         question.close_page(srv.kit, srv.page_id, "answered", answer=answer,
-                            evidence={"channel": channel, "page_id": srv.page_id}, files=files)
+                            evidence={"channel": channel, "page_id": srv.page_id}, files=files,
+                            created=sorted(p for p in paths_in(brief) if p.startswith("inputs/"))
+                            if brief is not None else None)
         if brief is not None:
             page.uploads.cleanup(paths_in(brief))        # attachments removed on the page are not kept
             page.uploads.clear_draft()

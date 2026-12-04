@@ -2,30 +2,62 @@
 
 `build(kit, stage)` returns the page spec (gui.review_page/2) the review
 server shows. Nobody hands it images or a question: what the user sees comes
-from the state, the plan and the files on disk. `decision(kit, run, stage)`
-reads the answer back from the signed ledger.
+from the state, the plan, the manifest and the files on disk. `decision(...)`
+reads the answers back from the signed ledger, for the files as they are NOW
+(an answer about other bytes counts as no answer).
 
-Slice 4 has one page, plan_review: per screen, the list of components with a
-crop of the approved target for each one, and the number of images that will
-be generated (Q3). The approval binds to the sha256 of components/plan.json.
+plan_review       per screen, the components with a crop of the approved target
+                  each, and the number of images that will be generated (Q3).
+nineslice_review  per stretchable sprite: the demo crop, the sprite and its 9-slice
+                  at the smallest and the largest real placement (S1). "Không dùng
+                  9-slice" makes the component a fixed sprite.
+sprite_review     the sprite table on a light and a dark ground, each assembled
+                  screen next to its demo, and one demo / assembled pair per component
+                  the measurement put in the review band. A blocked component is
+                  never on this page: it was sent back before (user, 04/12).
+Every image written for a page is journalled, so `reset` removes it.
 """
 
 from __future__ import annotations
 
+import io as _io
 from pathlib import Path
 
 from ..gates import data_export as G
 from ..kit import io, paths
+from ..policy import policy as P
+from ..runner import specs
 from ..state import stages as S
 from ..state import store
 
-STAGES = ("plan_review",)
+STAGES = ("plan_review", "nineslice_review", "sprite_review")
 WORK = "export/work/plan_review"
+WORK_NINE = "export/work/nineslice_review"
+WORK_SPRITES = "export/work/sprite_review"
 _COLORS = [(230, 60, 60), (40, 140, 230), (40, 170, 90), (230, 150, 30), (150, 80, 220), (20, 170, 170)]
 _MASTER = {"generate": "gen mới", "reuse": "dùng lại", "crop_clean": "cắt từ demo", "derived": "suy ra"}
 
 
-def _context(kit_root: Path, stage: str) -> tuple[paths.Kit, dict, dict, str]:
+def _png(image) -> bytes:
+    buf = _io.BytesIO()
+    image.save(buf, "PNG")
+    return buf.getvalue()
+
+
+def _commit(kit: paths.Kit, files: dict[str, bytes]) -> None:
+    """Write the images of a page through the journal (only the ones that changed)."""
+    todo = {rel: data for rel, data in files.items() if kit.sha(rel) != io.sha256_bytes(data)}
+    if not todo:
+        return
+
+    def mutate(tx: store.Tx) -> None:
+        for rel, data in todo.items():
+            tx.write_bytes(rel, data)
+
+    store.update(kit, mutate, "review.page", "export")
+
+
+def _run(kit_root: Path, stage: str) -> tuple[paths.Kit, dict]:
     if stage not in STAGES:
         raise ValueError(f"trang duyệt của stage {stage!r} chưa có trong bản này")
     kit = paths.Kit(kit_root)
@@ -33,13 +65,52 @@ def _context(kit_root: Path, stage: str) -> tuple[paths.Kit, dict, dict, str]:
     run = state["runs"].get("export")
     if state.get("current") != "export" or not run or run.get("status") != "active":
         raise ValueError("lệnh export chưa chạy")
-    st = (run.get("stages") or {}).get("plan") or {}
-    plan_sha = kit.sha(paths.PLAN)
-    recorded = next((o.get("sha256") for o in st.get("outputs") or [] if o.get("path") == paths.PLAN), None)
-    if st.get("status") != "passed" or plan_sha is None or plan_sha != recorded or S.find_stale(kit.root, "export", run):
-        raise ValueError("kế hoạch component chưa đạt hoặc đã đổi; gọi `export next`")
-    return kit, run, kit.read_json(paths.PLAN, "gui.plan/2"), plan_sha
+    if S.find_stale(kit.root, "export", run):
+        raise ValueError("đầu vào đã đổi; gọi `export next`")
+    first = next((n for n in S.order("export", run)
+                  if ((run.get("stages") or {}).get(n) or {}).get("status") not in ("passed", "skipped")), None)
+    if first != stage:
+        raise ValueError(f"chưa tới bước duyệt {stage} (đang ở {first}); gọi `export next`")
+    return kit, run
 
+
+def build(kit_root: Path, stage: str) -> dict:
+    kit, run = _run(Path(kit_root), stage)
+    files: dict[str, bytes] = {}
+    spec = {"plan_review": _plan_page, "nineslice_review": _nine_page, "sprite_review": _sprite_page}[stage](kit, run, files)
+    _commit(kit, files)
+    return spec
+
+
+def decision(kit: paths.Kit, run: dict, stage: str = "plan_review") -> dict:
+    return {"plan_review": plan_decision, "nineslice_review": nine_decision,
+            "sprite_review": sprite_decision}[stage](kit, run)
+
+
+def _answers(kit: paths.Kit, subs: list[dict]) -> dict:
+    """The record in force of every subject whose binds still match: {"ledger_ok", "ledger_codes",
+    "found": {subject id: record}, "notes": [rejections]}."""
+    from ..ask import approvals as AP
+
+    eff = AP.effective(kit.root)
+    found, notes = {}, []
+    for s in subs:
+        rec = eff["records"].get((s["kind"], s["type"], s["subject"]))
+        if rec is None or any((rec.get("binds") or {}).get(k) != v for k, v in s["binds"].items()):
+            continue
+        found[s["subject"]] = rec
+        if rec["answer"]["value"] != "approve":
+            notes.append({"subject": s["subject"], "type": s["type"], "layout": s.get("layout"),
+                          "component": s.get("component"), "note": rec["answer"].get("note"),
+                          "approval_id": rec["id"], "at": rec["at"]})
+    return {"ledger_ok": eff["ok"], "ledger_codes": eff["codes"], "found": found, "notes": notes}
+
+
+def _require(subs: list[dict]) -> list[dict]:
+    return [{"kind": s["kind"], "subject": s["subject"], "binds": s["binds"]} for s in subs]
+
+
+# ================================================================ plan_review
 
 def subjects(run: dict, plan: dict, plan_sha: str) -> list[dict]:
     """What the user must approve, and what data.approval_signed then requires."""
@@ -50,16 +121,6 @@ def subjects(run: dict, plan: dict, plan_sha: str) -> list[dict]:
         out.append({"kind": "production_plan", "subject": f"{run['run_id']}/{layout}", "type": "plan_layout",
                     "layout": layout, "binds": {"plan_sha256": plan_sha}})
     return out
-
-
-def _save(path: Path, image) -> None:
-    import io as _io
-
-    buf = _io.BytesIO()
-    image.save(buf, "PNG")
-    data = buf.getvalue()
-    if not path.is_file() or path.read_bytes() != data:
-        io.write_bytes(path, data)
 
 
 def _line(cid: str, c: dict, layout: str) -> str:
@@ -73,10 +134,11 @@ def _line(cid: str, c: dict, layout: str) -> str:
             + (f"  state: {', '.join(c['states'])}" if c.get("states") != ["normal"] else ""))
 
 
-def build(kit_root: Path, stage: str) -> dict:
+def _plan_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
     from PIL import Image, ImageDraw
 
-    kit, run, plan, plan_sha = _context(Path(kit_root), stage)
+    plan_sha = kit.sha(paths.PLAN)
+    plan = kit.read_json(paths.PLAN, "gui.plan/2")
     comps = plan["components"]
     work = f"{WORK}/{plan_sha[:12]}"
     subs = subjects(run, plan, plan_sha)
@@ -112,11 +174,11 @@ def build(kit_root: Path, stage: str) -> dict:
             x0, y0 = max(0, int(b[0])), max(0, int(b[1]))
             x1, y1 = min(demo.width, int(b[0] + b[2])), min(demo.height, int(b[1] + b[3]))
             rel = f"{work}/{layout}/{cid}.png"
-            _save(kit.writable(rel), demo.crop((x0, y0, max(x0 + 1, x1), max(y0 + 1, y1))))
+            files[rel] = _png(demo.crop((x0, y0, max(x0 + 1, x1), max(y0 + 1, y1))))
             crops.append({"role": "build", "path": rel, "label": f"{cid} ({c['role']})"})
             rows.append(_line(cid, c, layout))
         rel = f"{work}/{layout}/_overview.png"
-        _save(kit.writable(rel), marked)
+        files[rel] = _png(marked)
         demo.close()
         texts = [f"  \"{t.get('text')}\"" for t in plan.get("texts") or [] if isinstance(t, dict) and t.get("layout") == layout]
         items.append({"subject": {"type": sub["type"], "id": sub["subject"], "layout": layout, "screen": target["screen"]},
@@ -131,29 +193,240 @@ def build(kit_root: Path, stage: str) -> dict:
             "blocks": {"command": "export", "stage": "plan_review"}, "run_id": run["run_id"], "items": items}
 
 
-def decision(kit: paths.Kit, run: dict, stage: str = "plan_review") -> dict:
+def plan_decision(kit: paths.Kit, run: dict) -> dict:
     """{"status": "none" | "approved" | "rejected", "require", "notes", "plan_sha256", "image_gen_max"}
     from the ledger, for the plan as it is on disk NOW (an answer about another plan sha counts as none)."""
-    from ..ask import approvals as AP
-
     plan = kit.read_json(paths.PLAN, "gui.plan/2")
     plan_sha = kit.sha(paths.PLAN)
     subs = subjects(run, plan, plan_sha)
-    eff = AP.effective(kit.root)
-    out = {"status": "none", "plan_sha256": plan_sha, "image_gen_max": plan["image_gen_total"], "notes": [],
-           "require": [{"kind": s["kind"], "subject": s["subject"], "binds": s["binds"]} for s in subs],
-           "ledger_ok": eff["ok"], "ledger_codes": eff["codes"]}
-    found = []
-    for s in subs:
-        rec = eff["records"].get((s["kind"], s["type"], s["subject"]))
-        if rec is None or (rec.get("binds") or {}).get("plan_sha256") != plan_sha:
-            continue
-        found.append(rec)
-        if rec["answer"]["value"] != "approve":
-            out["notes"].append({"subject": s["subject"], "layout": s.get("layout"), "note": rec["answer"].get("note"),
-                                 "approval_id": rec["id"], "at": rec["at"]})
+    got = _answers(kit, subs)
+    out = {"status": "none", "plan_sha256": plan_sha, "image_gen_max": plan["image_gen_total"], "notes": got["notes"],
+           "require": _require(subs), "ledger_ok": got["ledger_ok"], "ledger_codes": got["ledger_codes"]}
     if out["notes"]:
         out["status"] = "rejected"
-    elif len(found) == len(subs):
+    elif len(got["found"]) == len(subs):
         out["status"] = "approved"
     return out
+
+
+# =========================================================== nineslice_review
+
+def nine_subjects(kit: paths.Kit, run: dict) -> list[dict]:
+    """One subject per element the manifest holds a 9-slice for; bound to the bytes of its canvas."""
+    manifest = kit.read_json_opt(paths.MANIFEST) or {"elements": {}}
+    out = []
+    for key, e in manifest["elements"].items():
+        ns = e.get("nine_slice")
+        if ns:
+            out.append({"kind": "nineslice", "type": "element", "subject": key, "component": e["component"],
+                        "binds": {"run_id": run["run_id"], "canvas_sha256": ns["canvas_sha256"],
+                                  "borders": [ns["left"], ns["right"], ns["top"], ns["bottom"]]}})
+    return out
+
+
+def nine_decision(kit: paths.Kit, run: dict) -> dict:
+    """{"status": "none" | "approved" | "rejected" (some refused: they become fixed sprites),
+    "undecided", "approved", "rejected", "require"}."""
+    subs = nine_subjects(kit, run)
+    got = _answers(kit, subs)
+    approved = [s for s in subs if s["subject"] in got["found"] and got["found"][s["subject"]]["answer"]["value"] == "approve"]
+    rejected = [n for n in got["notes"]]
+    undecided = [s["subject"] for s in subs if s["subject"] not in got["found"]]
+    status = "rejected" if rejected else "none" if undecided else "approved"
+    return {"status": status, "subjects": len(subs), "undecided": undecided, "rejected": rejected,
+            "approved": {s["subject"]: got["found"][s["subject"]]["id"] for s in approved},
+            "require": _require(approved), "ledger_ok": got["ledger_ok"], "ledger_codes": got["ledger_codes"]}
+
+
+def _nine_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
+    from PIL import Image
+
+    plan = kit.read_json(paths.PLAN, "gui.plan/2")
+    manifest = kit.read_json(paths.MANIFEST, "gui.manifest/2")
+    d = nine_decision(kit, run)
+    todo = [s for s in nine_subjects(kit, run) if s["subject"] in d["undecided"]]
+    if not todo:
+        raise ValueError("không còn 9-slice nào chờ duyệt; gọi `export next`")
+    items = []
+    for s in todo:
+        e = manifest["elements"][s["subject"]]
+        ns, cid = e["nine_slice"], e["component"]
+        comp = plan["components"][cid]
+        place = max(comp["placements"], key=lambda p: p["box"][2] * p["box"][3])
+        target = plan["targets"][place["layout"]]
+        with Image.open(kit.path(target["image"])) as demo:
+            x, y, w, h = (int(round(v)) for v in place["box"])
+            crop = demo.convert("RGB").crop((max(0, x), max(0, y), min(demo.width, x + w), min(demo.height, y + h)))
+        rel = f"{WORK_NINE}/{ns['canvas_sha256'][:12]}/{cid}__demo.png"
+        files[rel] = _png(crop)
+        sizes = ns.get("preview_sizes") or {}
+        lo, hi = sizes.get("min") or ["?", "?"], sizes.get("max") or ["?", "?"]
+        items.append({
+            "subject": {"type": "element", "id": s["subject"]}, "title": f"{cid} ({comp['role']})",
+            "binds": s["binds"], "question": f"Dùng 9-slice cho {cid}?",
+            "text": (f"Sprite gọn: {e['width']}×{e['height']} px. Border giữ nguyên: trái {ns['left']}, phải {ns['right']}, "
+                     f"trên {ns['top']}, dưới {ns['bottom']} px.\nTrong các màn, component này co giãn từ "
+                     f"{lo[0]}×{lo[1]} đến {hi[0]}×{hi[1]} px."),
+            "images": [{"role": "demo", "path": rel, "label": f"Demo ({place['layout']})"},
+                       {"role": "build", "path": e["file"], "label": f"Sprite gọn {e['width']}×{e['height']}"},
+                       {"role": "build", "path": ns["preview"]["min"], "label": f"Cỡ nhỏ nhất {lo[0]}×{lo[1]}"},
+                       {"role": "build", "path": ns["preview"]["max"], "label": f"Cỡ lớn nhất {hi[0]}×{hi[1]}"}],
+            "reject_label": "Không dùng 9-slice"})
+    return {"schema": "gui.review_page/2", "kind": "nineslice", "title": "Duyệt 9-slice",
+            "intro": "Mỗi component co giãn được xuất thành một sprite gọn; trong game nó được kéo giãn phần giữa, "
+                     "hai đầu và góc giữ nguyên. Xem bản ở cỡ nhỏ nhất và lớn nhất thật trong các màn. "
+                     "Chọn \"Không dùng 9-slice\" nếu component này không nên co giãn: nó sẽ được xuất nguyên cỡ.",
+            "blocks": {"command": "export", "stage": "nineslice_review"}, "run_id": run["run_id"], "items": items}
+
+
+# ============================================================== sprite_review
+
+def _sprite_context(kit: paths.Kit, run: dict) -> dict:
+    report = kit.read_json(paths.ASSEMBLE_REPORT, "gui.assemble/2")
+    if report["run_id"] != run["run_id"]:
+        raise ValueError("bản ghép thuộc lượt khác; gọi `export next`")
+    manifest = kit.read_json(paths.MANIFEST, "gui.manifest/2")
+    used: dict[str, list[str]] = {}
+    for layout in report["layouts"]:
+        doc = kit.read_json(f"{paths.MOCKUPS_DIR}/{layout}.json", "gui.layout/2")
+        for item in doc["items"]:
+            used.setdefault(item["element"], [])
+            if layout not in used[item["element"]]:
+                used[item["element"]].append(layout)
+    sprites = {key: kit.sha(manifest["elements"][key]["file"]) for key in sorted(used)}
+    return {"report": report, "manifest": manifest, "used": used, "sprites": sprites}
+
+
+def sprite_subjects(kit: paths.Kit, run: dict, ctx: dict | None = None) -> list[dict]:
+    ctx = ctx or _sprite_context(kit, run)
+    report, manifest = ctx["report"], ctx["manifest"]
+    out = [{"kind": "sprite_review", "type": "sprite_set", "subject": run["run_id"],
+            "binds": {"run_id": run["run_id"], "sprites": ctx["sprites"]}}]
+    for layout, row in report["layouts"].items():
+        out.append({"kind": "sprite_review", "type": "layout_render", "subject": layout, "of_layout": layout,
+                    "binds": {"run_id": run["run_id"], "render_sha256": kit.sha(row["render"]["path"]),
+                              "target_sha256": row["target"]["sha256"]}})
+        for cid in row.get("needs_review") or []:
+            src = cid
+            plan_key = next((i for i in manifest["elements"] if manifest["elements"][i]["component"] == src), None)
+            out.append({"kind": "sprite_review", "type": "component", "subject": f"{layout}/{cid}",
+                        "of_layout": layout, "component": cid,
+                        "binds": {"run_id": run["run_id"], "render_sha256": kit.sha(row["render"]["path"]),
+                                  "sprite_sha256": ctx["sprites"].get(plan_key)}})
+    return out
+
+
+def sprite_decision(kit: paths.Kit, run: dict) -> dict:
+    """{"status": "none" | "approved" | "rejected", "notes", "require", "set_record"}."""
+    ctx = _sprite_context(kit, run)
+    subs = sprite_subjects(kit, run, ctx)
+    got = _answers(kit, subs)
+    status = "rejected" if got["notes"] else "approved" if len(got["found"]) == len(subs) else "none"
+    return {"status": status, "notes": got["notes"], "require": _require(subs), "sprites": ctx["sprites"],
+            "set_record": got["found"].get(run["run_id"]), "manifest": ctx["manifest"], "used": ctx["used"],
+            "report": ctx["report"], "ledger_ok": got["ledger_ok"], "ledger_codes": got["ledger_codes"]}
+
+
+def _sheets(kit: paths.Kit, manifest: dict, keys: list[str]) -> list[tuple[str, bytes]]:
+    """The sprite table: every sprite on a light and on a dark ground, with its name and size."""
+    from PIL import Image, ImageDraw, ImageFont
+
+    cell = int(P.load().runner("review.sheet_cell_px"))
+    font = ImageFont.load_default(12)
+    cols = max(1, min(6, int(len(keys) ** 0.5 + 0.999)))
+    out = []
+    per_page = cols * 6
+    for page, start in enumerate(range(0, len(keys), per_page), 1):
+        chunk = keys[start:start + per_page]
+        rows = -(-len(chunk) // cols)
+        for tone, ground, ink in (("light", (242, 242, 242), (30, 30, 30)), ("dark", (32, 32, 36), (235, 235, 235))):
+            sheet = Image.new("RGBA", (cols * (cell + 16) + 16, rows * (cell + 44) + 16), ground + (255,))
+            draw = ImageDraw.Draw(sheet)
+            for n, key in enumerate(chunk):
+                e = manifest["elements"][key]
+                with Image.open(kit.path(e["file"])) as im:
+                    sprite = im.convert("RGBA")
+                scale = min(1.0, cell / sprite.width, cell / sprite.height)
+                if scale < 1.0:
+                    sprite = sprite.convert("RGBa").resize((max(1, round(sprite.width * scale)),
+                                                            max(1, round(sprite.height * scale))), Image.LANCZOS).convert("RGBA")
+                cx, cy = 16 + (n % cols) * (cell + 16), 16 + (n // cols) * (cell + 44)
+                sheet.alpha_composite(sprite, (cx + (cell - sprite.width) // 2, cy + (cell - sprite.height) // 2))
+                draw.text((cx, cy + cell + 4), e["component"][:24], fill=ink, font=font)
+                draw.text((cx, cy + cell + 20), f"{e['width']}x{e['height']}" + (" 9s" if e.get("nine_slice") else "")
+                          + ("" if scale == 1.0 else f" (thu {scale:.2f})"), fill=ink, font=font)
+            out.append((f"sheet_{tone}_{page}.png", _png(sheet.convert("RGB"))))
+    return out
+
+
+def _sprite_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
+    from PIL import Image
+
+    ctx = _sprite_context(kit, run)
+    report, manifest = ctx["report"], ctx["manifest"]
+    blocked = sorted(c for c, v in report["components"].items() if v["verdict"] == "block")
+    if blocked:                                   # a block is never shown as "please look" (user, 04/12)
+        raise ValueError("còn component bị chặn (" + ", ".join(blocked) + "); gọi `export next` để làm lại")
+    subs = sprite_subjects(kit, run, ctx)
+    digest = io.sha256_json({"sprites": ctx["sprites"], "renders": [s["binds"].get("render_sha256") for s in subs]})[:12]
+    work = f"{WORK_SPRITES}/{digest}"
+    keys = list(ctx["sprites"])
+    sheet_images = []
+    for name, data in _sheets(kit, manifest, keys):
+        files[f"{work}/{name}"] = data
+        sheet_images.append({"role": "build", "path": f"{work}/{name}",
+                             "label": "Nền sáng" if "light" in name else "Nền tối"})
+    table = "\n".join(f"{manifest['elements'][k]['component']:<28} {manifest['elements'][k]['plan_role']:<16} "
+                      f"{manifest['elements'][k]['width']}×{manifest['elements'][k]['height']:<6} "
+                      f"{'9-slice' if manifest['elements'][k].get('nine_slice') else 'cố định':<8} "
+                      f"{', '.join(ctx['used'][k])}" for k in keys)
+    items = [{"subject": {"type": "sprite_set", "id": run["run_id"]}, "title": f"Bảng sprite ({len(keys)} sprite)",
+              "binds": subs[0]["binds"], "question": "Các sprite này đã sạch và đúng chưa?",
+              "verdict": "Máy đo: mọi sprite đã qua cổng trim, chia hết 4, alpha, nền trong suốt, tách vai, "
+                         "không chữ nướng, kích thước tối ưu.",
+              "text": f"{'component':<28} {'vai':<16} {'cỡ (px)':<10} {'loại':<8} màn dùng\n" + table,
+              "images": sheet_images, "reject_label": "Yêu cầu sửa sprite"}]
+    for s in subs[1:]:
+        layout = s["of_layout"]
+        row = report["layouts"][layout]
+        if s["type"] == "layout_render":
+            n_review = len(row.get("needs_review") or [])
+            items.append({"subject": {"type": s["type"], "id": s["subject"], "screen": row["screen"]},
+                          "title": f"Màn {row['screen']} ({layout}) ghép lại từ sprite", "binds": s["binds"],
+                          "question": f"Bản ghép của màn {row['screen']} có đúng với demo không?",
+                          "verdict": f"Máy đo: {len(row['components']) - n_review} component đạt, {n_review} cần bạn xem. "
+                                     "Chữ là live text, có thể khác font của demo.",
+                          "images": [{"role": "demo", "path": row["target"]["path"], "label": "Demo đã duyệt"},
+                                     {"role": "build", "path": row["render"]["path"], "label": "Ghép từ sprite"}],
+                          "reject_label": "Yêu cầu sửa"})
+            continue
+        cid = s["component"]
+        comp_row = row["components"][cid]
+        boxes = [r["box"] for r in comp_row["regions"].values() if r.get("box")]
+        doc = kit.read_json(f"{paths.MOCKUPS_DIR}/{layout}.json")
+        if not boxes:
+            boxes = [[i["x"], i["y"], i["x"] + i["w"], i["y"] + i["h"]] for i in doc["items"] if i["component"] == cid]
+        pad = 8
+        x0, y0 = min(b[0] for b in boxes) - pad, min(b[1] for b in boxes) - pad
+        x1, y1 = max(b[2] for b in boxes) + pad, max(b[3] for b in boxes) + pad
+        pair = {}
+        for role, src in (("demo", row["target"]["path"]), ("build", row["render"]["path"])):
+            with Image.open(kit.path(src)) as im:
+                box = (max(0, int(x0)), max(0, int(y0)), min(im.width, int(x1)), min(im.height, int(y1)))
+                rel = f"{work}/{layout}/{cid}__{role}.png"
+                files[rel] = _png(im.convert("RGB").crop(box))
+                pair[role] = rel
+        worst = min((r["ssim"] for r in comp_row["regions"].values() if r.get("ssim") is not None), default=None)
+        de = max((r["delta_e"] for r in comp_row["regions"].values() if r.get("delta_e") is not None), default=None)
+        items.append({"subject": {"type": "component", "id": s["subject"], "of_layout": layout, "component": cid},
+                      "title": f"{cid} trên màn {row['screen']}", "binds": s["binds"],
+                      "question": f"{cid} ghép lại có chấp nhận được so với demo không?",
+                      "verdict": f"Máy đo: SSIM {worst}, ΔE {de} (cần bạn xem)",
+                      "images": [{"role": "demo", "path": pair["demo"], "label": "Demo"},
+                                 {"role": "build", "path": pair["build"], "label": "Ghép từ sprite"}],
+                      "reject_label": "Làm lại component này"})
+    return {"schema": "gui.review_page/2", "kind": "sprite_review", "title": "Duyệt sprite",
+            "intro": "Đây là các sprite sẽ giao và các màn ghép lại từ chính các sprite đó. Component mà máy đo "
+                     "thấy lệch nhẹ so với demo được đưa riêng để bạn xem. Lỗi nặng (cắt vuông, cắt không sạch, "
+                     "thiếu nội dung) không được đưa lên đây: chúng đã bị trả về làm lại.",
+            "blocks": {"command": "export", "stage": "sprite_review"}, "run_id": run["run_id"], "items": items}

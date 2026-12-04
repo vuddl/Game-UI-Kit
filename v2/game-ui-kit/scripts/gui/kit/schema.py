@@ -28,6 +28,17 @@ SCHEMAS: dict[str, dict[str, str]] = {
     "gui.plan/2": {"run_id": "str", "targets": "dict", "components": "dict", "sheets": "dict",
                    "image_gen_total": "int"},
     "gui.plan_review/2": {"run_id": "str", "plan_sha256": "str", "approvals": "list", "image_gen_max": "int"},
+    "gui.gen_request/2": {"id": "str", "run_id": "str", "method": "str", "prompt": "str", "references": "list",
+                          "key_color": "str", "expect": "dict"},
+    "gui.masters/2": {"run_id": "str", "components": "dict"},
+    "gui.manifest/2": {"elements": "dict"},
+    "gui.sprite_qa/2": {"run_id": "str", "components": "dict", "set": "dict"},
+    "gui.nineslice_review/2": {"run_id": "str", "elements": "dict"},
+    "gui.layout/2": {"layout": "str", "screen": "str", "size": "list", "items": "list", "texts": "list"},
+    "gui.assemble/2": {"run_id": "str", "layouts": "dict", "components": "dict", "not_delivered": "list"},
+    "gui.sprite_quality/2": {"run_id": "str", "elements": "dict"},
+    "gui.delivery_report/2": {"run_id": "str", "formats": "list", "files": "list", "resources": "dict",
+                              "gates": "list", "approvals_used": "list", "not_delivered": "list"},
 }
 
 

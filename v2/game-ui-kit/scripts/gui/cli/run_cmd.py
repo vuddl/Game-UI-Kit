@@ -47,5 +47,9 @@ def begin(args):
 def done(args):
     from . import open_kit
 
-    out = machine.done(open_kit(args), args.run_command)
+    kit = open_kit(args)
+    if args.run_command == "export":
+        from ..export import package
+        package.verify(kit)                      # the delivery on disk must still pass the delivery gates
+    out = machine.done(kit, args.run_command)
     return {"ok": True, **out, "message": "Đã kết thúc lệnh."}, EXIT_OK

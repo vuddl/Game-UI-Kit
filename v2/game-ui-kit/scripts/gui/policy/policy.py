@@ -85,6 +85,14 @@ class Policy:
     def delegation(self) -> dict:
         return self.data["delegation"]
 
+    def runner(self, name: str) -> Any:
+        """A value the runner itself uses (cutting, 9-slice proposal, text fit...): the `runner`
+        table of the policy file. Locked like every other threshold; an unknown name is an error."""
+        table = self.data.get("runner") or {}
+        if name not in table or "value" not in table[name]:
+            raise GuiError("POLICY_INVALID", f"Policy không có giá trị runner: {name}")
+        return table[name]["value"]
+
     # ---------------------------------------------------------- effective
     def effective_params(self, gate: str, tighten: dict | None = None, facts: dict | None = None) -> Effective:
         out = Effective(gate, policy_sha256=self.sha256)

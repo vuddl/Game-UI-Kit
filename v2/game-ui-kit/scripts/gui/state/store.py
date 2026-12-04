@@ -28,7 +28,8 @@ from . import stages as S
 
 LOCK_TIMEOUT_S = 20.0
 LOCK_STALE_S = 60.0
-FLOW_GATES = ("flow.single_question_record", "flow.no_done_with_pending_question", "flow.state_consistent")
+FLOW_GATES = ("flow.single_question_record", "flow.no_done_with_pending_question", "flow.state_consistent",
+              "flow.retry_budget")
 
 
 def empty(kit: paths.Kit) -> dict:

@@ -90,6 +90,32 @@ def require_stage(run: dict, command: str, stage: str) -> None:
                        stage=stage, unfinished=early, fix=f"Gọi `{command} next` và làm theo action.")
 
 
+def reopen(run: dict, command: str, stage: str, why: str) -> list[str]:
+    """Inside a state write: `stage` must be done again (a unit is retried, the user asked for a
+    change). It becomes `running`; every later stage that was started becomes `stale`, so no
+    passed stage is left after an open one. -> the stages that changed."""
+    names = S.order(command, run)
+    changed = []
+    for n, name in enumerate(names[names.index(stage):]):
+        st = run["stages"].get(name)
+        if not isinstance(st, dict) or st.get("status") not in ("passed", "running", "blocked", "stale"):
+            continue
+        new = "running" if n == 0 else "stale"
+        if st["status"] != new:
+            changed.append(name)
+        st["status"] = new
+        if n:
+            st["stale_because"] = {"stage": stage, "files": [], "reason": why}
+        else:
+            st.pop("stale_because", None)
+            st["reason"] = why
+    if stage not in run["stages"]:
+        run["stages"][stage] = {"status": "running", "at": io.now(), "reason": why}
+        changed.append(stage)
+    run["stage"] = stage
+    return changed
+
+
 def step(kit: paths.Kit, command: str, text: str) -> dict:
     _check_command(command)
 

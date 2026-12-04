@@ -190,6 +190,34 @@ ROLE_PARTS = {
 _STATE_SUFFIX = re.compile(r"_(pressed|disabled|hover|selected|normal)$")
 
 
+def _backdrop_problem(kit: Path, master: dict, by_layout: dict, used: set, boxes: list) -> str | None:
+    """T5 / SX-089: a popup backdrop is DERIVED from the approved parent screen (parent x 0.2,
+    no blur); it is never generated, reused or cut from the popup image itself."""
+    if master.get("kind") != "derived":
+        return "backdrop phải là master derived từ màn parent đã duyệt (không gen, không cắt từ popup)"
+    parent_layout, parent = master.get("parent_layout"), master.get("parent")
+    if isinstance(parent_layout, str):
+        if parent_layout not in by_layout or parent_layout in used:
+            return "parent_layout phải là một layout KHÁC của brief (màn parent trước khi mở popup)"
+    elif isinstance(parent, dict):
+        f = _rel_file(kit, parent.get("path"))
+        if f is None or not f.is_file() or sha256_file(f) != parent.get("sha256"):
+            return "parent cần path (ảnh trong kit) và sha256 đúng"
+        from ..ask import approvals as AP
+
+        eff = AP.effective(kit)
+        approved = {a["sha256"] for r in eff["records"].values()
+                    if r["kind"] in AP.TARGET_KINDS and r["answer"]["value"] == "approve" for a in r["approved"]}
+        if parent["sha256"] not in approved:
+            return "ảnh parent chưa được người dùng duyệt (sổ duyệt không có sha256 này)"
+    else:
+        return "backdrop cần master.parent_layout (layout parent trong brief) hoặc master.parent {path, sha256}"
+    for box, size in boxes:
+        if [round(v) for v in box] != [0, 0, size[0], size[1]]:
+            return "backdrop phủ trọn canvas: box phải là [0, 0, rộng, cao] của màn"
+    return None
+
+
 def ceil4(v: float) -> int:
     n = int(-(-float(v) // 1))
     return n + (-n) % 4
@@ -289,6 +317,10 @@ def component_plan(spec, params):
     BASE_WITHOUT_REUSE         layer "base" with fewer than two placements and no layer_reason.
     MASTER_INVALID             master.kind unknown; reuse without an existing file of that sha256;
                                derived without its source component; crop_clean without a target layout.
+    BACKDROP_PARENT_INVALID    a backdrop that is not derived from an approved parent screen: master
+                               {"kind": "derived", "parent_layout": "<another layout of the brief>"} or
+                               {"kind": "derived", "parent": {"path", "sha256"}} (an image approved in the
+                               ledger), placed over the whole canvas (T5, SX-089).
     SHEET_INVALID              a generated component without its sheet, a sheet naming an unknown or
                                non-generated component, image_gen < 1.
     IMAGE_GEN_TOTAL_MISMATCH   image_gen_total is not the sum over the sheets.
@@ -452,7 +484,12 @@ def component_plan(spec, params):
             P.add("BASE_WITHOUT_REUSE", "layer base cần ít nhất 2 chỗ đặt hoặc layer_reason", component=cid)
         master = c.get("master") if isinstance(c.get("master"), dict) else {}
         kind = master.get("kind")
-        if kind not in MASTER_KINDS:
+        if role == "backdrop":
+            why = _backdrop_problem(kit, master, by_layout, layouts_used,
+                                    [(b, canvas[p["layout"]]) for p, b in boxes])
+            if why:
+                P.add("BACKDROP_PARENT_INVALID", why, component=cid)
+        elif kind not in MASTER_KINDS:
             P.add("MASTER_INVALID", f"master.kind phải thuộc {MASTER_KINDS}", component=cid)
         elif kind == "generate":
             sheet = sheets.get(master.get("sheet")) if isinstance(master.get("sheet"), str) else None
