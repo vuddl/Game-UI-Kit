@@ -4,6 +4,7 @@
     export/delivery/UI/<screen>/<family>/<name>.png   sprites of one screen
     export/delivery/UI/manifest.json                  every delivered sprite: file, size, role, 9-slice borders
     export/delivery/UI/<screen>/demo/<layout>.png     ui_kit only: the screen assembled from these sprites (Đ4)
+    export/delivery/UI/<screen>/masks/<c>__front_<over>.png   the sprite mask of a placement with `front`
     export/delivery_report.json                       gui.delivery_report/2
 
 Only what the form asked for is written; no empty folder, no resource twice.
@@ -64,10 +65,45 @@ def _tree(kit: paths.Kit, plan: dict, manifest: dict, sprite_report: dict, assem
                                       "role": e["role"], "plan_role": e["plan_role"], "used_by": used_by,
                                       **({"nine_slice": border} if border else {}),
                                       **({"label": e["label"]} if e.get("label") else {})}
+        masks = _front_masks(plan, cid, comp, (e["width"], e["height"]), assemble)
+        if masks:
+            delivered["elements"][key]["front_masks"] = []
+            for m in masks:
+                files[f"{ROOT}/UI/{m['file']}"] = m.pop("png")
+                delivered["elements"][key]["front_masks"].append(m)
     if "ui_kit" in formats:
         for layout, row in assemble["layouts"].items():
             files[f"{ROOT}/UI/{row['screen']}/demo/{layout}.png"] = row["render"]["path"]
     return files, resources, delivered
+
+
+def _front_masks(plan: dict, cid: str, comp: dict, size: tuple[int, int], assemble: dict) -> list[dict]:
+    """User 05/12: a placement with `front` lies below `over`, its polygon part shows in front of it.
+    In the game that is a copy of the sprite drawn above `over` with a sprite mask: delivered as a PNG
+    of the sprite's own size (white, opaque inside the polygon) under <screen>/masks/."""
+    import io as _io
+
+    from PIL import Image, ImageDraw
+
+    out = []
+    for n, p in enumerate(comp.get("placements") or []):
+        f = p.get("front")
+        if not isinstance(f, dict) or p.get("layout") not in assemble["layouts"]:
+            continue
+        x, y, w, h = (float(v) for v in p["box"])
+        sx, sy = size[0] / w, size[1] / h
+        pts = [((float(a) - x) * sx, (float(b) - y) * sy) for a, b in f["polygon"]]
+        img = Image.new("RGBA", size, (255, 255, 255, 0))
+        ImageDraw.Draw(img).polygon(pts, fill=(255, 255, 255, 255))
+        buf = _io.BytesIO()
+        img.save(buf, "PNG")
+        screen = assemble["layouts"][p["layout"]]["screen"]
+        suffix = "" if n == 0 else f"_{n + 1}"
+        out.append({"file": f"{screen}/masks/{cid}__front_{f['over']}{suffix}.png", "layout": p["layout"],
+                    "over": f["over"], "png": buf.getvalue(),
+                    "note": f"Đặt {cid} dưới {f['over']}; thêm một bản sao {cid} ngay trên {f['over']} với mask này "
+                            "(Sprite Mask / Mask): phần trắng hiện ra trước, phần còn lại nằm sau."})
+    return out
 
 
 def check_integrity() -> None:
@@ -222,8 +258,10 @@ def package(kit: paths.Kit, force: bool = False) -> dict:
             tx.delete(rel)
         listing = []
         for dst, src in sorted(files.items()):
-            rec = tx.write_bytes(dst, kit.path(src).read_bytes())
-            listing.append({"path": dst, "sha256": rec["after"], "kind": "demo" if dst in layout_of else "sprite",
+            mask = isinstance(src, bytes)                   # made here from the approved plan (`front`)
+            rec = tx.write_bytes(dst, src if mask else kit.path(src).read_bytes())
+            kind = "mask" if mask else "demo" if dst in layout_of else "sprite"
+            listing.append({"path": dst, "sha256": rec["after"], "kind": kind,
                             **({"layout": layout_of[dst]} if dst in layout_of else {})})
         rec = tx.write_json(manifest_rel, delivered)
         listing.append({"path": manifest_rel, "sha256": rec["after"], "kind": "manifest"})
@@ -250,7 +288,7 @@ def package(kit: paths.Kit, force: bool = False) -> dict:
     _prune_empty(root)
     delivered_files = [f["path"] for f in report["files"]]
     machine.set_stage(kit, "export", "package", "passed",
-                      inputs=[paths.SPRITE_REPORT, paths.ASSEMBLE_REPORT, paths.MANIFEST] + sorted(set(files.values())),
+                      inputs=[paths.SPRITE_REPORT, paths.ASSEMBLE_REPORT, paths.MANIFEST] + sorted({v for v in files.values() if isinstance(v, str)}),
                       outputs=[paths.DELIVERY_REPORT] + delivered_files,
                       extra={"gate": outcome["results"]},
                       step_text=f"đã đóng gói {len(resources)} sprite cho {len(assemble['layouts'])} màn")

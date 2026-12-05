@@ -64,6 +64,9 @@ def build(plan: dict, layout: str, manifest: dict, background: dict, run_id: str
                 item["state"] = p["state"]
             if p.get("clip"):
                 item["clip"] = p["clip"]
+            if isinstance(p.get("front"), dict):          # drawn below `over`, the polygon part again above it
+                item["front"] = {"over": p["front"].get("over"),
+                                 "polygon": [[float(a), float(b)] for a, b in p["front"].get("polygon") or []]}
             label = p.get("label") if isinstance(p.get("label"), str) and p["label"].strip() else None
             rows.append((z, rank, item, label, p))
     explicit = [r for r in rows if r[0] is not None]

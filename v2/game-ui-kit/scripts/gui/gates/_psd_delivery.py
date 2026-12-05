@@ -178,7 +178,8 @@ SPRITE_SET_GATES = ("sprite.near_duplicate_masters",)
 
 def _is_sprite_file(rel: str) -> bool:
     r = "/" + rel.replace("\\", "/").lower()
-    return r.endswith(".png") and "/demo/" not in r
+    # demo/: assembled screens; masks/: sprite masks made from the approved plan (`front`), not sprites
+    return r.endswith(".png") and "/demo/" not in r and "/masks/" not in r
 
 
 def _is_psd_file(rel: str) -> bool:

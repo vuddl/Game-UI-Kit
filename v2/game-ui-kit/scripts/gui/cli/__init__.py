@@ -56,12 +56,15 @@ def run(argv: list[str]) -> tuple[dict, int]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # UTF-8 before anything prints: `--help` text is Vietnamese and a Windows
+    # console defaults to cp1252, which cannot encode it.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")   # type: ignore[union-attr]
+        except (AttributeError, ValueError):
+            pass
     payload, code = run(list(sys.argv[1:] if argv is None else argv))
     line = json.dumps(payload, ensure_ascii=False, default=str)
-    try:
-        sys.stdout.reconfigure(encoding="utf-8")   # type: ignore[union-attr]
-    except (AttributeError, ValueError):
-        pass
     sys.stdout.write(line + "\n")
     sys.stdout.flush()
     return code

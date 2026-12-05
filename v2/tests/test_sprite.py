@@ -204,9 +204,16 @@ def test_refusals_on_the_sprite_page_send_components_back(kit, tmp_path):
     assert run_action(kit, next_(kit)[0])[1] == 0                             # assemble
     assert kit.read_json(paths.ASSEMBLE_REPORT)["components"]["icon_coin"]["verdict"] == "review"
 
-    # the user refuses the component the measurement asked them to look at: it goes back (K8), with their words
+    # the user refuses the component the measurement asked them to look at, with words: the words decide
+    # (real run 05/12: "ghép lại thôi không gen lại hình" must never spend an image); here they ask a redraw
     assert next_(kit)[0]["action"] == "ask_review"
     review_in_process(kit, "sprite_review", only={"icon_coin trên màn": ("reject", "coin phải vàng hơn")})
+    action, code = next_(kit)
+    assert (code, action["action"], action["codes"]) == (2, "fix", ["SPRITES_REJECTED_BY_USER"]), action
+    assert action["components"] == ["icon_coin"] and "plan_then" in action and "không gen lại" in action["message"]
+    assert units_of(kit)["icon_coin"]["status"] == "passed"                  # nothing went back on its own
+    payload, code = run("export", "redo", "--component", "icon_coin", "--note", "coin phải vàng hơn", *k)
+    assert code == 0 and payload["status"] == {"icon_coin": "retry"}
     action = next_(kit)[0]
     answer(kit, action, "allow")
     action = next_(kit)[0]

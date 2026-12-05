@@ -39,7 +39,9 @@ FIELDS = {
     "placements": '[{"layout": "<LAYOUT>", "box": [x, y, w, h], "label": "<TEXT>" (chữ live trên nút), '
                   '"label_style": {"color": "#RRGGBB", "size": <px>, "stroke": <px>, "stroke_color": "#RRGGBB", '
                   '"font": "<file trong fonts/>", "align": "center"} (tùy chọn), "label_box": [x, y, w, h] (tùy chọn), '
-                  '"state": "<STATE>", "clip": "<MASK>" (box vượt vùng nhìn thấy), "z": <số> (tùy chọn)}] — '
+                  '"state": "<STATE>", "clip": "<MASK>" (box vượt vùng nhìn thấy), "z": <số> (tùy chọn), '
+                  '"front": {"over": "<COMPONENT>", "polygon": [[x, y], ...]} (tùy chọn: nằm dưới `over` nhưng phần '
+                  'trong polygon hiện ra trước nó, như sprite mask)}] — '
                   'box là hình ĐẦY ĐỦ của asset, không phải phần bị che',
     "shape_note": '(tùy chọn) một câu tiếng Anh tả HÌNH NGUYÊN của component bị component khác đè, đưa thẳng vào '
                   'prompt gen: ví dụ "a complete blue rounded rectangle frame; the area behind the title plaque is '

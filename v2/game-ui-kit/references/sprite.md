@@ -86,6 +86,20 @@ Decorative objects often overlap (a pile of tools behind a title plaque, a chara
 - Say what is in front with `"z"` on the placements: a larger `z` is drawn later (on top). A placement with `z` is drawn above every placement without one, so give `z` to the covered objects AND to the component that covers them (for example tools `0`, `1`, the plaque `2`, the cloth lying over the plaque `3`). Without `z` the script orders by role (backgrounds, panels, frames, bars, buttons, items, icons and art, lettering).
 - The re-assembled screen is compared with the demo as a whole picture, so a correctly ordered covered part is not counted against the object.
 
+<a id="lop-truoc-sau"></a>
+### One object partly behind and partly in front of another (`front`, a sprite mask)
+
+Sometimes one object is tucked behind another and also hangs over it (on the mockup the cloth lies behind the top edge of the title plaque, and its tip falls in front of the plaque). No single `z` can draw that. The user asked for a mask: the object stays ONE whole sprite, it is placed BELOW the other component (its `z` is smaller), and the part that must show in front is given as a polygon:
+
+```text
+{"layout": "pause__v1", "box": [652, 880, 228, 140], "z": 1,
+ "front": {"over": "panel_title", "polygon": [[800, 950], [880, 950], [880, 1020], [800, 1020]]}}
+```
+
+- `over`: the component it shows in front of (on the same screen). `polygon`: at least 3 points in screen coordinates, around the part of the object that lies in front on the mockup; the part outside the polygon stays behind `over`. Trace the polygon on the GENERATED sprite as it is placed in its box (open the sprite file and add the box's x, y), not on the mockup: a regenerated object has its own shape, and a polygon traced on the mockup cuts it in the wrong place (real run 05/12: a hard-edged sliver of cloth and a cream gap). Where the polygon crosses `over`, its edge must run along the sprite's own outline or a fold line of the drawing, never straight across a flat surface; leave the rest of the polygon generously outside the sprite (transparent pixels cost nothing). Use the mockup only to decide WHICH part is in front.
+- The script draws the whole sprite at its `z`, then draws the polygon part again just above `over`. In the game this is the same as a duplicate of the sprite above `over` with a sprite mask of that polygon: the delivery carries that mask as `UI/<screen>/masks/<component>__front_<over>.png` (the sprite's own size, white inside the polygon), and the delivered manifest lists it under the element's `front_masks` with a one-line note on how to use it.
+- No image is spent: it is a plan change, handed in with `plan_then`. `PLACEMENT_FRONT_INVALID` when `over` is not on the screen, or the polygon has fewer than 3 points or does not touch the placement box.
+
 <a id="lop-de-nhau"></a>
 ### Layers that cover each other: every layer is a whole thing (M9)
 
@@ -319,7 +333,7 @@ Structural errors are never shown this way: a square or dirty cut, an opaque bac
 | Code | Meaning | What you do |
 |---|---|---|
 | `SHOWN_COMPONENT_REFUSED_BY_USER` | the user refused a component that was shown as "clean but different from the demo" | follow the note: plan edit (`plan_then`) or `export redo`, see [shown to the user](sprite.md#dua-ban-xem) |
-| `SPRITES_REJECTED_BY_USER`, `REJECTED_BY_USER` | the user refused sprites on the review page | from `user_notes` decide which components the user means, then `export redo --component <id> --note "<the user's words>"`; ask when it is unclear |
+| `SPRITES_REJECTED_BY_USER`, `REJECTED_BY_USER` | the user refused sprites or a whole screen on the review page | from `user_notes` decide which components the user means (a note on a screen or on the table names components too), then per note: a change of place, size, stretch (`stretchable.axes`), layer (`z`) or front part (`front`) is a plan edit in `write`, handed in with `plan_then` (no image); only a note that asks for a new drawing is `export redo --component <id> --note "<the user's words>"`. A note that says not to regenerate is never a `redo`. Ask when it is unclear |
 | `NINESLICE_NOT_APPROVED` | a 9-slice the user has not approved, or refused | follow `export next`: it reopens the review or rebuilds the sprite as fixed |
 | `user_notes` on any action | the user typed a note when refusing on a review page (9-slice, sprites); it stays on every action while it applies | do what the note says before the action's own proposal; a note that changes the plan is applied in the draft (`plan_write`) and handed in with `plan_then` |
 | `RETRY_BUDGET_USED` | a component failed every allowed attempt | report each component with its codes; call `then` to continue with the other screens |

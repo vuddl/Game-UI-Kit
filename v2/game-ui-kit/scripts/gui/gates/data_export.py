@@ -223,6 +223,22 @@ def ceil4(v: float) -> int:
     return n + (-n) % 4
 
 
+def _front_ok(front: Any, cid: str, layout: str, box: list[float], comps: dict) -> bool:
+    """A placement's `front`: the polygon part of it shows in front of `over` (a sprite mask)."""
+    if not isinstance(front, dict) or not isinstance(front.get("over"), str) or front["over"] == cid:
+        return False
+    over = comps.get(front["over"])
+    if not isinstance(over, dict) or not any(isinstance(q, dict) and q.get("layout") == layout
+                                             for q in over.get("placements") or []):
+        return False
+    poly = front.get("polygon")
+    if not isinstance(poly, list) or len(poly) < 3 or not all(
+            isinstance(pt, list) and len(pt) == 2 and all(_num(v) for v in pt) for pt in poly):
+        return False
+    xs, ys = [float(pt[0]) for pt in poly], [float(pt[1]) for pt in poly]
+    return min(xs) < box[0] + box[2] and max(xs) > box[0] and min(ys) < box[1] + box[3] and max(ys) > box[1]
+
+
 def _box(v: Any) -> list[float] | None:
     if isinstance(v, (list, tuple)) and len(v) == 4 and all(_num(x) for x in v) and v[2] > 0 and v[3] > 0:
         return [float(x) for x in v]
@@ -350,6 +366,9 @@ def component_plan(spec, params):
     PLACEMENT_MISSING          a component with no placement.
     PLACEMENT_BOX_INVALID      box is not [x, y, w, h] > 0, unknown layout, outside the canvas without
                                `clip` (the mask that hides the rest), a state the component lacks.
+    PLACEMENT_FRONT_INVALID    `front` (user 05/12: a layer drawn below `over` whose polygon part shows in
+                               front of it, a sprite mask) is not {"over": another component on the same
+                               layout, "polygon": >= 3 [x, y] points touching the placement box}.
     REGION_CLAIMED_TWICE       two components of one role and one part claim the same region
                                (IoU > region_iou_max).
     PLAN_COVERAGE_LOW          (B12) less than coverage_min_ratio of the target's visible UI (pixels that
@@ -530,6 +549,12 @@ def component_plan(spec, params):
             if p.get("state", "normal") not in states:
                 P.add("PLACEMENT_BOX_INVALID", f"placement dùng state {p.get('state')!r} không có trong states",
                       component=cid, placement=n)
+                continue
+            if "front" in p and not _front_ok(p["front"], cid, layout, box, comps):
+                P.add("PLACEMENT_FRONT_INVALID",
+                      "front phải là {\"over\": <component khác có mặt trên cùng màn>, \"polygon\": [[x, y], ...] "
+                      "(≥ 3 điểm, tọa độ màn, chạm box của placement)}",
+                      component=cid, placement=n, layout=layout)
                 continue
             boxes.append((p, box))
             used_layouts.add(layout)

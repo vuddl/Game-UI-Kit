@@ -54,6 +54,24 @@ def _composite(canvas: Image.Image, sprite: Image.Image, x: int, y: int) -> None
     canvas.alpha_composite(sprite.crop((x0 - x, y0 - y, x1 - x, y1 - y)), (x0, y0))
 
 
+def front_mask(size: tuple[int, int], x: int, y: int, polygon) -> Image.Image:
+    """L mask over a sprite drawn at (x, y): 255 inside `polygon` (layout coordinates)."""
+    from PIL import ImageDraw
+
+    mask = Image.new("L", size, 0)
+    ImageDraw.Draw(mask).polygon([(float(px) - x, float(py) - y) for px, py in polygon], fill=255)
+    return mask
+
+
+def front_piece(sprite: Image.Image, x: int, y: int, polygon) -> Image.Image:
+    """The part of `sprite` (drawn at x, y) inside `polygon`: what a sprite mask shows in front."""
+    alpha = np.asarray(sprite.getchannel("A"), dtype=np.uint16)
+    keep = np.asarray(front_mask(sprite.size, x, y, polygon), dtype=np.uint16)
+    out = sprite.copy()
+    out.putalpha(Image.fromarray((alpha * keep // 255).astype(np.uint8), "L"))
+    return out
+
+
 def _sprite_at(img: Image.Image, entry: dict, item: dict) -> tuple[Image.Image, int, int]:
     w, h = int(round(item["w"])), int(round(item["h"]))
     x, y = int(round(item["x"])), int(round(item["y"]))
@@ -84,7 +102,11 @@ def render(kit: paths.Kit, doc: dict, manifest: dict) -> tuple[Image.Image, dict
         canvas = Image.new("RGBA", (W, H), bg.get("color") or "#000000")
     info: dict = {"texts": {}, "missing": []}
     cache: dict[str, Image.Image] = {}
-    for item in sorted(doc["items"], key=lambda i: i.get("z", 0)):
+    drawn: dict[str, tuple[Image.Image, int, int]] = {}
+    order = sorted(doc["items"], key=lambda i: i.get("z", 0))
+    fronts = [i for i in order if isinstance(i.get("front"), dict)]
+    last_of = {i["component"]: i["name"] for i in order}          # `over` is drawn: its last placement
+    for item in order:
         entry = manifest["elements"].get(item["element"])
         if entry is None or not kit.path(entry["file"]).is_file():
             info["missing"].append(item["name"])
@@ -94,6 +116,11 @@ def render(kit: paths.Kit, doc: dict, manifest: dict) -> tuple[Image.Image, dict
                 cache[item["element"]] = im.convert("RGBA")
         sprite, x, y = _sprite_at(cache[item["element"]], entry, item)
         _composite(canvas, sprite, x, y)
+        drawn[item["name"]] = (sprite, x, y)
+        for f in fronts:              # the part of a layer below that shows IN FRONT of this one (a mask)
+            if f["front"].get("over") == item.get("component") and last_of.get(item["component"]) == item["name"] \
+                    and f["name"] in drawn:
+                _composite(canvas, front_piece(*drawn[f["name"]], f["front"]["polygon"]), *drawn[f["name"]][1:])
     if doc.get("texts"):
         with Image.open(kit.path(doc["target"]["path"])) as im:
             demo = im.convert("RGB")

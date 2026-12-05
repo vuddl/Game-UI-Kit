@@ -32,6 +32,15 @@ def proc(*argv, cwd=None, env=None):
 
 
 # ------------------------------------------------------------ real processes
+def test_help_prints_vietnamese_on_a_cp1252_console(home):
+    # real run 2026-12-05: Codex called `export --help` and got INTERNAL_ERROR UnicodeEncodeError
+    env = {"GUI_KIT_HOME": str(home), "PYTHONIOENCODING": "cp1252"}
+    code, out, err = proc("export", "--help", env=env)
+    assert code == 0 and err == ""
+    assert "UnicodeEncodeError" not in out and "bản giao" in out
+    assert json.loads(out.strip().splitlines()[-1])["code"] == "HELP"
+
+
 def test_one_json_line_utf8_and_exit_codes(home, project, tmp_path):
     env = {"GUI_KIT_HOME": str(home), "PYTHONIOENCODING": "cp1252"}     # a hostile console encoding
     code, out, err = proc("kit", "init", "--project", project, "--canvas", "1080x1920", env=env)

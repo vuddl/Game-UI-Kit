@@ -207,7 +207,7 @@ def test_m8_flow_shown_on_the_sprite_page_refusal_follows_the_note(kit, tmp_path
     assert (code, action["action"], action["stage"], action["codes"]) == (
         2, "fix", "sprite_review", ["SHOWN_COMPONENT_REFUSED_BY_USER"]), action
     assert action["user_notes"] == ["icon_coin: dời sang phải 4 px"] and action["components"] == ["icon_coin"]
-    assert action["shown"]["icon_coin"] == comp["shown"] and action["read"] == ["references/sprite.md#dua-ban-xem"]
+    assert action["shown"]["icon_coin"] == comp["shown"] and action["read"][0] == "references/sprite.md#dua-ban-xem"
     assert "export plan --from" in action["plan_then"] and "export redo --component" in action["then"]
     assert units_of(kit)["icon_coin"]["status"] == "passed" and M.budget(kit, store.load(kit)["runs"]["export"]) == budget
     # ... the model moves the box in the plan: approved again, the image is reused, nothing is counted
@@ -693,3 +693,68 @@ def test_a_body_off_in_proportions_is_proposed_to_stretch_before_its_box_shrinks
     q = T.plan_problem("x", icon, "", ["UPSCALED_IN_PLACEMENT"],
                        {"mode": "fixed", "master_size": [1246, 1058], "upscale_needed": False}, {}, master_img=m)
     assert "stretch" not in q["suggest"]
+
+
+# ============================================================ real run 05/12: screen notes, `front` (a sprite mask)
+
+def test_a_screen_note_with_a_no_regenerate_note_is_a_plan_fix_and_front_draws_part_in_front(kit, tmp_path):
+    """The user refused the whole pause screen and two components with words ("ghép lệch - ghép lại thôi
+    không gen lại hình", "cho lòi 1 phần khăn lên trước"). The script used to offer only `redo`. Now every
+    worded refusal is a `fix` that offers the plan route, nothing goes back on its own, and a placement may
+    carry `front`: drawn below `over`, its polygon part drawn again above it."""
+    k = K(kit)
+    L = "delta__v1"
+    action = start(kit, {"Delta.png": tiny_png(("icon_coin", "icon_close"))},
+                   lambda names: tiny_plan({names[0]: ["icon_coin", "icon_close"]}), reserve=1)
+    assert hand_in(kit, action, tmp_path, variants={"icon_coin": "redrawn"})[1] == 0
+    assert run_action(kit, next_(kit)[0])[1] == 0 and run_action(kit, next_(kit)[0])[1] == 0     # sprites, assemble
+    budget = M.budget(kit, store.load(kit)["runs"]["export"])
+    assert next_(kit)[0]["action"] == "ask_review"
+    review_in_process(kit, "sprite_review", only={"Màn delta": ("reject", "nút đóng ghép lệch"),
+                                                   "icon_coin trên màn": ("reject", "ghép lại thôi không gen lại hình")})
+    action, code = next_(kit)
+    assert (code, action["action"], action["stage"], action["codes"]) == (
+        2, "fix", "sprite_review", ["SPRITES_REJECTED_BY_USER"]), action
+    assert "icon_coin: ghép lại thôi không gen lại hình" in action["user_notes"]
+    assert any(n.endswith("nút đóng ghép lệch") for n in action["user_notes"])
+    assert "export plan --from" in action["plan_then"] and "references/sprite.md#lop-truoc-sau" in action["read"]
+    assert units_of(kit)["icon_coin"]["status"] == "passed" and M.budget(kit, store.load(kit)["runs"]["export"]) == budget
+
+    plan = tiny_plan({L: ["icon_coin", "icon_close"]})
+    coin = plan["components"]["icon_coin"]["placements"][0]
+    close = plan["components"]["icon_close"]["placements"][0]
+    # a polygon far from the box, or `over` itself: refused before anything is drawn
+    coin["front"] = {"over": "icon_coin", "polygon": [[0, 0], [4, 0], [4, 4]]}
+    payload, code = run("export", "plan", "--from", write_draft(kit, plan), *k)
+    assert code != 0 and "PLACEMENT_FRONT_INVALID" in json.dumps(payload), payload
+    x, y, w, h = coin["box"]
+    coin["z"], close["z"] = 0, 1
+    coin["front"] = {"over": "icon_close", "polygon": [[x, y], [x + w / 2, y], [x + w / 2, y + h], [x, y + h]]}
+    payload, code = run("export", "plan", "--from", write_draft(kit, plan), *k)
+    assert code == 0, payload
+    item = next(i for i in kit.read_json(paths.PLAN)["components"]["icon_coin"]["placements"] if i.get("front"))
+    assert item["front"]["over"] == "icon_close"
+
+
+def test_front_piece_keeps_only_the_polygon():
+    from gui.layout import render as R
+
+    sprite = Image.new("RGBA", (10, 10), (255, 0, 0, 255))
+    piece = R.front_piece(sprite, 100, 200, [[100, 200], [105, 200], [105, 210], [100, 210]])
+    a = np.asarray(piece.getchannel("A"))
+    assert a[:, :5].min() == 255 and a[:, 6:].max() == 0
+
+
+def test_front_is_delivered_as_a_mask_of_the_sprites_size():
+    from gui.export import package as PK
+    from gui.gates._psd_delivery import _is_sprite_file
+
+    comp = {"placements": [{"layout": "pause__v1", "box": [100, 200, 50, 40],
+                            "front": {"over": "panel_title", "polygon": [[125, 190], [160, 190], [160, 250], [125, 250]]}}]}
+    masks = PK._front_masks({}, "art_cloth", comp, (100, 80), {"layouts": {"pause__v1": {"screen": "pause"}}})
+    assert [m["file"] for m in masks] == ["pause/masks/art_cloth__front_panel_title.png"]
+    import io
+    a = np.asarray(Image.open(io.BytesIO(masks[0]["png"])).getchannel("A"))
+    assert a.shape == (80, 100) and a[:, :48].max() == 0 and a[:, 52:].min() == 255    # box scaled x2 to the sprite
+    assert "Sprite Mask" in masks[0]["note"]
+    assert not _is_sprite_file("export/delivery/UI/pause/masks/art_cloth__front_panel_title.png")

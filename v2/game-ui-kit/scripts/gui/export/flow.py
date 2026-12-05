@@ -389,25 +389,33 @@ def _sprite_review(kit: paths.Kit, run: dict) -> Action | None:
         general = [n for n in d["notes"] if n["type"] != "component"]
         shown = {f"{lay}/{c}" for lay, row in d["report"]["layouts"].items() for c in row.get("shown") or []}
         refused = [n for n in d["notes"] if n["type"] == "component" and n["subject"] in shown]
-        if refused and not general:
-            # M8: a clean regenerated component the user was shown and refused. The note decides what
-            # to do: move / resize it in the plan (no image), or draw it again (`redo`, one image).
-            notes = [f"{n['component']}: {n['note'] or '(không ghi chú)'}" for n in d["notes"]]
+        worded = [n for n in d["notes"] if (n.get("note") or "").strip()]
+        if refused or worded:
+            # M8 and the real run of 05/12: the user's words decide what to do with each refused component:
+            # move / resize / stretch / re-layer it in the plan (no image), or draw it again (`redo`, one
+            # image). A note on a whole screen or on the table names components too. Never regenerate
+            # on a note that asks for a plan change ("ghép lại thôi, không gen lại hình").
+            notes = [f"{n['component'] or n['subject']}: {n['note'] or '(không ghi chú)'}" for n in d["notes"]]
             why = {n["component"]: d["report"]["layouts"][n["layout"] or n["subject"].split("/")[0]]["components"]
                    [n["component"]].get("shown") for n in refused}
-            return {"action": "fix", "stage": "sprite_review", "read": ["references/sprite.md#dua-ban-xem"],
-                    "codes": ["SHOWN_COMPONENT_REFUSED_BY_USER"], "user_notes": notes, "shown": why,
-                    "components": sorted({n["component"] for n in d["notes"]}),
+            code = "SHOWN_COMPONENT_REFUSED_BY_USER" if refused and not general else "SPRITES_REJECTED_BY_USER"
+            named = sorted({n["component"] for n in d["notes"] if n["type"] == "component"})
+            return {"action": "fix", "stage": "sprite_review",
+                    "read": ["references/sprite.md#dua-ban-xem", "references/sprite.md#lop-truoc-sau"],
+                    "codes": [code], "user_notes": notes, "shown": why,
+                    "components": named or sorted(c["component"] for c in d["manifest"]["elements"].values()),
                     "write": paths.PLAN_DRAFT, "plan": paths.PLAN,
                     "plan_then": cmd(kit, f"export plan --from {paths.PLAN_DRAFT}"),
                     "then": cmd(kit, 'export redo --component <COMPONENT> --note "<USER_WORDS>"'),
-                    "message": "Người dùng đã xem và CHƯA chấp nhận các component trong `components` (lời người dùng ở "
-                               "`user_notes`, lý do máy đo ở `shown`). Làm đúng theo ghi chú của từng component: ghi chú "
-                               "đòi dời / đổi cỡ / đổi lớp thì sửa box (hoặc z) của component đó trong "
-                               f"{paths.PLAN_DRAFT} rồi nộp bằng lệnh `plan_then` (không tốn ảnh); ghi chú đòi vẽ lại thì "
-                               "gọi lệnh `then` cho component đó (tốn một lượt và một ảnh). Ghi chú không nói rõ thì hỏi "
-                               "lại người dùng; không tự chọn, không tự duyệt thay."}, EXIT_GATE
-        if not general:                                   # the user named the components: they go back (K8)
+                    "message": "Người dùng CHƯA chấp nhận (lời người dùng ở `user_notes`; ghi chú cho cả màn hay cả "
+                               "bảng cũng nói về component cụ thể). Làm đúng theo từng ghi chú: đòi dời / đổi cỡ / kéo "
+                               "dài (9-slice: stretchable.axes) / đổi lớp (z) / cho một phần nằm trước lớp khác "
+                               "(`front` trên placement) thì sửa trong "
+                               f"{paths.PLAN_DRAFT} (chép từ {paths.PLAN}) rồi nộp bằng lệnh `plan_then` (không tốn "
+                               "ảnh); đòi vẽ lại thì gọi lệnh `then` cho component đó (tốn một lượt và một ảnh). Ghi chú "
+                               "nói 'không gen lại' thì KHÔNG gọi `then`. Ghi chú không rõ thì hỏi lại người dùng; "
+                               "không tự chọn, không tự duyệt thay."}, EXIT_GATE
+        if not general:                                   # refused without a word: they go back (K8)
             def back(tx: store.Tx) -> None:
                 r = tx.state["runs"]["export"]
                 units = M.units_of(r)
