@@ -149,8 +149,12 @@ def _plan_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
     reuse = [f"  {r['component']}  ←  {r['from']}" for r in plan.get("reuse") or []]
     redraw = [f"  Màn {t['screen']} ({layout}): chế độ vẽ lại (ngưỡng so với demo được nới)"
               for layout, t in plan["targets"].items() if t.get("fidelity_mode") == "redraw"]
+    made = _already_made(kit, run, plan)
     overview = "\n".join(
         [f"Số ảnh sẽ gen: {total}", f"Số component: {len(comps)} (dùng chung: {len(base)})", ""]
+        + ([f"KẾ HOẠCH SỬA LẠI TRONG LÚC SẢN XUẤT: đã gen {made['used']} ảnh. {made['kept']} component dùng lại ảnh "
+            f"đã có (chỉ cắt lại theo box / kiểu co giãn mới); cần gen thêm: {made['need']} ảnh.",
+            "Component phải sửa trong kế hoạch: " + (", ".join(made["changed"]) or "không có"), ""] if made else [])
         + ["Các sheet gen:"] + (sheets or ["  (không gen ảnh nào)"])
         + (["", "Dùng lại, không gen:"] + reuse if reuse else [])
         + ["", "Component dùng chung: " + (", ".join(base) or "không có")]
@@ -199,9 +203,27 @@ def _plan_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
                       "images": images + [{"role": "build", "path": rel, "label": "Vùng từng component"}] + crops,
                       "reject_label": "Yêu cầu sửa kế hoạch"})
     return {"schema": "gui.review_page/2", "kind": "production_plan", "title": "Duyệt kế hoạch sản xuất sprite",
-            "intro": "Đây là danh sách sprite sẽ làm cho từng màn, cắt từ demo bạn đã duyệt, và số ảnh sẽ gen. "
-                     "Chưa có ảnh nào được gen. Duyệt để bắt đầu sản xuất, hoặc ghi rõ cần sửa gì.",
+            "intro": ("Kế hoạch được sửa lại trong lúc sản xuất (sprite sạch nhưng box / kiểu co giãn trong kế hoạch "
+                      "không khớp). Ảnh đã gen được dùng lại; duyệt để làm tiếp, hoặc ghi rõ cần sửa gì." if made else
+                      "Đây là danh sách sprite sẽ làm cho từng màn, cắt từ demo bạn đã duyệt, và số ảnh sẽ gen. "
+                      "Chưa có ảnh nào được gen. Duyệt để bắt đầu sản xuất, hoặc ghi rõ cần sửa gì."),
             "blocks": {"command": "export", "stage": "plan_review"}, "run_id": run["run_id"], "items": items}
+
+
+def _already_made(kit: paths.Kit, run: dict, plan: dict) -> dict | None:
+    """For a plan handed in again after images were generated: how many images exist, how many
+    components keep the image they have, how many new images the plan still needs, and which
+    components the correction was asked for. None for a first plan (nothing generated yet)."""
+    from . import masters as M
+
+    used = M.counted(run)
+    if not used:
+        return None
+    units = M.units_of(run)
+    comps = specs.sprite_components(plan)
+    kept = sum(1 for cid in comps if (units.get(cid) or {}).get("status") in ("cut", "passed"))
+    changed = sorted(cid for cid in comps if isinstance((units.get(cid) or {}).get("plan_fix"), dict))
+    return {"used": used, "kept": kept, "need": len(M.open_requests(plan, units)), "changed": changed}
 
 
 def default_reserve(plan: dict) -> int:

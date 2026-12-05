@@ -7,6 +7,11 @@ A unit is one component of the run (state: runs.export.units.<id>):
                    "codes": [], "stage": null, "note": ""}],
      "stopped_because": [...], "reported": false}
 
+Two more fields exist for a sprite that is clean but that the PLAN does not describe (export/triage.py):
+`plan_fix` on a unit that waits for the plan to be corrected (status stays `cut`: no attempt and no
+image is spent), and `plan_codes` on the attempt whose sprite the plan blocked. `use: n` names the
+attempt whose image the master comes from when it is not the latest (an earlier image taken again).
+
 An attempt is appended when an image is taken in for the unit (or a script
 method ran); `fail` writes the codes of the stage that blocked it on the
 latest attempt. The numbers (3 attempts, the first 2 the same way) and the
@@ -63,12 +68,15 @@ def start(unit: dict, method: str, **more) -> dict:
     unit["attempts"].append(attempt)
     unit["status"] = "cut"
     unit.pop("reported", None)
+    unit.pop("use", None)
+    unit.pop("plan_fix", None)
     return attempt
 
 
 def fail(unit: dict, codes: list[str], stage: str, note: str = "") -> str:
     """The latest attempt was blocked at `stage`. -> the new status: retry, or stopped after the last attempt."""
     attempt = unit["attempts"][-1]
+    unit.pop("use", None)                      # the master in use failed: the next attempt is a new image
     attempt["codes"] = list(dict.fromkeys(list(attempt.get("codes") or []) + list(codes)))
     attempt["stage"] = stage
     if note:
@@ -92,4 +100,5 @@ def passed(unit: dict) -> None:
 
 def history(unit: dict) -> list[dict]:
     return [{"n": a["n"], "method": a["method"], "stage": a.get("stage"), "codes": a.get("codes") or [],
+             **({"plan_codes": a["plan_codes"]} if a.get("plan_codes") else {}),
              **({"note": a["note"]} if a.get("note") else {})} for a in unit.get("attempts") or []]

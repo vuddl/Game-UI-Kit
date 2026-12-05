@@ -3180,6 +3180,12 @@
    "decision": "Q3",
    "note": "B4: số ảnh dự phòng đề xuất trên trang duyệt kế hoạch cho mỗi sheet (người dùng sửa được; số đã duyệt ghi vào bind)"
   },
+  "plan_fix.max_rounds": {
+   "value": 3,
+   "status": "unconfirmed",
+   "decision": "K8",
+   "note": "thử AS94 05/12: sprite sạch nhưng plan không khớp (box lệch tỷ lệ, trục giãn không gọn được) thì sửa plan, không gen lại. Một component được sửa plan tối đa chừng này vòng; vẫn không khớp thì dừng component đó và báo người dùng (không tốn ảnh)"
+  },
   "slice.soft_min_share": {
    "value": 0.1,
    "status": "unconfirmed",

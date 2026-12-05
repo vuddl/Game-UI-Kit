@@ -13,6 +13,13 @@ state). An image counts when its request is handed out. More need ONE answer
 of the user (a Question) for the whole shortfall, or a delegation
 `exceed_image_budget`.
 Retries (K8) are per component: runner/retry.py.
+
+A clean sprite that the plan does not describe (triage.py) is not retried: the
+unit keeps its master and waits for the plan (`plan_fix` on the unit), no
+request is opened and nothing is counted. `recover` does the same for a unit an
+older run already sent back to `generate` for such a reason, cutting its master
+again from an image handed in earlier when needed: an image the user paid for
+is used before a new one is asked for.
 """
 
 from __future__ import annotations
@@ -183,6 +190,13 @@ def budget(kit: paths.Kit, run: dict) -> dict:
     total, used = b["plan"] + b["reserve"] + extra, counted(run)
     return {"approved_max": b["plan"], "retry_reserve": b["reserve"], "extra_granted": extra, "used": used,
             "left": max(0, total - used)}
+
+
+def shortfall(kit: paths.Kit, run: dict) -> int:
+    """How many images the open requests need beyond what the user allowed (0: everything fits)."""
+    plan = kit.read_json(paths.PLAN, "gui.plan/2")
+    need = len(_unissued(run, open_requests(plan, units_of(run))))
+    return max(0, counted(run) + need - allowed(kit, run))
 
 
 def _unissued(run: dict, reqs: list[dict]) -> list[dict]:
@@ -416,9 +430,10 @@ def request_doc(kit: paths.Kit, run: dict, plan: dict, req: dict, units: dict) -
             last = (units.get(cid) or {}).get("attempts") or []
             hint = "; ".join(dict.fromkeys(_HINTS[c] for c in (last[-1].get("codes") if last else []) or [] if c in _HINTS))
             note = (last[-1].get("note") if last else "") or ""
+            who = "Why it is drawn again" if last and last[-1].get("stage") == "regen" else "The user asked"
             lines.append(f"{n}. {cid}: {_describe(cid, comp)}; at least {largest[0]}x{largest[1]} px, same shape and "
                          f"proportions as its reference crop." + (f" Fix from the last attempt: {hint}." if hint else "")
-                         + (f" The user asked: {note}" if note else ""))
+                         + (f" {who}: {note}" if note else ""))
     finally:
         for im in opened.values():
             im.close()
@@ -647,6 +662,7 @@ def add_image(kit: paths.Kit, request_id: str, file: str | Path, names: list[str
         if preview:
             tx.write_bytes(preview_rel, preview)
         ig.setdefault("images", []).append({"request": request_id, "path": rel, "sha256": sha, "size": size,
+                                            "names": list(order), "named": bool(names), "method": req["method"],
                                             "at": io.now()})
         units = units_of(r)
         status = {}
@@ -670,6 +686,188 @@ def add_image(kit: paths.Kit, request_id: str, file: str | Path, names: list[str
     return {"request": request_id, "image": {"path": rel, "sha256": sha, "size": size}, "codes": codes,
             "cut": {**info, "preview": preview_rel},
             "components": status, "budget": budget(kit, run)}
+
+
+# ------------------------------------------------------- the plan was handed in again
+
+def sync_units(kit: paths.Kit) -> list[str]:
+    """After a plan was handed in again during production (a `fix` on the plan, the user's notes):
+    every component keeps the image it already has. Its master is only cut and sized again by
+    `export sprites` when its box or stretch changed; no request is opened for it and nothing is
+    counted. The one exception: the plan now names another KIND of master for a component
+    (generate <-> reuse <-> crop_clean). That is a new decision about where its image comes from,
+    so the unit starts again with that method. -> the components started again."""
+    run = store.load(kit)["runs"]["export"]
+    plan = kit.read_json(paths.PLAN, "gui.plan/2")
+    units = units_of(run)
+    again = [cid for cid, comp in specs.sprite_components(plan).items()
+             if (units.get(cid) or {}).get("attempts") and units[cid]["attempts"][0]["method"] != base_method(comp)
+             and units[cid].get("status") != "stopped"]
+    if again:
+        def mutate(tx: store.Tx) -> None:
+            r = tx.state["runs"]["export"]
+            us = units_of(r)
+            for cid in again:
+                us[cid] = {**retry.new_unit(), "restarted": {"because": "plan đổi kiểu master", "at": io.now()}}
+            r["step"] = "plan đổi kiểu master: làm lại master cho " + ", ".join(again)
+
+        store.update(kit, mutate, "export.units_restarted", "export")
+    return again
+
+
+# ------------------------------------------------- the plan is wrong, not the image
+
+def wait_for_plan(unit: dict, problem: dict, plan_sha: str | None, rounds_max: int) -> str:
+    """Inside a state write: the sprite of this unit is clean but the plan does not describe it
+    (triage.plan_problem). The unit keeps its master (`cut`), no attempt is used. A plan handed in
+    again that still does not fit is a new round; after `rounds_max` rounds the unit stops.
+    -> "plan_fix" or "stopped"."""
+    from . import triage as T
+
+    old = unit.get("plan_fix") or {}
+    rounds = int(old.get("rounds", 0)) + (0 if old and old.get("plan_sha256") == plan_sha else 1)
+    used = attempt_in_use(unit)
+    if used is not None:
+        used["plan_codes"] = list(dict.fromkeys(list(used.get("plan_codes") or []) + list(problem["gate_codes"])))
+    if rounds > rounds_max:
+        unit.pop("plan_fix", None)
+        return retry.stop(unit, [T.STOP_CODE] + list(problem["gate_codes"]))
+    unit["status"] = "cut"
+    unit["plan_fix"] = {"codes": list(problem["codes"]), "gate_codes": list(problem["gate_codes"]),
+                        "plan_sha256": plan_sha, "rounds": rounds, "problem": problem, "at": io.now()}
+    return "plan_fix"
+
+
+def forget_plan_fix(unit: dict) -> None:
+    unit.pop("plan_fix", None)
+
+
+def attempt_in_use(unit: dict) -> dict | None:
+    """The attempt whose image the master of the unit comes from: the latest one, or the earlier
+    one `recover` went back to (`use`)."""
+    attempts = unit.get("attempts") or []
+    n = unit.get("use")
+    if isinstance(n, int) and not isinstance(n, bool) and 1 <= n <= len(attempts):
+        return attempts[n - 1]
+    return attempts[-1] if attempts else None
+
+
+def plan_fixes(kit: paths.Kit, run: dict) -> list[dict]:
+    """The plan problems that wait for the model NOW: units that keep a clean master the plan on
+    disk does not describe. A plan handed in again (another sha) is judged by the next `export sprites`."""
+    sha = kit.sha(paths.PLAN)
+    plan = kit.read_json(paths.PLAN, "gui.plan/2")
+    comps = specs.sprite_components(plan)
+    return [u["plan_fix"]["problem"] for cid, u in units_of(run).items()
+            if cid in comps and u.get("status") == "cut" and isinstance(u.get("plan_fix"), dict)
+            and u["plan_fix"].get("plan_sha256") == sha and isinstance(u["plan_fix"].get("problem"), dict)]
+
+
+def _recut(kit: paths.Kit, run: dict, cid: str, attempt: dict) -> tuple[bytes, dict] | None:
+    """(master PNG of `cid`, index meta) cut again from the image handed in for `attempt`, or None
+    when that image is gone, changed, or cannot be cut the way it was."""
+    rid = attempt.get("request")
+    image = next((i for i in run["image_gen"].get("images") or [] if i.get("request") == rid), None)
+    if not rid or image is None or kit.sha(image["path"]) != image.get("sha256") or attempt.get("image") != image["sha256"]:
+        return None
+    doc = kit.read_json_opt(f"{paths.REQUESTS_DIR}/{rid}.json")
+    expect = (doc.get("expect") or {}) if isinstance(doc, dict) else {}
+    names = image.get("names") or expect.get("names")
+    if not isinstance(names, list) or cid not in names:
+        return None
+    method = image.get("method") or attempt.get("method")
+    masters, codes, info = _cut_sheet(kit.path(image["path"]), list(names), method == "gen_single", expect.get("cells"),
+                                      bool(image.get("named")))
+    if codes or cid not in masters:
+        return None
+    return masters[cid], {"method": method, "attempt": attempt["n"], "request": rid, "image_sha256": image["sha256"],
+                          "key_color": info.get("key_color")}
+
+
+def recover(kit: paths.Kit) -> list[dict]:
+    """Units that wait for a NEW image although an image already handed in is clean (the AS94 trial:
+    five components were sent back to `generate` twice for a box of the plan).
+
+    For every unit in `retry`: the newest attempt blocked at `sprites` ONLY by codes a plan can cause
+    (triage.PLAN_CLASS) is built again, outside the kit, from the master it gave (cut again from its
+    image when a later attempt replaced the master). When that sprite passes now, or its only
+    problem is the plan, the unit goes back to `cut` with that master: no request, no image. An
+    attempt the model itself sent back with `export regen` is never taken again. -> what was recovered."""
+    from tempfile import TemporaryDirectory
+
+    from . import sprites as SP
+    from . import triage as T
+
+    run = store.load(kit)["runs"]["export"]
+    plan = kit.read_json(paths.PLAN, "gui.plan/2")
+    comps = specs.sprite_components(plan)
+    index = (kit.read_json_opt(paths.MASTERS) or {}).get("components") or {}
+    records = SP.nineslice_records(kit, run)
+    plan_sha = kit.sha(paths.PLAN)
+    found: dict[str, dict] = {}
+    looked: dict[str, list[int]] = {}
+    with TemporaryDirectory(prefix="gui_recover_") as tmp:
+        for cid, comp in comps.items():
+            unit = units_of(run).get(cid)
+            if not unit or unit.get("status") != "retry":
+                continue
+            for att in reversed(unit.get("attempts") or []):
+                codes = list(att.get("codes") or [])
+                if att.get("stage") != "sprites" or not codes or any(c not in T.PLAN_CLASS for c in codes)                         or att.get("triage") == "image":
+                    continue
+                master, file, data = index.get(cid), None, None
+                if not master or master.get("attempt") != att["n"] or kit.sha(master["path"]) != master.get("sha256"):
+                    cut = _recut(kit, run, cid, att)
+                    if cut is None:
+                        continue
+                    data, meta = cut
+                    file = Path(tmp) / f"{cid}__a{att['n']}.png"
+                    file.write_bytes(data)
+                    master = {"path": f"{paths.MASTERS_DIR}/{cid}.png", **meta}
+                got = SP.probe(kit, cid, comp, SP.effective_axes(cid, comp, records), master, file)
+                problem = T.plan_problem(cid, comp, SP.effective_axes(cid, comp, records), got["codes"], got["info"],
+                                         got["measured"]) if got["codes"] else None
+                if got["codes"] and problem is None:
+                    looked.setdefault(cid, []).append(att["n"])        # the image is to blame after all
+                    continue
+                found[cid] = {"attempt": att["n"], "master": data, "meta": master, "problem": problem,
+                              "codes": codes}
+                break
+    if not found and not looked:
+        return []
+
+    def mutate(tx: store.Tx) -> None:
+        r = tx.state["runs"]["export"]
+        units = units_of(r)
+        for cid, ns in looked.items():
+            for n in ns:
+                units[cid]["attempts"][n - 1]["triage"] = "image"
+        for cid, f in found.items():
+            unit = units[cid]
+            att = unit["attempts"][f["attempt"] - 1]
+            att["plan_codes"] = list(dict.fromkeys(list(att.get("plan_codes") or []) + list(att.get("codes") or [])))
+            att["codes"], att["triage"] = [], "plan"
+            if f["master"] is not None:
+                _write_masters(tx, kit, r, {cid: f["master"]},
+                               {k: v for k, v in f["meta"].items() if k not in ("path", "sha256", "size")})
+            if f["attempt"] != len(unit["attempts"]):
+                unit["use"] = f["attempt"]
+            else:
+                unit.pop("use", None)
+            unit["status"] = "cut"
+            unit.pop("stopped_because", None)
+            unit["recovered"] = {"attempt": f["attempt"], "codes": f["codes"], "at": io.now(),
+                                 "recut": f["master"] is not None}
+            if f["problem"]:
+                wait_for_plan(unit, f["problem"], plan_sha, 10 ** 6)
+        r["step"] = "dùng lại ảnh đã nộp cho " + ", ".join(sorted(found)) if found else r.get("step")
+
+    if found:
+        store.update(kit, mutate, "export.recover", "export")
+    elif looked:
+        store.update(kit, mutate, "export.recover.checked", "export")
+    return [{"component": cid, "attempt": f["attempt"], "codes": f["codes"], "recut": f["master"] is not None,
+             "plan_fix": (f["problem"] or {}).get("codes") or []} for cid, f in found.items()]
 
 
 def run_script_methods(kit: paths.Kit) -> list[dict]:

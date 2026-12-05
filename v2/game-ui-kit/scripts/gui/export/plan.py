@@ -73,6 +73,8 @@ RULES = [
     "Cùng một thứ ở nhiều màn (nút đóng, icon tiền...) là MỘT component layer base với nhiều placements.",
     "Chữ thường không nằm trong sprite: text là live, sprite vẽ không chữ.",
     "Item bị mask/viewport che một phần vẫn lập kế hoạch hình đầy đủ, kích thước bằng các item cùng loại.",
+    "Vật bị component khác che một phần (đồ trang trí chồng nhau, vật sau bảng tên): khai box NGUYÊN VẬT (ước lượng "
+    "phần bị che, box được chồng lên component khác) và ghi z cho vật bị che lẫn component che nó (z lớn nằm trên).",
     "Không thêm state pressed/disabled khi form không yêu cầu; state khóa/xám có trong demo thì giữ.",
     "Mọi phần UI nhìn thấy trên demo phải thuộc một component hoặc một mục texts (cổng đo phần bị bỏ sót).",
     "Không ghi schema, run_id, targets, max_placement, reuse: script tự điền.",

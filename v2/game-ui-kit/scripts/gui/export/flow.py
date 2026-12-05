@@ -210,6 +210,7 @@ def _masters(kit: paths.Kit, run: dict) -> Action | None:
     stop = _format_stop(kit, "masters")
     if stop:
         return stop
+    M.sync_units(kit)                                     # a plan handed in again keeps every image it can
     for _ in range(4):                                    # script methods (reuse, crop_clean) need no image
         if not M.run_script_methods(kit):
             break
@@ -294,7 +295,9 @@ def _sprites(kit: paths.Kit, run: dict) -> Action | None:
             return {"action": "run", "stage": "sprites", "run": run_cmd, "then": cmd(kit, "export next"),
                     "removed": own, "message": "Script đã tự bỏ các file trạng thái không được yêu cầu do chính nó "
                                                "tạo. Chạy lại lệnh `run` rồi gọi `export next`."}, EXIT_OK
-    if st.get("status") == "blocked" and st.get("codes"):
+    from . import triage as T
+
+    if st.get("status") == "blocked" and st.get("codes") and not set(st["codes"]) <= set(T.PLAN_FIX_CODES):
         return _fix_blocked(kit, "sprites", st, "Tập sprite bị cổng chặn (" + ", ".join(st["codes"]) + "): sửa theo "
                             "`problems` (ví dụ gộp master trùng thành một component trong plan rồi nộp lại bằng "
                             "`export plan`), rồi chạy lệnh `then`. Không xóa hay sửa file trong kit bằng tay.",
@@ -456,6 +459,90 @@ def redo(kit: paths.Kit, components: list[str], note: str) -> dict:
     return {"components": names, "status": status, "user_notes": [n["note"] for n in d["notes"]]}
 
 
+def regen(kit: paths.Kit, components: list[str], note: str) -> dict:
+    """The model looked at the sprite and the demo and says the IMAGE is wrong after all (another
+    shape, other proportions than the fully visible object): components that wait for a plan fix
+    go back to `generate`. This uses one attempt (K8) and one image each, like any failed image."""
+    from ..runner import retry
+
+    run = machine._active_run(store.load(kit), "export")
+    machine.require_stage(run, "export", "masters")
+    if not str(note or "").strip():
+        raise GuiError("EVIDENCE_MISSING", "Cần --note: ảnh gen sai ở đâu so với demo.")
+    waiting = {p["component"] for p in M.plan_fixes(kit, run)}
+    names = list(dict.fromkeys(components))
+    unknown = [c for c in names if c not in waiting]
+    if unknown:
+        raise GuiError("COMPONENT_UNKNOWN", "Component không ở trạng thái chờ sửa plan: " + ", ".join(unknown),
+                       components=sorted(waiting),
+                       fix="Gọi `export next`; `export regen` chỉ dùng cho component mà action `fix` sửa plan nêu.")
+    status = {}
+
+    def back(tx: store.Tx) -> None:
+        r = tx.state["runs"]["export"]
+        us = M.units_of(r)
+        for cid in names:
+            unit = us[cid]
+            codes = list(unit["plan_fix"]["gate_codes"])
+            unit.pop("plan_fix", None)
+            for att in unit["attempts"]:
+                att["triage"] = "image"                    # the model judged the image: `recover` never takes it again
+            status[cid] = retry.fail(unit, codes, "regen", str(note).strip())
+        machine.reopen(r, "export", "masters", "ảnh gen sai hình, gen lại: " + ", ".join(names))
+        r["step"] = "gen lại component có ảnh sai hình so với demo"
+
+    store.update(kit, back, "export.regen", "export")
+    units = M.units_of(store.load(kit)["runs"]["export"])
+    return {"components": names, "status": status, "attempts_left": {cid: retry.left(units.get(cid)) for cid in names}}
+
+
+def _plan_fix(kit: paths.Kit, run: dict) -> Action | None:
+    """Sprites that are clean but that the plan on disk does not describe (triage.py): the plan is
+    corrected, nothing is generated again and no attempt is used. Checked before any production
+    stage, so no image is asked for while the plan is known to be wrong."""
+    from . import triage as T
+
+    if not kit.path(paths.PLAN).is_file():
+        return None
+    problems = M.plan_fixes(kit, run)
+    if not problems:
+        return None
+    st = (run.get("stages") or {}).get("sprites") or {}
+    if st.get("status") == "blocked":                      # what the sprite SET needs of the plan, in the same round
+        problems = problems + [p for p in st.get("problems") or [] if isinstance(p, dict) and p.get("gate")]
+    codes = sorted({c for p in problems for c in p["codes"]})
+    return {"action": "fix", "stage": "plan", "found_at": run.get("stage"), "codes": codes, "problems": problems,
+            "write": paths.PLAN_DRAFT, "schema": plan.SCHEMA, "plan": paths.PLAN,
+            "read": ["references/sprite.md#sua-plan-khi-sprite-sach", "references/sprite.md#ma-loi"],
+            "then": cmd(kit, f"export plan --from {paths.PLAN_DRAFT}"),
+            "regen": cmd(kit, 'export regen --component <COMPONENT> --note "<WHY>"'),
+            "budget": M.budget(kit, run), "images_reused": True,
+            "message": T.fix_action_text([p for p in problems if p.get("component")])
+                       + (" Trong cùng lần sửa này xử lý luôn các mục còn lại của `problems` (theo `fix` của từng mục)."
+                          if any(not p.get("component") for p in problems) else "")}, EXIT_GATE
+
+
+def _withdraw_budget_question(kit: paths.Kit, q: dict) -> bool:
+    """The question "may I generate N more images?" is taken back by the script when the images are
+    not needed any more (the components were recovered from images already handed in, or their plan
+    must be corrected first). An answered or other question is never touched."""
+    run = store.load(kit)["runs"]["export"]
+    asked = (run.get("image_gen") or {}).get("question") or {}
+    if q.get("channel") != "question" or q.get("id") != asked.get("id") or not kit.path(paths.PLAN).is_file():
+        return False
+    M.sync_requests(kit)
+    run = store.load(kit)["runs"]["export"]
+    if not M.plan_fixes(kit, run) and M.shortfall(kit, run) > 0:
+        return False
+    pending.withdraw(kit, q["id"], "không còn cần gen thêm ảnh: dùng lại ảnh đã nộp / phải sửa plan trước")
+
+    def forget(tx: store.Tx) -> None:
+        tx.state["runs"]["export"]["image_gen"].pop("question", None)
+
+    store.update(kit, forget, "export.image_budget.withdrawn", "export")
+    return True
+
+
 def _skip_psd(stage: str):
     def handler(kit: paths.Kit, run: dict) -> Action | None:
         machine.set_stage(kit, "export", stage, "skipped", reason="form không chọn định dạng PSD")
@@ -613,13 +700,16 @@ def _stopped(kit: paths.Kit, run: dict) -> Action | None:
             M.units_of(tx.state["runs"]["export"])[cid]["reported"] = True
 
     store.update(kit, mark, "export.stop_report", "export")
+    plan_stuck = sorted(cid for cid in fresh if "PLAN_FIX_NOT_CONVERGED" in (units[cid].get("stopped_because") or []))
     return {"action": "stop_report", "stage": run.get("stage"), "code": "RETRY_BUDGET_USED",
             "components": {cid: {"codes": units[cid].get("stopped_because") or [],
                                  "attempts": retry.history(units[cid])} for cid in fresh},
             "not_delivered": lost, "still_in_progress": kept, "then": cmd(kit, "export next"),
             "message": "Đã thử đủ số lần (K8: lần 2 cùng cách, lần 3 đổi cách) mà các component trong `components` vẫn "
                        "không đạt: dừng làm chúng. Báo người dùng từng component kèm lý do. Các màn trong "
-                       "`not_delivered` sẽ không được giao (Đ6); gọi `export next` để làm tiếp các màn còn lại."}, EXIT_USER
+                       "`not_delivered` sẽ không được giao (Đ6); gọi `export next` để làm tiếp các màn còn lại."
+                       + (" Riêng " + ", ".join(plan_stuck) + ": sprite sạch nhưng plan sửa nhiều vòng vẫn không khớp "
+                          "(không tốn thêm ảnh); báo người dùng để cùng xem lại box / trục giãn." if plan_stuck else "")}, EXIT_USER
 
 
 def next_action(kit: paths.Kit) -> Action:
@@ -631,7 +721,11 @@ def next_action(kit: paths.Kit) -> Action:
     from ..state import delegation
 
     granted = delegation.sync(kit)                 # Q4: the delegation in force, read from the signed ledger
+    if M.units_of(run) and kit.path(paths.PLAN).is_file() and kit.path(paths.EXPORT_SOURCES).is_file():
+        M.recover(kit)                             # an image already handed in is used before a new one is asked for
     q = pending.waiting(kit)
+    if q and _withdraw_budget_question(kit, q):
+        q = None
     guard, stale = (None, None) if q else _ledger_guard(kit, run)   # first: a state claiming approvals it lacks
     if S.find_stale(kit.root, "export", store.load(kit)["runs"]["export"]):   # an input/output changed since a stage passed
         tx = store.update(kit, lambda tx: None, "export.next.stale", "export")
@@ -649,7 +743,7 @@ def next_action(kit: paths.Kit) -> Action:
                 out = {"action": "done", "stage": None, "run": cmd(kit, "export done"), "report": paths.REPORT_TEXT,
                        "message": "Mọi bước đã xong. Đọc báo cáo trong `report` cho người dùng rồi gọi `export done`."}
                 break
-            got = (_stopped(kit, run) or _nothing_left(kit, run)) if stage in _PRODUCTION else None
+            got = (_stopped(kit, run) or _nothing_left(kit, run) or _plan_fix(kit, run)) if stage in _PRODUCTION else None
             if got is None:
                 got = HANDLERS[stage](kit, run)
             if got is not None:

@@ -22,6 +22,7 @@ from ..sprite import nineslice as NS
 from ..sprite import normalize as N
 from ..state import machine, store
 from . import masters as M
+from . import triage as T
 
 
 def nineslice_records(kit: paths.Kit, run: dict) -> dict[str, dict]:
@@ -57,12 +58,13 @@ def _rgb_png(im) -> bytes:
     return buf.getvalue()
 
 
-def _build(kit: paths.Kit, cid: str, comp: dict, axes: str, master: dict) -> dict:
-    """Normalise one master. -> {"png", "nine", "previews", "info"} or {"codes": [...]}."""
+def _build(kit: paths.Kit, cid: str, comp: dict, axes: str, master: dict, master_file=None) -> dict:
+    """Normalise one master. -> {"png", "nine", "previews", "info"} or {"codes": [...]}.
+    `master_file`: another file than the master of the index (a master cut again from an earlier image)."""
     import numpy as np
     from PIL import Image
 
-    with Image.open(kit.path(master["path"])) as im:
+    with Image.open(master_file or kit.path(master["path"])) as im:
         arr = np.asarray(im.convert("RGBA")).copy()
     largest = G.max_placement(comp)
     smallest, biggest = specs.placement_sizes(comp)
@@ -92,29 +94,66 @@ NINE_GATE = "sprite.nineslice_roundtrip"
 KEY_GATE = "sprite.key_spill"
 
 
-def _file_gates(kit: paths.Kit, rel: str, comp: dict, axes: str, nine: dict | None = None,
+_MEASURED = ("size", "max_placement", "content_size", "sprite_over_placement", "aspect", "uniform_run_x", "uniform_run_y")
+
+
+def _file_gates(kit: paths.Kit, rel, comp: dict, axes: str, nine: dict | None = None,
                 key: str | None = None) -> tuple[dict, list[str]]:
     """The per-file sprite gates; for a 9-slice also sprite.nineslice_roundtrip (A3) on
     the sprite and its master; for a master cut from a key background sprite.key_spill (A4).
-    `nine`: {"border", "scale", "sizes", "master"} of the sprite; `key`: the key colour removed."""
+    `rel`: the sprite, a kit path or a file (a trial build outside the kit); `nine`: {"border",
+    "scale", "sizes", "master"} of the sprite; `key`: the key colour removed.
+    What sprite.optimal_size measured is kept (`measured`): triage reads it."""
     facts = specs.file_facts(comp, axes)
     results, codes = {}, []
+    file = kit.path(rel) if isinstance(rel, str) else rel
     for name in specs.FILE_GATES:
-        r = run_gate(name, {"kind": "png", "path": kit.path(rel), "context": {"kit": kit.root}}, facts=facts[name])
+        r = run_gate(name, {"kind": "png", "path": file, "context": {"kit": kit.root}}, facts=facts[name])
         results[name] = {"ok": r.ok, "codes": list(r.codes)}
+        if name == T.SIZE_GATE:
+            results[name]["measured"] = {k: r.details[k] for k in _MEASURED if k in r.details}
         codes += [c for c in r.codes if c not in codes]
     if nine:
-        r = run_gate(NINE_GATE, {"kind": "pair", "path": [kit.path(rel), kit.path(nine["master"])]},
+        master = kit.path(nine["master"]) if isinstance(nine["master"], str) else nine["master"]
+        r = run_gate(NINE_GATE, {"kind": "pair", "path": [file, master]},
                      facts={"border": nine["border"], "scale": nine["scale"], "sizes": nine["sizes"],
                             "content": nine["content"]})
         results[NINE_GATE] = {"ok": r.ok, "codes": list(r.codes), "roundtrip": r.details.get("roundtrip"),
                               "seam": r.details.get("seam")}
         codes += [c for c in r.codes if c not in codes]
     if key:
-        r = run_gate(KEY_GATE, {"kind": "png", "path": kit.path(rel)}, facts={"key_color": key})
+        r = run_gate(KEY_GATE, {"kind": "png", "path": file}, facts={"key_color": key})
         results[KEY_GATE] = {"ok": r.ok, "codes": list(r.codes), "spill_px": r.details.get("spill_px")}
         codes += [c for c in r.codes if c not in codes]
     return results, codes
+
+
+def probe(kit: paths.Kit, cid: str, comp: dict, axes: str, master: dict, master_file=None) -> dict:
+    """Build the sprite of a master OUTSIDE the kit and run the per-file gates on it: what
+    `export sprites` would say, with nothing written. -> {"codes", "info", "measured"}.
+    Used to decide whether a component that waits for a new image really needs one (masters.recover)."""
+    import tempfile
+    from pathlib import Path
+
+    got = _build(kit, cid, comp, axes, master, master_file)
+    if got.get("codes"):
+        return {"codes": list(got["codes"]), "info": got.get("info") or {}, "measured": {}}
+    info = got["info"]
+    with tempfile.TemporaryDirectory(prefix="gui_probe_") as tmp:
+        file = Path(tmp) / f"{cid}.png"
+        file.write_bytes(got["png"])
+        real = str(info.get("axes", "")) if got["nine"] else ""
+        nine = ({"border": dict(got["nine"]), "scale": info["scale_exact"], "sizes": got["check_sizes"],
+                 "master": master_file or kit.path(master["path"]), "content": info.get("content")}
+                if got["nine"] else None)
+        gates_, codes = _file_gates(kit, file, comp, real, nine, master.get("key_color"))
+    return {"codes": codes, "info": info, "measured": gates_[T.SIZE_GATE].get("measured") or {}}
+
+
+def placement_facts(comp: dict) -> dict:
+    """What the size of a sprite depends on in the plan: a changed box rebuilds the sprite (from the same master)."""
+    smallest, biggest = specs.placement_sizes(comp)
+    return {"min": smallest, "max": biggest}
 
 
 def _set_gates(kit: paths.Kit, files: dict[str, str], sources: dict) -> tuple[dict, dict[str, list[str]], list[dict]]:
@@ -178,6 +217,14 @@ def run(kit: paths.Kit) -> dict:
     deletes: list[str] = []
     failed: dict[str, list[str]] = {}
     built: list[str] = []
+    seen: dict[str, dict] = {}                                    # what the build and the size gate said (triage)
+    keys = {specs.element_key(cid, comp) for cid, comp in comps.items()}
+    for key in [k for k in manifest["elements"] if k not in keys]:    # the plan no longer has this component
+        entry = manifest["elements"].pop(key)
+        deletes.append(entry["file"])
+        deletes += list(((entry.get("nine_slice") or {}).get("preview") or {}).values())
+    for cid in [c for c in qa["components"] if c not in comps]:
+        qa["components"].pop(cid)
     for cid, comp in comps.items():
         unit = units.get(cid)
         key, rel = specs.element_key(cid, comp), specs.element_file(cid, comp)
@@ -190,11 +237,13 @@ def run(kit: paths.Kit) -> dict:
         axes = effective_axes(cid, comp, records)
         old = manifest["elements"].get(key)
         fresh = (unit["status"] == "passed" and old and old.get("master_sha256") == index[cid]["sha256"]
-                 and old.get("axes") == axes and kit.sha(rel) == old.get("pixel_sha256")
+                 and old.get("axes") == axes and old.get("placement") == placement_facts(comp)
+                 and kit.sha(rel) == old.get("pixel_sha256")
                  and (qa["components"].get(cid) or {}).get("sha256") == old.get("pixel_sha256"))
         if fresh:
             continue
         got = _build(kit, cid, comp, axes, index[cid])
+        seen[cid] = {"info": got.get("info") or {}, "measured": {}}
         if got.get("codes"):
             failed[cid] = got["codes"]
             qa["components"][cid] = {"element": key, "file": rel, "sha256": None, "axes": axes, "gates": {},
@@ -212,7 +261,7 @@ def run(kit: paths.Kit) -> dict:
                             "method": index[cid].get("method"), "request": index[cid].get("request"),
                             "original_name": None},
                  "keep_as_image": False, "derived_from": None, "master_sha256": index[cid]["sha256"], "axes": axes,
-                 "normalize": got["info"]}
+                 "placement": placement_facts(comp), "normalize": got["info"]}
         if specs.label_of(comp) and comp["role"] == "lettering":
             entry["label"] = specs.label_of(comp)
         if got["nine"]:
@@ -253,6 +302,7 @@ def run(kit: paths.Kit) -> dict:
                  "content": norm.get("content")}
                 if ns else None)
         gates_, codes = _file_gates(kit, rel, comp, real, nine, index[cid].get("key_color"))
+        seen[cid]["measured"] = gates_[T.SIZE_GATE].get("measured") or {}
         qa["components"][cid] = {"element": specs.element_key(cid, comp), "file": rel, "sha256": kit.sha(rel),
                                  "axes": effective_axes(cid, comp, records), "stretch_axes": real,
                                  "skipped_axes": norm.get("skipped_axes"), "gates": gates_, "codes": codes,
@@ -261,14 +311,31 @@ def run(kit: paths.Kit) -> dict:
             failed[cid] = codes
     live = {cid: specs.element_file(cid, comps[cid]) for cid in comps
             if specs.element_key(cid, comps[cid]) in manifest["elements"] and cid not in failed}
-    set_results, per_comp, plan_level = _set_gates(kit, live, sources)
+    # A clean sprite that only the plan blocks belongs to the set too: a near duplicate of it is found
+    # now, so the plan is corrected ONCE for both reasons (AS94 trial: the two blue thumbs).
+    maybe = {cid: specs.element_file(cid, comps[cid]) for cid in failed
+             if specs.element_key(cid, comps[cid]) in manifest["elements"]
+             and T.plan_problem(cid, comps[cid], effective_axes(cid, comps[cid], records), failed[cid],
+                                (seen.get(cid) or {}).get("info"), (seen.get(cid) or {}).get("measured"))}
+    set_results, per_comp, plan_level = _set_gates(kit, {**live, **maybe}, sources)
     for cid, codes in per_comp.items():
-        if cid in live:
+        if cid in live or cid in maybe:
             failed[cid] = list(dict.fromkeys(failed.get(cid, []) + codes))
             qa["components"][cid]["codes"] = failed[cid]
             qa["components"][cid]["verdict"] = "block"
     qa["set"] = set_results
     qa["policy_sha256"] = P.load().sha256
+
+    # A clean sprite the PLAN does not describe is not a failed image: no attempt, no new image (triage.py)
+    plan_fix: dict[str, dict] = {}
+    for cid in list(failed):
+        problem = T.plan_problem(cid, comps[cid], effective_axes(cid, comps[cid], records), failed[cid],
+                                 (seen.get(cid) or {}).get("info"), (seen.get(cid) or {}).get("measured"))
+        if problem:
+            plan_fix[cid] = problem
+            qa["components"][cid]["plan_fix"] = problem["codes"]
+    plan_sha = kit.sha(paths.PLAN)
+    rounds_max = T.max_rounds()
 
     status: dict[str, str] = {}
 
@@ -277,7 +344,12 @@ def run(kit: paths.Kit) -> dict:
         us = M.units_of(r)
         man = kit.read_json(paths.MANIFEST)
         for cid, codes in failed.items():
-            status[cid] = retry.fail(us[cid], codes, "sprites")
+            problem = plan_fix.get(cid)
+            if problem:
+                status[cid] = M.wait_for_plan(us[cid], problem, plan_sha, rounds_max)
+            else:
+                M.forget_plan_fix(us[cid])
+                status[cid] = retry.fail(us[cid], codes, "sprites")
             key = specs.element_key(cid, comps[cid])
             if key in man["elements"]:                            # a blocked sprite is not kept
                 entry = man["elements"].pop(key)
@@ -285,25 +357,45 @@ def run(kit: paths.Kit) -> dict:
                 for p in ((entry.get("nine_slice") or {}).get("preview") or {}).values():
                     tx.delete(p)
         for cid in live:
-            if cid not in failed and us[cid]["status"] == "cut":
-                retry.passed(us[cid])
+            if cid not in failed:
+                M.forget_plan_fix(us[cid])
+                if us[cid]["status"] == "cut":
+                    retry.passed(us[cid])
         tx.write_json(paths.MANIFEST, man)
         tx.write_json(paths.SPRITE_QA, qa)
-        if failed:
-            machine.reopen(r, "export", "masters", "sprite bị cổng chặn: " + ", ".join(sorted(failed)))
+        if any(status[cid] != "plan_fix" for cid in failed):
+            machine.reopen(r, "export", "masters", "sprite bị cổng chặn: " + ", ".join(
+                sorted(c for c in failed if status[c] != "plan_fix")))
             r["step"] = "sprite bị cổng chặn, làm lại theo K8"
 
     store.update(kit, record, "export.sprites", "export")
+    waiting = {cid: p for cid, p in plan_fix.items() if status.get(cid) == "plan_fix"}
+    again = {cid: codes for cid, codes in failed.items() if cid not in waiting}
+    units_now = M.units_of(store.load(kit)["runs"]["export"])
     summary = {"built": built, "passed": sorted(c for c in live if c not in failed),
-               "blocked": {cid: {"codes": codes, "status": status.get(cid),
-                                 "attempts_left": retry.left(M.units_of(store.load(kit)["runs"]["export"]).get(cid))}
-                           for cid, codes in failed.items()},
+               "blocked": {cid: {"codes": codes, "status": status.get(cid), "attempts_left": retry.left(units_now.get(cid))}
+                           for cid, codes in again.items()},
+               "plan_fix": {cid: {"codes": p["codes"], "gate_codes": p["gate_codes"],
+                                  "rounds": (units_now[cid].get("plan_fix") or {}).get("rounds")}
+                            for cid, p in waiting.items()},
                "set_gates": set_results, "qa": paths.SPRITE_QA}
-    if failed:
+    if again:
         raise GuiError("SPRITES_BLOCKED", "Có sprite bị cổng kiểm tra chặn: " + ", ".join(
-            f"{c} ({', '.join(v)})" for c, v in sorted(failed.items())), EXIT_GATE,
-            codes=sorted({c for v in failed.values() for c in v}), **summary,
-            fix="Gọi `export next`: component bị chặn được làm lại theo K8 (lần 2 cùng cách, lần 3 đổi cách).")
+            f"{c} ({', '.join(v)})" for c, v in sorted(again.items())), EXIT_GATE,
+            codes=sorted({c for v in again.values() for c in v}), **summary,
+            fix="Gọi `export next`: component bị chặn được làm lại theo K8 (lần 2 cùng cách, lần 3 đổi cách)."
+                + (" Các component trong `plan_fix` có sprite sạch nhưng plan không khớp: sửa plan, không gen lại."
+                   if waiting else ""))
+    if waiting:
+        problems = list(waiting.values()) + plan_level          # the set problems are plan matters as well
+        codes = sorted({c for p in problems for c in p["codes"]})
+        machine.set_stage(kit, "export", "sprites", "blocked", reason="sprite sạch nhưng plan không khớp",
+                          extra={"codes": codes, "problems": problems},
+                          step_text="sprite sạch nhưng plan không khớp: sửa plan, không gen lại")
+        raise GuiError("SPRITES_PLAN_FIX", "Sprite sạch nhưng plan không khớp (không gen lại, không tốn lượt thử): "
+                       + ", ".join(f"{c} ({', '.join(p['codes'])})" for c, p in sorted(waiting.items())), EXIT_GATE,
+                       codes=codes, problems=problems, **summary,
+                       fix="Gọi `export next`: action `fix` nêu box / trục giãn đề xuất cho từng component.")
     if plan_level:
         codes = sorted({c for p in plan_level for c in p["codes"]})
         machine.set_stage(kit, "export", "sprites", "blocked", reason="tập sprite bị cổng chặn",

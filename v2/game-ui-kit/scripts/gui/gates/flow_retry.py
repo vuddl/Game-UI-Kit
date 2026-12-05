@@ -39,9 +39,14 @@ def retry_budget(spec, params):
                               than the first ("lần 2 cùng cách").
     RETRY_METHOD_NOT_CHANGED  the attempt after those with the same method as the one before
                               ("lần 3 đổi cách").
-    RETRY_WITHOUT_FAILURE     a new attempt although the one before has no codes (nothing blocked it).
-    RETRY_NOT_STOPPED         max_attempts attempts, the last one blocked, and the unit is not `stopped`.
-    UNIT_PASSED_WITH_CODES    status passed although the latest attempt was blocked.
+    RETRY_WITHOUT_FAILURE     a new attempt although the one before has no codes and no plan_codes
+                              (nothing blocked it).
+    RETRY_NOT_STOPPED         max_attempts attempts, the attempt in use blocked, and the unit is not `stopped`.
+    UNIT_PASSED_WITH_CODES    status passed although the attempt in use was blocked.
+    The attempt in use is the latest one, or attempt `use` of the unit (an earlier image taken again
+    because only the plan had blocked it; `use` must be the number of an attempt). `plan_codes` of an
+    attempt are the codes a wrong plan raised on its clean sprite: they are history, not a block of the
+    image (export/triage.py).
     """
     kit = first_path(spec["path"])
     state = load_json_opt(kit / ".gui" / "state.json")
@@ -70,10 +75,16 @@ def retry_budget(spec, params):
                     or [a.get("n") for a in attempts] != list(range(1, len(attempts) + 1)):
                 add("RETRY_RECORD_INVALID", **at)
                 continue
+            use = unit.get("use")
+            bad_use = use is not None and (not isinstance(use, int) or isinstance(use, bool)
+                                           or not 1 <= use <= len(attempts))
+            if bad_use or not all(isinstance(a.get("plan_codes", []), list) for a in attempts):
+                add("RETRY_RECORD_INVALID", **at)
+                continue
             if len(attempts) > max_attempts:
                 add("RETRY_BUDGET_EXCEEDED", attempts=len(attempts), max_attempts=max_attempts, **at)
             for i, a in enumerate(attempts[1:], 1):
-                if not attempts[i - 1].get("codes"):
+                if not attempts[i - 1].get("codes") and not attempts[i - 1].get("plan_codes"):
                     add("RETRY_WITHOUT_FAILURE", attempt=a["n"], **at)
                 if i < same:
                     if a["method"] != attempts[0]["method"]:
@@ -81,7 +92,7 @@ def retry_budget(spec, params):
                             first=attempts[0]["method"], **at)
                 elif a["method"] == attempts[i - 1]["method"]:
                     add("RETRY_METHOD_NOT_CHANGED", attempt=a["n"], method=a["method"], **at)
-            last = attempts[-1] if attempts else None
+            last = (attempts[use - 1] if use else attempts[-1]) if attempts else None
             if last and last.get("codes"):
                 if unit["status"] == "passed":
                     add("UNIT_PASSED_WITH_CODES", codes=last["codes"], **at)

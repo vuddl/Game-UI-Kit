@@ -78,6 +78,14 @@ Plan stretchable bodies with a plain middle: labels, icons and ornaments that wo
 
 A card or item partly hidden by a scroll area or a screen edge is planned as the full shape, at the size of its fully visible siblings. Give the full box (it may extend past the visible area) and name the mask in `clip`. Never plan a half card, and never use `_partial` in a name.
 
+### Objects that cover each other (z-order)
+
+Decorative objects often overlap (a pile of tools behind a title plaque, a character behind a panel). Each object is still ONE whole sprite: the image tool redraws the complete object, not the part you see.
+
+- Give the box of the WHOLE object, estimated from the visible part and the shape of the thing (a bottle continues below the plaque that hides its base). The box may overlap other components. A box drawn around the visible part only has other proportions than the sprite and comes back as `PLAN_BOX_ASPECT`.
+- Say what is in front with `"z"` on the placements: a larger `z` is drawn later (on top). A placement with `z` is drawn above every placement without one, so give `z` to the covered objects AND to the component that covers them (for example tools `0`, `1`, the plaque `2`, the cloth lying over the plaque `3`). Without `z` the script orders by role (backgrounds, panels, frames, bars, buttons, items, icons and art, lettering).
+- The re-assembled screen is compared with the demo as a whole picture, so a correctly ordered covered part is not counted against the object.
+
 ### Construction
 
 `construction: "shape"` for bodies that could be rebuilt from shapes (`button`, `panel`, `frame`, `bar`, `tab`, `background_ui`, `backdrop`); `"smart_object_by_role"` for `icon`, `item`, `art`, `lettering`, `background_scene`. It matters for PSD later; the gate checks it now.
@@ -184,6 +192,18 @@ After `export add-image`, call `export next`. A failed attempt is retried by the
 
 If `export next` returns `ask_question` about the image budget, ask the user exactly that question. Never generate past the approved count.
 
+<a id="sua-plan-khi-sprite-sach"></a>
+### When the sprite is clean and the plan is wrong (`fix` at stage `plan` during production)
+
+Some blocks cannot be repaired by a new image: the generated element is clean, complete and large enough, but the plan describes it wrongly. The script recognises these, keeps the image, spends no attempt and no image of the budget, and returns `fix` with `write` (the plan draft), `problems` and `then` (`export plan --from ...`). Each entry of `problems` names one component:
+
+- `PLAN_BOX_ASPECT`: the box has other proportions than the sprite. `suggest.fit` is the box with the sprite's proportions inside the old box (same centre; use it when the whole object is visible on the demo, the box was just measured loosely). `suggest.cover` is the size of the whole object when your box was only its visible part (another component covers the rest): use that size, place the box so the visible part matches the demo, and set `z` as described in "Objects that cover each other". Copy `export_size` from the option you take. Look at the demo to choose; do not pick by habit.
+- `PLAN_STRETCH_NOT_COMPACT`: the shape cannot be made compact along a stretch axis you planned (a notch, an ear, two plain zones). `suggest.axes` is the stretch to use instead: `""` means a fixed sprite (remove `nine_slice`, `export_size` from the largest placement, and take the box in `suggest.fit` when one is given); a single axis means that axis still stretches. When `suggest.axes` is null the placements really need the stretch: split the component by size or by part.
+
+Change only the components named, keep every other entry and every component id as it is (a renamed component is a new one and would need a new image; when two components must merge, keep one of the two ids). Hand the draft in with `then`. The user approves the changed plan again; the page says how many images exist and that none is added. Then the script cuts the sprites again from the images it already has.
+
+Only when you compare the sprite with the demo and the IMAGE drew the wrong thing (another shape, squashed, a pattern the demo does not have) use the `regen` command of the action: `export regen --component <id> --note "<what is wrong>"`. That is a normal failed attempt: it costs one attempt and one image.
+
 <a id="ma-loi"></a>
 ## 3. Error codes: cause and repair
 
@@ -225,16 +245,19 @@ If `export next` returns `ask_question` about the image budget, ask the user exa
 | `SHEET_ORDER_UNCERTAIN` | the shapes on the image do not match the requested elements in reading order | look at the image and hand it in again with `--names` in the order seen on it |
 | `REUSE_FILE_CHANGED` | a file the plan reuses is no longer the file whose `sha256` the plan names | call `export next`; if the component stops, tell the user which file changed |
 
-### Sprite checks (`export sprites`; the component goes back to `generate`)
+### Sprite checks (`export sprites`; the component goes back to `generate`, except the plan cases below)
 
 | Code | Cause | What to ask for in the next image |
 |---|---|---|
 | `OPAQUE_BACKGROUND`, `CUT_EDGE` | the element still carries a rectangle of background, or a side is cut straight | the whole shape with its own outline on every side, nothing but key colour around it |
-| `COMPOSITE_SPRITE`, `FOREIGN_PART_IN_SPRITE` | several parts in one sprite (an icon on a plate, a fill inside its track) | only this one part |
+| `COMPOSITE_SPRITE`, `FOREIGN_PART_IN_SPRITE`, `LETTERING_WITHOUT_LABEL` | several parts in one sprite (an icon on a plate, a fill inside its track); shapes read as letters on a sprite that has no label | only this one part; nothing that looks like letters or digits |
 | `BAKED_TEXT`, `TEXT_EXPORTED_AS_SPRITE` | text found on a sprite that must have none | no letters or numbers |
 | `ALPHA_SPECKS` | detached dust, sparkles or faint glow | nothing detached from the element |
 | `UPSCALED`, `UPSCALED_IN_PLACEMENT`, `OVERSIZED`, `UNTRIMMED_MARGIN` | the element came out too small for its placement, or with other proportions than its crop | larger, same proportions as the reference crop; fewer elements in the image |
 | `ASPECT_MISMATCH` | the element's width:height differs from its placement | exactly the proportions the prompt gives |
+| `PLAN_BOX_ASPECT` (`SPRITES_PLAN_FIX`) | `UPSCALED_IN_PLACEMENT` / `ASPECT_MISMATCH` on a clean sprite that is large enough: the box of the plan has other proportions (often the visible part of a covered object) | no new image: `fix` on the plan, see [the plan is wrong](sprite.md#sua-plan-khi-sprite-sach) |
+| `PLAN_STRETCH_NOT_COMPACT` (`SPRITES_PLAN_FIX`) | `NOT_COMPACT_STRETCH` / `NINESLICE_NO_UNIFORM_BAND` on a clean sprite: the shape cannot be compact on a planned stretch axis | no new image: `fix` on the plan (drop the axis, or make it a fixed sprite) |
+| `PLAN_FIX_NOT_CONVERGED` | the plan of a component was corrected several times and still does not fit its clean sprite; the component is stopped, no image was spent | report it to the user with the codes; they decide about the box or the stretch |
 | `KEY_SPILL` | key colour is left on the visible edge of the sprite (a shadow or glow drawn onto the background) | no shadow or glow falling on the background colour |
 | `NINESLICE_NO_UNIFORM_BAND`, `NOT_COMPACT_STRETCH` | no plain stretch band in the middle | a plain middle: no pattern, ornament or gradient along the stretch axis |
 | `TRUNCATED_BY_MASK`, `PARTIAL_NAME` | the element was drawn cut by a screen edge or mask | the complete element |

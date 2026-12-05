@@ -1,4 +1,4 @@
-"""export next | add-source | prepare | plan | add-image | sprites | assemble | redo | package | report
+"""export next | add-source | prepare | plan | add-image | sprites | assemble | redo | regen | package | report
 (design 4.1, 6.2). `begin` / `done` live in run_cmd.
 
 These are the business commands of the first export stages. Each records the
@@ -43,6 +43,11 @@ def extend(sub, common) -> None:
     p.add_argument("--component", required=True, action="append", help="id component (lặp lại được)")
     p.add_argument("--note", required=True, help="lời người dùng")
     p.set_defaults(handler=redo)
+    p = sub.add_parser("regen", help="gen lại component đang chờ sửa plan khi chính ảnh gen sai hình (tốn một lượt, một ảnh)")
+    common(p)
+    p.add_argument("--component", required=True, action="append", help="id component (lặp lại được)")
+    p.add_argument("--note", required=True, help="ảnh gen sai ở đâu so với demo")
+    p.set_defaults(handler=regen)
     p = sub.add_parser("package", help="dựng gói giao và chạy cổng delivery")
     common(p)
     p.add_argument("--force", action="store_true", help="thay bản giao cũ (chỉ khi người dùng yêu cầu)")
@@ -140,6 +145,17 @@ def redo(args):
     out = flow.redo(kit, args.component, args.note)
     return {"ok": True, "stage": "sprite_review", **out, "then": flow.cmd(kit, "export next"),
             "message": "Đã đưa " + ", ".join(out["components"]) + " về làm lại theo lời người dùng. Gọi `export next`."}, EXIT_OK
+
+
+def regen(args):
+    from . import open_kit
+    from ..export import flow
+
+    kit = open_kit(args)
+    out = flow.regen(kit, args.component, args.note)
+    return {"ok": True, "stage": "masters", **out, "then": flow.cmd(kit, "export next"),
+            "message": "Đã đưa " + ", ".join(out["components"]) + " về gen lại (mỗi component tốn một lượt thử và một "
+                       "ảnh). Gọi `export next`."}, EXIT_OK
 
 
 def package(args):

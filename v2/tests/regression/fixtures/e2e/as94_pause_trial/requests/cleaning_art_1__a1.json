@@ -1,0 +1,112 @@
+{
+  "schema": "gui.gen_request/2",
+  "id": "cleaning_art_1__a1",
+  "run_id": "exp_20261205_01",
+  "method": "gen_sheet",
+  "attempt": 1,
+  "prompt": "A game UI sprite sheet for production with exactly 4 separate elements, on a flat solid #FF00FF background: exactly this one colour up to the image border, no gradient, no texture, no shadow or glow on the background.\nThe elements, in this reading order (left to right, then top to bottom), each fully visible, not touching, with at least 48 px of background between them and to the image border:\n1. art_spray: illustration only, cut out, no background; at least 196x240 px, same shape and proportions as its reference crop.\n2. art_brush: illustration only, cut out, no background; at least 176x200 px, same shape and proportions as its reference crop.\n3. art_sponge: illustration only, cut out, no background; at least 180x136 px, same shape and proportions as its reference crop.\n4. art_cloth: illustration only, cut out, no background; at least 228x132 px, same shape and proportions as its reference crop.\nMatch the style, colours, outline and lighting of the approved screen (first reference). The last reference is a board with each element numbered as above: it shows what each element is; do not copy the screen behind them.\nNo text, letters or numbers unless an element says so. No pressed or disabled variants. Nothing else in the image.",
+  "references": [
+    {
+      "path": "inputs/export/sub_cfdfba23/pause.png",
+      "sha256": "ef92651488f1f5255aa077699c8160474e6d1e7d1d7b34f0e7037130f3644c90",
+      "role": "visual",
+      "note": "approved screen pause: the style to match"
+    },
+    {
+      "path": "export/requests/cleaning_art_1__a1/board.png",
+      "sha256": "0a85d8435497454b9121729aa7dce19e013e27324b6bc0f9211d77612f62c9bb",
+      "role": "function",
+      "note": "the elements to draw, numbered as in the prompt (crops of the approved screens)"
+    }
+  ],
+  "crops": [
+    {
+      "path": "export/requests/cleaning_art_1__a1/art_spray.png",
+      "sha256": "18b3fb1bd7ff7feacc6fb3e4c0e8a39882b3ed6a2c9b6f3556b97e1704000a64",
+      "role": "function",
+      "note": "art_spray: what this element is (crop of the approved screen)"
+    },
+    {
+      "path": "export/requests/cleaning_art_1__a1/art_brush.png",
+      "sha256": "1ae436d0366248adf51adf8dcdc756f3180abe09fdc76ff7adf382b0e8a0ada9",
+      "role": "function",
+      "note": "art_brush: what this element is (crop of the approved screen)"
+    },
+    {
+      "path": "export/requests/cleaning_art_1__a1/art_sponge.png",
+      "sha256": "9c53ec46d19b47068884520db865ef85a4542e98bb269f62809d87d479284be7",
+      "role": "function",
+      "note": "art_sponge: what this element is (crop of the approved screen)"
+    },
+    {
+      "path": "export/requests/cleaning_art_1__a1/art_cloth.png",
+      "sha256": "e9752eca1e0c0f7747fd47223aa5f4023843b9bba2129c27aed5325c44bca7f6",
+      "role": "function",
+      "note": "art_cloth: what this element is (crop of the approved screen)"
+    }
+  ],
+  "screens_left_out": [],
+  "transparent_background": false,
+  "key_color": "#FF00FF",
+  "plan_sha256": "046d8a910a924d181fbece120c1edcc568cef9ccd50b63ed0347c524d62a6bcf",
+  "expect": {
+    "kind": "sheet",
+    "names": [
+      "art_spray",
+      "art_brush",
+      "art_sponge",
+      "art_cloth"
+    ],
+    "cells": {
+      "art_spray": {
+        "min_size": [
+          196,
+          240
+        ],
+        "role": "art",
+        "parts": [
+          "art"
+        ],
+        "stretchable": "",
+        "text": "none"
+      },
+      "art_brush": {
+        "min_size": [
+          176,
+          200
+        ],
+        "role": "art",
+        "parts": [
+          "art"
+        ],
+        "stretchable": "",
+        "text": "none"
+      },
+      "art_sponge": {
+        "min_size": [
+          180,
+          136
+        ],
+        "role": "art",
+        "parts": [
+          "art"
+        ],
+        "stretchable": "",
+        "text": "none"
+      },
+      "art_cloth": {
+        "min_size": [
+          228,
+          132
+        ],
+        "role": "art",
+        "parts": [
+          "art"
+        ],
+        "stretchable": "",
+        "text": "none"
+      }
+    },
+    "order": "reading order: left to right, then top to bottom"
+  }
+}

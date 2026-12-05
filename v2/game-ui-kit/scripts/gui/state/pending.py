@@ -217,6 +217,20 @@ def close_page(kit, page_id: str, status: str, *, answer=None, evidence=None,
     return store.update(kit, mutate, op, (q.get("blocks") or {}).get("command")).result
 
 
+def withdraw(kit: paths.Kit, qid: str, reason: str) -> dict:
+    """The SCRIPT takes back a question of its own (`question` channel) that no longer needs an
+    answer: what it asked for is not needed any more. Never an approval, never a form or review
+    page (those close only by the user). The reason is kept as the evidence, marked as the script's."""
+    def fn(q: dict, tx: store.Tx) -> None:
+        if q.get("channel") != "question":
+            raise GuiError("QUESTION_CHANNEL_FORBIDDEN", "Script chỉ rút được câu hỏi kênh Question do chính nó đặt.",
+                           EXIT_ROLE, channel=q.get("channel"))
+        q["status"] = "cancelled"
+        q["evidence"] = {"channel": "script", "reason": str(reason)}
+
+    return _close(kit, "question.withdrawn", qid, fn)
+
+
 def cancel(kit: paths.Kit, evidence: str, qid: str | None = None) -> dict:
     """Cancel the waiting question (either channel); needs the user's words (QT-047)."""
     if not str(evidence or "").strip():
