@@ -63,6 +63,18 @@ def _options_from(source: str, kit: Path) -> list[dict]:
                 name = str(sub.get("layout") or sub["id"])
                 out.append({"value": name, "label": name, "hint": f"đã duyệt lúc {rec['at'][:16].replace('T', ' ')} UTC"})
         return sorted(out, key=lambda o: o["value"])
+    if source.startswith("policy:delegation_"):
+        from ..policy import policy as P
+
+        rules = P.load().delegation
+        if source == "policy:delegation_scopes":            # Q4: only scopes this version has a question for
+            labels = rules.get("labels") or {}
+            return [{"value": s, "label": labels.get(s, s)} for s in rules.get("offered") or []
+                    if s in rules["scopes"] and s not in rules["forbidden_kinds"]]
+        if source == "policy:delegation_hours":
+            return [{"value": str(h), "label": f"{h} giờ"} for h in rules.get("hours_options") or []]
+        if source == "policy:delegation_image_extra":
+            return [{"value": str(n), "label": f"{n} ảnh"} for n in rules.get("image_gen_extra_options") or []]
     raise ValueError(f"unknown options_from {source!r}")
 
 

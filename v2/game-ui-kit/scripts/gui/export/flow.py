@@ -62,8 +62,10 @@ def _waiting(kit: paths.Kit, q: dict) -> Action:
     out = {"action": "ask_review" if review else "ask_form", "stage": stage, "question": q.get("id"),
            "then": cmd(kit, "ask wait")}
     if server.alive(q):
-        out.update(url=q.get("url"), message="Trang đang mở và chờ người dùng. Đưa lại link này rồi gọi `ask wait`; "
-                                             "không trả lời thay người dùng.")
+        out.update(url=q.get("url"), open=reopen,
+                   message="Trang đang mở và chờ người dùng. Nếu người dùng còn tab trang đó thì nhắc họ trả lời; nếu "
+                           "không, chạy `open` (dùng lại đúng trang này, cho link mới) rồi gọi `ask wait`; "
+                           "không trả lời thay người dùng.")
     else:
         out.update(open=reopen, message="Trang đã đóng mà chưa có câu trả lời. Mở lại bằng lệnh `open`, "
                                         "đưa link cho người dùng rồi gọi `ask wait`.")
@@ -508,6 +510,14 @@ def _replace_delivery(kit: paths.Kit, run: dict) -> Action | str | None:
 
 def _package(kit: paths.Kit, run: dict) -> Action | None:
     st = (run.get("stages") or {}).get("package") or {}
+    from . import package as PK
+
+    try:                                   # `export package` would refuse: say so now instead of sending the model there again
+        PK.check_integrity()
+    except GuiError as exc:
+        return {"action": "stop_report", "stage": "package", "code": exc.code, "integrity": exc.extra.get("integrity"),
+                "message": exc.message + " Dừng và báo người dùng; không sửa file của skill, không chạy lại "
+                           "`export package`."}, EXIT_GATE
     asked = _replace_delivery(kit, run)
     if isinstance(asked, tuple):
         return asked
@@ -618,6 +628,9 @@ def next_action(kit: paths.Kit) -> Action:
     if state.get("current") != "export" or not run or run.get("status") != "active":
         raise GuiError("RUN_NOT_ACTIVE", "Lệnh export chưa chạy; gọi `export begin` trước.", EXIT_ROLE,
                        current=state.get("current"), run=cmd(kit, "export begin"))
+    from ..state import delegation
+
+    granted = delegation.sync(kit)                 # Q4: the delegation in force, read from the signed ledger
     q = pending.waiting(kit)
     guard, stale = (None, None) if q else _ledger_guard(kit, run)   # first: a state claiming approvals it lacks
     if S.find_stale(kit.root, "export", store.load(kit)["runs"]["export"]):   # an input/output changed since a stage passed
@@ -647,6 +660,8 @@ def next_action(kit: paths.Kit) -> Action:
     run = store.load(kit)["runs"]["export"]
     out = {"ok": code != EXIT_GATE and out["action"] != "stop_report", **out, "run_id": run["run_id"],
            "stages": {n: _status(run, n) for n in S.EXPORT_STAGES if _status(run, n) != "pending"}}
+    if granted:
+        out["delegation"] = [{k: d.get(k) for k in ("id", "scope", "limits", "expires_at")} for d in granted]
     if stale:
         out["stale"] = stale
         out["message"] = (f"Đầu vào của bước {stale['stage']} đã đổi nên các bước {', '.join(stale['marked'])} "

@@ -14,7 +14,7 @@ from ..state import machine
 _KIND = {"export_source": "ảnh nguồn (demo đã duyệt)", "export_brief": "form export (định dạng, chế độ từng màn)",
          "demo": "demo", "production_plan": "kế hoạch sản xuất",
          "nineslice": "9-slice", "sprite_review": "sprite và bản ghép", "psd_review": "PSD",
-         "photoshop_script_consent": "đồng ý script Photoshop"}
+         "photoshop_script_consent": "đồng ý script Photoshop", "delegation": "quyền tự quyết có thời hạn"}
 _FORMAT = {"sprites_png": "Chỉ sprite PNG", "ui_kit": "Bộ UI kit (sprite + ảnh ghép từng màn)"}
 
 
@@ -72,6 +72,16 @@ def text(kit: paths.Kit) -> str:
     for g in ig.get("grants") or []:
         if g.get("delegation"):
             lines.append(f"- Thêm {g.get('extra')} ảnh theo ủy quyền {g['delegation']} ({g.get('at')}).")
+    delegations = rep.get("delegations") or []
+    if delegations:
+        lines += ["", "## Quyền tự quyết bạn đã cấp", ""]
+        for d in delegations:
+            lines.append(f"- {d['id']} ({d['approval_id']}, cấp lúc {d['granted_at']}, hết hạn {d['expires_at']}): "
+                         f"\"{d['quote']}\"")
+            for u in d.get("uses") or []:
+                lines.append(f"  - Đã dùng lúc {u.get('at')}: {u.get('detail')}.")
+            if not d.get("uses"):
+                lines.append("  - Chưa dùng lần nào.")
     answers = rep.get("user_answers") or []
     if answers:
         lines += ["", "## Câu trả lời ghi qua chat (agent ghi lại lời bạn, không có chữ ký)", ""]

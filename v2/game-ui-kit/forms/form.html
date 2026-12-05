@@ -220,11 +220,18 @@ function finish(title, text){
   document.getElementById("app").replaceChildren($("div", {class: "center"}, $("h1", {text: title}), $("p", {text: text})));
 }
 
-async function open(token){
-  const r = await post("/session", token ? {token} : {});
-  if (!r.ok) return false;
-  ({sid: SID, nonce: NONCE} = await r.json());
-  SPEC = await (await fetch(`/spec?sid=${encodeURIComponent(SID)}`)).json();
+async function open(token, kept){
+  if (kept) {                     // a reload of this tab: keep its session, no new token needed
+    ({sid: SID, nonce: NONCE} = kept);
+  } else {
+    const r = await post("/session", {token});
+    if (!r.ok) return false;
+    ({sid: SID, nonce: NONCE} = await r.json());
+    try { sessionStorage.setItem("gui_session", JSON.stringify({sid: SID, nonce: NONCE})); } catch (e) {}
+  }
+  const sp = await fetch(`/spec?sid=${encodeURIComponent(SID)}`);
+  if (!sp.ok) return false;
+  SPEC = await sp.json();
   for (const [qid, files] of Object.entries(SPEC.prefill || {})) FILES[qid] = files.map(f => ({...f, fields: f.fields || {}}));
   Object.assign(V, SPEC.prefill_answers || {}, SPEC.form.fixed || {});
   document.title = SPEC.form.title;
@@ -241,12 +248,11 @@ async function open(token){
 (async () => {
   const token = new URLSearchParams(location.search).get("t");
   history.replaceState(null, "", "/");
-  if (token && await open(token).catch(() => false)) return;
-  document.getElementById("app").replaceChildren($("div", {class: "center"},
-    $("h1", {text: "Game UI Kit"}), $("p", {text: "Bấm để mở form trên máy này."}),
-    $("button", {class: "primary", text: "Mở trang", onclick: async () => {
-      if (!await open(null).catch(() => false)) finish("Trang đã kết thúc", "Form này đã được gửi hoặc đã đóng. Mở lại từ Codex.");
-    }})));
+  let kept = null;
+  try { kept = JSON.parse(sessionStorage.getItem("gui_session") || "null"); } catch (e) {}
+  if (token && await open(token, null).catch(() => false)) return;
+  if (kept && await open(null, kept).catch(() => false)) return;
+  finish("Cần link mới", "Link này thiếu mã mở trang hoặc mã đã dùng. Mở lại form từ Codex: chạy lại lệnh mở trang; trang đang chờ được dùng lại và có link mới.");
 })();
 </script>
 </body>

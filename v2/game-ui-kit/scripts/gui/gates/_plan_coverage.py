@@ -11,10 +11,18 @@ What counts as UI, measured on the approved target:
   corners). The interior of a container is not claimed by the container: an icon, a bar or a line
   of text drawn inside a popup needs its own component or `texts` entry;
 - full-canvas backgrounds (backdrop, background_scene) claim nothing: they are what UI sits on.
-- a texture spread over the whole free inside of a container (stripes, a pattern) is the container's
-  own surface and is claimed by it.
+- a texture spread EVENLY over the whole free inside of a container (stripes, a pattern) is the
+  container's own surface and is claimed by it. Evenly: the cells of the inside hold about the same
+  share of UI pixels. Elements left out of the plan (bars, a toggle, a button) also fill the inside,
+  but in clumps: dense where an element sits, thin between. They are not a texture (AS94 Pause,
+  05/12: a plan without its bars, toggle and Resume button passed at 97%).
+- a popup's PARENT screen that is only a scene (thử AS94 05/12): the layout is named as parent_layout
+  by a backdrop of the plan and its only components are full-canvas background_scene (and backdrop)
+  boxes. Its "UI" pixels are the scene's own detail, which the scene sprite carries, so the scene
+  claims them (scene_only_parent). The caller first reads the target with OCR: a parent that shows
+  text has UI on it and is measured as usual (policy, unconfirmed).
 coverage = claimed UI pixels / UI pixels. Measured, not perfect: one small icon left out rarely moves the
-number enough, and on a container with a texture what sits inside it cannot be told apart from the
+number enough, and on a container with an even texture what sits inside it cannot be told apart from the
 texture; a missing title, bar, group of icons or a whole element is caught (policy, unconfirmed).
 """
 
@@ -31,7 +39,8 @@ GROW_RATIO = 0.15           # a box also claims a margin of this share of its sh
 GRID = 8                    # a container's inside is cut in GRID x GRID cells ...
 TEXTURE_CELL_SHARE = 0.01   # ... a cell with more UI pixels than this share holds something ...
 TEXTURE_MIN_FREE = 16      # ... when at least this many cells are not claimed by anything else ...
-TEXTURE_MIN_CELLS = 0.8     # ... and UI is left in at least this share of them, it is the container's texture
+TEXTURE_MIN_CELLS = 0.8     # ... and UI is left in at least this share of them ...
+TEXTURE_MAX_CV = 0.4        # ... about EVENLY (std / mean of the cells' UI share), it is the container's texture
 
 
 def _boxes(plan: dict, layout: str) -> tuple[list[list[float]], list[list[float]]]:
@@ -61,7 +70,34 @@ def _boxes(plan: dict, layout: str) -> tuple[list[list[float]], list[list[float]
     return full, rings
 
 
-def measure(image_path: Path, plan: dict, layout: str, ui_delta: float) -> dict:
+def scene_only_parent(plan: dict, layout: str, size) -> bool:
+    """True when `layout` is the parent screen of a planned popup backdrop and nothing but
+    full-canvas background_scene / backdrop boxes is planned on it (at least one scene)."""
+    comps = [c for c in (plan.get("components") or {}).values() if isinstance(c, dict)]
+    parents = {(c.get("master") or {}).get("parent_layout") for c in comps
+               if c.get("role") == "backdrop" and isinstance(c.get("master"), dict)}
+    if layout not in parents or not (isinstance(size, (list, tuple)) and len(size) == 2):
+        return False
+    here = [(c.get("role"), p.get("box")) for c in comps for p in c.get("placements") or []
+            if isinstance(p, dict) and p.get("layout") == layout]
+    full = [0, 0, int(size[0]), int(size[1])]
+    return bool(here) and any(r == "background_scene" for r, _ in here) and all(
+        r in BACKGROUNDS and isinstance(b, list) and [round(v) for v in b] == full for r, b in here)
+
+
+def shows_text(image_path: Path) -> list[str]:
+    """Words OCR reads on the target (the same reader and floors as the sprite text checks)."""
+    import numpy as np
+    from PIL import Image
+
+    from ._sprite_util import ocr_text
+
+    with Image.open(image_path) as im:
+        rgba = np.asarray(im.convert("RGBA")).copy()
+    return [h["text"] for h in ocr_text(rgba, backgrounds=((0, 0, 0),))]
+
+
+def measure(image_path: Path, plan: dict, layout: str, ui_delta: float, scene_parent: bool = False) -> dict:
     """{"coverage", "ui_px", "uncovered_px", "largest_gap": [x, y, w, h] in target pixels or None}."""
     import numpy as np
     from PIL import Image, ImageFilter
@@ -84,6 +120,8 @@ def measure(image_path: Path, plan: dict, layout: str, ui_delta: float) -> dict:
     claimed = np.zeros_like(ui)
     H, W = ui.shape
     full, rings = _boxes(plan, layout)
+    if scene_parent:                                       # the scene sprite carries its own detail
+        full.append([0.0, 0.0, small.width / scale, small.height / scale])
 
     def rect(box, grow: bool = False):
         x, y, w, h = (v * scale for v in box)
@@ -117,13 +155,17 @@ def measure(image_path: Path, plan: dict, layout: str, ui_delta: float) -> dict:
             for j in range(GRID):
                 f = free[ys[i]:ys[i + 1], xs[j]:xs[j + 1]]
                 if f.size and f.mean() >= 0.5:
-                    cells.append(left[ys[i]:ys[i + 1], xs[j]:xs[j + 1]].sum() / f.sum() > TEXTURE_CELL_SHARE)
-        if len(cells) >= TEXTURE_MIN_FREE and sum(cells) >= TEXTURE_MIN_CELLS * len(cells):
+                    cells.append(left[ys[i]:ys[i + 1], xs[j]:xs[j + 1]].sum() / f.sum())
+        if len(cells) < TEXTURE_MIN_FREE:
+            continue
+        share = np.asarray(cells, dtype=np.float64)
+        even = share.mean() > 0 and share.std() / share.mean() <= TEXTURE_MAX_CV
+        if (share > TEXTURE_CELL_SHARE).sum() >= TEXTURE_MIN_CELLS * len(cells) and even:
             claimed[y0:y1, x0:x1] = True
     total = int(ui.sum())
     gap = ui & ~claimed
     out = {"coverage": 1.0 if total == 0 else round(1.0 - float(gap.sum()) / total, 4), "ui_px": total,
-           "uncovered_px": int(gap.sum()), "largest_gap": None}
+           "uncovered_px": int(gap.sum()), "largest_gap": None, "scene_only_parent": bool(scene_parent)}
     if gap.any():
         try:
             from scipy import ndimage

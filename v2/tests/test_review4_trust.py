@@ -230,6 +230,18 @@ def test_b2_package_and_done_check_the_skill_integrity(kit, monkeypatch):
     assert exc.value.code == "SKILL_INTEGRITY_FAILED"
 
 
+def test_b2_next_stops_instead_of_sending_the_model_back_to_package(kit, monkeypatch):
+    """AS94 trial 05/12: with a changed skill `package` refused and `next` answered "run package" for ever."""
+    from gui.export import flow
+    from gui.kit import integrity
+
+    monkeypatch.setattr(integrity, "check", lambda *a, **kw: {"status": "changed", "changed": ["scripts/gui/x.py"],
+                                                               "missing": [], "extra": [], "tree_sha256": "0"})
+    assert EH.run("export", "begin", *K(kit))[1] == 0
+    action, code = flow._package(kit, store.load(kit)["runs"]["export"])
+    assert action["action"] == "stop_report" and action["code"] == "SKILL_INTEGRITY_FAILED" and code == 2
+    assert action["integrity"]["changed"] == ["scripts/gui/x.py"]
+
 
 # ======================================================================= B3
 

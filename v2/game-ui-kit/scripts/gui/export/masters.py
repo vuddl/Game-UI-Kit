@@ -159,13 +159,17 @@ def plan_budget(kit: paths.Kit, run: dict) -> dict:
     return {"plan": num(binds.get("image_gen_max")), "reserve": num(binds.get("retry_reserve")), "approval_id": rec["id"]}
 
 
-def _granted(run: dict) -> int:
-    return sum(int(g.get("extra", 0)) for g in run["image_gen"].get("grants") or [])
+def _granted(run: dict, kit: paths.Kit | None = None) -> int:
+    """Extra images granted: answers of the user, and delegation grants checked against the signed
+    ledger (Q4: a grant typed into the state counts for nothing)."""
+    from ..state import delegation
+
+    return sum(int(g.get("extra", 0)) for g in delegation.counted_grants(kit, run))
 
 
 def allowed(kit: paths.Kit, run: dict) -> int:
     b = plan_budget(kit, run)
-    return b["plan"] + b["reserve"] + _granted(run)
+    return b["plan"] + b["reserve"] + _granted(run, kit)
 
 
 def counted(run: dict) -> int:
@@ -175,8 +179,9 @@ def counted(run: dict) -> int:
 
 def budget(kit: paths.Kit, run: dict) -> dict:
     b = plan_budget(kit, run)
-    total, used = b["plan"] + b["reserve"] + _granted(run), counted(run)
-    return {"approved_max": b["plan"], "retry_reserve": b["reserve"], "extra_granted": _granted(run), "used": used,
+    extra = _granted(run, kit)
+    total, used = b["plan"] + b["reserve"] + extra, counted(run)
+    return {"approved_max": b["plan"], "retry_reserve": b["reserve"], "extra_granted": extra, "used": used,
             "left": max(0, total - used)}
 
 
@@ -269,7 +274,7 @@ def check_budget(kit: paths.Kit, need: int | None = None) -> dict | None:
         store.update(kit, apply, "export.image_budget", "export")
         return check_budget(kit) if value == "allow" else None
 
-    d = delegation.allows(state, "exceed_image_budget")
+    d = delegation.allows(state, "exceed_image_budget", kit=kit)       # Q4: read from the signed ledger
     used_by = {g.get("delegation") for g in ig.get("grants") or []}
     if d and d["id"] not in used_by and int((d.get("limits") or {}).get("image_gen_extra", 0)) >= short:
         def grant(tx: store.Tx) -> None:
@@ -523,6 +528,10 @@ def _cut_sheet(path: Path, names: list[str], single: bool, cells: dict | None = 
     if got["source"] == "opaque":
         return {}, ["BACKGROUND_NOT_FLAT"], info
     boxes, labels, dropped = SL.regions(rgba, int(pol.runner("slice.gap_px")), int(pol.runner("slice.min_area_px")))
+    if len(boxes) > len(names):                       # one element drawn in pieces (speaker + waves)
+        boxes, labels, joined = SL.merge_parts(boxes, labels, len(names), int(pol.runner("slice.part_join_px")))
+        if joined:
+            info["joined_parts"] = joined
     info.update(found=len(boxes), expected=len(names), dropped_specks=dropped,
                 regions=[[b["x0"], b["y0"], b["x1"] - b["x0"] + 1, b["y1"] - b["y0"] + 1] for b in boxes])
     if not boxes:

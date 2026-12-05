@@ -136,19 +136,33 @@ def _rs(x: np.ndarray, w: int, h: int) -> np.ndarray:
     return cv2.resize(x, (w, h), interpolation=cv2.INTER_AREA if w < x.shape[1] else cv2.INTER_LINEAR)
 
 
-def _ssim(a: np.ndarray, b: np.ndarray) -> float:
+def _ssim(a: np.ndarray, b: np.ndarray, mask: np.ndarray | None = None) -> float:
+    """SSIM of two luma images; with `mask` (bool, same size) the mean of the SSIM map over it."""
     from skimage.metrics import structural_similarity
 
     h, w = a.shape[:2]
     win = min(7, h, w)
     win -= (win % 2 == 0)
     if win < 3:
-        return float(1.0 - np.abs(a - b).mean() / 255.0)
-    return float(structural_similarity(a, b, data_range=255, win_size=win))
+        d = np.abs(a - b)
+        return float(1.0 - (d[mask].mean() if mask is not None and mask.any() else d.mean()) / 255.0)
+    if mask is None:
+        return float(structural_similarity(a, b, data_range=255, win_size=win))
+    _, full = structural_similarity(a, b, data_range=255, win_size=win, full=True)
+    return float(full[mask].mean()) if mask.any() else float(full.mean())
 
 
-def scores(demo: np.ndarray, cand: np.ndarray) -> dict:
-    """M1 scores of two same-size float32 RGB crops (demo patch, candidate)."""
+def _mask_rs(mask: np.ndarray, w: int, h: int) -> np.ndarray:
+    import cv2
+
+    return cv2.resize(mask.astype(np.float32), (w, h), interpolation=cv2.INTER_AREA) >= 0.5
+
+
+def scores(demo: np.ndarray, cand: np.ndarray, mask: np.ndarray | None = None) -> dict:
+    """M1 scores of two same-size float32 RGB crops (demo patch, candidate).
+    `mask` (bool, crop size, optional): only these pixels count (the SSIM map and the ΔE00 are
+    averaged over them; the blur and the windows still see the whole crop). None: every pixel,
+    as M1 was decided."""
     import cv2
     from skimage.color import deltaE_ciede2000, rgb2lab
 
@@ -158,14 +172,19 @@ def scores(demo: np.ndarray, cand: np.ndarray) -> dict:
     if k < 1:
         W, H = max(7, round(w * k)), max(7, round(h * k))
         a, b = _rs(a, W, H), _rs(b, W, H)
+        if mask is not None:
+            mask = _mask_rs(mask, W, H)
     h, w = b.shape[:2]
     ab = cv2.GaussianBlur(a, (0, 0), M1["blur_sigma"])
     bb = cv2.GaussianBlur(b, (0, 0), M1["blur_sigma"])
     if min(h, w) >= M1["halve_min_side"]:
-        s = _ssim(_luma(_rs(ab, w // 2, h // 2)), _luma(_rs(bb, w // 2, h // 2)))
+        s = _ssim(_luma(_rs(ab, w // 2, h // 2)), _luma(_rs(bb, w // 2, h // 2)),
+                  None if mask is None else _mask_rs(mask, w // 2, h // 2))
     else:
-        s = _ssim(_luma(ab), _luma(bb))
+        s = _ssim(_luma(ab), _luma(bb), mask)
     de = deltaE_ciede2000(rgb2lab(np.clip(ab, 0, 255) / 255.0), rgb2lab(np.clip(bb, 0, 255) / 255.0))
+    if mask is not None and mask.any():
+        de = de[mask]
     return {"ssim": float(s), "delta_e": float(de.mean()), "delta_e_p90": float(np.percentile(de, 90))}
 
 
@@ -216,14 +235,14 @@ class Pair:
         return patch, [round(px - P - (x0 - (sw - w) / 2), 1), round(py - P - (y0 - (sh - h) / 2), 1), s,
                        round(float(mv), 3)]
 
-    def measure(self, box, align: bool = True) -> dict:
+    def measure(self, box, align: bool = True, mask: np.ndarray | None = None) -> dict:
         x0, y0, x1, y1 = box
         q = self.C[y0:y1, x0:x1]
         if align:
             patch, al = self.align(box)
         else:
             patch, al = self.D[y0:y1, x0:x1], [0.0, 0.0, 1.0, None]
-        out = scores(patch, q)
+        out = scores(patch, q, mask)
         out["align"] = al
         out["_patch"] = patch
         return out

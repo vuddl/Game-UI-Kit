@@ -89,8 +89,8 @@ def info(args):
             from ..export import package
 
             runs[cmd]["delivery_changed_after_done"] = package.delivery_changed(kit, run)
-    active = delegation.active(state)
-    expired = [d for d in state["delegations"] if not delegation.is_active(d)]
+    active = delegation.verified_active(kit, state)          # Q4: read from the signed ledger, not the state
+    expired = [d for d in state["delegations"] if d.get("id") not in {a["id"] for a in active}]
     pol = P.load()
     cur = state.get("current")
     ledger = _ledger(kit)

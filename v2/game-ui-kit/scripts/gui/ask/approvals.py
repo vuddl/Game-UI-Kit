@@ -35,7 +35,7 @@ from ._util import now_iso, parse_iso, sha256_file
 SCHEMA = "gui.approval/2"
 BOOK = "approvals"
 KINDS = ("export_source", "export_brief", "demo", "wireframe", "production_plan", "nineslice", "sprite_review",
-         "psd_review", "photoshop_script_consent", "policy_override")
+         "psd_review", "photoshop_script_consent", "policy_override", "delegation")
 TARGET_KINDS = ("export_source", "demo")          # kinds that make an image a design target
 VALUES = ("approve", "reject")
 _SHA = re.compile(r"^[0-9a-f]{64}$")

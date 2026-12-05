@@ -1,0 +1,54 @@
+{
+  "id": "delegate",
+  "title": "Cho phép agent tự quyết (có thời hạn)",
+  "intro": "Khi bạn vắng mặt, agent có thể tự trả lời một số câu hỏi vận hành thay vì dừng lại chờ bạn. Quyền này chỉ dùng cho lượt export đang chạy, tự hết hạn, và KHÔNG BAO GIỜ thay bạn duyệt bất cứ thứ gì: kế hoạch, 9-slice, sprite, PSD, ảnh nguồn vẫn chỉ do bạn bấm duyệt. Mỗi lần quyền này được dùng sẽ có trong báo cáo cuối.",
+  "blocks": {"command": "export", "stage": "delegation"},
+  "questions": [
+    {
+      "id": "action",
+      "type": "single",
+      "title": "Bạn muốn làm gì?",
+      "required": true,
+      "options": [
+        {"value": "grant", "label": "Cho phép tự quyết", "hint": "Thay quyền đang có (nếu có) bằng quyền mới bên dưới."},
+        {"value": "revoke", "label": "Thu hồi quyền tự quyết đang có", "hint": "Từ giờ agent hỏi lại bạn mọi câu."}
+      ]
+    },
+    {
+      "id": "scope",
+      "type": "multi",
+      "title": "Agent được tự quyết những việc nào?",
+      "required": true,
+      "show_if": {"question": "action", "in": ["grant"]},
+      "options_from": "policy:delegation_scopes"
+    },
+    {
+      "id": "hours",
+      "type": "single",
+      "title": "Trong bao lâu (tính từ lúc bấm Gửi)?",
+      "required": true,
+      "show_if": {"question": "action", "in": ["grant"]},
+      "options_from": "policy:delegation_hours"
+    },
+    {
+      "id": "image_gen_extra",
+      "type": "single",
+      "title": "Gen thêm tối đa bao nhiêu ảnh (ngoài số ảnh bạn đã duyệt ở kế hoạch)?",
+      "required": true,
+      "show_if": [{"question": "action", "in": ["grant"]}, {"question": "scope", "in": ["exceed_image_budget"]}],
+      "options_from": "policy:delegation_image_extra"
+    },
+    {
+      "id": "confirm",
+      "type": "checkbox",
+      "title": "Tôi hiểu: tới khi hết hạn, agent không hỏi lại các câu đã chọn ở trên; mọi lần duyệt vẫn do tôi bấm.",
+      "required": true,
+      "show_if": {"question": "action", "in": ["grant"]}
+    },
+    {
+      "id": "note",
+      "type": "text",
+      "title": "Ghi chú (không bắt buộc)"
+    }
+  ]
+}

@@ -707,7 +707,7 @@ def test_cli_has_no_command_that_sets_a_stage(kit):
 
     assert commands("export") == ["add-image", "add-source", "assemble", "begin", "done", "next", "package", "plan",
                                   "prepare", "redo", "report", "sprites"]
-    assert commands("ask") == ["cancel", "open", "wait"] and commands("review") == ["open"]
+    assert commands("ask") == ["cancel", "open", "revoke-delegation", "wait"] and commands("review") == ["open"]   # Q4: revoke only narrows
     for name in ("setup", "wireframe", "mockup"):
         assert commands(name) == ["begin", "done"]
     run("export", "begin", *K(kit))

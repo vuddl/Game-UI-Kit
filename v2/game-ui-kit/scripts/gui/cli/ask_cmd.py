@@ -13,7 +13,8 @@ from ..kit.errors import EXIT_OK, EXIT_ROLE, EXIT_USAGE, EXIT_USER, GuiError
 from ..state import stages as S
 from ..state import store
 
-FORMS = {"export": "export"}        # form name -> the command whose run it belongs to (more forms in later slices)
+FORMS = {"export": "export",        # form name -> the command whose run it belongs to (more forms in later slices)
+         "delegate": "export"}      # Q4: the user grants / withdraws a time-limited delegation for the run
 
 
 def register(groups, common) -> None:
@@ -29,6 +30,10 @@ def register(groups, common) -> None:
     p.add_argument("--timeout", type=float, default=None,
                    help="số giây chờ (mặc định theo policy, vài phút); tiến độ in ra stderr")
     p.set_defaults(handler=wait)
+    p = sub.add_parser("revoke-delegation", help="thu hồi ngay quyền tự quyết đang có (cần lời người dùng)")
+    common(p)
+    p.add_argument("--evidence", required=True, help="lời người dùng")
+    p.set_defaults(handler=revoke_delegation)
     p = sub.add_parser("cancel", help="hủy form / trang duyệt đang chờ (cần lời người dùng)")
     common(p)
     p.add_argument("--evidence", required=True, help="lời người dùng")
@@ -62,9 +67,10 @@ def _opened(kit, code: int, out: dict, what: str) -> tuple[dict, int]:
 
     status = out.get("status")
     if status == "OPEN":
+        how = ("Đưa đúng `link` cho người dùng (link dùng một lần; bạn không tự mở nó)" if out.get("link") else
+               "Trình duyệt của người dùng đã được mở tới trang; nếu không thấy, chạy lại lệnh này để mở tab mới")
         return {"ok": True, **out, "then": cmd(kit, "ask wait"),
-                "message": f"Đã mở {what}. Đưa link cho người dùng nếu trình duyệt không tự mở, rồi gọi `ask wait`. "
-                           "Không trả lời thay người dùng."}, EXIT_USER
+                "message": f"Đã mở {what}. {how}, rồi gọi `ask wait`. Không trả lời thay người dùng."}, EXIT_USER
     if status == "WAITING_OTHER":
         return {"ok": False, "code": "QUESTION_ALREADY_WAITING", **out,
                 "message": "Đang có câu hỏi/trang khác chờ người dùng; đưa lại đúng câu đó, không mở trang mới."}, EXIT_USER
@@ -127,6 +133,16 @@ def wait(args):
     status = out.get("status")
     return {"ok": code == 0, **out, "message": _WAIT.get(status, str(status))}, \
         EXIT_OK if code == 0 else (EXIT_USAGE if status == "NO_QUESTION" else EXIT_USER)
+
+
+def revoke_delegation(args):
+    from . import open_kit
+    from ..state import delegation
+
+    kit = open_kit(args)
+    done = delegation.revoke(kit, None, args.evidence)
+    return {"ok": True, "revoked": [d["id"] for d in done],
+            "message": "Đã thu hồi quyền tự quyết theo lời người dùng; từ giờ mọi câu hỏi vận hành lại hỏi người dùng."}, EXIT_OK
 
 
 def cancel(args):

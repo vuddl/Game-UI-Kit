@@ -324,6 +324,41 @@ def regions(rgba: np.ndarray, gap: int = 6, min_area: int = 64) -> tuple[list[di
     return reading_order(boxes), labels, dropped
 
 
+def _box_gap(a: dict, b: dict) -> int:
+    """Pixels of background between two boxes (0 when they touch or overlap): the larger of the
+    horizontal and the vertical gap."""
+    dx = max(0, max(a["x0"], b["x0"]) - min(a["x1"], b["x1"]) - 1)
+    dy = max(0, max(a["y0"], b["y0"]) - min(a["y1"], b["y1"]) - 1)
+    return max(dx, dy)
+
+
+def merge_parts(boxes: list[dict], labels: np.ndarray, want: int, max_gap: int) -> tuple[list[dict], np.ndarray, list]:
+    """An element drawn in separate pieces (a speaker and its sound waves, a phone between two
+    vibration brackets) is found as several regions. When there are MORE regions than requested
+    elements, the two closest regions are joined while their gap is at most `max_gap` px (well
+    under the gap the request asks between elements), until the count matches.
+    -> (boxes in reading order, label image, [[kept index, joined index, gap], ...])."""
+    boxes = [dict(b) for b in boxes]
+    labels = labels.copy()
+    joined = []
+    while len(boxes) > want:
+        best = None
+        for i in range(len(boxes)):
+            for j in range(i + 1, len(boxes)):
+                g = _box_gap(boxes[i], boxes[j])
+                if best is None or g < best[0]:
+                    best = (g, i, j)
+        if best is None or best[0] > max_gap:
+            break
+        g, i, j = best
+        a, b = boxes[i], boxes.pop(j)
+        labels[labels == b["index"]] = a["index"]
+        a.update(area=a["area"] + b["area"], x0=min(a["x0"], b["x0"]), y0=min(a["y0"], b["y0"]),
+                 x1=max(a["x1"], b["x1"]), y1=max(a["y1"], b["y1"]))
+        joined.append([a["index"], b["index"], int(g)])
+    return reading_order(boxes), labels, joined
+
+
 def cut(rgba: np.ndarray, labels: np.ndarray, box: dict) -> np.ndarray:
     """The pixels of one region as uint8 RGBA (other regions inside its box are cleared)."""
     ys, xs = slice(box["y0"], box["y1"] + 1), slice(box["x0"], box["x1"] + 1)

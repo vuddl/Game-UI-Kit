@@ -1,0 +1,20 @@
+{
+ "panel_pause": "panel_pause.png",
+ "plaque_title": "plaque_title.png",
+ "btn_close": "btn_close.png",
+ "icon_close": "icon_close.png",
+ "bar_track": "bar_track.png",
+ "bar_fill": "bar_fill.png",
+ "bar_thumb": "bar_thumb.png",
+ "icon_music": "icon_music.png",
+ "icon_sound": "icon_sound.png",
+ "icon_haptics": "icon_haptics.png",
+ "toggle_track": "toggle_track.png",
+ "toggle_thumb": "toggle_thumb.png",
+ "divider": "divider.png",
+ "btn_home": "btn_home.png",
+ "icon_home": "icon_home.png",
+ "btn_resume": "btn_resume.png",
+ "art_props": "art_props.png",
+ "art_cloth": "art_cloth.png"
+}

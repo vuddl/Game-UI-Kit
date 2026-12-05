@@ -58,9 +58,16 @@ def _sprite_at(img: Image.Image, entry: dict, item: dict) -> tuple[Image.Image, 
     w, h = int(round(item["w"])), int(round(item["h"]))
     x, y = int(round(item["x"])), int(round(item["y"]))
     ns = entry.get("nine_slice")
-    if item.get("mode") == "nine" and ns:
-        return NS.render(img, {k: int(ns[k]) for k in ("left", "right", "top", "bottom")}, w, h), x, y
     near = int(P.load().runner("layout.native_paste_max_px"))
+    if item.get("mode") == "nine" and ns:
+        border = {k: int(ns[k]) for k in ("left", "right", "top", "bottom")}
+        # an axis that does not stretch keeps the file's size when only the pad to a multiple of 4
+        # differs from the box (a 5 px divider is an 8 px file: drawn 8 px high, centred, not squashed)
+        if border["left"] == border["right"] == 0 and 0 <= img.width - w <= near:
+            x, w = x - (img.width - w) // 2, img.width
+        if border["top"] == border["bottom"] == 0 and 0 <= img.height - h <= near:
+            y, h = y - (img.height - h) // 2, img.height
+        return NS.render(img, border, w, h), x, y
     if 0 <= img.width - w <= near and 0 <= img.height - h <= near:      # only the padding to a multiple of 4 differs
         return img, x - (img.width - w) // 2, y - (img.height - h) // 2
     return img.convert("RGBa").resize((max(1, w), max(1, h)), Image.LANCZOS).convert("RGBA"), x, y

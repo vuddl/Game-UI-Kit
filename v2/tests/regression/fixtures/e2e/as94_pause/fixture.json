@@ -1,0 +1,35 @@
+{
+ "what": "AS94 Pause end to end ($export, sprite PNG): the approved demo, its parent scene, the component plan and SYNTHETIC generated elements",
+ "synthetic": "Claude cannot call image_gen. elements/*.png stand in for what image_gen would draw: the shape of each layer of a COPY of D:/HONGLANH/AS94/Pause-screen.psd (psd-tools), coloured from the real demo where the element is visible there, the PSD colour (shifted to the demo) where the demo hides it; art_props / art_cloth / divider are cut from the demo. The test draws them on the key colour of each request.",
+ "pause.png": {
+  "source": "D:/HONGLANH/AS94/Ai_Demo/pause.png (= corpus AS94/ui_art/as94/style/concepts/pause__approved.png)",
+  "sha256": "ef92651488f1f5255aa077699c8160474e6d1e7d1d7b34f0e7037130f3644c90",
+  "kept": "byte for byte"
+ },
+ "kitchen.png": {
+  "source": "layer Kitchen | reconstructed plate of Pause-screen.psd (the scene behind the popup), PNG re-encoded losslessly",
+  "sha256": "c7ed7fbf3a3a1fd304a8f4a11152a7339eb2ba448c6558e6eaab5a21239961f1",
+  "note": "the demo shows this plate as it is; the backdrop rule T5 dims it again (x0.2), so the assembled background is darker than the demo (expected)"
+ },
+ "plan.json": "written by hand from references/sprite.md, boxes measured on the demo (visible pixels, alpha >= 8)",
+ "elements": {
+  "art_cloth.png": "b79b341b36e1bbd3a962232da6827a5cad066d70fff986d98a3292fa32f44d92",
+  "art_props.png": "1630a71b00f2fb4d73766e5f0e65a0d615f92c4e118b595631d1f570c1a05eca",
+  "bar_fill.png": "ea31a026207ebb1c710bd04d21677849100156dcd8c00aaae481bd63fd69b361",
+  "bar_thumb.png": "5b96a350a3ce4d59a2013ab7b0efc075a93165325785e821f5989e651b608545",
+  "bar_track.png": "7786aa91c5d9820aeb3325c6b18af2f852708c38350283277663c109e74c4385",
+  "btn_close.png": "d5d0af781deead2bd391d36d40d0c7ce2b72f20d3330f07d784474dce70d38cf",
+  "btn_home.png": "7ee99da4923112aba2193d1e56779b2f93595d3f1cd141439d4050d8dcb930e6",
+  "btn_resume.png": "91f9404886b314fd58cb79f078a5269608451e8f31e0b6fbdf9c2b32171351ab",
+  "divider.png": "e470c5aa1c813207f32404533b3d6bb29f8c1b32d921bb108fac63d9504f4bac",
+  "icon_close.png": "62fdd5743331269d790f4dcac2684edb141a9929915b436dfae772cbd08c6ee3",
+  "icon_haptics.png": "a5d239a5898ae71bb53256a5ca7245064613cbefb0fc0dc45fddd327c3c79868",
+  "icon_home.png": "ce12762119c518a2034b87b34dbbb92b9ae93950d605ba075789c39c21fb8a25",
+  "icon_music.png": "99cde7ec1ad85ceab0cafad5ae2b4349f268b862bb7de4541b62757264e3dbf1",
+  "icon_sound.png": "4314f5fb89a9034fd9e85e61bd2f086ca268e7a512bb9ed27fec733b3290596f",
+  "panel_pause.png": "31a5b4016b2d3ddf84b1c137f86c9a56d7c771ea6adc83e1cf556b35094325c9",
+  "plaque_title.png": "c998843930954d415e9532ddaabcb7bf306ab9f32c1a39c030c5a2f3b80fd967",
+  "toggle_thumb.png": "810d13a09c6b8ee35304a315a89d63e35bc266b52bc3c48a6f5eaf1525a7e077",
+  "toggle_track.png": "494e5b4aca1ad0775a0638b98d95b0f97fe71a820d1941ebf89aeb2cb54167e2"
+ }
+}

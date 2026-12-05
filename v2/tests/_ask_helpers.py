@@ -67,8 +67,25 @@ class Browser:
         ctype = r.getheader("Content-Type") or ""
         return r.status, (json.loads(data) if ctype.startswith("application/json") else data)
 
+    def token(self) -> str:
+        """A one-time token as the user's browser gets it: from the server object in this process, or,
+        for a server in another process, a fresh link asked for with the secret of the command that
+        started it (what `ask open` does for a page that is already waiting)."""
+        if hasattr(self.srv, "new_token"):
+            return self.srv.new_token()
+        from gui.ask import server
+
+        code, ping = self.request("GET", "/ping")
+        assert code == 200, ping
+        secret = server.read_secret(ping["page_id"])
+        assert secret, "no reopen secret for this page"
+        code, data = self.request("POST", "/reopen", json_body={"secret": secret})
+        assert code == 200 and "link" in data, data
+        return data["link"].split("?t=", 1)[1]
+
     def open(self, token: str | None = None):
-        code, data = self.request("POST", "/session", json_body={"token": token} if token else {})
+        token = token or self.token()
+        code, data = self.request("POST", "/session", json_body={"token": token})
         assert code == 200, data
         self.sid, self.nonce = data["sid"], data["nonce"]
         return self

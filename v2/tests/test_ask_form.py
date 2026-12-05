@@ -140,7 +140,8 @@ def test_timeout_leaves_no_brief_no_ledger_no_uploads(vkit, no_photoshop):
 
     page = server.FormPage(vkit, "export")
     result = {}
-    t = threading.Thread(target=lambda: result.update(server.serve(vkit, page, keep=1.5, browser=False)))
+    t = threading.Thread(target=lambda: result.update(server.serve(vkit, page, keep=1.5, browser=False,
+                                                                   token="tok-from-the-browser-url")))
     t.start()
     for _ in range(50):
         q = question.read(vkit)
@@ -151,7 +152,7 @@ def test_timeout_leaves_no_brief_no_ledger_no_uploads(vkit, no_photoshop):
     class Remote:
         server_address = ("127.0.0.1", int(q["url"].rsplit(":", 1)[1].strip("/")))
         origin = q["url"].rstrip("/")
-    b = Browser(Remote).open()
+    b = Browser(Remote).open("tok-from-the-browser-url")
     attach(b)                                              # the user attached an image, then never pressed Gửi
     t.join(10)
     assert result["status"] == "TIMEOUT"

@@ -287,65 +287,26 @@ def test_cancel_needs_evidence(kit):
 
 
 # ------------------------------------------------------------------ delegation
+# Q4: grants come only from the signed ledger line of the page `ask open delegate`; the grant,
+# expiry, withdrawal and refusal cases are in test_delegation.py. Here: the state mirror itself.
 def _later(hours=8.0) -> str:
     return (datetime.now(timezone.utc) + timedelta(hours=hours)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-EVIDENCE = {"question_id": "q_0001", "quote": "cứ tự làm tới sáng mai, thêm tối đa 4 ảnh"}
-
-
-def test_delegation_grant_and_expiry(kit):
+def test_delegation_in_the_state_alone_allows_nothing_and_expired_is_not_shown(kit):
     machine.begin(kit, "export")
-    d = delegation.grant(kit, ["retry_generation", "reject_nineslice_to_fixed"], _later(8), EVIDENCE,
-                         {"image_gen_extra": 4})
-    assert d["id"] == "dg_01" and d["limits"] == {"image_gen_extra": 4} and d["evidence"]["quote"]
+
+    def put(tx):
+        tx.state["delegations"] += [{"id": "dg_01", "scope": ["exceed_image_budget"], "expires_at": _later(1)},
+                                    {"id": "dg_02", "scope": ["exceed_image_budget"],
+                                     "expires_at": "2026-01-01T00:00:00Z"}]
+    store.update(kit, put, "test")
     state = store.load(kit)
-    assert state["delegations"] == [d]
-    assert delegation.allows(state, "retry_generation")["id"] == "dg_01"
-    assert delegation.allows(state, "exceed_image_budget") is None                 # not in this grant
-    assert kit.read_json(paths.HANDOFF)["delegations_active"][0]["id"] == "dg_01"
-    # the same state read after the deadline: the permission is gone, the runner asks again
-    after = datetime.now(timezone.utc) + timedelta(hours=9)
-    assert delegation.allows(state, "retry_generation", after) is None
-    assert delegation.active(state, after) == []
-    assert delegation.allows(state, "retry_generation", d["expires_at"]) is None   # the deadline itself is expired
-
-
-def test_expired_delegation_on_disk_is_not_active(kit):
-    machine.begin(kit, "export")
-    delegation.grant(kit, ["retry_generation"], _later(1), EVIDENCE)
-
-    def expire(tx):
-        tx.state["delegations"][0]["expires_at"] = "2026-01-01T00:00:00Z"
-    store.update(kit, expire, "test")
-    state = store.load(kit)
-    assert delegation.allows(state, "retry_generation") is None
-    assert kit.read_json(paths.HANDOFF)["delegations_active"] == []
-    assert len(state["delegations"]) == 1                                          # kept as a record
-
-
-def test_delegation_refusals(kit):
-    machine.begin(kit, "export")
-    assert _err(delegation.grant, kit, ["retry_generation"], "2020-01-01T00:00:00Z", EVIDENCE).code \
-        == "DELEGATION_EXPIRY_INVALID"
-    assert _err(delegation.grant, kit, ["retry_generation"], None, EVIDENCE).code == "DELEGATION_EXPIRY_INVALID"
-    assert _err(delegation.grant, kit, ["retry_generation"], "tomorrow", EVIDENCE).code \
-        == "DELEGATION_EXPIRY_INVALID"
-    for kind in ("demo", "nineslice", "sprite_review", "psd_review", "export_source"):
-        assert _err(delegation.grant, kit, ["retry_generation", kind], _later(), EVIDENCE).code \
-            == "DELEGATION_SCOPE_FORBIDDEN"
-    assert _err(delegation.grant, kit, ["anything"], _later(), EVIDENCE).code == "DELEGATION_SCOPE_UNKNOWN"
-    assert _err(delegation.grant, kit, [], _later(), EVIDENCE).code == "DELEGATION_SCOPE_UNKNOWN"
-    assert _err(delegation.grant, kit, ["retry_generation"], _later(), {"quote": "cứ làm"}).code \
-        == "EVIDENCE_MISSING"
-    assert _err(delegation.grant, kit, ["retry_generation"], _later(), {"approval_id": "ap_1"}).code \
-        == "EVIDENCE_MISSING"
-    assert _err(delegation.grant, kit, ["retry_generation"], _later(), EVIDENCE, {"skip_review": 1}).code \
-        == "DELEGATION_LIMIT_INVALID"
-    assert store.load(kit)["delegations"] == []
-    d = delegation.grant(kit, ["retry_generation"], _later(), EVIDENCE)
-    delegation.revoke(kit, d["id"])
-    assert delegation.allows(store.load(kit), "retry_generation") is None
+    assert [d["id"] for d in kit.read_json(paths.HANDOFF)["delegations_active"]] == ["dg_01"]
+    assert delegation.allows(state, "exceed_image_budget", kit=kit) is None    # not signed: nothing allowed
+    assert delegation.allows(state, "exceed_image_budget") is None
+    assert [d["id"] for d in delegation.active(state)] == ["dg_01"]           # the mirror's own view
+    assert len(state["delegations"]) == 2                                      # kept as records
 
 
 # ------------------------------------------------------------- role, rev, lock

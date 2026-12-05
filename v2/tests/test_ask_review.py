@@ -186,6 +186,31 @@ def test_token_opens_one_session_only(review):
     assert question.read(review.kit)["url"] == f"http://127.0.0.1:{review.server_address[1]}/"   # no token in the record
 
 
+def test_session_always_needs_a_token(vkit):
+    """Review slices 1-6 (NHỎ): POST /session without a token used to open a session. Now every
+    session needs a one-time token; only the command that started the server can get a new one."""
+    srv = server.start(vkit, ReviewPage(vkit, pair_spec(vkit)), token="first", secret="s3cret")
+    try:
+        b = Browser(srv)
+        for body in ({}, {"token": None}, {"token": ""}, {"token": 5}, {"token": "guess"}):
+            code, data = b.request("POST", "/session", json_body=body)
+            assert code == 403 and data["code"] == "TOKEN_REQUIRED", body
+        assert b.request("POST", "/reopen", json_body={})[0] == 403
+        assert b.request("POST", "/reopen", json_body={"secret": "nope"})[0] == 403
+        assert Browser(srv, origin=None).request("POST", "/reopen", json_body={"secret": "s3cret"})[0] == 403
+        code, data = b.request("POST", "/reopen", json_body={"secret": "s3cret"})   # --no-browser: the link comes back
+        assert code == 200 and data["link"].startswith(srv.url + "?t=")
+        fresh = data["link"].split("?t=", 1)[1]
+        assert b.request("POST", "/session", json_body={"token": "first"})[0] == 200
+        assert b.request("POST", "/session", json_body={"token": "first"})[0] == 403        # one session per token
+        assert b.request("POST", "/session", json_body={"token": fresh})[0] == 200
+        nothing_recorded(vkit)
+    finally:
+        srv.stop()
+    html = (server.FORMS / "review.html").read_text(encoding="utf-8") + (server.FORMS / "form.html").read_text(encoding="utf-8")
+    assert 'post("/session", token ? {token} : {})' not in html and "open(null)" not in html
+
+
 def test_closing_the_page_is_not_an_answer(review, vkit):
     b = Browser(review).open()
     code, _ = b.request("POST", "/close", json_body={"sid": b.sid})
@@ -272,8 +297,13 @@ def test_detached_process_end_to_end(vkit, tmp_path, monkeypatch):
         q = question.read(vkit)
         assert q["status"] == "waiting" and q["url"] == url and q["pid"] != __import__("os").getpid()
         # asking again does not open a second page; another form is refused while this one waits
+        # (review slices 1-6) the plain URL opens nothing without a token; the first open handed out a
+        # one-time link, and asking again hands out a fresh one for the same page
+        assert out["link"].startswith(url + "?t=")
         again = server.open_detached(vkit, "review", str(spec_file), keep=120, browser=False)
-        assert again == (3, {"status": "OPEN", "url": url, "question": q["id"], "reused": True})
+        assert again[0] == 3 and again[1]["link"].startswith(url + "?t=") and again[1]["link"] != out["link"]
+        assert {k: v for k, v in again[1].items() if k != "link"} == {"status": "OPEN", "url": url,
+                                                                       "question": q["id"], "reused": True}
         other = server.open_detached(vkit, "form", "export", keep=120, browser=False)
         assert other[0] == 3 and other[1]["status"] == "WAITING_OTHER"
         assert question.read(vkit) == q

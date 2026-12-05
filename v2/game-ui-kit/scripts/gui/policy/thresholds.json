@@ -16,21 +16,50 @@
  },
  "delegation": {
   "status": "unconfirmed",
+  "note": "Q4: quyền tự quyết có thời hạn, người dùng cấp trên trang `ask open delegate` (một dòng sổ duyệt kind delegation, có chữ ký). `scopes` là danh sách đóng các câu hỏi vận hành; `offered` là các phạm vi bản này có câu hỏi thật để bỏ qua (trang chỉ hiện các phạm vi này). Không bao giờ gồm một kind duyệt nào trong `forbidden_kinds`. `reject_nineslice_to_fixed` đã bỏ: nó sẽ thay trang duyệt 9-slice (kind chặn giao).",
   "scopes": [
    "retry_generation",
-   "reject_nineslice_to_fixed",
    "exceed_image_budget",
    "choose_safer_branch"
   ],
+  "offered": [
+   "exceed_image_budget"
+  ],
+  "labels": {
+   "retry_generation": "Tự thử lại khi một lần gen hỏng",
+   "exceed_image_budget": "Tự gen thêm ảnh khi hết số ảnh đã duyệt ở kế hoạch (trong giới hạn bên dưới)",
+   "choose_safer_branch": "Tự chọn nhánh an toàn hơn (không xóa, không ghi đè)"
+  },
   "limit_keys": [
    "image_gen_extra"
+  ],
+  "hours_options": [
+   1,
+   2,
+   4,
+   8,
+   12,
+   24
+  ],
+  "image_gen_extra_options": [
+   1,
+   2,
+   4,
+   6,
+   10
   ],
   "forbidden_kinds": [
    "demo",
    "nineslice",
    "sprite_review",
    "psd_review",
-   "export_source"
+   "export_source",
+   "export_brief",
+   "production_plan",
+   "wireframe",
+   "photoshop_script_consent",
+   "policy_override",
+   "delegation"
   ]
  },
  "gates": {
@@ -524,6 +553,16 @@
    "status": "unconfirmed",
    "decision": "M7",
    "note": "B9: cạnh ngắn giả định của ảnh gen (tool không chọn được cỡ, ảnh thật ~1024-2172 px)"
+  },
+  {
+   "id": "U.data.component_plan.sheet_long_side_px",
+   "gate": "data.component_plan",
+   "param": "sheet_long_side_px",
+   "value": 1536,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "thử AS94 05/12: cạnh dài giả định của ảnh gen (ảnh ngang hoặc dọc 1536x1024). Một phần tử đứng một mình vừa ảnh khi cạnh ngắn của nó + khoảng trống <= sheet_side_px và cạnh dài <= giá trị này; panel popup 938x862 của AS94 Pause vượt 1024 nhưng vừa 1536x1024. Phần tử không vừa cả một ảnh: SHEET_OVER_CAPACITY kèm too_large, không đề nghị thêm ảnh"
   },
   {
    "id": "U.data.component_plan.sheet_pack_ratio",
@@ -1514,6 +1553,36 @@
    "rule": "exact",
    "status": "unconfirmed",
    "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.visible_only",
+   "gate": "composite.region_fidelity",
+   "param": "visible_only",
+   "value": "text",
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "thử AS94 05/12: vùng của một component (lấy từ layout) đo trừ các box chữ live phủ lên nó (nới thêm occluder_margin_px). Nhãn do script vẽ bằng font thay thế (kit không có font) không phải sprite: không có cờ này, nhãn RESUME/PAUSE font Arial làm thân nút và plaque bị chặn REGION_CONTENT_MISSING dù sprite đúng, gen lại không sửa được. Giá trị \"all\" bỏ thêm box các item vẽ sau (chỉ để chẩn đoán: làm hỏng ca CMP-009)"
+  },
+  {
+   "id": "U.composite.region_fidelity.occluder_margin_px",
+   "gate": "composite.region_fidelity",
+   "param": "occluder_margin_px",
+   "value": 4,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "thử AS94 05/12: box chữ live bỏ khỏi vùng đo được nới thêm số px này (viền chữ, bóng chữ tràn ra ngoài box)"
+  },
+  {
+   "id": "U.composite.region_fidelity.min_visible_share",
+   "gate": "composite.region_fidelity",
+   "param": "min_visible_share",
+   "value": 0.1,
+   "rule": "min",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "thử AS94 05/12: vùng còn nhìn thấy dưới tỷ lệ này của box thì không đo SSIM/ΔE/cạnh (details.occluded); CUT_EDGE vẫn chạy"
   },
   {
    "id": "N6+M1.composite.region_fidelity.floor",
@@ -3062,6 +3131,16 @@
    "status": "unconfirmed",
    "decision": "M7",
    "note": "B12: pixel khác màn nền (ảnh demo làm mờ mạnh) quá số mức này mới tính là pixel UI"
+  },
+  {
+   "id": "U.data.component_plan.coverage_parent_scene_ocr",
+   "gate": "data.component_plan",
+   "param": "coverage_parent_scene_ocr",
+   "value": true,
+   "rule": "true_only",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "thử AS94 05/12: màn parent của popup (layout mà backdrop trỏ parent_layout) chỉ lập một background_scene phủ trọn canvas thì cảnh đó tự phủ chi tiết của nó (PLAN_COVERAGE_LOW không áp), với điều kiện OCR không đọc được chữ nào trên ảnh; parent có chữ (màn có UI) vẫn đo như thường"
   }
  ],
  "runner": {
@@ -3082,6 +3161,18 @@
    "status": "unconfirmed",
    "decision": "M7",
    "note": "B10: tiến trình giữ khóa state làm mới khóa mỗi bấy nhiêu giây, nên lệnh chạy lâu (package) không bị coi là khóa chết"
+  },
+  "task.lock_heartbeat_s": {
+   "value": 5,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "rà soát slices 1-6 (NHỎ): lệnh dài (export sprites, export package) giữ khóa tác vụ .gui/tasks/<lệnh>.lock và làm mới nó mỗi bấy nhiêu giây"
+  },
+  "task.lock_stale_s": {
+   "value": 120,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "khóa tác vụ coi là chết khi tiến trình giữ nó không còn, hoặc khi nhịp làm mới đã ngừng lâu hơn bấy nhiêu giây (tiến trình treo / PID bị dùng lại)"
   },
   "export.retry_reserve_per_sheet": {
    "value": 1,
@@ -3148,6 +3239,12 @@
    "status": "unconfirmed",
    "decision": "M7",
    "note": "vùng nhỏ hơn số px này trên sheet là rác, không phải sprite (bản cũ: 64)"
+  },
+  "slice.part_join_px": {
+   "value": 24,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "thử AS94 05/12: sheet có NHIỀU vùng hơn số phần tử yêu cầu thì ghép lần lượt hai vùng gần nhau nhất khi khoảng trống giữa chúng không quá số px này (một nửa request.cell_gap_px): icon loa + sóng âm, khung rung + hai ngoặc là một phần tử vẽ thành nhiều mảnh"
   },
   "normalize.aspect_snap_ratio": {
    "value": 0.02,

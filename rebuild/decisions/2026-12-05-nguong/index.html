@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chốt ngưỡng 05/12 – bằng ảnh thật</title>
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--ink:#1d1d1f;--mut:#666;--line:#ddd;--qua:#1f8a4c;--xem:#b26b00;--chan:#c62828;--goc:#1565c0;--kq:#555}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:24px 20px 80px}
+h1{font-size:26px;margin:0 0 6px}
+h2{font-size:21px;margin:0 0 8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+h3{font-size:16px;margin:18px 0 6px}
+.id{display:inline-block;background:#222;color:#fff;border-radius:6px;padding:2px 9px;font-weight:700;font-family:ui-monospace,Consolas,monospace}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:22px 0}
+.what{font-size:16px;background:#f0f4fa;border-left:4px solid var(--goc);padding:8px 12px;border-radius:4px}
+table{border-collapse:collapse;width:100%;margin:8px 0}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#f2f2f2}
+td.num{font-family:ui-monospace,Consolas,monospace;white-space:nowrap}
+.figs{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;margin:10px 0}
+figure{margin:0;border:1px solid var(--line);border-radius:8px;padding:8px;background:#fafafa;max-width:100%}
+figure img{display:block;max-width:100%;height:auto}
+figcaption{font-size:13px;color:var(--mut);margin-top:6px;max-width:420px}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.3px;padding:2px 7px;border-radius:4px;color:#fff;margin-bottom:6px}
+.tg{background:var(--goc)}.tk{background:var(--kq)}.tm{background:#6a1b9a}
+.ex{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:14px 0;background:#fff}
+.ex>h3{margin-top:0}
+.verdict{margin-top:8px;padding:8px 10px;background:#fafafa;border-radius:6px;border:1px dashed #ccc}
+.chip{display:inline-block;padding:1px 8px;border-radius:999px;color:#fff;font-weight:700;font-size:13px}
+.qua{background:var(--qua)}.xem{background:var(--xem)}.chan{background:var(--chan)}
+.ok{color:var(--qua);font-weight:700}.bad{color:var(--chan);font-weight:700}.meh{color:var(--xem);font-weight:700}
+.border{border:2px solid var(--xem);background:#fff8ec}
+.rec{background:#eef8f0;border-left:4px solid var(--qua);padding:10px 12px;border-radius:4px;margin-top:12px}
+.rec.change{background:#fff3e6;border-left-color:var(--xem)}
+.answer{margin-top:10px;font-family:ui-monospace,Consolas,monospace;background:#222;color:#fff;display:inline-block;padding:6px 12px;border-radius:6px}
+.hl{background:#fff1c2;border:2px solid #e0a800;border-radius:10px;padding:10px 14px}
+.warn{background:#fdecea;border-left:4px solid var(--chan);padding:10px 12px;border-radius:4px;margin-top:10px}
+.small{font-size:13px;color:var(--mut)}
+.pix{image-rendering:pixelated}
+nav a{color:var(--goc)}
+code{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:#f1f1f1;padding:0 4px;border-radius:3px}
+</style>
+</head>
+<body>
+<main>
+<h1>Chốt các ngưỡng thêm/đổi ngày 05/12</h1>
+<p class="small">Nhánh <code>rebuild/skill-v2</code>, commit <code>b0e9b11</code>. Mọi kết luận dưới đây là kết quả thật khi chạy hàm cổng kiểm (gate) của bộ kit trên ảnh thật (corpus AS94/AS98/AS39, ảnh gen thật trong <code>.codex/generated_images</code>, ảnh soát của lần sửa sprite). Không có số nào ước đoán.</p>
+
+<section>
+<h2>Cách trả lời</h2>
+<p>Mỗi mục có một mã ngắn (<b>T1</b>, <b>T2</b>…, bảng cuối là <b>O1</b>…). Trả lời trong chat, ví dụ:</p>
+<p class="answer">T1 giữ, T3 giữ, T7 đổi 0.95, T8 đổi 0.04, O giữ hết</p>
+<p>Nếu đồng ý toàn bộ đề xuất: <span class="answer">theo đề xuất hết</span></p>
+<p><b>Cách đọc kết luận.</b> Mỗi ví dụ có <b>kết luận cuối cùng</b> mà hệ thống đưa ra với ngưỡng đang đề xuất:</p>
+<ul>
+<li><span class="chip qua">CHO QUA</span> – sprite/kế hoạch được dùng tiếp, không ai hỏi bạn.</li>
+<li><span class="chip xem">ĐƯA BẠN XEM</span> – không chặn, nhưng hiện lên trang duyệt để bạn quyết.</li>
+<li><span class="chip chan">CHẶN</span> – không được giao; hệ thống làm lại (cắt lại, gen lại, sửa kế hoạch).</li>
+</ul>
+<p>Sau đó là đánh giá của tôi so với mắt người: <span class="ok">ĐÚNG</span> / <span class="bad">SAI</span> / <span class="meh">CHẤP NHẬN ĐƯỢC</span>. Nhãn ảnh: <span class="tag tg">GỐC ĐÃ DUYỆT</span> là ảnh gốc/demo bạn đã duyệt; <span class="tag tk">KẾT QUẢ</span> là thứ hệ thống tạo ra; <span class="tag tm">PHÓNG TO</span> là cắt một góc phóng to để soi.</p>
+<p><b>Ảnh mô phỏng và ảnh gen thật.</b> Ở T3–T5, các ví dụ "gen trên nền xanh/hồng" của sprite AS94 (icon_music, btn_mint, toggle, title) là <i>mô phỏng</i>: lấy sprite gốc đã duyệt (có trong suốt thật) đặt lên nền khóa rồi cho bộ cắt xóa nền – nhờ vậy có bản gốc đúng để so. Ảnh ghi "ẢNH GEN THẬT" là ảnh do công cụ gen tạo ra thật.</p>
+<p>Quy tắc cố định (không phải ngưỡng): <b>cắt không sạch hoặc không dựng lại được đúng đối tượng luôn là CHẶN, không bao giờ "đưa bạn xem".</b></p>
+</section>
+
+<section>
+<h2>Tóm tắt tất cả mục</h2>
+<table>
+<tr><th>Mã</th><th>Kiểm cái gì</th><th>Ngưỡng (tên kỹ thuật)</th><th>Giá trị hiện tại</th><th>Đề xuất</th></tr>
+<tr><td><a href="#T1">T1</a></td><td>9-slice dựng lại có ra đúng hình gốc</td><td class="num">nineslice_roundtrip: diff_level / max_bad_share / max_bad_run_px</td><td class="num">32 / 0.002 / 6</td><td><b>Giữ</b></td></tr>
+<tr><td><a href="#T2">T2</a></td><td>9-slice thu gọn đến đâu</td><td class="num">nineslice.band_ref_tolerance / _max</td><td class="num">10 / 24</td><td><b>Giữ</b></td></tr>
+<tr><td><a href="#T3">T3</a></td><td>Màu nền khóa còn sót ở mép sprite</td><td class="num">key_spill: spill_share / min_alpha / edge_band_px / max_spill_px</td><td class="num">0.2 / 32 / 4 / 12</td><td><b>Giữ</b></td></tr>
+<tr><td><a href="#T4">T4</a></td><td>Bộ cắt nền: bóng/glow mềm thành trong suốt thật</td><td class="num">slice.soft_min_share / soft_max_px / absorb_tolerance</td><td class="num">0.1 / 24 / 16</td><td><b>Giữ</b></td></tr>
+<tr><td><a href="#T5">T5</a></td><td>Chọn màu nền khóa; chặn khi hình vẽ trùng màu khóa</td><td class="num">slice.key_choice_share / key_conflict_max_share</td><td class="num">0.15 / 0.01</td><td><b>Giữ</b></td></tr>
+<tr><td><a href="#T6">T6</a></td><td>Hai sprite là cùng một hình (phải dùng chung master)</td><td class="num">near_duplicate: aspect_tolerance / max_mean_delta_e / flat_detail_max / flat_iou_min</td><td class="num">0.05 / 10 / 0.03 / 0.98</td><td><b>Giữ</b></td></tr>
+<tr><td><a href="#T7">T7</a></td><td>Kế hoạch có bỏ sót phần nào của màn demo</td><td class="num">component_plan: coverage_min_ratio / coverage_ui_delta</td><td class="num">0.92 / 40</td><td><b>Đổi 0.95</b> / giữ 40 (+ sửa lỗi code, xem mục)</td></tr>
+<tr><td><a href="#T8">T8</a></td><td>Ép hình hơi lệch tỷ lệ cho khít ô đặt <b>(đã đổi 0.06 → 0.02)</b></td><td class="num">normalize.aspect_snap_ratio</td><td class="num">0.02 <span class="small">(trước: 0.06)</span></td><td><b>Đổi 0.04</b></td></tr>
+<tr><td><a href="#T9">T9</a></td><td>Sprite nhỏ hơn ô đặt bao nhiêu thì vẫn coi là vừa</td><td class="num">optimal_size: placement_tolerance / placement_pad_px</td><td class="num">0.02 / 4</td><td><b>Giữ</b></td></tr>
+<tr><td><a href="#T10">T10</a></td><td>Một ảnh gen chứa được bao nhiêu phần tử</td><td class="num">component_plan: sheet_side_px / sheet_pack_ratio / sheet_gap_px</td><td class="num">1024 / 0.5 / 48</td><td><b>Giữ</b></td></tr>
+<tr><td><a href="#T11">T11</a></td><td>Gán tên phần tử trên sheet theo thứ tự đọc có an toàn không</td><td class="num">slice.order_margin</td><td class="num">0.4</td><td><b>Giữ</b></td></tr>
+<tr><td><a href="#O">O1–O7</a></td><td>Thông số vận hành (không có ảnh minh họa)</td><td colspan="2">xem bảng cuối</td><td><b>Giữ hết</b></td></tr>
+</table>
+</section>
+
+<!-- ============================ T1 ============================ -->
+<section id="T1">
+<h2><span class="id">T1</span> 9-slice dựng lại có ra đúng hình gốc không</h2>
+<p class="what">Khi một nút/khung được làm thành 9-slice "gọn" (giữ 4 góc, phần giữa thu lại vài pixel), cổng này kéo nó giãn lại về đúng cỡ hình gốc rồi so từng pixel. Nếu góc bo bị cắt thành khấc, cạnh bị gãy – sprite bị chặn.</p>
+<table>
+<tr><th>Ngưỡng</th><th>Giá trị</th><th>Nghĩa bằng lời</th></tr>
+<tr><td class="num">diff_level</td><td class="num">32</td><td>Một pixel lệch màu quá 32/255 so với gốc thì tính là "pixel hỏng".</td></tr>
+<tr><td class="num">max_bad_share</td><td class="num">0.002</td><td>Pixel hỏng chiếm quá 0,2% hình → chặn.</td></tr>
+<tr><td class="num">max_bad_run_px</td><td class="num">6</td><td>Có một vệt pixel hỏng liền nhau dài quá 6 px (một khấc, một đường nối) → chặn, dù tổng số pixel hỏng ít.</td></tr>
+</table>
+<p class="small">Sau khi bị chặn ở bước làm sprite, hệ thống tự thử dải giãn hẹp hơn; nếu vẫn không dựng lại được mà phần tử bắt buộc phải giãn, nó bị chặn hẳn và phải gen lại với phần giữa trơn.</p>
+
+<div class="ex">
+<h3>Ví dụ 1 – popup_blue (AS94): góc bo bị khuyết</h3>
+<div class="figs">
+<figure><span class="tag tg">GỐC ĐÃ DUYỆT · PHÓNG TO GÓC TRÊN TRÁI</span><img class="pix" src="img/ns_popup_blue_cu_goc_zoom_goc.png" width="300"><figcaption>Góc của popup gốc (đã thu về cỡ đặt 912 px), phóng 3 lần.</figcaption></figure>
+<figure><span class="tag tk">KẾT QUẢ · CÁCH CŨ, DỰNG LẠI</span><img class="pix" src="img/ns_popup_blue_cu_goc_zoom_dung.png" width="300"><figcaption>Sprite gọn theo cách cũ, kéo giãn lại: cung bo bị cắt, khấc rõ ở chỗ nối.</figcaption></figure>
+<figure><span class="tag tk">KẾT QUẢ · CÁCH HIỆN TẠI, DỰNG LẠI</span><img class="pix" src="img/ns_popup_blue_moi_goc_zoom_dung.png" width="300"><figcaption>Sprite gọn theo cách hiện tại, kéo giãn lại: giống gốc.</figcaption></figure>
+</div>
+<div class="figs">
+<figure><span class="tag tk">SPRITE GỌN · CÁCH CŨ (176×200)</span><img src="img/ns_popup_blue_cu_compact.png" width="176"><figcaption>Phần giữa bị thu quá tay, ăn vào cung bo → khi giãn ra thành hình "quả chanh".</figcaption></figure>
+<figure><span class="tag tk">SPRITE GỌN · CÁCH HIỆN TẠI (196×216)</span><img src="img/ns_popup_blue_moi_compact.png" width="196"><figcaption>Giữ nguyên cung bo, chỉ thu phần thẳng.</figcaption></figure>
+</div>
+<div class="verdict">
+Cách cũ: 0,825% pixel hỏng, vệt dài 746 px → kết luận cuối <span class="chip chan">CHẶN</span> – mắt người: <span class="ok">ĐÚNG</span> (lỗi nhìn thấy rõ).<br>
+Cách hiện tại: 0,004% pixel hỏng, vệt dài nhất 5 px → kết luận cuối <span class="chip qua">CHO QUA</span> – mắt người: <span class="ok">ĐÚNG</span>.
+</div>
+</div>
+
+<div class="ex">
+<h3>Ví dụ 2 – btn_mint (AS94): khấc ở đầu nút</h3>
+<div class="figs">
+<figure><span class="tag tk">KẾT QUẢ · CÁCH CŨ, DỰNG LẠI – PIXEL HỎNG TÔ ĐỎ</span><img src="img/ns_btn_mint_cu_loi.png" width="400"><figcaption>Chấm đỏ = pixel lệch quá 32 mức so với gốc; nằm ở 4 chỗ nối đầu tròn với thân.</figcaption></figure>
+<figure><span class="tag tg">GỐC · PHÓNG TO</span><img class="pix" src="img/ns_btn_mint_cu_zoom_goc.png" width="240"></figure>
+<figure><span class="tag tk">CÁCH CŨ · PHÓNG TO</span><img class="pix" src="img/ns_btn_mint_cu_zoom_dung.png" width="240"><figcaption>Khấc thẳng đứng ngay chỗ nối.</figcaption></figure>
+<figure><span class="tag tk">CÁCH HIỆN TẠI · PHÓNG TO</span><img class="pix" src="img/ns_btn_mint_moi_zoom_dung.png" width="240"></figure>
+</div>
+<div class="verdict">
+Cách cũ: 0,25% pixel hỏng, vệt 20 px → <span class="chip chan">CHẶN</span> – <span class="ok">ĐÚNG</span>.
+Cách hiện tại: 0,005%, vệt 4 px → <span class="chip qua">CHO QUA</span> – <span class="ok">ĐÚNG</span>.
+</div>
+</div>
+
+<div class="ex">
+<h3>Ví dụ 3 – profile (AS39): ít pixel hỏng nhưng thành một vệt dài</h3>
+<div class="figs">
+<figure><span class="tag tg">GỐC ĐÃ DUYỆT</span><img src="img/ns_profile_cu_goc.png" width="330"></figure>
+<figure><span class="tag tk">KẾT QUẢ · CÁCH CŨ, DỰNG LẠI</span><img src="img/ns_profile_cu_dung.png" width="330"></figure>
+<figure><span class="tag tk">PIXEL HỎNG TÔ ĐỎ</span><img src="img/ns_profile_cu_loi.png" width="330"><figcaption>Hai đầu trái/phải bị vạt thẳng.</figcaption></figure>
+</div>
+<div class="verdict">
+Tỷ lệ hỏng 0,195% – <i>dưới</i> mức 0,2%, nếu chỉ xét tỷ lệ thì lọt. Nhưng vệt dài 63 px &gt; 6 → kết luận cuối <span class="chip chan">CHẶN</span> – <span class="ok">ĐÚNG</span>. Đây là lý do cần cả hai ngưỡng.
+</div>
+</div>
+
+<div class="ex border">
+<h3>Giáp ranh – panel_dialogue (AS94): vệt 9 px bị chặn, vệt 6 px cho qua</h3>
+<div class="figs">
+<figure><span class="tag tk">CÁCH CŨ · PHÓNG TO 4× · ĐỎ = HỎNG</span><img class="pix" src="img/ns_panel_dialogue_cu_zoom_loi.png" width="300"></figure>
+<figure><span class="tag tk">CÁCH CŨ · PHÓNG TO 4×</span><img class="pix" src="img/ns_panel_dialogue_cu_zoom_dung.png" width="300"></figure>
+<figure><span class="tag tk">CÁCH HIỆN TẠI · PHÓNG TO 4× · ĐỎ = HỎNG</span><img class="pix" src="img/ns_panel_dialogue_moi_zoom_loi.png" width="300"></figure>
+<figure><span class="tag tk">CÁCH HIỆN TẠI · PHÓNG TO 4×</span><img class="pix" src="img/ns_panel_dialogue_moi_zoom_dung.png" width="300"></figure>
+</div>
+<div class="verdict">
+Cách cũ: 0,034% hỏng, vệt 9 px → <span class="chip chan">CHẶN</span> (vừa vượt 6). Cách hiện tại: 0,012%, vệt 6 px → <span class="chip qua">CHO QUA</span> (đúng bằng giới hạn).<br>
+Mắt người: ở 4× cả hai gần như giống gốc; bản cũ lệch một chút ở chỗ cung bo bắt đầu. Chặn bản cũ là khắt khe nhưng <span class="ok">ĐÚNG</span> theo quy tắc "cắt không sạch thì chặn"; bản hiện tại <span class="ok">ĐÚNG</span>.
+</div>
+</div>
+<div class="rec"><b>Đề xuất: giữ 32 / 0.002 / 6.</b> Trong 19 ca soát (AS94/AS98/AS39), mọi bản cắt cũ có khấc/vạt đều vượt ngưỡng và bị chặn; mọi bản hiện tại làm được 9-slice đều qua; ca nhìn không ra (vệt 6) được cho qua. Nới thêm sẽ để lọt khấc kiểu panel_dialogue cũ; siết thêm sẽ chặn cả bản hiện tại đang đúng.</div>
+<div class="answer">T1 giữ | T1 đổi …</div>
+</section>
+
+<!-- ============================ T2 ============================ -->
+<section id="T2">
+<h2><span class="id">T2</span> 9-slice thu gọn đến đâu</h2>
+<p class="what">Khi tìm phần giữa để thu lại, hệ thống coi các dòng pixel là "giống nhau" nếu lệch không quá một mức. Mức càng cao thì sprite càng gọn (file nhỏ), nhưng càng dễ gộp nhầm cả vân/gradient. Không bao giờ làm lọt lỗi vì T1 luôn kiểm lại – cái giá chỉ là sprite to hơn, hoặc bị chặn oan.</p>
+<table>
+<tr><th>Ngưỡng</th><th>Giá trị</th><th>Nghĩa bằng lời</th></tr>
+<tr><td class="num">band_ref_tolerance</td><td class="num">10</td><td>Mức chặt nhất: mọi dòng của phần giữa lệch không quá 10/255 so với một dòng mẫu.</td></tr>
+<tr><td class="num">band_ref_tolerance_max</td><td class="num">24</td><td>Mức lỏng nhất được thử (vân giấy, gradient nhẹ trong panel), chỉ giữ nếu T1 vẫn đạt.</td></tr>
+</table>
+<div class="ex">
+<h3>Ví dụ – popup_blue (AS94): cùng đạt T1, khác độ gọn</h3>
+<div class="figs">
+<figure><span class="tag tk">SPRITE GỌN · CHỈ DÙNG MỨC 10 (652×536)</span><img src="img/band_popup_10.png" width="326"><figcaption>Vân giấy trong panel làm dòng khác nhau quá 10 → gần như không thu được.</figcaption></figure>
+<figure><span class="tag tk">SPRITE GỌN · THỬ ĐẾN 24 (196×216) – cùng tỷ lệ hiển thị</span><img src="img/band_popup_24.png" width="98"><figcaption>Gộp được vân giấy; nhỏ hơn ~8 lần.</figcaption></figure>
+<figure><span class="tag tg">GỐC ĐÃ DUYỆT</span><img src="img/band_popup_goc.png" width="300"></figure>
+<figure><span class="tag tk">BẢN 196×216 DỰNG LẠI</span><img src="img/band_popup_24_dung.png" width="300"></figure>
+</div>
+<div class="verdict">Cả hai bản đều dựng lại đúng gốc → <span class="chip qua">CHO QUA</span> – <span class="ok">ĐÚNG</span>. Khác nhau chỉ ở kích thước file.</div>
+</div>
+<div class="ex border">
+<h3>Giáp ranh – đổi số thì chuyện gì xảy ra (chạy thật trên 8 sprite)</h3>
+<table>
+<tr><th>Thay đổi</th><th>Kết quả</th><th>Đánh giá</th></tr>
+<tr><td>Giữ 10 / 24</td><td>8/8 làm được 9-slice, đạt T1</td><td class="ok">tốt nhất</td></tr>
+<tr><td>Chỉ dùng 10 (bỏ mức 24)</td><td>8/8 đạt, nhưng popup_blue 652×536 thay vì 196×216; popup_premium 852×580 thay vì 852×464</td><td class="meh">đúng nhưng nặng</td></tr>
+<tr><td>Nâng mức sàn lên 16</td><td>popup_premium (giãn ngang) và divider_pause bị <span class="chip chan">CHẶN</span> "không có dải trơn" dù ở mức 10 vẫn làm được</td><td class="bad">chặn oan</td></tr>
+<tr><td>Nâng mức trần lên 40</td><td>popup_premium (giãn 2 chiều) và panel_dialogue bị <span class="chip chan">CHẶN</span></td><td class="bad">chặn oan</td></tr>
+</table>
+</div>
+<div class="rec"><b>Đề xuất: giữ 10 / 24.</b></div>
+<div class="answer">T2 giữ | T2 đổi …</div>
+</section>
+
+<!-- ============================ T3 ============================ -->
+<section id="T3">
+<h2><span class="id">T3</span> Màu nền khóa còn sót ở mép sprite</h2>
+<p class="what">Sprite gen trên nền một màu (xanh lá / hồng) rồi xóa nền. Cổng này đếm pixel ở mép sprite (dải 4 px sát vùng trong suốt) còn mang màu nền đó. Quá 12 pixel → chặn.</p>
+<table>
+<tr><th>Ngưỡng</th><th>Giá trị</th><th>Nghĩa bằng lời</th></tr>
+<tr><td class="num">spill_share</td><td class="num">0.2</td><td>Pixel còn hơn 20% "chất" màu khóa thì tính là sót.</td></tr>
+<tr><td class="num">min_alpha</td><td class="num">32</td><td>Chỉ xét pixel nhìn thấy được (độ đục từ 32/255).</td></tr>
+<tr><td class="num">edge_band_px</td><td class="num">4</td><td>Chỉ xét dải 4 px ở mép (bên trong hình được phép dùng màu đó).</td></tr>
+<tr><td class="num">max_spill_px</td><td class="num">12</td><td>Quá 12 pixel sót → chặn.</td></tr>
+</table>
+<div class="ex">
+<h3>Ví dụ 1 – icon_music (AS94) gen trên nền xanh lá</h3>
+<div class="figs">
+<figure><span class="tag tg">GỐC ĐÃ DUYỆT (nền tối)</span><img src="img/ks_music_goc.png" width="200"></figure>
+<figure><span class="tag tk">KẾT QUẢ · BỘ CẮT CŨ</span><img src="img/ks_music_00FF00_cu.png" width="200"></figure>
+<figure><span class="tag tk">KẾT QUẢ · BỘ CẮT HIỆN TẠI</span><img src="img/ks_music_00FF00_moi.png" width="200"></figure>
+</div>
+<div class="figs">
+<figure><span class="tag tm">CẮT CŨ · PHÓNG TO 3×</span><img class="pix" src="img/ks_music_00FF00_cu_zoom.png" width="360"><figcaption>Viền xanh lá dưới thanh nối nốt nhạc.</figcaption></figure>
+<figure><span class="tag tm">CẮT CŨ · ĐỎ = PIXEL SÓT CỔNG ĐẾM</span><img class="pix" src="img/ks_music_00FF00_cu_zoomloi.png" width="360"></figure>
+<figure><span class="tag tm">CẮT HIỆN TẠI · PHÓNG TO 3×</span><img class="pix" src="img/ks_music_00FF00_moi_zoom.png" width="360"></figure>
+</div>
+<div class="verdict">Bộ cắt cũ: 204 pixel sót → <span class="chip chan">CHẶN</span> – <span class="ok">ĐÚNG</span>. Bộ cắt hiện tại: 0 → <span class="chip qua">CHO QUA</span> – <span class="ok">ĐÚNG</span>.</div>
+</div>
+<div class="ex border">
+<h3>Giáp ranh – ảnh gen thật nền hồng (exec-edd6e076, 6 thanh) và title_pause_tools</h3>
+<div class="figs">
+<figure><span class="tag tg">ẢNH GEN THẬT (nền hồng)</span><img src="img/sheet_edd.jpg" width="380"></figure>
+<figure><span class="tag tm">THANH XANH, CẮT CŨ · 3 PX SÓT · PHÓNG 4×</span><img class="pix" src="img/ksr_edd_3_zoomloi.png" width="360"></figure>
+<figure><span class="tag tm">THANH KEM, CẮT CŨ · 62 PX SÓT · PHÓNG 4×</span><img class="pix" src="img/ksr_edd_62_zoom.png" width="260"><figcaption>Viền hồng mảnh trên mép sáng.</figcaption></figure>
+<figure><span class="tag tm">title_pause_tools nền hồng, CẮT CŨ · 15 PX · ĐỎ = SÓT</span><img class="pix" src="img/ks_title_FF00FF_cu_zoomloi.png" width="360"><figcaption>Vài chấm hồng nơi cán bình xịt chạm miếng bọt biển.</figcaption></figure>
+</div>
+<div class="verdict">
+3 px → <span class="chip qua">CHO QUA</span> – mắt không thấy gì: <span class="ok">ĐÚNG</span>.<br>
+15 px → <span class="chip chan">CHẶN</span> (vừa vượt 12) – thấy được khi phóng to, gần như không thấy ở cỡ thật: <span class="ok">ĐÚNG</span> theo quy tắc cắt không sạch thì chặn.<br>
+62 px → <span class="chip chan">CHẶN</span> – <span class="ok">ĐÚNG</span>.<br>
+Bộ cắt hiện tại cho 0–2 px trên tất cả các phần tử này.
+</div>
+</div>
+<div class="rec"><b>Đề xuất: giữ 0.2 / 32 / 4 / 12.</b> Bộ cắt hiện tại cho 0–2 px trên mọi ảnh gen nền khóa thật đã thử (trừ ảnh ngọc tím đã bị T5 chặn trước), nên 12 vẫn còn khoảng dư; các ca sót thật (15, 62, 204, 3310 px) đều bị chặn.</div>
+<div class="answer">T3 giữ | T3 đổi …</div>
+</section>
+
+<!-- ============================ T4 ============================ -->
+<section id="T4">
+<h2><span class="id">T4</span> Bộ cắt nền: bóng/glow mềm thành trong suốt thật</h2>
+<p class="what">Bóng đổ mềm, glow, viền khử răng cưa vẽ trên nền khóa là "pha" giữa hình và màu khóa. Bộ cắt tách chúng thành pixel nửa trong suốt thật (thay vì để lại một dải màu khóa). Ba số này chỉnh bộ cắt; kết quả của nó được T3 kiểm lại.</p>
+<table>
+<tr><th>Ngưỡng</th><th>Giá trị</th><th>Nghĩa bằng lời</th></tr>
+<tr><td class="num">soft_min_share</td><td class="num">0.1</td><td>Pixel nối với nền còn trên 10% màu khóa thì là bóng/glow → tách thành trong suốt.</td></tr>
+<tr><td class="num">soft_max_px</td><td class="num">24</td><td>Sâu hơn 24 px tính từ nền thì không còn là bóng mà là nét vẽ cùng sắc (ví dụ ngọc tím trên nền hồng) → giữ đục.</td></tr>
+<tr><td class="num">absorb_tolerance</td><td class="num">16</td><td>Nét vẽ cùng sắc đó lan sang các pixel cùng màu (lệch ≤16 mức) để không bị thủng lỗ.</td></tr>
+</table>
+<div class="ex">
+<h3>Ví dụ – btn_mint (AS94) có bóng mềm, gen trên nền hồng</h3>
+<div class="figs">
+<figure><span class="tag tg">GỐC ĐÃ DUYỆT</span><img src="img/ks_mint_goc.png" width="360"></figure>
+<figure><span class="tag tk">KẾT QUẢ · BỘ CẮT CŨ</span><img src="img/ks_mint_FF00FF_cu.png" width="360"><figcaption>Bóng biến thành dải hồng dưới nút.</figcaption></figure>
+<figure><span class="tag tk">KẾT QUẢ · BỘ CẮT HIỆN TẠI</span><img src="img/ks_mint_FF00FF_moi.png" width="360"><figcaption>Bóng là bóng mờ thật, đặt lên nền nào cũng đúng.</figcaption></figure>
+</div>
+<div class="figs">
+<figure><span class="tag tm">CẮT CŨ · PHÓNG TO 3×</span><img class="pix" src="img/ks_mint_FF00FF_cu_zoom.png" width="360"></figure>
+<figure><span class="tag tm">CẮT HIỆN TẠI · PHÓNG TO 3×</span><img class="pix" src="img/ks_mint_FF00FF_moi_zoom.png" width="360"></figure>
+</div>
+<div class="verdict">Bộ cắt cũ: 3310 pixel sót → <span class="chip chan">CHẶN</span> – <span class="ok">ĐÚNG</span>. Bộ cắt hiện tại: 0 → <span class="chip qua">CHO QUA</span> – <span class="ok">ĐÚNG</span>. Trên ảnh gen thật nền hồng exec-5423dfa1 (6 thanh): cũ 2654–4382 px mỗi thanh (chặn hết), hiện tại 0 px (qua hết).</div>
+</div>
+<div class="ex border"><h3>Giáp ranh</h3><p>Tôi không tìm được ca giáp ranh có ý nghĩa cho riêng ba số này: mọi ảnh thử đều cho 0–2 px sót với giá trị hiện tại. Tác dụng của <code>soft_max_px</code>/<code>absorb_tolerance</code> thấy ở ví dụ viên ngọc tím trong <a href="#T5">T5</a> (ngọc được giữ đục, không bị thủng).</p></div>
+<div class="rec"><b>Đề xuất: giữ 0.1 / 24 / 16.</b> Đây là thông số bên trong bộ cắt; mọi sai sót của nó đều bị T3 bắt lại.</div>
+<div class="answer">T4 giữ | T4 đổi …</div>
+</section>
+
+<!-- ============================ T5 ============================ -->
+<section id="T5">
+<h2><span class="id">T5</span> Chọn màu nền khóa; chặn khi hình vẽ trùng màu khóa</h2>
+<p class="what">Trước khi gen, hệ thống nhìn ảnh tham chiếu và chọn màu nền (xanh lá / hồng / …) mà hình vẽ ít dùng nhất. Sau khi gen, nếu quá 1% phần nhìn thấy của hình là nét vẽ cùng sắc với màu nền, ảnh bị bỏ và gen lại với màu khác.</p>
+<table>
+<tr><th>Ngưỡng</th><th>Giá trị</th><th>Nghĩa bằng lời</th></tr>
+<tr><td class="num">key_choice_share</td><td class="num">0.15</td><td>Khi chọn màu: pixel tham chiếu mang hơn 15% sắc của một màu khóa thì bị màu đó "ăn"; chọn màu ăn ít pixel nhất.</td></tr>
+<tr><td class="num">key_conflict_max_share</td><td class="num">0.01</td><td>Quá 1% phần nhìn thấy của hình là nét cùng sắc màu khóa → ảnh bị chặn (KEY_CONFLICT), lần sau đổi màu khóa.</td></tr>
+</table>
+<div class="ex">
+<h3>Ví dụ 1 – toggle_haptics_on (AS94, nút gạt màu bạc hà)</h3>
+<div class="figs">
+<figure><span class="tag tk">NẾU GEN TRÊN XANH LÁ</span><img src="img/ks_toggle_00FF00_nen.png" width="300"></figure>
+<figure><span class="tag tk">KẾT QUẢ CẮT (nền tối)</span><img src="img/ks_toggle_00FF00_moi.png" width="300"></figure>
+<figure><span class="tag tk">GEN TRÊN HỒNG (màu hệ thống chọn)</span><img src="img/ks_toggle_FF00FF_nen.png" width="300"></figure>
+<figure><span class="tag tk">KẾT QUẢ CẮT (nền tối)</span><img src="img/ks_toggle_FF00FF_moi.png" width="300"></figure>
+</div>
+<div class="verdict">
+Chọn màu: xanh lá "ăn" 24,6% pixel tham chiếu, hồng 0% → hệ thống chọn <b>hồng</b>. Trên hồng: sót 0 px → <span class="chip qua">CHO QUA</span> – <span class="ok">ĐÚNG</span>.<br>
+Nếu vẫn gen trên xanh lá: 33,6% phần hình cùng sắc khóa → <span class="chip chan">CHẶN</span> (gen lại màu khác). Mắt người: bản cắt trên xanh nhìn khá sạch, nên chặn này hơi oan – <span class="meh">CHẤP NHẬN ĐƯỢC</span> (chỉ tốn một lần gen, và bình thường không xảy ra vì bước chọn màu đã tránh xanh).
+</div>
+</div>
+<div class="ex">
+<h3>Ví dụ 2 – ảnh gen thật exec-d58f313b: ngọc tím trên nền hồng</h3>
+<div class="figs">
+<figure><span class="tag tg">ẢNH GEN THẬT</span><img src="img/sheet_d58.jpg" width="320"></figure>
+<figure><span class="tag tk">KẾT QUẢ CẮT · nền trắng</span><img src="img/ksr_d58_gem_w.png" width="300"></figure>
+<figure><span class="tag tk">KẾT QUẢ CẮT · nền tối</span><img src="img/ksr_d58_gem_d.png" width="300"><figcaption>Ngọc to được giữ đục (nhờ T4); ngọc nhỏ có một mảng màu lạ.</figcaption></figure>
+</div>
+<div class="verdict">20,5% phần hình cùng sắc với hồng (&gt; 1%) → <span class="chip chan">CHẶN</span>, gen lại trên nền khác – <span class="ok">ĐÚNG</span> (ngọc tím trên nền hồng không thể tách sạch chắc chắn).</div>
+</div>
+<div class="ex border"><h3>Giáp ranh</h3><p>Trong các ảnh gen nền khóa thật đã thử, tỷ lệ "trùng sắc" hoặc là 0% hoặc trên 14% (toggle 33,6%; ngọc 20,5%; icon_close đỏ trên nền hồng 14%). Không có ca nào gần 1%, nên tôi không chỉ ra được ca vừa qua / vừa chặn thật. 1% là mức an toàn: chỉ một ít nét trùng sắc đã chặn.</p></div>
+<div class="rec"><b>Đề xuất: giữ 0.15 / 0.01.</b></div>
+<div class="answer">T5 giữ | T5 đổi …</div>
+</section>
+
+<!-- ============================ T6 ============================ -->
+<section id="T6">
+<h2><span class="id">T6</span> Hai sprite là cùng một hình (phải dùng chung một master)</h2>
+<p class="what">Nếu hai file là cùng một hình vẽ (ví dụ nút X ở màn Pause và màn Settings), kit phải dùng một master chung chứ không xuất hai bản. Cổng so dáng hình; cùng hình mà cùng màu → chặn; cùng hình khác màu → đưa bạn xem (có thể là trạng thái disabled, hoặc nên tô màu từ một master).</p>
+<table>
+<tr><th>Ngưỡng</th><th>Giá trị</th><th>Nghĩa bằng lời</th></tr>
+<tr><td class="num">aspect_tolerance</td><td class="num">0.05</td><td>Chỉ coi là cùng hình khi tỷ lệ rộng/cao lệch không quá 5%.</td></tr>
+<tr><td class="num">max_mean_delta_e</td><td class="num">10</td><td>Cùng hình và chênh màu trung bình ≤ 10 (ΔE) → trùng → <b>chặn</b>. Trên 10 → <b>đưa bạn xem</b>.</td></tr>
+<tr><td class="num">flat_detail_max</td><td class="num">0.03</td><td>Hình gần như không có nét vẽ bên trong (≤3% pixel có nét) là "mảng phẳng" → so bằng bóng hình.</td></tr>
+<tr><td class="num">flat_iou_min</td><td class="num">0.98</td><td>Hai mảng phẳng trùng bóng hình từ 98% → cùng hình.</td></tr>
+</table>
+<div class="ex">
+<h3>Ví dụ</h3>
+<div class="figs">
+<figure><span class="tag tg">AS39 navigation/rewards · spin</span><img src="img/dup_nav.png" width="440"><figcaption>Hai nút điều hướng trống, cỡ hơi khác. Lệch tỷ lệ 4,8%, chênh màu 0,6.</figcaption></figure>
+<figure><span class="tag tg">AS94 icon_close_pause · icon_close_settings</span><img src="img/dup_close.png" width="440"><figcaption>Chênh màu 3,2.</figcaption></figure>
+<figure><span class="tag tg">AS94 btn_mint · btn_mint_disabled</span><img src="img/dup_mint.png" width="440"><figcaption>Cùng hình, khác màu: chênh 16,6.</figcaption></figure>
+</div>
+<div class="verdict">
+rewards/spin → <span class="chip chan">CHẶN</span> – <span class="ok">ĐÚNG</span>.
+close pause/settings → <span class="chip chan">CHẶN</span> – <span class="ok">ĐÚNG</span>.
+mint/mint_disabled → <span class="chip xem">ĐƯA BẠN XEM</span> – <span class="ok">ĐÚNG</span> (bạn quyết master riêng hay tô màu).
+</div>
+</div>
+<div class="ex border">
+<h3>Giáp ranh màu (10): cùng nút, khác độ đậm</h3>
+<div class="figs">
+<figure><span class="tag tg">AS39 buttons_plus_1299 · 1494 — chênh 7,1</span><img src="img/dup_plus.png" width="440"></figure>
+<figure><span class="tag tg">AS39 buttons/play_451 · materials/buttons_play_451 — chênh 11,6</span><img src="img/dup_play.png" width="440"></figure>
+<figure><span class="tag tg">AS98 hai mảng phẳng tối (group_00 · leaf_001) — chênh 10,2</span><img src="img/dup_flat_vs.png" width="440"></figure>
+</div>
+<div class="verdict">
+Chênh 7,1 → <span class="chip chan">CHẶN</span> – <span class="ok">ĐÚNG</span> (giống hệt).<br>
+Chênh 11,6 → <span class="chip xem">ĐƯA BẠN XEM</span> – mắt người thấy gần như cùng một nút (bản kia xanh đậm hơn chút): lẽ ra chặn, nhưng đưa bạn xem thì không lọt – <span class="meh">CHẤP NHẬN ĐƯỢC</span>.<br>
+Chênh 10,2 (navy vs xám đậm) → <span class="chip xem">ĐƯA BẠN XEM</span> – <span class="ok">ĐÚNG</span> (khác màu thật).
+</div>
+</div>
+<div class="ex border">
+<h3>Giáp ranh tỷ lệ (5%): nới ra thì bắt thêm được gì, chặn nhầm gì</h3>
+<div class="figs">
+<figure><span class="tag tg">AS98 guns_layout_v2/group_03 · guns_native/group_03 — lệch tỷ lệ 5,5%</span><img src="img/dup_guns.png" width="540"><figcaption>Cùng một thanh "EQUIPPED", hai bản cắt hơi khác chiều dài.</figcaption></figure>
+<figure><span class="tag tg">AS98 layout group_05 · native group_07 — lệch tỷ lệ 5,8%</span><img src="img/dup_guns_khac.png" width="440"><figcaption>Magnet Shotgun và Overdrive LMG: hai thẻ súng khác nhau.</figcaption></figure>
+</div>
+<div class="verdict">
+Ở 0.05: group_03 → <span class="chip qua">CHO QUA</span> – mắt người: trùng thật → <span class="bad">SAI (bỏ sót)</span>. Shotgun/LMG → <span class="chip qua">CHO QUA</span> – <span class="ok">ĐÚNG</span>.<br>
+Nếu nới lên 0.06: bắt được group_03 (<span class="chip chan">CHẶN</span>, đúng) nhưng cũng <span class="chip chan">CHẶN</span> nhầm Shotgun/LMG (<span class="bad">SAI</span>). Hai bộ thư mục guns_layout_v2 và guns_native là hai phiên bản của cùng bộ thẻ, thực tế không xuất chung một lần, nên cái sót ở 0.05 ít gặp hơn cái chặn nhầm ở 0.06.
+</div>
+</div>
+<div class="ex">
+<h3>Mảng phẳng (flat_detail_max, flat_iou_min)</h3>
+<div class="figs">
+<figure><span class="tag tg">AS98 leaf_002 · leaf_004 — cùng bóng hình 99,9%, chênh 4,6</span><img src="img/dup_flat_same.png" width="440"></figure>
+<figure><span class="tag tg">AS98 leaf_002 · leaf_003 — cùng bóng hình, chênh 34,8</span><img src="img/dup_flat_color.png" width="440"></figure>
+</div>
+<div class="verdict">leaf_002/004 → <span class="chip chan">CHẶN</span> – <span class="ok">ĐÚNG</span>. leaf_002/003 → <span class="chip xem">ĐƯA BẠN XEM</span> – <span class="ok">ĐÚNG</span> (cùng khung, khác màu). Không có cặp mảng phẳng nào trong corpus có bóng hình trùng 95–98% để làm ca giáp ranh.</div>
+</div>
+<div class="rec"><b>Đề xuất: giữ 0.05 / 10 / 0.03 / 0.98.</b></div>
+<p class="small">Ghi chú ngoài danh sách: cặp icon_sound / icon_sound_settings (AS94) là cùng hình nhưng lọt vì bước pHash (ngưỡng 6, đã chốt S3) – không thuộc các số ở đây.</p>
+<div class="answer">T6 giữ | T6 đổi …</div>
+</section>
+
+<!-- ============================ T7 ============================ -->
+<section id="T7">
+<h2><span class="id">T7</span> Kế hoạch có bỏ sót phần nào của màn demo không</h2>
+<p class="what">Trước khi gen, kế hoạch liệt kê các phần tử (nút, icon, thanh, chữ) và ô của chúng trên màn demo đã duyệt. Cổng này tìm mọi "phần UI" nhìn thấy trên demo (cạnh, icon, chữ, thanh) và đo bao nhiêu phần trăm nằm trong ô của kế hoạch. Thấp hơn ngưỡng → kế hoạch bị trả lại (PLAN_COVERAGE_LOW).</p>
+<table>
+<tr><th>Ngưỡng</th><th>Giá trị</th><th>Nghĩa bằng lời</th></tr>
+<tr><td class="num">coverage_min_ratio</td><td class="num">0.92</td><td>Ít nhất 92% phần UI của demo phải nằm trong ô của kế hoạch.</td></tr>
+<tr><td class="num">coverage_ui_delta</td><td class="num">40</td><td>Pixel khác hẳn vùng xung quanh quá 40/255 mới tính là "phần UI".</td></tr>
+</table>
+<p class="small">Ảnh dưới: màn Pause AS94 đã duyệt. Khung xanh = ô trong kế hoạch. <b>Đỏ = phần UI không thuộc ô nào</b> (bị bỏ sót).</p>
+<div class="ex">
+<h3>Ví dụ – kế hoạch đủ và kế hoạch thiếu</h3>
+<div class="figs">
+<figure><span class="tag tg">DEMO + KẾ HOẠCH ĐỦ · 97,4%</span><img src="img/cov_du.jpg" width="300"></figure>
+<figure><span class="tag tg">THIẾU 3 ICON TRÁI · 91,3%</span><img src="img/cov_thieu_3icon.jpg" width="300"></figure>
+<figure><span class="tag tg">THIẾU ICON NỐT NHẠC · 95,9%</span><img src="img/cov_thieu_music.jpg" width="300"></figure>
+</div>
+<div class="verdict">
+Đủ: 97,4% → <span class="chip qua">CHO QUA</span> – <span class="ok">ĐÚNG</span>.<br>
+Thiếu 3 icon: 91,3% → <span class="chip chan">CHẶN</span> (vừa dưới 92%) – <span class="ok">ĐÚNG</span>.<br>
+Thiếu 1 icon nốt nhạc: 95,9% → <span class="chip qua">CHO QUA</span> ở cả 0.92 và 0.95 – <span class="bad">SAI</span> (thiếu một phần tử). Một icon nhỏ chỉ chiếm ~1,5% phần UI, cổng này không bắt được; phải nhờ trang duyệt kế hoạch.
+</div>
+</div>
+<div class="ex border">
+<h3>Giáp ranh – thiếu nút gạt "ON" (93,9%) hoặc nút Home (93,7%)</h3>
+<div class="figs">
+<figure><span class="tag tg">THIẾU NÚT GẠT ON · 93,9%</span><img src="img/cov_thieu_toggle.jpg" width="300"></figure>
+<figure><span class="tag tg">THIẾU NÚT HOME · 93,7%</span><img src="img/cov_thieu_home.jpg" width="300"></figure>
+</div>
+<div class="verdict">
+Ở 0.92: cả hai → <span class="chip qua">CHO QUA</span> – <span class="bad">SAI</span> (thiếu hẳn một nút thấy rõ).<br>
+Ở 0.95: cả hai → <span class="chip chan">CHẶN</span> – <span class="ok">ĐÚNG</span>. Kế hoạch đủ (97,4%) vẫn qua, dư 2,4 điểm.
+</div>
+</div>
+<div class="warn">
+<b>Lỗi code phát hiện khi thử (không phải ngưỡng, cần agent sửa):</b> khi kế hoạch thiếu <i>nhiều</i> thứ bên trong popup (thiếu cả 2 thanh âm lượng, nút gạt và nút Resume), quy tắc "hoa văn phủ khắp lòng khung thì thuộc về khung" lại coi đống phần tử bị thiếu là hoa văn của popup → độ phủ vẫn 97,4% → <span class="chip qua">CHO QUA</span> – <span class="bad">SAI nặng</span>. Tắt quy tắc đó thì cùng kế hoạch chỉ đạt 70,5% → chặn đúng.
+<div class="figs">
+<figure><span class="tag tg">THIẾU 2 THANH + NÚT GẠT + RESUME · CỔNG HIỆN TẠI: 97,4%</span><img src="img/cov_thieu_bar_toggle_resume.jpg" width="300"><figcaption>Không có chỗ đỏ nào dù thiếu 4 phần tử lớn.</figcaption></figure>
+<figure><span class="tag tg">CÙNG KẾ HOẠCH · TẮT QUY TẮC "HOA VĂN": 70,5%</span><img src="img/cov_thieu_bar_toggle_resume_notex.jpg" width="300"></figure>
+</div>
+Dù chốt số nào, cần sửa quy tắc này thì T7 mới có tác dụng với popup.
+</div>
+<p><code>coverage_ui_delta</code>: thử 30 / 40 / 55 cho kết quả gần như nhau trên mọi kịch bản (lệch ≤ 1,5 điểm), không đổi kết luận nào ở 0.95.</p>
+<div class="rec change"><b>Đề xuất: đổi coverage_min_ratio thành 0.95; giữ coverage_ui_delta 40; và sửa quy tắc "hoa văn" trong code.</b> <span class="small">Không chắc: chỉ thử được trên một màn (Pause AS94) có kế hoạch đầy đủ; màn nhiều chữ/hoa văn có thể đạt dưới 95% dù đủ.</span></div>
+<div class="answer">T7 đổi 0.95 | T7 giữ | T7 đổi …</div>
+</section>
+
+<!-- ============================ T8 ============================ -->
+<section id="T8">
+<h2><span class="id">T8</span> Ép hình hơi lệch tỷ lệ cho khít ô đặt</h2>
+<div class="hl"><b>Lưu ý: số này đã bị đổi hôm nay từ 0.06 xuống 0.02.</b> Nếu trước đây bạn coi 0.06 là đã chốt, đây là chỗ cần xác nhận lại.</div>
+<p class="what" style="margin-top:10px">Khi hình gen ra có tỷ lệ rộng/cao hơi khác ô đặt trên màn, hệ thống có thể <b>ép</b> nó cho khít ô (méo nhẹ). Lệch nhiều hơn ngưỡng thì không ép: giữ đúng tỷ lệ, sprite sẽ thiếu vài pixel so với ô, và cổng kích thước (T9) sẽ chặn → gen lại với đúng tỷ lệ.</p>
+<table>
+<tr><th>Ngưỡng</th><th>Giá trị</th><th>Nghĩa bằng lời</th></tr>
+<tr><td class="num">normalize.aspect_snap_ratio</td><td class="num">0.02 (trước 0.06)</td><td>Lệch tới 2% (trước: 6%) thì ép khít ô; hơn thì giữ tỷ lệ và để T9 xét.</td></tr>
+</table>
+<div class="ex">
+<h3>Ví dụ – icon_close_settings (AS94, hình tròn) đặt vào ô hơi cao hơn hình</h3>
+<div class="figs">
+<figure><span class="tag tg">GỐC ĐÃ DUYỆT · đúng tỷ lệ (120×120)</span><img src="img/snap_close_goc.png" width="240"></figure>
+<figure><span class="tag tk">ÉP 3% · ô 120×124</span><img src="img/snap_close_3.png" width="240"><figcaption>Không nhận ra khác biệt.</figcaption></figure>
+<figure><span class="tag tk">ÉP 6% · ô 120×127</span><img src="img/snap_close_6.png" width="240"><figcaption>Đặt cạnh bản gốc thấy hình tròn hơi cao.</figcaption></figure>
+</div>
+<div class="ex" style="margin:8px 0">
+<h3>Ví dụ – btn_resume (AS94, nút rộng 568 px)</h3>
+<div class="figs">
+<figure><span class="tag tg">GỐC ĐÃ DUYỆT · đúng tỷ lệ (568×241)</span><img src="img/snap_resume_goc.png" width="341"></figure>
+<figure><span class="tag tk">ÉP 6% · ô 568×255</span><img src="img/snap_resume_6.png" width="341"><figcaption>Chữ RESUME cao hơn một chút; khó thấy nếu không đặt cạnh.</figcaption></figure>
+</div>
+</div>
+<table>
+<tr><th>Ca (chạy thật)</th><th>0.02 (hiện tại)</th><th>0.04 (đề xuất)</th><th>0.06 (cũ)</th><th>Mắt người</th></tr>
+<tr><td>Tròn lệch 1,6% (ô 120×122)</td><td><span class="chip qua">CHO QUA</span> ép</td><td><span class="chip qua">CHO QUA</span> ép</td><td><span class="chip qua">CHO QUA</span> ép</td><td class="ok">đúng ở cả ba</td></tr>
+<tr><td>Tròn lệch 3,2% (ô 120×124)</td><td><span class="chip chan">CHẶN</span> gen lại</td><td><span class="chip qua">CHO QUA</span> ép 3%</td><td><span class="chip qua">CHO QUA</span> ép 3%</td><td>ép 3% không thấy → chặn ở 0.02 là <span class="meh">tốn gen vô ích</span></td></tr>
+<tr><td>Tròn lệch 5,5% (ô 120×127)</td><td><span class="chip chan">CHẶN</span></td><td><span class="chip chan">CHẶN</span></td><td><span class="chip qua">CHO QUA</span> ép 6%</td><td>méo thấy được khi so → 0.06 <span class="bad">để lọt</span></td></tr>
+<tr><td>Nút lệch 2,8% (ô 568×248)</td><td><span class="chip qua">CHO QUA</span> giữ tỷ lệ, thiếu 4 px (trong dung sai T9)</td><td><span class="chip qua">CHO QUA</span> ép</td><td><span class="chip qua">CHO QUA</span> ép</td><td class="ok">đúng ở cả ba</td></tr>
+<tr><td>Nút lệch 4,4% (ô 568×252)</td><td><span class="chip chan">CHẶN</span></td><td><span class="chip chan">CHẶN</span></td><td><span class="chip qua">CHO QUA</span> ép</td><td>méo 4% trên nút có chữ: <span class="meh">khó thấy</span></td></tr>
+<tr><td>Nút lệch 5,5% (ô 568×255)</td><td><span class="chip chan">CHẶN</span></td><td><span class="chip chan">CHẶN</span></td><td><span class="chip qua">CHO QUA</span> ép</td><td>chữ hơi cao → 0.06 <span class="bad">để lọt</span></td></tr>
+</table>
+</div>
+<div class="rec change"><b>Đề xuất: đổi thành 0.04.</b> Ép tới ~4% thì mắt không thấy (đỡ một lần gen lại cho mỗi hình lệch 2–4%); lệch 5–6% vẫn bị chặn, tránh méo hình tròn/chữ như 0.06 cũ. Nếu bạn muốn tuyệt đối không méo: giữ 0.02 (chấp nhận gen lại nhiều hơn).</div>
+<div class="answer">T8 đổi 0.04 | T8 giữ 0.02 | T8 về 0.06</div>
+</section>
+
+<!-- ============================ T9 ============================ -->
+<section id="T9">
+<h2><span class="id">T9</span> Sprite nhỏ hơn ô đặt bao nhiêu thì vẫn coi là vừa</h2>
+<p class="what">Sprite phải đủ to cho ô lớn nhất nó được đặt vào (không được phóng to khi hiển thị). Hụt một chút do làm tròn khi thu nhỏ, hoặc do đệm cho cạnh chia hết cho 4, thì không tính là phóng to. Hụt nhiều hơn → chặn (UPSCALED_IN_PLACEMENT / ASPECT_MISMATCH) → gen lại.</p>
+<table>
+<tr><th>Ngưỡng</th><th>Giá trị</th><th>Nghĩa bằng lời</th></tr>
+<tr><td class="num">placement_tolerance</td><td class="num">0.02</td><td>Hụt tới 2% so với ô vẫn coi là vừa.</td></tr>
+<tr><td class="num">placement_pad_px</td><td class="num">4</td><td>Hoặc hụt tới 4 px mỗi chiều (lấy cái nào lớn hơn) – quan trọng với icon nhỏ.</td></tr>
+</table>
+<div class="ex border">
+<h3>Giáp ranh – khung xanh là ô đặt, hình là sprite thật (không ép)</h3>
+<div class="figs">
+<figure><span class="tag tk">btn_resume 568×241 (canvas 244) trong ô 568×248</span><img src="img/place_resume_248.png" width="350"></figure>
+<figure><span class="tag tk">btn_resume 568×241 (canvas 244) trong ô 568×252</span><img src="img/place_resume_252.png" width="350"></figure>
+<figure><span class="tag tk">icon_close 120×120 trong ô 120×124</span><img src="img/place_close_124.png" width="272"></figure>
+</div>
+<div class="verdict">
+Ô 568×248 (canvas hụt 4 px = 1,6%) → <span class="chip qua">CHO QUA</span> – <span class="ok">ĐÚNG</span>, không ai thấy 4 px.<br>
+Ô 568×252 (canvas hụt 8 px = 3,2%) → <span class="chip chan">CHẶN</span> – <span class="meh">CHẤP NHẬN ĐƯỢC</span>: hiển thị sẽ phải kéo cao 3%, khó thấy; nhưng ở đây "chặn" nghĩa là gen lại cho đúng, không giao hình lỗi.<br>
+icon_close ô 120×124 (hụt 4 px = 3,2%) → <span class="chip chan">CHẶN</span> – <span class="meh">CHẤP NHẬN ĐƯỢC</span> (với T8 = 0.04 ca này được ép khít trước và sẽ qua).
+</div>
+</div>
+<div class="rec"><b>Đề xuất: giữ 0.02 / 4.</b> Hai số này đi cặp với T8: T8 quyết có ép không, T9 quyết hụt bao nhiêu thì chặn.</div>
+<div class="answer">T9 giữ | T9 đổi …</div>
+</section>
+
+<!-- ============================ T10 ============================ -->
+<section id="T10">
+<h2><span class="id">T10</span> Một ảnh gen chứa được bao nhiêu phần tử</h2>
+<p class="what">Công cụ gen ảnh không cho chọn kích thước (ra khoảng 1024–2172 px mỗi cạnh). Nếu nhồi quá nhiều phần tử vào một ảnh, chúng sẽ bị vẽ nhỏ hơn cỡ đặt và sau đó bị chặn vì phải phóng to. Cổng này kiểm trước, ở kế hoạch: tổng diện tích các phần tử (ở cỡ đặt lớn nhất, cộng khoảng trống) không vượt quá một nửa ảnh.</p>
+<table>
+<tr><th>Ngưỡng</th><th>Giá trị</th><th>Nghĩa bằng lời</th></tr>
+<tr><td class="num">sheet_side_px</td><td class="num">1024</td><td>Giả định ảnh gen có cạnh ngắn 1024 px (trường hợp nhỏ nhất).</td></tr>
+<tr><td class="num">sheet_pack_ratio</td><td class="num">0.5</td><td>Các phần tử chiếm tối đa 50% diện tích ảnh.</td></tr>
+<tr><td class="num">sheet_gap_px</td><td class="num">48</td><td>Tính thêm 48 px khoảng trống quanh mỗi phần tử (bằng khoảng cách yêu cầu trong prompt).</td></tr>
+</table>
+<div class="ex border">
+<h3>Giáp ranh – phần tử của màn Pause AS94 xếp vào một ảnh 1024×1024 (nền hồng = ảnh gen)</h3>
+<div class="figs">
+<figure><span class="tag tk">4 PHẦN TỬ · chiếm 40,5%</span><img src="img/cap_4.png" width="340"><figcaption>Resume, Home, nút gạt, thanh âm lượng ở đúng cỡ đặt.</figcaption></figure>
+<figure><span class="tag tk">9 PHẦN TỬ · chiếm 54,3%</span><img src="img/cap_9.png" width="340"><figcaption>Thêm 4 icon và đường kẻ. Xếp khít bằng tay thì vừa, nhưng công cụ gen không xếp khít như vậy.</figcaption></figure>
+<figure><span class="tag tg">ẢNH GEN THẬT exec-5423dfa1 (1536×1024)</span><img src="img/sheet_542.jpg" width="380"><figcaption>Thực tế công cụ gen để khoảng trống rộng: 6 phần tử chiếm ~64% diện tích ảnh (kể cả khoảng trống 48 px).</figcaption></figure>
+</div>
+<div class="verdict">
+4 phần tử (40,5%) → một ảnh đủ → <span class="chip qua">CHO QUA</span> – <span class="ok">ĐÚNG</span>.<br>
+9 phần tử (54,3%) → cần 2 ảnh → kế hoạch bị <span class="chip chan">CHẶN</span> cho đến khi tăng số ảnh gen (bạn được hỏi duyệt ngân sách ảnh) – <span class="meh">CHẤP NHẬN ĐƯỢC</span>: có thể một ảnh vẫn đủ, nhưng nếu không đủ thì các icon sẽ ra nhỏ và bị chặn sau, tốn hơn.
+</div>
+<p class="small">Đối chiếu ảnh gen thật nền khóa: các phần tử (cộng 48 px) chiếm 34–64% diện tích ảnh, trên ảnh thường lớn hơn 1024×1024. Giả định 1024 và 50% là phía thận trọng.</p>
+</div>
+<div class="rec"><b>Đề xuất: giữ 1024 / 0.5 / 48.</b> <span class="small">Không chắc: code của cổng này đang được agent khác sửa song song (đã thấy thêm trường mới trong kết quả), nên cách tính có thể đổi chút.</span></div>
+<div class="answer">T10 giữ | T10 đổi …</div>
+</section>
+
+<!-- ============================ T11 ============================ -->
+<section id="T11">
+<h2><span class="id">T11</span> Gán tên phần tử trên sheet theo thứ tự đọc có an toàn không</h2>
+<p class="what">Một ảnh gen chứa nhiều phần tử; hệ thống gán tên theo thứ tự đọc (trái→phải, trên→dưới). Nếu công cụ gen đặt sai chỗ (ví dụ đổi chỗ khung vuông và nút dài), cổng so dáng (tỷ lệ rộng/cao) của từng vùng với phần tử được yêu cầu; nếu có cách ghép khác khớp hơn rõ rệt → không tự gán tên, agent phải nhìn ảnh và gán tên tay.</p>
+<table>
+<tr><th>Ngưỡng</th><th>Giá trị</th><th>Nghĩa bằng lời</th></tr>
+<tr><td class="num">slice.order_margin</td><td class="num">0.4</td><td>Cách ghép khác khớp hơn thứ tự đọc quá mức này → dừng, cần gán tên tay (SHEET_ORDER_UNCERTAIN).</td></tr>
+</table>
+<div class="ex border">
+<h3>Giáp ranh – ảnh gen thật exec-5423dfa1, 6 vùng theo thứ tự đọc</h3>
+<div class="figs">
+<figure><span class="tag tk">6 VÙNG HỆ THỐNG TÌM THẤY (số = thứ tự đọc)</span><img src="img/order_preview.png" width="440"></figure>
+</div>
+<table>
+<tr><th>Giả sử công cụ gen đã đổi chỗ</th><th>Độ lệch</th><th>Kết luận cuối</th><th>Mắt người</th></tr>
+<tr><td>Không đổi chỗ</td><td class="num">0</td><td><span class="chip qua">CHO QUA</span> gán tên tự động</td><td class="ok">đúng</td></tr>
+<tr><td>1 (thanh dài) ↔ 2 (khung vuông)</td><td class="num">2.40</td><td><span class="chip chan">CHẶN</span> tự gán; agent gán tay</td><td class="ok">đúng</td></tr>
+<tr><td>1 (dài 3,9:1) ↔ 3 (dài 4,7:1)</td><td class="num">0.40</td><td><span class="chip chan">CHẶN</span> tự gán (vừa vượt)</td><td class="ok">đúng</td></tr>
+<tr><td>4 (3,0:1) ↔ 5 (2,9:1)</td><td class="num">0.04</td><td><span class="chip qua">CHO QUA</span> – tên có thể bị tráo</td><td>hai thanh gần cùng dáng: cổng này <span class="bad">không phân biệt được</span>; phải nhờ bước so với demo khi ráp màn</td></tr>
+</table>
+</div>
+<div class="rec"><b>Đề xuất: giữ 0.4.</b> Hạ thấp hơn sẽ dừng cả những sheet đúng thứ tự khi hình gen lệch tỷ lệ chút ít (bình thường lệch vài %), mà vẫn không phân biệt được hai phần tử cùng dáng.</div>
+<div class="answer">T11 giữ | T11 đổi …</div>
+</section>
+
+<!-- ============================ O ============================ -->
+<section id="O">
+<h2><span class="id">O1–O7</span> Thông số vận hành</h2>
+<p>Các số này không ảnh hưởng đến hình ảnh sprite nên không có ảnh minh họa. Đề xuất giữ tất cả.</p>
+<table>
+<tr><th>Mã</th><th>Tên</th><th>Giá trị</th><th>Nghĩa một dòng</th><th>Đề xuất</th></tr>
+<tr><td>O1</td><td class="num">ask.wait_progress_s</td><td class="num">30</td><td>Khi chờ bạn trả lời form, cứ 30 giây in một dòng "vẫn đang chờ".</td><td>Giữ</td></tr>
+<tr><td>O2</td><td class="num">ask.wait_default_s</td><td class="num">600</td><td>Mặc định chờ bạn trả lời form 10 phút rồi mới báo hết giờ (agent có thể chờ tiếp).</td><td>Giữ</td></tr>
+<tr><td>O3</td><td class="num">state.lock_heartbeat_s</td><td class="num">10</td><td>Lệnh chạy lâu (đóng gói) báo "còn sống" mỗi 10 giây để không bị coi là treo.</td><td>Giữ</td></tr>
+<tr><td>O4</td><td class="num">export.retry_reserve_per_sheet</td><td class="num">1</td><td>Trang duyệt kế hoạch đề xuất 1 ảnh gen dự phòng cho mỗi sheet (bạn sửa được số này trên trang).</td><td>Giữ</td></tr>
+<tr><td>O5</td><td class="num">request.max_references</td><td class="num">5</td><td>Công cụ gen nhận tối đa 5 ảnh tham chiếu; các crop được ghép thành một bảng đánh số.</td><td>Giữ</td></tr>
+<tr><td>O6</td><td class="num">nineslice.preview_synthetic_scale</td><td class="num">[0.6, 1.6]</td><td>Khi 9-slice chỉ có một cỡ đặt, trang duyệt cho xem thử nó co còn 60% và giãn 160% để bạn thấy co giãn có đẹp không. Chỉ ảnh xem thử.</td><td>Giữ</td></tr>
+<tr><td>O7</td><td class="num">nineslice.same_size_ratio</td><td class="num">0.02</td><td>Hai cỡ đặt lệch nhau ≤ max(2 px, 2%) thì coi là cùng cỡ, phần tử không bắt buộc phải giãn theo chiều đó (nếu không 9-slice được thì làm sprite cố định thay vì chặn).</td><td>Giữ</td></tr>
+</table>
+<div class="answer">O giữ hết | O3 đổi …</div>
+</section>
+
+<p class="small">Nguồn: hàm cổng trong <code>v2/game-ui-kit/scripts/gui/gates/</code> và <code>gui/sprite/</code> tại commit b0e9b11 (đang có agent khác sửa song song). Script đo nằm ở thư mục nháp của phiên làm trang này.</p>
+</main>
+</body>
+</html>

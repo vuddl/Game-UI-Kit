@@ -63,7 +63,8 @@ def handoff_of(state: dict, question: dict | None) -> dict:
     waiting = question if isinstance(question, dict) and question.get("status") == "waiting" else None
     now = io.parse_time(io.now())
     active = [d for d in state.get("delegations") or []
-              if (io.parse_time(d.get("expires_at")) or now) > now and not d.get("revoked_at")]
+              if (io.parse_time(d.get("expires_at")) or now) > now and not d.get("revoked_at")
+              and not d.get("superseded_at")]
     return {
         "schema": "gui.handoff/2", "rev": state["rev"], "kit_id": state["kit_id"], "current": state.get("current"),
         "runs": {c: {k: r.get(k) for k in ("run_id", "status", "stage", "step", "started", "finished")}

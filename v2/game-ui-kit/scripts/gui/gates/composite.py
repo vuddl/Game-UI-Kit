@@ -209,6 +209,53 @@ def _regions(spec: dict, params: dict, size: tuple[int, int]) -> dict[str, tuple
     return clipped
 
 
+def _visible_masks(spec: dict, regions: dict, size: tuple[int, int], margin: int = 4,
+                   items_too: bool = True) -> dict[str, np.ndarray]:
+    """{region name: bool mask over its clipped box}: the pixels of the region that are not under a
+    live text box (texts are drawn over every item) and, with `items_too`, not under the box of an
+    item drawn after it (a higher z, else a later item). A sprite is not judged on a live label
+    drawn over it (in a substitute font when the kit has none: regenerating the sprite cannot change
+    that). Each covering box is grown by `margin` px (the stroke, shadow or outline that spills past
+    it). Only for regions that come from the layout context."""
+    layout_path = context(spec, "layout")
+    if layout_path is None:
+        return {}
+    layout = load_json(layout_path)
+    items = layout_items(layout)
+    order = []
+    for i, item in enumerate(items):
+        box = item_box(item)
+        z = item.get("z")
+        order.append((item_name(item, i), (float(z) if isinstance(z, (int, float)) and not isinstance(z, bool) else float(i)),
+                      i, box))
+    texts = []
+    for t in (layout.get("texts") if isinstance(layout, dict) else None) or []:
+        b = t.get("box") if isinstance(t, dict) else None
+        if isinstance(b, list) and len(b) == 4 and all(isinstance(v, (int, float)) for v in b):
+            texts.append([float(v) for v in b])
+    out = {}
+    for name, z, i, _ in order:
+        if name not in regions:
+            continue
+        x0, y0, x1, y1 = regions[name]
+        mask = np.ones((y1 - y0, x1 - x0), bool)
+        above = ([b for n2, z2, i2, b in order if b is not None and n2 != name and (z2, i2) > (z, i)]
+                 if items_too else []) + texts
+        for bx, by, bw, bh in above:
+            ax0, ay0 = max(x0, int(round(bx)) - margin), max(y0, int(round(by)) - margin)
+            ax1, ay1 = min(x1, int(round(bx + bw)) + margin), min(y1, int(round(by + bh)) + margin)
+            if ax1 > ax0 and ay1 > ay0:
+                mask[ay0 - y0:ay1 - y0, ax0 - x0:ax1 - x0] = False
+        out[name] = mask
+    return out
+
+
+def _sobel_map(g: np.ndarray) -> np.ndarray:
+    from scipy import ndimage
+
+    return np.hypot(ndimage.sobel(g, axis=1), ndimage.sobel(g, axis=0))
+
+
 @gate("composite.region_fidelity")
 @typed(exclude_families="str_list", extra_text_regions="dict", edge_ratio_range="number_pair", cut_edge="dict")
 def region_fidelity(spec, params):
@@ -238,6 +285,15 @@ def region_fidelity(spec, params):
       (REGION_NEEDS_REVIEW). A region that only reaches its score after alignment
       is listed under details.misaligned (review code REGION_MISALIGNED, not
       blocking).
+    - live text left out (thử AS94 05/12; param `visible_only`: "text" default, "all", false):
+      a region from the layout is measured without the boxes of the live texts over it, each
+      grown by `occluder_margin_px` (4): SSIM map, ΔE00 and edge sums are taken over the rest.
+      The label of a button is drawn by the script, in a substitute font when the kit has none:
+      it is not the sprite, and a new image cannot change it. "all" also leaves out the boxes of
+      the items drawn after the region's item (diagnosis only: on real screens the thin strips
+      left between boxes judge the spill of the item on top, and an item resized in the plan
+      shows only through it). A region with less than `min_visible_share` (0.1) of its box left
+      is not measured (details.occluded); CUT_EDGE still runs on it.
     - CUT_EDGE (blocks, whatever the score, every mode): a long pixel-straight edge
       in the candidate that the approved image does not have at that place (an
       opaque rectangular crop pasted over a shape; method and thresholds, chưa
@@ -274,26 +330,41 @@ def region_fidelity(spec, params):
     min_gain = float(params.get("min_alignment_gain", 0.02))
     P = F.Pair(ref, cand)
     H, W = cand.shape[:2]
+    vis_mode = params.get("visible_only", "text")
+    masks = _visible_masks(spec, regions, (W, H), int(params.get("occluder_margin_px", 4)), vis_mode != "text")         if vis_mode else {}
+    min_visible = float(params.get("min_visible_share", 0.1))
 
     measures, missing, added, misaligned_fail, misaligned, needs_review, skipped = {}, [], [], [], [], [], []
+    occluded = []
     for name, box in regions.items():
         x0, y0, x1, y1 = box
         if (x1 - x0) * (y1 - y0) < F.M1["min_canvas_frac"] * W * H:
             skipped.append(name)
             continue
-        m0 = P.measure(box, align=False)
-        m = P.measure(box, align=True) if do_align else m0
+        mask = masks.get(name)
+        if mask is not None and mask.all():
+            mask = None
+        if mask is not None and mask.mean() < min_visible:
+            occluded.append(name)
+            continue
+        m0 = P.measure(box, align=False, mask=mask)
+        m = P.measure(box, align=True, mask=mask) if do_align else m0
         if m0["ssim"] >= m["ssim"]:
             m = m0
         gc = gray(P.C[y0:y1, x0:x1])
         gr = gray(np.clip(m["_patch"], 0, 255))
-        er_ref = sobel_sum(gr)
-        ratio = sobel_sum(gc) / er_ref if er_ref > 1e-6 else 1.0
+        if mask is None:
+            er_ref = sobel_sum(gr)
+            ratio = sobel_sum(gc) / er_ref if er_ref > 1e-6 else 1.0
+        else:
+            er_ref = float(_sobel_map(gr)[mask].sum())
+            ratio = float(_sobel_map(gc)[mask].sum()) / er_ref if er_ref > 1e-6 else 1.0
         moved = m is not m0 and (m["align"][0] != 0 or m["align"][1] != 0 or m["align"][2] != 1.0)
         shifted = moved and m["ssim"] - m0["ssim"] >= min_gain
         measures[name] = {"ssim": round(m["ssim"], 4), "delta_e": round(m["delta_e"], 2),
                           "ssim_unaligned": round(m0["ssim"], 4), "align": m["align"],
-                          "edge_ratio": round(ratio, 4), "box": [x0, y0, x1, y1]}
+                          "edge_ratio": round(ratio, 4), "box": [x0, y0, x1, y1],
+                          "visible_share": 1.0 if mask is None else round(float(mask.mean()), 3)}
         verdict, why, _ = F.judge(m, th)
         measures[name]["metric"] = {"verdict": verdict, "reasons": why}
         if ratio < lo:
@@ -343,6 +414,7 @@ def region_fidelity(spec, params):
     if cuts:
         codes.append("CUT_EDGE")
     details = {"fidelity": F.describe(th, source), "regions": measures, "skipped_small": skipped,
+               "occluded": occluded,
                "missing": missing, "added": added, "misaligned_below_floor": misaligned_fail,
                "misaligned": misaligned, "needs_review": needs_review,
                "cut_edges": cuts, "region_verdicts": verdicts,

@@ -846,7 +846,8 @@ def optimal_size(spec, params):
     from the kit (9-slice placements), else none.
     Non-stretchable axes:
     - OVERSIZED: sprite / max placement > `oversize_max_ratio` (1.5) on any
-      axis — blocking.
+      axis — blocking; not when the extra is only the pad to a multiple of 4
+      (fewer than `placement_pad_px` px, N1: a 5 px divider is an 8 px file).
     - UPSCALED_IN_PLACEMENT: on any axis, placement > sprite x `upscale_max_ratio` (1.0)
       x (1 + slack); slack = max(`placement_tolerance` 2 %, `placement_pad_px` / placement):
       resampling and the <= 3 px padding to a multiple of 4 are not an upscale.
@@ -904,7 +905,9 @@ def optimal_size(spec, params):
             ratios["y"], slack["y"] = h / ph, max(tol, pad / ph)
         details["sprite_over_placement"] = {k: round(v, 3) for k, v in ratios.items()}
         if ratios:
-            if max(ratios.values()) > over_max:
+            # N1: the <= 3 px pad to a multiple of 4 is not oversize (a 5 px divider is an 8 px file)
+            if any(v > over_max and v * (pw if k == "x" else ph) - (pw if k == "x" else ph) >= pad
+                   for k, v in ratios.items()):
                 codes.append("OVERSIZED")
             short = {k: v for k, v in ratios.items() if v * up_max * (1 + slack[k]) < 1.0}
             if len(ratios) == 2 and abs(ratios["x"] / ratios["y"] - 1) > slack["x"] + slack["y"]:

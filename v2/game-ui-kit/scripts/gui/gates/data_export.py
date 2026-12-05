@@ -280,17 +280,28 @@ def _sheet_over_capacity(members: list, n: int, comps: dict, params: dict) -> di
     """Review B9: can `n` generated images hold the sheet's components, each at least at its
     largest placement? The image tool does not choose the size (about 1024-2172 px a side):
     the shorter side is assumed `sheet_side_px` (1024). The components are split in n runs
-    as export/masters.sheet_parts does; a run fits when every element (+ the gap) fits the
-    side and the summed areas fill at most `sheet_pack_ratio` of the image.
-    -> None, or {"side_px", "parts", "need_images"}."""
+    as export/masters.sheet_parts does; a run fits when every element (+ the gap) fits an image of
+    `sheet_side_px` x `sheet_long_side_px` (either way round: the tool draws landscape and
+    portrait images) and the summed areas fill at most `sheet_pack_ratio` of the square of the
+    short side.
+    An element that does not fit even alone cannot be helped by more images: its part is reported
+    in "too_large" ([component, w, h]) and need_images is None.
+    -> None, or {"side_px", "long_side_px", "parts", "need_images", "too_large"}."""
     side = float(params.get("sheet_side_px", 1024))
+    long_side = max(side, float(params.get("sheet_long_side_px", side)))
     ratio = float(params.get("sheet_pack_ratio", 0.5))
     gap = float(params.get("sheet_gap_px", 48))
     sizes = [max_placement(comps[m]) or [0, 0] for m in members]
 
+    def alone(w: float, h: float) -> bool:
+        a, b = sorted((w + 2 * gap, h + 2 * gap))
+        return a <= side and b <= long_side
+
     def fits(chunk: list) -> bool:
+        if len(chunk) == 1:
+            return alone(*chunk[0])
         area = sum((w + gap) * (h + gap) for w, h in chunk)
-        return all(max(w, h) + 2 * gap <= side for w, h in chunk) and (len(chunk) == 1 or area <= ratio * side * side)
+        return all(max(w, h) + 2 * gap <= side for w, h in chunk) and area <= ratio * side * side
 
     def runs(k: int) -> list:
         k = max(1, min(k, len(sizes)))
@@ -300,8 +311,11 @@ def _sheet_over_capacity(members: list, n: int, comps: dict, params: dict) -> di
     bad = [i + 1 for i, chunk in enumerate(runs(n)) if not fits(chunk)]
     if not bad:
         return None
-    need = next((k for k in range(n + 1, len(sizes) + 1) if all(fits(c) for c in runs(k))), None)
-    return {"side_px": int(side), "parts": bad, "need_images": need or len(sizes)}
+    too_large = [[m, int(w), int(h)] for m, (w, h) in zip(members, sizes) if not alone(w, h)]
+    need = None if too_large else next((k for k in range(n + 1, len(sizes) + 1) if all(fits(c) for c in runs(k))),
+                                       len(sizes))
+    return {"side_px": int(side), "long_side_px": int(long_side), "parts": bad, "need_images": need,
+            "too_large": too_large}
 
 
 @gate("data.component_plan")
@@ -329,7 +343,9 @@ def component_plan(spec, params):
     PLAN_COVERAGE_LOW          (B12) less than coverage_min_ratio of the target's visible UI (pixels that
                                differ from their smoothed surroundings by > coverage_ui_delta) lies in a
                                component box, a text box, or the border ring of a container: something on
-                               the screen was left out of the plan (gates/_plan_coverage.py).
+                               the screen was left out of the plan (gates/_plan_coverage.py). A popup's
+                               parent screen planned as one full-canvas background_scene is covered
+                               by it when OCR reads no text on it (scene_only_parent).
     States (K3 / M4)
     STATE_NOT_REQUESTED        a state other than normal that is neither in the brief's
                                requested_states nor shown in a target (a placement with that state);
@@ -358,7 +374,10 @@ def component_plan(spec, params):
     IMAGE_GEN_TOTAL_MISMATCH   image_gen_total is not the sum over the sheets.
     SHEET_OVER_CAPACITY        (review B9) the sheet's images cannot hold its components at their
                                largest placement (image side assumed `sheet_side_px`, summed area
-                               <= `sheet_pack_ratio`, `sheet_gap_px` between): raise image_gen.
+                               <= `sheet_pack_ratio`, `sheet_gap_px` between): raise image_gen. An
+                               element alone fits a `sheet_side_px` x `sheet_long_side_px` image
+                               either way round; one that does not is reported in `too_large`
+                               (more images cannot help it).
     Geometry (SX-055, N8)
     ITEM_CUT_BY_MASK           id matches forbid_name_regex (_partial), or a smaller instance sits at a
                                canvas edge / under a clip: the asset was planned at its cut size.
@@ -371,7 +390,9 @@ def component_plan(spec, params):
     NINE_SLICE_STATUS_INVALID  a stretchable component without nine_slice.status proposed /
                                approved / rejected (S1: use needs an approved preview, checked later).
     EXPORT_SIZE_NOT_MULTIPLE_OF_4
-    EXPORT_SIZE_OVERSIZED      a fixed axis larger than oversize_max_ratio x the largest placement (N4).
+    EXPORT_SIZE_OVERSIZED      a fixed axis larger than oversize_max_ratio x the largest placement (N4);
+                               the largest placement padded to a multiple of 4 never is (N1: a 5 px
+                               divider is exported 8 px).
     EXPORT_SIZE_NOT_OPTIMAL    a fixed axis that is not the largest placement padded to 4 (larger wastes,
                                smaller is upscaled in game); a stretch axis larger than the smallest
                                placement or not compact (> stretch_compact_ratio x the largest placement).
@@ -593,7 +614,7 @@ def component_plan(spec, params):
                           f"trục {axis} giãn được: xuất bản gọn (giữ hai đầu/góc), không lớn hơn chỗ đặt nhỏ nhất "
                           f"và ≤ {compact:g} × chỗ đặt lớn nhất", component=cid, axis=axis, export=es[i],
                           smallest=mins[i], largest=biggest)
-            elif es[i] > oversize * biggest:
+            elif es[i] > oversize * biggest and es[i] > ceil4(biggest):     # N1: the pad to 4 is not oversize
                 P.add("EXPORT_SIZE_OVERSIZED", f"trục {axis}: {es[i]} px lớn hơn {oversize:g} × chỗ đặt lớn nhất "
                       f"({biggest:g} px)", component=cid, axis=axis, export=es[i], largest=biggest)
             elif es[i] != ceil4(biggest):
@@ -663,7 +684,11 @@ def component_plan(spec, params):
         f = _rel_file(kit, (by_layout[layout].get("image") or {}).get("path"))
         if f is None or not f.is_file():
             continue
-        m = PC.measure(f, plan, layout, cov_delta)
+        scene_parent = PC.scene_only_parent(plan, layout, canvas.get(layout))
+        words = PC.shows_text(f) if scene_parent and params.get("coverage_parent_scene_ocr", True) else []
+        m = PC.measure(f, plan, layout, cov_delta, scene_parent=scene_parent and not words)
+        if words:
+            m["parent_text"] = words[:10]
         coverage[layout] = m
         if m["ui_px"] and m["coverage"] < cov_min:
             P.add("PLAN_COVERAGE_LOW", f"màn {layout}: chỉ {m['coverage']:.0%} phần UI nhìn thấy nằm trong box của "
@@ -685,7 +710,12 @@ def component_plan(spec, params):
         else:
             total += n
             over = _sheet_over_capacity(members, n, comps, params)
-            if over:
+            if over and over["too_large"]:
+                P.add("SHEET_OVER_CAPACITY", f"sheet {name}: phần tử {[t[0] for t in over['too_large']]} lớn hơn cả một ảnh gen "
+                      f"(giả định {over['side_px']}x{over['long_side_px']} px trừ khoảng trống) nên thêm ảnh không giúp được. "
+                      "Đo lại box; hoặc tách phần tử thành các component nhỏ hơn theo vai (thân, viền, trang trí).",
+                      sheet=name, **over)
+            elif over:
                 P.add("SHEET_OVER_CAPACITY", f"sheet {name}: {n} ảnh không đủ chỗ cho {len(members)} phần tử ở cỡ đặt "
                       f"lớn nhất của chúng (ảnh gen giả định cạnh {over['side_px']} px). Tăng image_gen của sheet "
                       f"lên ít nhất {over['need_images']} (và image_gen_total), hoặc chia sheet.", sheet=name, **over)
@@ -695,7 +725,10 @@ def component_plan(spec, params):
 
     details = {"plan": plan_path.name, "components": len(comps), "layouts": sorted(map(str, by_layout)),
                "image_gen_total": total, "requested_states": requested, "compared_crops": len(hashes),
-               "coverage": {k: {"coverage": v["coverage"], "largest_gap": v["largest_gap"]} for k, v in coverage.items()}}
+               "coverage": {k: {"coverage": v["coverage"], "largest_gap": v["largest_gap"],
+                                **({"scene_only_parent": True} if v.get("scene_only_parent") else {}),
+                                **({"parent_text": v["parent_text"]} if v.get("parent_text") else {})}
+                            for k, v in coverage.items()}}
     if P.items:
         return GateResult.failed(*P.codes, problems=P.items[:200], **details)
     return GateResult.passed(**details)

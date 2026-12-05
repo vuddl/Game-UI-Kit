@@ -31,9 +31,14 @@ def main(argv: list[str] | None = None) -> int:
     sp.add_argument("--page-id")
     args = p.parse_args(argv)
     kit = Path(args.kit)
+    import os
+
+    token = os.environ.pop(server.TOKEN_ENV, None) or None      # set by open_detached, never on the command line
+    secret = os.environ.pop(server.SECRET_ENV, None) or None
     try:
         page = server.make_page(kit.resolve(), args.mode, args.arg)
-        out = server.serve(kit, page, keep=args.keep, browser=not args.no_browser, page_id=args.page_id)
+        out = server.serve(kit, page, keep=args.keep, browser=not args.no_browser, page_id=args.page_id,
+                           token=token, secret=secret)
         code = 0 if out["status"] == "SUBMITTED" else 3
     except Exception as exc:
         code, out = 1, {"status": "ERROR", "message": f"{type(exc).__name__}: {exc}"}

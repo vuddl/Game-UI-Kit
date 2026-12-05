@@ -112,8 +112,11 @@ def sprites(args):
     from . import open_kit
     from ..export import flow, sprites as SP
 
+    from ..state import tasklock
+
     kit = open_kit(args)
-    out = SP.run(kit)
+    with tasklock.hold(kit, "export.sprites"):      # a second copy at the same time stops with TASK_BUSY
+        out = SP.run(kit)
     return {"ok": True, "stage": "sprites", **out, "then": flow.cmd(kit, "export next"),
             "message": f"{len(out['passed'])} sprite đã qua mọi cổng sprite. Gọi `export next`."}, EXIT_OK
 
@@ -143,8 +146,11 @@ def package(args):
     from . import open_kit
     from ..export import flow, package as PK
 
+    from ..state import tasklock
+
     kit = open_kit(args)
-    out = PK.package(kit, args.force)
+    with tasklock.hold(kit, "export.package"):
+        out = PK.package(kit, args.force)
     message = f"Đã đóng gói {out['sprites']} sprite ({out['files']} file) vào {out['delivery']}; mọi cổng delivery đạt."
     if out["not_delivered"]:
         message += f" {len(out['not_delivered'])} màn KHÔNG được giao (xem not_delivered)."

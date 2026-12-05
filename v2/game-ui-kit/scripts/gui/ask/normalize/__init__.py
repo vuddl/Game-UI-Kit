@@ -14,6 +14,9 @@ def get(form_id: str):
     if form_id == "export":
         from . import export
         return export
+    if form_id == "delegate":
+        from . import delegate
+        return delegate
     return None
 
 

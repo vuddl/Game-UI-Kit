@@ -208,6 +208,7 @@ def package(kit: paths.Kit, force: bool = False) -> dict:
                             "grants": [{k: g.get(k) for k in ("extra", "question_id", "delegation", "evidence", "at")}
                                        for g in ig.get("grants") or []]},
               "user_answers": list(run.get("answers") or []),
+              "delegations": _delegations(kit, run),
               "nine_slice_declined": _declined(kit, run),
               "image_gen_used": b["used"], "limits": limits, "external": {"copies": [], "pending": []}}
     layout_of = {f"{ROOT}/UI/{row['screen']}/demo/{name}.png": name for name, row in assemble["layouts"].items()}
@@ -254,6 +255,17 @@ def package(kit: paths.Kit, force: bool = False) -> dict:
             "files": len(delivered_files), "layouts": sorted(assemble["layouts"]),
             "not_delivered": [{"layout": d["layout"], "reason": d["reason"]} for d in assemble["not_delivered"]],
             "gates": outcome["results"]}
+
+
+def _delegations(kit: paths.Kit, run: dict) -> list[dict]:
+    """Q4: every delegation the user signed for this run, and every time one was used."""
+    from ..state import delegation as DG
+
+    used = DG.uses(kit, run)
+    return [{"id": d["id"], "approval_id": d["evidence"]["approval_id"], "scope": d["scope"], "limits": d["limits"],
+             "granted_at": d["granted_at"], "expires_at": d["expires_at"], "quote": d["evidence"]["quote"],
+             "uses": [u for u in used if u["delegation"] == d["id"]]}
+            for d in DG.granted_lines(kit, str(run["run_id"])).values()]
 
 
 def _declined(kit: paths.Kit, run: dict) -> list[dict]:

@@ -7,9 +7,17 @@ browser's POST /submit, and only for images it served itself during that
 browser session (`shown`).
 
     GET  /                 the page (forms/form.html or forms/review.html)
-    POST /session          -> {"sid", "nonce"}; the page asks for it on load (one-time
-                           token in the URL the server opened) or after the user
-                           presses "Mở trang"
+    POST /session          {"token"} -> {"sid", "nonce"}. ALWAYS needs a one-time
+                           token: the one in the URL the server opened in the
+                           browser, or a link handed out by `open_detached`
+                           (--no-browser) or by POST /reopen. A token opens one
+                           session; a reload of the page keeps its session
+                           (sessionStorage), it does not need a new token.
+    POST /reopen           {"secret"} -> a fresh token: opens a new browser tab
+                           with it (browser mode, nothing returned) or returns the
+                           link (--no-browser). `secret` is known only to the
+                           command that started this server (kept beside the kit
+                           key, outside the kit: GUI_KIT_HOME/pages/<page_id>).
     GET  /spec?sid=        what to render
     GET  /img/<key>?sid=   an image of the page; serving it records sha256 + time
                            and keeps the bytes in approvals/shown/
@@ -26,6 +34,7 @@ the question stays `waiting`, no ledger line, no default answer.
 
 from __future__ import annotations
 
+import hmac
 import json
 import os
 import secrets
@@ -145,8 +154,10 @@ class AskServer(ThreadingHTTPServer):
         self.kit, self.page = Path(kit).resolve(), page
         self.kit_id = S.read_kit_id(self.kit)            # no kit.json -> cannot sign -> do not start
         self.page_id = ("rv_" if page.mode == "review" else "fm_") + secrets.token_hex(4)
-        self.token = secrets.token_urlsafe(18)
-        self.token_used = False
+        self.token = secrets.token_urlsafe(18)     # the one in the URL the browser is opened with
+        self.tokens = {self.token}                 # one-time tokens not used yet (POST /session needs one)
+        self.secret: str | None = None             # lets the command that started this server ask for a new link
+        self.browser = False                       # this server opens browser tabs itself
         self.sessions: dict[str, Session] = {}
         self.lock = threading.RLock()
         self.done = threading.Event()        # an answer or a close arrived
@@ -161,6 +172,19 @@ class AskServer(ThreadingHTTPServer):
     @property
     def url(self) -> str:
         return self.origin + "/"
+
+    def new_token(self) -> str:
+        tok = secrets.token_urlsafe(18)
+        with self.lock:
+            self.tokens.add(tok)
+        return tok
+
+    def use_token(self, token) -> bool:
+        with self.lock:
+            if isinstance(token, str) and token in self.tokens:
+                self.tokens.discard(token)
+                return True
+        return False
 
     def stop(self) -> None:
         self.finished.set()
@@ -283,6 +307,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply_json(400, {"error": "Dữ liệu gửi lên không hợp lệ."})
             elif url.path == "/session":
                 self.new_session(body)
+            elif url.path == "/reopen":
+                self.reopen(body)
             elif url.path == "/submit":
                 with srv.lock:
                     self.submit(body)
@@ -304,15 +330,34 @@ class Handler(BaseHTTPRequestHandler):
             if srv.done.is_set():
                 self.reply_json(409, {"error": "Trang này đã kết thúc."})
                 return
-            token = body.get("token")
-            if token is not None:
-                if token != srv.token or srv.token_used:
-                    self.reply_json(403, {"error": "Liên kết đã dùng. Bấm \"Mở trang\" để tiếp tục."})
-                    return
-                srv.token_used = True
+            if not srv.use_token(body.get("token")):     # review slices 1-6: no session without a token
+                self.reply_json(403, {"code": "TOKEN_REQUIRED",
+                                      "error": "Liên kết này thiếu mã hoặc mã đã dùng. Quay lại Codex để lấy link mới "
+                                               "(chạy lại lệnh mở trang); trang đang chờ sẽ được dùng lại."})
+                return
             s = Session()
             srv.sessions[s.sid] = s
         self.reply_json(200, {"sid": s.sid, "nonce": s.nonce})
+
+    def reopen(self, body: dict) -> None:
+        """A new one-time link for the page, for the command that started this server only."""
+        srv = self.server
+        given = body.get("secret")
+        if not (srv.secret and isinstance(given, str) and hmac.compare_digest(given, srv.secret)):
+            self.reply_json(403, {"error": "Không có quyền mở lại trang này."})
+            return
+        if srv.done.is_set():
+            self.reply_json(409, {"error": "Trang này đã kết thúc."})
+            return
+        link = srv.url + "?t=" + srv.new_token()
+        if srv.browser:
+            try:
+                webbrowser.open_new_tab(link)        # the token goes to the browser only, never to stdout
+            except Exception:
+                pass
+            self.reply_json(200, {"opened": True})
+        else:
+            self.reply_json(200, {"link": link})
 
     def upload(self, query: dict, data: bytes) -> None:
         srv = self.server
@@ -350,7 +395,7 @@ class Handler(BaseHTTPRequestHandler):
             answers = validate(page.form, body.get("answers"))
             ctx = SimpleNamespace(kit=srv.kit, answers=answers, uploads=page.uploads, shown=s.shown,
                                   submission_id=page.submission_id,
-                                  run_id=_run(srv.kit, page.form_id).get("run_id"))
+                                  run_id=_run(srv.kit, (page.blocks or {}).get("command") or page.form_id).get("run_id"))
             brief, entries = page.normalizer.build(ctx)
             out = normalize.output_path(page.form_id)
         lines = [{k: v for k, v in e.items() if k != "slot"} | {"channel": channel, "page_id": srv.page_id,
@@ -416,12 +461,16 @@ def make_page(kit: Path, mode: str, arg: str):
     raise ValueError(f"unknown mode {mode!r}")
 
 
-def start(kit: Path, page, *, page_id: str | None = None) -> AskServer:
+def start(kit: Path, page, *, page_id: str | None = None, token: str | None = None,
+          secret: str | None = None, browser: bool = False) -> AskServer:
     """Start serving in a background thread of THIS process and write the waiting
     question record. Used by `serve` and by tests."""
     srv = AskServer(kit, page)
     if page_id:
         srv.page_id = page_id
+    if token:
+        srv.token, srv.tokens = token, {token}
+    srv.secret, srv.browser = secret, browser
     try:
         question.open_form(srv.kit, form=_form_name(page), page_id=srv.page_id, url=srv.url, text=page.title,
                            blocks=page.blocks, pid=os.getpid())
@@ -436,9 +485,10 @@ def _form_name(page) -> str:
     return "review" if page.mode == "review" else page.form_id
 
 
-def serve(kit: Path, page, *, keep: float = 86400, browser: bool = True, page_id: str | None = None) -> dict:
+def serve(kit: Path, page, *, keep: float = 86400, browser: bool = True, page_id: str | None = None,
+          token: str | None = None, secret: str | None = None) -> dict:
     """Serve until the user answers or closes, or `keep` seconds pass. Blocking."""
-    srv = start(kit, page, page_id=page_id)
+    srv = start(kit, page, page_id=page_id, token=token, secret=secret, browser=browser)
     if browser:
         try:
             webbrowser.open_new_tab(srv.url + "?t=" + srv.token)
@@ -460,6 +510,7 @@ def serve(kit: Path, page, *, keep: float = 86400, browser: bool = True, page_id
     if status != "SUBMITTED" and page.mode == "form":
         page.uploads.cleanup(set())                      # nothing was sent: this page's uploads go with it
     srv.stop()
+    _forget_secret(srv.page_id)
     return {"status": status, "url": srv.url, "page_id": srv.page_id, "result": srv.result}
 
 
@@ -495,18 +546,25 @@ def open_detached(kit: Path, mode: str, arg: str, *, keep: int = 86400, browser:
                 and (old.get("blocks") or {}).get("stage") == (page.blocks or {}).get("stage"))
         if alive(old):
             if same:
-                return 3, {"status": "OPEN", "url": old["url"], "question": old["id"], "reused": True}
+                out = {"status": "OPEN", "url": old["url"], "question": old["id"], "reused": True}
+                got = _reopen(old)                # a fresh one-time link: a new tab, or `link` with --no-browser
+                if got.get("link"):
+                    out["link"] = got["link"]
+                return 3, out
             return 3, {"status": "WAITING_OTHER", "url": old.get("url"), "question": old["id"],
                        "message": "Một trang khác đang chờ người dùng; không mở trang mới."}
         if not same:
             return 3, {"status": "WAITING_OTHER", "question": old["id"],
                        "message": "Một câu hỏi khác đang chờ người dùng trả lời."}
     page_id = ("fm_" if mode == "form" else "rv_") + secrets.token_hex(4)
+    token, secret = secrets.token_urlsafe(18), secrets.token_urlsafe(24)
+    _keep_secret(page_id, secret, keep)
     cmd = [sys.executable, "-m", "gui.ask", "serve", mode, str(arg), "--kit", str(kit),
            "--keep", str(int(keep)), "--page-id", page_id] + ([] if browser else ["--no-browser"])
     env = dict(os.environ)
     env["PYTHONPATH"] = str(SCRIPTS) + os.pathsep + env.get("PYTHONPATH", "")
     env["PYTHONUTF8"] = "1"
+    env[TOKEN_ENV], env[SECRET_ENV] = token, secret          # never on the command line
     opts = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 cwd=str(SCRIPTS), env=env)
     if os.name == "nt":
@@ -520,9 +578,73 @@ def open_detached(kit: Path, mode: str, arg: str, *, keep: int = 86400, browser:
     for _ in range(600):                    # up to 60 s: the child imports the gates before it can answer
         rec = question.read(kit)
         if rec and rec.get("page_id") == page_id:
-            return 3, {"status": "OPEN", "url": rec["url"], "question": rec["id"], "reused": False}
+            out = {"status": "OPEN", "url": rec["url"], "question": rec["id"], "reused": False}
+            if not browser:                 # nobody opens a tab: the one-time link goes to the user through the chat
+                out["link"] = rec["url"] + "?t=" + token
+            return 3, out
         time.sleep(0.1)
+    _forget_secret(page_id)
     return 1, {"status": "ERROR", "message": "The form server did not start."}
+
+
+# ---------------------------------------------------------- reopen secret
+# The command that starts a server keeps a secret beside the kit keys (outside the kit). A later
+# `ask open` / `review open` for the same waiting page uses it to get a fresh one-time link
+# (POST /reopen); nothing else can, so POST /session always needs a token.
+
+TOKEN_ENV, SECRET_ENV = "GUI_ASK_TOKEN", "GUI_ASK_SECRET"
+
+
+def _secret_path(page_id: str) -> Path:
+    import re
+
+    if not re.fullmatch(r"[a-z]{2}_[0-9a-f]{1,32}", str(page_id)):
+        raise ValueError(f"bad page id {page_id!r}")
+    return S.home() / "pages" / f"{page_id}.json"
+
+
+def _keep_secret(page_id: str, secret: str, keep: float) -> None:
+    folder = S.home() / "pages"
+    folder.mkdir(parents=True, exist_ok=True)
+    now = time.time()
+    for old in folder.glob("*.json"):              # pages of servers that were killed
+        try:
+            if now - old.stat().st_mtime > max(float(keep), 86400.0) + 3600:
+                old.unlink()
+        except OSError:
+            pass
+    _secret_path(page_id).write_text(json.dumps({"page_id": page_id, "secret": secret}), encoding="utf-8")
+
+
+def _forget_secret(page_id: str | None) -> None:
+    try:
+        _secret_path(str(page_id)).unlink()
+    except (OSError, ValueError):
+        pass
+
+
+def read_secret(page_id: str) -> str | None:
+    try:
+        data = json.loads(_secret_path(page_id).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data.get("secret") if isinstance(data, dict) else None
+
+
+def _reopen(rec: dict) -> dict:
+    """Ask the running server of a waiting page for a fresh one-time link. {} when it cannot."""
+    secret = read_secret(str(rec.get("page_id")))
+    if not secret or not isinstance(rec.get("url"), str):
+        return {}
+    origin = rec["url"].rstrip("/")
+    req = urllib.request.Request(origin + "/reopen", data=json.dumps({"secret": secret}).encode("utf-8"),
+                                 headers={"Content-Type": "application/json", "Origin": origin}, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=5) as r:
+            out = json.load(r)
+    except (OSError, ValueError):
+        return {}
+    return out if isinstance(out, dict) else {}
 
 
 def wait(kit: Path, timeout: float = 30, progress=None) -> tuple[int, dict]:
