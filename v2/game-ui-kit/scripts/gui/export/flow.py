@@ -2,7 +2,7 @@
 
 Actions: run (call the CLI command given), author (write a file by its
 schema, then hand it in), generate, ask_form / ask_review (open the page,
-give the link, call `ask wait`), ask_question, fix (a gate blocks: codes and
+give the link, call `ask wait` again while it answers `wait_again`), ask_question, fix (a gate blocks: codes and
 how to repair), stop_report (tell the user and stop), done.
 Exit code of the action: 0 run/done, 2 fix, 3 ask_*/stop_report, 4 author/generate.
 
@@ -64,11 +64,11 @@ def _waiting(kit: paths.Kit, q: dict) -> Action:
     if server.alive(q):
         out.update(url=q.get("url"), open=reopen,
                    message="Trang đang mở và chờ người dùng. Nếu người dùng còn tab trang đó thì nhắc họ trả lời; nếu "
-                           "không, chạy `open` (dùng lại đúng trang này, cho link mới) rồi gọi `ask wait`; "
+                           "không, chạy `open` (dùng lại đúng trang này, cho link mới) rồi gọi `ask wait` (trả `wait_again` thì gọi lại ngay, không kết thúc lượt); "
                            "không trả lời thay người dùng.")
     else:
         out.update(open=reopen, message="Trang đã đóng mà chưa có câu trả lời. Mở lại bằng lệnh `open`, "
-                                        "đưa link cho người dùng rồi gọi `ask wait`.")
+                                        "đưa link cho người dùng rồi gọi `ask wait` (trả `wait_again` thì gọi lại ngay, không kết thúc lượt).")
     return out, EXIT_USER
 
 
@@ -80,7 +80,7 @@ def _ask_form(kit: paths.Kit, stage: str, why: str) -> Action:
             "then": cmd(kit, "ask wait"), "draft_images": waiting,
             "add_source": cmd(kit, "export add-source --file <CHAT_IMAGE>"),
             "message": why + " Ảnh người dùng dán trong chat: chép vào form bằng `export add-source` trước khi mở. "
-                             "Mở form, đưa link cho người dùng, rồi gọi `ask wait`. Không điền thay người dùng."}, EXIT_USER
+                             "Mở form, đưa link cho người dùng, rồi gọi `ask wait` (trả `wait_again` thì gọi lại ngay, không kết thúc lượt). Không điền thay người dùng."}, EXIT_USER
 
 
 def _intake(kit: paths.Kit, run: dict) -> Action | None:
@@ -182,7 +182,7 @@ def _plan_review(kit: paths.Kit, run: dict) -> Action | None:
     return {"action": "ask_review", "stage": "plan_review", "open": cmd(kit, "review open --stage plan_review"),
             "then": cmd(kit, "ask wait"), "summary": plan.summary(plan_doc),
             "message": f"Mở trang duyệt kế hoạch (số ảnh sẽ gen: {plan_doc['image_gen_total']}), đưa link cho người "
-                       "dùng, rồi gọi `ask wait`. Trang do script dựng từ kế hoạch; chỉ người dùng bấm duyệt."}, EXIT_USER
+                       "dùng, rồi gọi `ask wait` (trả `wait_again` thì gọi lại ngay, không kết thúc lượt). Trang do script dựng từ kế hoạch; chỉ người dùng bấm duyệt."}, EXIT_USER
 
 
 def _fix_blocked(kit: paths.Kit, stage: str, st: dict, how: str, **more) -> Action:
@@ -329,7 +329,7 @@ def _nineslice_review(kit: paths.Kit, run: dict) -> Action | None:
                 "open": cmd(kit, "review open --stage nineslice_review"), "then": cmd(kit, "ask wait"),
                 "waiting": d["undecided"],
                 "message": f"Mở trang duyệt 9-slice ({len(d['undecided'])} component), đưa link cho người dùng, rồi gọi "
-                           "`ask wait`. 9-slice chỉ được dùng sau khi người dùng duyệt preview nhỏ nhất/lớn nhất (S1)."}, EXIT_USER
+                           "`ask wait` (trả `wait_again` thì gọi lại ngay, không kết thúc lượt). 9-slice chỉ được dùng sau khi người dùng duyệt preview nhỏ nhất/lớn nhất (S1)."}, EXIT_USER
     manifest = kit.read_json(paths.MANIFEST, "gui.manifest/2")
     doc = {"schema": "gui.nineslice_review/2", "run_id": run["run_id"], "elements": {}}
     for key, approval_id in d["approved"].items():
@@ -384,9 +384,29 @@ def _sprite_review(kit: paths.Kit, run: dict) -> Action | None:
                 "then": cmd(kit, "ask wait"), "sprites": len(d["sprites"]),
                 "needs_review": {name: row.get("needs_review") or [] for name, row in d["report"]["layouts"].items()},
                 "message": "Mở trang duyệt sprite (bảng sprite, từng màn ghép lại, và các component máy đo thấy cần "
-                           "người xem), đưa link cho người dùng, rồi gọi `ask wait`. Chỉ người dùng bấm duyệt."}, EXIT_USER
+                           "người xem), đưa link cho người dùng, rồi gọi `ask wait` (trả `wait_again` thì gọi lại ngay, không kết thúc lượt). Chỉ người dùng bấm duyệt."}, EXIT_USER
     if d["status"] == "rejected":
         general = [n for n in d["notes"] if n["type"] != "component"]
+        shown = {f"{lay}/{c}" for lay, row in d["report"]["layouts"].items() for c in row.get("shown") or []}
+        refused = [n for n in d["notes"] if n["type"] == "component" and n["subject"] in shown]
+        if refused and not general:
+            # M8: a clean regenerated component the user was shown and refused. The note decides what
+            # to do: move / resize it in the plan (no image), or draw it again (`redo`, one image).
+            notes = [f"{n['component']}: {n['note'] or '(không ghi chú)'}" for n in d["notes"]]
+            why = {n["component"]: d["report"]["layouts"][n["layout"] or n["subject"].split("/")[0]]["components"]
+                   [n["component"]].get("shown") for n in refused}
+            return {"action": "fix", "stage": "sprite_review", "read": ["references/sprite.md#dua-ban-xem"],
+                    "codes": ["SHOWN_COMPONENT_REFUSED_BY_USER"], "user_notes": notes, "shown": why,
+                    "components": sorted({n["component"] for n in d["notes"]}),
+                    "write": paths.PLAN_DRAFT, "plan": paths.PLAN,
+                    "plan_then": cmd(kit, f"export plan --from {paths.PLAN_DRAFT}"),
+                    "then": cmd(kit, 'export redo --component <COMPONENT> --note "<USER_WORDS>"'),
+                    "message": "Người dùng đã xem và CHƯA chấp nhận các component trong `components` (lời người dùng ở "
+                               "`user_notes`, lý do máy đo ở `shown`). Làm đúng theo ghi chú của từng component: ghi chú "
+                               "đòi dời / đổi cỡ / đổi lớp thì sửa box (hoặc z) của component đó trong "
+                               f"{paths.PLAN_DRAFT} rồi nộp bằng lệnh `plan_then` (không tốn ảnh); ghi chú đòi vẽ lại thì "
+                               "gọi lệnh `then` cho component đó (tốn một lượt và một ảnh). Ghi chú không nói rõ thì hỏi "
+                               "lại người dùng; không tự chọn, không tự duyệt thay."}, EXIT_GATE
         if not general:                                   # the user named the components: they go back (K8)
             def back(tx: store.Tx) -> None:
                 r = tx.state["runs"]["export"]
@@ -762,6 +782,7 @@ def next_action(kit: paths.Kit) -> Action:
     granted = delegation.sync(kit)                 # Q4: the delegation in force, read from the signed ledger
     if M.units_of(run) and kit.path(paths.PLAN).is_file() and kit.path(paths.EXPORT_SOURCES).is_file():
         M.recover(kit)                             # an image already handed in is used before a new one is asked for
+        M.recheck_assemble(kit)                    # M8: blocked at assemble by an older version: measured once more
     q = pending.waiting(kit)
     if q and _withdraw_budget_question(kit, q):
         q = None

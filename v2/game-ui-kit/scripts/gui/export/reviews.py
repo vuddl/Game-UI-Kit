@@ -15,8 +15,11 @@ nineslice_review  per stretchable sprite: the demo crop, the sprite and its 9-sl
                   9-slice" makes the component a fixed sprite.
 sprite_review     the sprite table on a light and a dark ground, each assembled
                   screen next to its demo, and one demo / assembled pair per component
-                  the measurement put in the review band. A blocked component is
-                  never on this page: it was sent back before (user, 04/12).
+                  the measurement put in the review band or, M8 (user, 05/12), that was
+                  generated again, is clean and differs from the demo in drawing or place
+                  ("ĐƯA BẠN XEM", with the reason in plain words). A blocked component
+                  (a structural error) is never on this page: it was sent back before
+                  (user, 04/12).
 Every image written for a page is journalled, so `reset` removes it.
 """
 
@@ -222,6 +225,10 @@ def _plan_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
                      for x in hints if x["layout"] == layout]
         rel = f"{work}/{layout}/_overview.png"
         files[rel] = _png(marked)
+        layer_rows, layer_png = _layers_view(plan, layout, demo)
+        rel_layers = f"{work}/{layout}/_layers.png"
+        if layer_png:
+            files[rel_layers] = layer_png
         demo.close()
         texts = [f"  \"{t.get('text')}\"" for t in plan.get("texts") or [] if isinstance(t, dict) and t.get("layout") == layout]
         mode = " — chế độ vẽ lại (ngưỡng nới)" if target.get("fidelity_mode") == "redraw" else ""
@@ -234,10 +241,17 @@ def _plan_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
                                         + (["", "Vùng giữ chỗ quảng cáo — KHÔNG xuất (gạch chéo trên ảnh; không gen, không "
                                             "sprite, không vào gói giao):"] + held_rows if held_rows else [])
                                         + ([warn] if warn else [])
+                                        + (["", "Các lớp đè nhau (mỗi lớp được dựng NGUYÊN HÌNH; lớp dưới liền mạch dưới lớp "
+                                            "trên, vùng bị che lấp bằng chất liệu của chính nó — xem ảnh \"Các lớp đè nhau\"):"]
+                                           + layer_rows if layer_rows else [])
                                         + (["", "Gợi ý của máy (không tự quyết):"] + hint_rows if hint_rows else [])),
                       **({"placeholders": here_held} if here_held else {}),
                       **({"placeholder_warning": warn} if warn else {}),
-                      "images": images + [{"role": "build", "path": rel, "label": "Vùng từng component"}] + crops,
+                      **({"layers": layer_rows} if layer_rows else {}),
+                      "images": images + [{"role": "build", "path": rel, "label": "Vùng từng component"}]
+                                + ([{"role": "build", "path": rel_layers,
+                                     "label": "Các lớp đè nhau: nét liền = hình nguyên của lớp dưới, nét đứt = lớp trên, "
+                                              "gạch chéo = phần bị che sẽ được dựng lại"}] if layer_png else []) + crops,
                       "reject_label": "Yêu cầu sửa kế hoạch"})
     return {"schema": "gui.review_page/2", "kind": "production_plan", "title": "Duyệt kế hoạch sản xuất sprite",
             "intro": ("Kế hoạch được sửa lại trong lúc sản xuất (sprite sạch nhưng box / kiểu co giãn trong kế hoạch "
@@ -245,6 +259,63 @@ def _plan_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
                       "Đây là danh sách sprite sẽ làm cho từng màn, cắt từ demo bạn đã duyệt, và số ảnh sẽ gen. "
                       "Chưa có ảnh nào được gen. Duyệt để bắt đầu sản xuất, hoặc ghi rõ cần sửa gì."),
             "blocks": {"command": "export", "stage": "plan_review"}, "run_id": run["run_id"], "items": items}
+
+
+def _layers_view(plan: dict, layout: str, demo) -> tuple[list[str], bytes | None]:
+    """M9: the layers that cover each other on one screen, for the plan page: text rows (lower < upper,
+    how the order is known, whose material shows around the upper one) and the demo with the WHOLE
+    outline of every lower layer drawn over it. Pairs where one box simply holds the other (an icon
+    in a panel) are counted, not listed one by one."""
+    import numpy as np
+    from PIL import ImageDraw
+
+    from ..gates import _plan_layers as PLY
+
+    params = P.load().effective_params("data.component_plan").params
+    pairs = [p for p in PLY.pairs(plan, layout, params) if p["kind"] == "overlap"]
+    rgb = np.asarray(demo)
+    listed, nested = [], {}
+    for p in pairs:
+        ar = PLY.around(rgb, p["below_box"], p["above_box"])
+        if p["nested"] and ar.get("belongs_to") != "below":
+            nested.setdefault(p["below_component"], []).append(p["above_component"])
+        else:
+            listed.append((p, ar))
+    if not listed and not nested:
+        return [], None
+    rows = []
+    for p, ar in listed:
+        how = {"z": "theo z của plan", "role": "đoán theo vai", "size": "đoán theo cỡ"}[p["order_by"]]
+        c = [int(round(v)) for v in p["covered"]]
+        rows.append(f"  DƯỚI {p['below_component']:<20} TRÊN {p['above_component']:<20} ({how}); phần bị che "
+                    f"[{c[0]}, {c[1]}, {c[2]}, {c[3]}]"
+                    + (f"; quanh {p['above_component']} trên demo là chất liệu của {p['below_component']} (màu {ar['rim']}): "
+                       "thuộc lớp dưới, lấp đặc" if ar.get("belongs_to") == "below" else ""))
+    for low, ups in nested.items():
+        rows.append(f"  {low}: {len(dict.fromkeys(ups))} component nằm gọn bên trong, đặt đè lên ("
+                    + ", ".join(list(dict.fromkeys(ups))[:8]) + ("…" if len(dict.fromkeys(ups)) > 8 else "") + ")")
+    if not listed:
+        return rows, None
+    im = demo.copy()
+    draw = ImageDraw.Draw(im)
+    width = max(3, im.width // 300)
+    for n, (p, _) in enumerate(listed):
+        color = _COLORS[n % len(_COLORS)]
+        bx, by, bw, bh = p["below_box"]
+        ux, uy, uw, uh = p["above_box"]
+        cx, cy, cw, ch = p["covered"]
+        step = max(10, im.width // 90)
+        for k in range(0, int(cw + ch), step):                    # hatched: hidden on the demo, drawn again
+            draw.line([cx + min(k, cw), cy + max(0, k - cw), cx + max(0, k - ch), cy + min(k, ch)], fill=color, width=1)
+        draw.rectangle([bx, by, bx + bw - 1, by + bh - 1], outline=color, width=width)
+        dash = max(8, im.width // 120)
+        for x in range(int(ux), int(ux + uw), 2 * dash):
+            draw.line([x, uy, min(x + dash, ux + uw), uy], fill=color, width=width)
+            draw.line([x, uy + uh - 1, min(x + dash, ux + uw), uy + uh - 1], fill=color, width=width)
+        for y in range(int(uy), int(uy + uh), 2 * dash):
+            draw.line([ux, y, ux, min(y + dash, uy + uh)], fill=color, width=width)
+            draw.line([ux + uw - 1, y, ux + uw - 1, min(y + dash, uy + uh)], fill=color, width=width)
+    return rows, _png(im)
 
 
 def _already_made(kit: paths.Kit, run: dict, plan: dict) -> dict | None:
@@ -513,6 +584,21 @@ def _sprite_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
                 pair[role] = rel
         worst = min((r["ssim"] for r in comp_row["regions"].values() if r.get("ssim") is not None), default=None)
         de = max((r["delta_e"] for r in comp_row["regions"].values() if r.get("delta_e") is not None), default=None)
+        shown = comp_row.get("shown") or []
+        if shown:                                 # M8: clean, regenerated, differs from the demo: the user decides
+            items.append({"subject": {"type": "component", "id": s["subject"], "of_layout": layout, "component": cid},
+                          "title": f"ĐƯA BẠN XEM — {cid} trên màn {row['screen']}", "binds": s["binds"],
+                          "question": f"{cid} vẽ lại như bên phải có chấp nhận được so với demo bên trái không?",
+                          "verdict": "Máy đo: sprite cắt sạch và đã qua mọi cổng sprite, nhưng khác demo — "
+                                     + "; ".join(shown) + ". Không tự chặn, không tự gen lại: bạn quyết.",
+                          "text": "Lý do đưa bạn xem:\n" + "\n".join("  " + x for x in shown)
+                                  + "\nNếu chưa đạt, bấm nút từ chối và ghi rõ muốn gì: \"dời / đổi cỡ\" (sửa box trong kế "
+                                    "hoạch, không tốn ảnh) hay \"vẽ lại\" (gen lại, tốn một ảnh).",
+                          "images": [{"role": "demo", "path": pair["demo"], "label": f"Demo đã duyệt — vùng {cid}"},
+                                     {"role": "build", "path": pair["build"],
+                                      "label": f"Bản ghép từ sprite gen lại — vùng {cid}"}],
+                          "shown": shown, "reject_label": "Chưa đạt (ghi rõ: dời / đổi cỡ, hay vẽ lại)"})
+            continue
         items.append({"subject": {"type": "component", "id": s["subject"], "of_layout": layout, "component": cid},
                       "title": f"{cid} trên màn {row['screen']}", "binds": s["binds"],
                       "question": f"{cid} ghép lại có chấp nhận được so với demo không?",
@@ -522,8 +608,9 @@ def _sprite_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
                       "reject_label": "Làm lại component này"})
     return {"schema": "gui.review_page/2", "kind": "sprite_review", "title": "Duyệt sprite",
             "intro": "Đây là các sprite sẽ giao và các màn ghép lại từ chính các sprite đó. Component mà máy đo "
-                     "thấy lệch nhẹ so với demo được đưa riêng để bạn xem. Lỗi nặng (cắt vuông, cắt không sạch, "
-                     "thiếu nội dung) không được đưa lên đây: chúng đã bị trả về làm lại.",
+                     "thấy khác demo được đưa riêng để bạn xem; mục ghi \"ĐƯA BẠN XEM\" là sprite gen lại, cắt sạch, "
+                     "chỉ khác demo ở nét vẽ hoặc lệch vị trí (có ghi lý do). Lỗi cấu trúc (cắt vuông, cắt không "
+                     "sạch, nền đục, sprite trống) không được đưa lên đây: chúng đã bị trả về làm lại.",
             "blocks": {"command": "export", "stage": "sprite_review"}, "run_id": run["run_id"], "items": items}
 
 

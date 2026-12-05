@@ -1,0 +1,36 @@
+{
+ "schema": "gui.layout/2",
+ "layout": "pause__v1",
+ "screen": "pause",
+ "size": [
+  330,
+  170
+ ],
+ "items": [
+  {
+   "name": "toggle_track",
+   "component": "toggle_track",
+   "element": "bars/toggle_track",
+   "x": 30.0,
+   "y": 29.0,
+   "w": 264.0,
+   "h": 108.0,
+   "mode": "nine",
+   "role": "bar",
+   "z": 3
+  },
+  {
+   "name": "slider_thumb#3",
+   "component": "slider_thumb",
+   "element": "bars/slider_thumb",
+   "x": 180.0,
+   "y": 22.0,
+   "w": 120.0,
+   "h": 120.0,
+   "mode": "fit",
+   "role": "bar",
+   "z": 7
+  }
+ ],
+ "texts": []
+}

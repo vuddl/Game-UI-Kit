@@ -90,6 +90,8 @@ def test_sprites_png_from_form_to_done(kit, tmp_path):
         # the 7 file gates, + sprite.key_spill (A4: every master here was cut from a key background)
         # + sprite.nineslice_roundtrip for a 9-slice (A3)
         extra = {"sprite.key_spill"} | ({"sprite.nineslice_roundtrip"} if row.get("stretch_axes") else set())
+        # revision (M9, user 05/12): + sprite.layer_whole for a component the plan draws under another one
+        extra |= {"sprite.layer_whole"} & set(row["gates"])
         assert row["verdict"] == "pass" and set(row["gates"]) - set(specs.FILE_GATES) == extra, cid
         assert len(row["gates"]) == 7 + len(extra) and all(g["ok"] for g in row["gates"].values()), cid
     assert all(g["ok"] for g in qa["set"].values()) and len(qa["set"]) == 3

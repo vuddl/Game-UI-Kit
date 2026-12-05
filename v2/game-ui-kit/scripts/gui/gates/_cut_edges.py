@@ -40,6 +40,10 @@ other content of the same screen:
   ref_max_ratio 0.35, align_max_shift 4, box_pad 3, max_gap_px 2,
   parallel_px 16, parallel_min_ratio 0.5, parallel_max_share 0.6,
   parallel_color_ratio 0.3.
+  find_cut_edges(side_ratio=...) (05/12, real run AS94 Pause; 0 = off, the PSD gates;
+  composite.region_fidelity passes its param cut_edge_side_ratio, 0.04): the
+  displaced-edge search reaches max(parallel_px, ratio x the side of the component
+  across the edge).
 Override with params.cut_edge = {name: value}.
 
 Redraw mode (M2) with the PSD at hand: structural evidence required.
@@ -166,14 +170,25 @@ def _shift_max(a: np.ndarray, d: int) -> np.ndarray:
     return out
 
 
+def parallel_reach(s: dict, side: int) -> int:
+    """How far (px) the same edge is looked for in the reference: parallel_px, or parallel_side_ratio x
+    the side of the component ACROSS the edge when that is more (real run AS94 Pause 05/12: a clean
+    regenerated popup 802 px high sat 17 px above its place on the demo; its own drawn bottom edge,
+    the same blue-on-dark edge as the demo's 18 px lower, was reported as two cut edges. A component
+    a few percent off its place is a matter of position, judged by the score and shown to the user,
+    not a square cut). The ratio is the alignment range of M1 (4% of the side)."""
+    return max(int(s["parallel_px"]), int(np.ceil(float(s.get("_side_ratio", 0.0)) * max(0, side))))
+
+
 def _horizontal_cuts(c: np.ndarray, r: np.ndarray, x0: int, x1: int, b_lo: int, b_hi: int,
-                     s: dict) -> list[dict]:
+                     s: dict, side: int = 0) -> list[dict]:
     """Horizontal cut edges of crop `c` (reference `r`, aligned, same crop):
-    boundaries b in [b_lo, b_hi), pixels x in [x0, x1) of the crop."""
+    boundaries b in [b_lo, b_hi), pixels x in [x0, x1) of the crop. `side`: the side of the
+    component across the edge (its height here), for parallel_side_ratio."""
     sc, bc, ac = _steps(c)       # (rows-1, cols): across boundary b (between rows b, b+1)
     sr, br, ar = _steps(r)
     n = sc.shape[0]
-    tol, par = s["ref_tolerance_px"], s["parallel_px"]
+    tol, par = s["ref_tolerance_px"], parallel_reach(s, side)
     # non-maximum suppression across the line: a straight cut is the sharpest
     # boundary right there; the tangent of a curve moves off it within a few px
     up = np.vstack([sc[1:], np.zeros((1, sc.shape[1]))])
@@ -223,7 +238,8 @@ def _horizontal_cuts(c: np.ndarray, r: np.ndarray, x0: int, x1: int, b_lo: int, 
     return sorted(kept, key=lambda e: (e["b"], e["a0"]))
 
 
-def find_cut_edges(cand: np.ndarray, ref: np.ndarray, box, cfg: dict | None = None) -> list[dict]:
+def find_cut_edges(cand: np.ndarray, ref: np.ndarray, box, cfg: dict | None = None,
+                   side_ratio: float = 0.0) -> list[dict]:
     """Straight cut edges of `cand` inside `box` ([x0, y0, x1, y1]) that `ref`
     does not have. Both images RGB, same shape. Returns one dict per edge:
     orientation (horizontal / vertical), at (boundary between pixel `at` and
@@ -231,6 +247,7 @@ def find_cut_edges(cand: np.ndarray, ref: np.ndarray, box, cfg: dict | None = No
     step (median), reference/candidate step ratio (median), parallel_share,
     ref_shift (the shift applied to the reference)."""
     s = {k: type(v)((cfg or {}).get(k, v)) for k, v in CUT_EDGE_DEFAULTS.items()}
+    s["_side_ratio"] = float(side_ratio)          # not a cut_edge.* threshold: see parallel_reach
     h, w = cand.shape[:2]
     x0, y0, x1, y1 = (int(v) for v in box)
     x0, y0, x1, y1 = max(0, x0), max(0, y0), min(w, x1), min(h, y1)
@@ -244,7 +261,7 @@ def find_cut_edges(cand: np.ndarray, ref: np.ndarray, box, cfg: dict | None = No
     sx0, sx1 = max(0, -dx), min(w, w - dx)
     rs[sy0:sy1, sx0:sx1] = r[sy0 + dy:sy1 + dy, sx0 + dx:sx1 + dx]
     pad = s["box_pad"]
-    m = pad + max(s["ref_tolerance_px"], s["parallel_px"]) + _K + 1
+    m = pad + max(s["ref_tolerance_px"], parallel_reach(s, y1 - y0), parallel_reach(s, x1 - x0)) + _K + 1
     X0, Y0, X1, Y1 = max(0, x0 - m), max(0, y0 - m), min(w, x1 + m), min(h, y1 + m)
     cc, rr = c[Y0:Y1, X0:X1], rs[Y0:Y1, X0:X1]
     out: list[dict] = []
@@ -252,7 +269,7 @@ def find_cut_edges(cand: np.ndarray, ref: np.ndarray, box, cfg: dict | None = No
             ("horizontal", cc, rr, x0 - X0, x1 - X0, y0 - Y0, y1 - Y0, Y0),
             ("vertical", cc.transpose(1, 0, 2), rr.transpose(1, 0, 2), y0 - Y0, y1 - Y0, x0 - X0, x1 - X0, X0)):
         base_a = X0 if orient == "horizontal" else Y0
-        for e in _horizontal_cuts(cw, rw, a0, a1, b0 - pad - 1, b1 + pad, s):
+        for e in _horizontal_cuts(cw, rw, a0, a1, b0 - pad - 1, b1 + pad, s, b1 - b0):
             out.append({"orientation": orient, "at": base_b + e["b"],
                         "span": [base_a + e["a0"], base_a + e["a1"]], "length": e["a1"] - e["a0"],
                         "min_length": e["need"], "step": round(e["step"], 1), "ref_ratio": round(e["ratio"], 3),

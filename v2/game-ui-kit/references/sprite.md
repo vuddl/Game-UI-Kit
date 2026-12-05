@@ -86,6 +86,23 @@ Decorative objects often overlap (a pile of tools behind a title plaque, a chara
 - Say what is in front with `"z"` on the placements: a larger `z` is drawn later (on top). A placement with `z` is drawn above every placement without one, so give `z` to the covered objects AND to the component that covers them (for example tools `0`, `1`, the plaque `2`, the cloth lying over the plaque `3`). Without `z` the script orders by role (backgrounds, panels, frames, bars, buttons, items, icons and art, lettering).
 - The re-assembled screen is compared with the demo as a whole picture, so a correctly ordered covered part is not counted against the object.
 
+<a id="lop-de-nhau"></a>
+### Layers that cover each other: every layer is a whole thing (M9)
+
+The user's rule: when one UI element lies on another, each of them is rebuilt as a complete object.
+
+- The LOWER layer (a popup under its title plaque, a card under a badge, a frame under a ribbon) is continuous under the upper one: its outer outline is complete, and the area behind the upper layer is filled with the lower layer's OWN material. It is never transparent there, and it never has a notch or dent in the shape of the upper layer. Example of the real run: the popup is a complete blue rounded rectangle; the area behind the title plaque is solid blue; only the cream inner surface dips there. An image with the plaque's shape cut out of the popup is wrong.
+- The UPPER layer is a component of its own, placed on top. What shows around it on the mockup belongs to the lower layer unless the mockup clearly shows otherwise (the script measures the colour on the mockup and tells you in the request and on the plan page); do not invent a border for the upper layer.
+- In the plan: give the lower layer the box of its WHOLE shape (it does not stop at the edge of the upper layer), write `z` on the placement of the component that lies on top whenever two boxes overlap partly, and add `shape_note` to the lower component: one English sentence that describes its whole shape. The script puts it into the image request together with "draw it whole, as if nothing covered it".
+- Whether the whole shape can be a 9-slice is measured by the script on the generated image (a shape with a tab in the middle of one side may stretch on one axis only, or not at all): plan what the screens need and follow the `fix` you get; do not assume.
+- The user sees every pair of layers on the plan review page ("Các lớp đè nhau") before any image is generated.
+
+Codes: `LAYER_ORDER_MISSING` (two components overlap partly and the upper one has no `z`: look at the mockup, write `z`), `LAYER_NOT_WHOLE` (the box of a component stops exactly where another begins while its shape goes on: give the whole box, `suggest.box_at_least` reaches under the covering component), and after generation `OCCLUDER_BAKED_IN` (the generated lower layer has the upper layer's shape cut out of it: it is generated again; this is a hard block, never shown to the user as acceptable).
+
+### The same drawing at two sizes (S3 and N8 together)
+
+Two controls that use the same drawing at two different sizes on purpose (the knob of a slider and the larger knob of a toggle) are two components with ONE master: the component with the largest placement owns the master (`generate`), the smaller one has `master: {"kind": "derived", "of": "<id of the larger>"}` and is not listed in any sheet. One image, one sprite, each component keeps one size. Do not merge the two sizes into the placements of one component (`COMPONENT_SIZE_MISMATCH`, `INSTANCE_SIZE_MISMATCH`) and do not derive the larger from the smaller (`DERIVED_LARGER_THAN_SOURCE`: a fixed sprite is never scaled up).
+
 <a id="vung-giu-cho"></a>
 ### Placeholders: drawn on the mockup, not exported (S5)
 
@@ -207,7 +224,7 @@ If `export next` returns `ask_question` about the image budget, ask the user exa
 
 Some blocks cannot be repaired by a new image: the generated element is clean, complete and large enough, but the plan describes it wrongly. The script recognises these, keeps the image, spends no attempt and no image of the budget, and returns `fix` with `write` (the plan draft), `problems` and `then` (`export plan --from ...`). Each entry of `problems` names one component:
 
-- `PLAN_BOX_ASPECT`: the box has other proportions than the sprite. With `because: "nineslice_declined"` the component was planned as a 9-slice and the user answered "Không dùng 9-slice": it is now built as one fixed sprite from the same image, and only then do the proportions of its box count; read `user_notes` first, the user may have said why. `suggest.fit` is the box with the sprite's proportions inside the old box (same centre; use it when the whole object is visible on the demo, the box was just measured loosely). `suggest.cover` is the size of the whole object when your box was only its visible part (another component covers the rest): use that size, place the box so the visible part matches the demo, and set `z` as described in "Objects that cover each other". Copy `export_size` from the option you take. Look at the demo to choose; do not pick by habit.
+- `PLAN_BOX_ASPECT`: the box has other proportions than the sprite. With `because: "nineslice_declined"` the component was planned as a 9-slice and the user answered "Không dùng 9-slice": it is now built as one fixed sprite from the same image, and only then do the proportions of its box count; read `user_notes` first, the user may have said why. `suggest.fit` is the box with the sprite's proportions inside the old box (use it when the whole object is visible on the demo, the box was just measured loosely). Each proposed box says how it was anchored (`anchor`: the centre, or the side of the old box that is kept), chosen by measuring on the demo which position matches best (`anchor_scores`), and `off_px`, how far each side moved: a sprite with other proportions cannot keep both opposite sides of the old box, so check the proposal against the demo and move it if the other side matters more. `suggest.cover` is the size of the whole object when your box was only its visible part (another component covers the rest): use that size, place the box so the visible part matches the demo, and set `z` as described in "Objects that cover each other". Copy `export_size` from the option you take. Look at the demo to choose; do not pick by habit.
 - `PLAN_STRETCH_NOT_COMPACT`: the shape cannot be made compact along a stretch axis you planned (a notch, an ear, two plain zones). `suggest.axes` is the stretch to use instead: `""` means a fixed sprite (remove `nine_slice`, `export_size` from the largest placement, and take the box in `suggest.fit` when one is given); a single axis means that axis still stretches. When `suggest.axes` is null the placements really need the stretch: split the component by size or by part.
 
 Change only the components named, keep every other entry and every component id as it is (a renamed component is a new one and would need a new image; when two components must merge, keep one of the two ids). Hand the draft in with `then`. The user approves the changed plan again; the page says how many images exist and that none is added. Then the script cuts the sprites again from the images it already has.
@@ -273,22 +290,35 @@ Only when you compare the sprite with the demo and the IMAGE drew the wrong thin
 | `KEY_SPILL` | key colour is left on the visible edge of the sprite (a shadow or glow drawn onto the background) | no shadow or glow falling on the background colour |
 | `NINESLICE_NO_UNIFORM_BAND`, `NOT_COMPACT_STRETCH` | no plain stretch band in the middle | a plain middle: no pattern, ornament or gradient along the stretch axis |
 | `TRUNCATED_BY_MASK`, `PARTIAL_NAME` | the element was drawn cut by a screen edge or mask | the complete element |
-| `NEAR_DUPLICATE_NO_MASTER`, `PER_SCREEN_COPY`, `DUPLICATE_RESOURCE` | two sprites are the same thing (`fix` with `write`) | merge them into one component in the draft and hand the plan in again |
+| `NEAR_DUPLICATE_NO_MASTER`, `PER_SCREEN_COPY`, `DUPLICATE_RESOURCE` | two sprites are the same thing (`fix` with `write`) | same size: merge them into one component in the draft; two sizes on purpose: keep both, the smaller one `derived` of the larger ([two sizes](sprite.md#lop-de-nhau)); hand the plan in again |
+| `OCCLUDER_BAKED_IN` | the element lies under another component and was drawn with that component's shape cut out of it (a notch, a transparent hole) | the WHOLE element as if nothing covered it: complete outline, the hidden area filled with its own material ([layers](sprite.md#lop-de-nhau)) |
 
 ### Re-assembled screens (`export assemble`)
 
 | Code | Cause | Repair |
 |---|---|---|
-| `REGION_CONTENT_MISSING`, `REGION_CONTENT_ADDED`, `REGION_MISALIGNED`, `REGION_BLOCKED` | the sprite differs clearly from the approved screen at its place (shape, colours, details, or it sits shifted inside its box) | the component goes back to `generate`: match the crop, same proportions, nothing missing, nothing extra |
+| `CUT_EDGE`, `SPRITE_EMPTY` | on the assembled screen the sprite shows a straight cut the demo does not have, or shows (almost) nothing | hard block: the component goes back to `generate` |
+| `REGION_CONTENT_MISSING`, `REGION_CONTENT_ADDED`, `REGION_MISALIGNED`, `REGION_BLOCKED` | a sprite that was NOT generated (cut from the demo, reused) differs clearly from the approved screen at its place | the component goes back to `generate`: match the crop, same proportions, nothing missing, nothing extra |
+| `REGION_SHOWN_TO_USER` | a GENERATED sprite is clean but differs from the demo in its drawing or sits a little off (the same three codes, listed in `shown`) | nothing: not blocked, not generated again; the user sees it on the sprite review page, see [shown to the user](sprite.md#dua-ban-xem) |
 | `REGION_SIZE_MISMATCH`, `SPRITE_MISSING` | the screen cannot be assembled as planned (`fix` with `write`) | correct the plan entries named in `problems` and hand the plan in again |
 | `PLAN_BOX_MISALIGNED` | the sprite is right but its box in the plan is off by the same offset everywhere (`shift_px`); no image is spent on it | move the box in the draft by `shift_px` and hand the plan in again |
 | `BACKDROP_PARENT_MISSING`, `BACKDROP_PARENT_MISMATCH`, `BACKDROP_DIM_MISMATCH`, `BACKDROP_BLURRED` | the popup's backdrop is not its parent screen dimmed the standard way | check `parent_layout` in the plan; if the target itself was made differently, report it to the user |
 | `REGION_NEEDS_REVIEW` | a small measured difference | not yours: the user sees these components on the sprite review page |
 
+<a id="dua-ban-xem"></a>
+### Shown to the user: clean, generated, different from the demo (M8)
+
+The user decided: a generated sprite that is cut cleanly and only differs from the demo in its drawing, or sits a little off, is good enough to be SHOWN. `export assemble` does not block it and asks for no new image; its answer lists such components per screen under `shown` with the reason in plain Vietnamese. On the sprite review page each of them is an item "ĐƯA BẠN XEM" with the demo crop next to the assembled crop. Tell the user how many there are; do not call them approved.
+
+When the user refuses one, `export next` returns `fix` at stage `sprite_review` with code `SHOWN_COMPONENT_REFUSED_BY_USER`, the user's words in `user_notes` and the measured reasons in `shown`. Do what the note says, component by component: a note about place, size or layer order means editing that component's box (or `z`) in the draft named in `write` and handing it in with `plan_then` (no image is spent); a note that asks for a new drawing means the `then` command (`export redo --component <id> --note "<the user's words>"`, one attempt and one image). If the note does not say which, ask the user.
+
+Structural errors are never shown this way: a square or dirty cut, an opaque background, a straight cut edge, an empty sprite, a lower layer with the upper layer's shape cut out of it are blocked and made again.
+
 ### Reviews, budget, delivery
 
 | Code | Meaning | What you do |
 |---|---|---|
+| `SHOWN_COMPONENT_REFUSED_BY_USER` | the user refused a component that was shown as "clean but different from the demo" | follow the note: plan edit (`plan_then`) or `export redo`, see [shown to the user](sprite.md#dua-ban-xem) |
 | `SPRITES_REJECTED_BY_USER`, `REJECTED_BY_USER` | the user refused sprites on the review page | from `user_notes` decide which components the user means, then `export redo --component <id> --note "<the user's words>"`; ask when it is unclear |
 | `NINESLICE_NOT_APPROVED` | a 9-slice the user has not approved, or refused | follow `export next`: it reopens the review or rebuilds the sprite as fixed |
 | `user_notes` on any action | the user typed a note when refusing on a review page (9-slice, sprites); it stays on every action while it applies | do what the note says before the action's own proposal; a note that changes the plan is applied in the draft (`plan_write`) and handed in with `plan_then` |

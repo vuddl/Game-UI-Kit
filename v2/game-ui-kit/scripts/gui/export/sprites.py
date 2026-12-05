@@ -150,6 +150,29 @@ def probe(kit: paths.Kit, cid: str, comp: dict, axes: str, master: dict, master_
     return {"codes": codes, "info": info, "measured": gates_[T.SIZE_GATE].get("measured") or {}}
 
 
+LAYER_GATE = "sprite.layer_whole"
+
+
+def layer_facts(kit: paths.Kit, plan: dict, cid: str, index: dict) -> dict | None:
+    """Facts of sprite.layer_whole for one component: its box and the components the plan draws above
+    it there (box, master file when one exists). None when nothing covers it."""
+    from ..gates import _plan_layers as PLY
+
+    cov = PLY.covering(plan, cid, P.load().effective_params("data.component_plan").params)
+    if not cov:
+        return None
+    first = max(cov, key=lambda p: p["below_box"][2] * p["below_box"][3])
+    occluders = []
+    for p in cov:
+        if p["below"] != first["below"] or p["layout"] != first["layout"]:
+            continue
+        src = specs.source_of(plan, p["above_component"])
+        mask = index.get(src, {}).get("path")
+        occluders.append({"component": p["above_component"], "box": [float(v) for v in p["above_box"]],
+                          "mask": str(kit.path(mask)) if mask and kit.path(mask).is_file() else None})
+    return {"box": [float(v) for v in first["below_box"]], "occluders": occluders}
+
+
 def placement_facts(comp: dict) -> dict:
     """What the size of a sprite depends on in the plan: a changed box rebuilds the sprite (from the same master)."""
     smallest, biggest = specs.placement_sizes(comp)
@@ -185,8 +208,11 @@ def _set_gates(kit: paths.Kit, files: dict[str, str], sources: dict) -> tuple[di
                      for p in r.details.get("near_pairs") or []]
             plan_level.append({"gate": r.gate, "codes": r.codes, "near_pairs": pairs,
                                "per_screen": r.details.get("per_screen") or {},
-                               "fix": "Hai sprite gần trùng phải dùng chung MỘT master: gộp thành một component "
-                                      "layer base trong plan (drafts/plan.json) rồi nộp lại bằng `export plan`."})
+                               "fix": "Hai sprite gần trùng phải dùng chung MỘT master. Cùng cỡ: gộp thành một component "
+                                      "layer base trong plan (drafts/plan.json). Cùng hình nhưng HAI CỠ có chủ ý (núm "
+                                      "thanh trượt và núm nút gạt): giữ hai component, component có chỗ đặt lớn nhất "
+                                      "giữ master, component nhỏ hơn ghi master {\"kind\": \"derived\", \"of\": \"<id lớn "
+                                      "hơn>\"} và bỏ khỏi sheet. Rồi nộp lại bằng `export plan`."})
     r = run_gate("sprite.unrequested_states", {"kind": "kit", "path": kit.root},
                  facts=facts["sprite.unrequested_states"])
     results[r.gate] = r.summary()
@@ -309,6 +335,23 @@ def run(kit: paths.Kit) -> dict:
                                  "verdict": "block" if codes else "pass"}
         if codes:
             failed[cid] = codes
+    # M9 (user 05/12): a component the plan draws UNDER another one is whole. Measured on its master
+    # (the whole cut-out) at its box, against the shape of every component above it.
+    for cid, comp in comps.items():
+        if specs.element_key(cid, comp) not in manifest["elements"] or cid in failed or cid not in index \
+                or cid not in qa["components"]:
+            continue
+        facts = layer_facts(kit, plan, cid, index)
+        if not facts:
+            continue
+        r = run_gate(LAYER_GATE, {"kind": "png", "path": kit.path(index[cid]["path"])}, facts=facts)
+        qa["components"][cid].setdefault("gates", {})[LAYER_GATE] = {
+            "ok": r.ok, "codes": list(r.codes), "baked_by": r.details.get("baked_by") or [],
+            "above": [o["component"] for o in facts["occluders"]]}
+        if not r.ok:
+            failed[cid] = list(r.codes)
+            qa["components"][cid]["codes"] = list(r.codes)
+            qa["components"][cid]["verdict"] = "block"
     live = {cid: specs.element_file(cid, comps[cid]) for cid in comps
             if specs.element_key(cid, comps[cid]) in manifest["elements"] and cid not in failed}
     # A clean sprite that only the plan blocks belongs to the set too: a near duplicate of it is found
@@ -330,7 +373,8 @@ def run(kit: paths.Kit) -> dict:
     plan_fix: dict[str, dict] = {}
     for cid in list(failed):
         problem = T.plan_problem(cid, comps[cid], effective_axes(cid, comps[cid], records), failed[cid],
-                                 (seen.get(cid) or {}).get("info"), (seen.get(cid) or {}).get("measured"))
+                                 (seen.get(cid) or {}).get("info"), (seen.get(cid) or {}).get("measured"),
+                                 T.demo_look(kit, plan, cid))
         if problem:
             plan_fix[cid] = problem
             qa["components"][cid]["plan_fix"] = problem["codes"]

@@ -185,8 +185,13 @@ def test_a_clean_sprite_in_a_wrong_box_is_a_plan_fix_and_its_image_is_kept(kit, 
     assert action["read"][0] == "references/sprite.md#sua-plan-khi-sprite-sach" and action["budget"]["used"] == 1
     problem = action["problems"][0]
     assert problem["component"] == "icon_close" and problem["sprite"]["master_size"] == [120, 120]
-    assert problem["suggest"]["fit"]["boxes"][0] == {"placement": 0, "layout": layout, "box_now": [96, 80, 48, 40],
-                                                     "box": [100, 80, 40, 40]}
+    # revision (user 05/12, real run: "same centre" put a popup 17 px off): the proposal also says how the
+    # box was anchored, measured on the demo. Here the centre matches best, so the box is the same as before
+    fit = problem["suggest"]["fit"]["boxes"][0]
+    assert {k: fit[k] for k in ("placement", "layout", "box_now", "box")} == {
+        "placement": 0, "layout": layout, "box_now": [96, 80, 48, 40], "box": [100, 80, 40, 40]}
+    assert fit["anchor"] == "center" and set(fit["anchor_scores"]) == {"left", "center", "right"}
+    assert fit["off_px"] == {"left": 4, "top": 0, "right": -4, "bottom": 0}
     assert next_(kit)[0]["action"] == "fix" and M.counted(_state(kit)) == 1    # asked again: the same, nothing spent
     payload, code = run("export", "add-image", "--request", "s1_1__a2__icon_close", "--file", tmp_path / "sheet.png", *k)
     assert code != 0 and payload["code"] in ("REQUEST_NOT_OPEN", "STAGE_NOT_CURRENT")       # no new image is wanted

@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from _export_helpers import review_in_process, run, write_draft
-from _sprite_helpers import K, next_, start
+from _sprite_helpers import K, made_whole, next_, start
 
 from gui.export import masters as M
 from gui.export import triage as T
@@ -45,10 +45,26 @@ def _argv(line: str) -> list[str]:
     return rest
 
 
-def stuck_kit(kit) -> dict:
-    """The kit at the moment the real run stopped. -> the fixture document."""
-    fx = json.loads((FIX / "fixture.json").read_text(encoding="utf-8"))
+LAYER_Z = ("art_spray", "art_brush", "art_sponge", "panel_title", "art_cloth")     # bottom to top, as on the demo
+
+
+def trial_plan() -> dict:
+    """The plan Codex wrote. Revision (M9, user 05/12): the plan gate now wants `z` on a component that
+    partly covers another one (LAYER_ORDER_MISSING: this very plan drew three cleaning tools above the
+    title plaque they sit behind), so the order the demo shows is written here; nothing else changes."""
     plan = json.loads((FIX / "plan.json").read_text(encoding="utf-8"))
+    for z, cid in enumerate(LAYER_Z):
+        plan["components"][cid]["placements"][0]["z"] = z
+    return plan
+
+
+def stuck_kit(kit, whole_popup: bool = False) -> dict:
+    """The kit at the moment the real run stopped. -> the fixture document.
+    `whole_popup`: the popup master as it SHOULD have been generated (M9: a complete outline, the area
+    behind the title filled), for the tests that follow the run past the sprite gates; the real master
+    has the title's shape cut out of it and is blocked there (OCCLUDER_BAKED_IN)."""
+    fx = json.loads((FIX / "fixture.json").read_text(encoding="utf-8"))
+    plan = trial_plan()
     images = {"pause.png": (TARGETS / "pause.png").read_bytes(), "kitchen.png": (TARGETS / "kitchen.png").read_bytes()}
     action = start(kit, images, lambda layouts: plan, reserve=fx["budget"]["retry_reserve"])
     assert action["action"] == "generate" and action["budget"]["approved_max"] == fx["budget"]["approved_max"]
@@ -59,6 +75,15 @@ def stuck_kit(kit) -> dict:
         index = kit.read_json(paths.MASTERS)
         for cid, row in fx["masters_index"].items():
             data = (FIX / "masters" / f"{cid}.png").read_bytes()
+            if whole_popup and cid == "panel_popup":
+                import io as _io
+
+                from PIL import Image
+
+                buf = _io.BytesIO()
+                made_whole(Image.open(_io.BytesIO(data))).save(buf, "PNG")
+                data = buf.getvalue()
+                row = {**row, "sha256": __import__("hashlib").sha256(data).hexdigest()}
             tx.write_bytes(row["path"], data)
             index["components"][cid] = row
         tx.write_json(paths.MASTERS, index)
@@ -77,7 +102,7 @@ def stuck_kit(kit) -> dict:
     return fx
 
 
-def test_the_stopped_run_goes_on_with_a_plan_fix_and_no_new_image(kit, tmp_path, monkeypatch):
+def test_the_stopped_run_goes_on_with_a_plan_fix_and_only_the_cut_out_popup_is_drawn_again(kit, tmp_path, monkeypatch):
     k = K(kit)
     fx = stuck_kit(kit)
     units = store.load(kit)["runs"]["export"]["units"]
@@ -117,7 +142,7 @@ def test_the_stopped_run_goes_on_with_a_plan_fix_and_no_new_image(kit, tmp_path,
     # the model corrects the draft as the action says: the cleaning tools cover each other on the demo
     # (the box was the visible part): the whole object, behind what covers it; the thumb is a circle;
     # the popup has a notch, so it is one fixed sprite
-    draft = json.loads((FIX / "plan.json").read_text(encoding="utf-8"))
+    draft = trial_plan()
     comps = draft["components"]
     for cid in ("art_spray", "art_sponge", "art_cloth"):
         cover = problems[cid]["suggest"]["cover"]
@@ -146,44 +171,46 @@ def test_the_stopped_run_goes_on_with_a_plan_fix_and_no_new_image(kit, tmp_path,
     overview = spec["items"][0]["text"]
     assert "đã gen 12 ảnh" in overview and "cần gen thêm: 0 ảnh" in overview
 
-    # every sprite is built from the masters the kit already has. The slider thumb passes now, and is
-    # seen next to the toggle thumb for the first time: the same blue knob (S3, a plan matter too)
+    # every sprite is built from the masters the kit already has; not one of the five is generated again for
+    # the reasons the run asked five images for. Revision (M9, user 05/12, after seeing the popup of this
+    # very run): the generated popup has the title plaque's shape CUT OUT of its top edge. That is "không
+    # dựng lại đối tượng", a hard block: the popup alone goes back to `generate`, with the reason.
     action, code = next_(kit)
     assert (action["action"], action["stage"]) == ("run", "sprites"), action
     payload, code = run(*_argv(action["run"]), *k)
-    assert code == 2 and payload["code"] == "SPRITE_SET_BLOCKED", payload
-    assert set(FOCUS) <= set(payload["passed"]) and payload["blocked"] == {} and payload["plan_fix"] == {}
-    action, code = next_(kit)
-    assert (action["action"], action["codes"]) == ("fix", ["NEAR_DUPLICATE_NO_MASTER"]), action
-    assert action["problems"][0]["near_pairs"][0][:2] == ["slider_thumb", "toggle_thumb"]
-    toggle = comps.pop("toggle_thumb")                      # one component keeps its id and its image
-    comps["slider_thumb"]["placements"] += toggle["placements"]
-    comps["slider_thumb"]["export_size"] = toggle["export_size"]
-    draft["sheets"]["bars"]["components"].remove("toggle_thumb")
-    payload, code = run("export", "plan", "--from", write_draft(kit, draft), *k)
-    assert code == 0, payload
-    assert next_(kit)[0]["action"] == "ask_review"
-    review_in_process(kit, "plan_review", inputs={"Tổng quan": {"retry_reserve": fx["budget"]["retry_reserve"]}})
-    action, code = next_(kit)
-    assert (action["action"], action["stage"]) == ("run", "sprites"), action
-    payload, code = run(*_argv(action["run"]), *k)
-    assert code == 0, {x: payload.get(x) for x in ("code", "codes", "problems", "blocked", "plan_fix")}
-    assert len(payload["passed"]) == 21 and set(FOCUS) <= set(payload["passed"])
-    assert payload["built"] == ["slider_thumb"]             # only the component whose placements changed is cut again
-    assert "elements/bars/toggle_thumb.png" not in {e["file"] for e in kit.read_json(paths.MANIFEST)["elements"].values()}
-    assert not kit.path("elements/bars/toggle_thumb.png").exists()
-
-    # the run goes on to the user's 9-slice review; not one image more was asked for or counted
-    action, code = next_(kit)
-    assert (code, action["action"], action["stage"]) == (3, "ask_review", "nineslice_review"), action
+    assert code == 2 and payload["code"] == "SPRITES_BLOCKED" and payload["codes"] == ["OCCLUDER_BAKED_IN"], payload
+    assert list(payload["blocked"]) == ["panel_popup"] and payload["plan_fix"] == {}
+    assert set(FOCUS) - {"panel_popup"} <= set(payload["passed"]) and len(payload["passed"]) == 21
+    qa = kit.read_json(paths.SPRITE_QA)["components"]["panel_popup"]
+    assert qa["gates"]["sprite.layer_whole"]["baked_by"] == ["panel_title"] and qa["verdict"] == "block"
+    assert qa["gates"]["sprite.optimal_size"]["ok"]            # the box fix worked: only the cut-out is left
     run_ = kit.read_json(paths.STATE)["runs"]["export"]
-    assert M.counted(run_) == 12 and len(run_["image_gen"]["images"]) == 12
-    assert sorted(run_["image_gen"]["requests"]) == sorted(fx["image_gen"]["requests"])
-    assert M.budget(kit, run_)["used"] == 12 and M.open_requests(kit.read_json(paths.PLAN), run_["units"]) == []
-    for cid in FOCUS:
+    assert run_["units"]["panel_popup"]["status"] == "retry" and run_["units"]["panel_popup"]["attempts"][-1]["codes"] == [
+        "OCCLUDER_BAKED_IN"]
+    for cid in set(FOCUS) - {"panel_popup"}:
         unit = run_["units"][cid]
         assert unit["status"] == "passed" and len(unit["attempts"]) == 2 and "plan_fix" not in unit, (cid, unit)
     assert run_["units"]["art_spray"]["use"] == 1
+
+    # the budget is used up (12 of 12): ONE more image needs the user's word (Q3), nothing is generated before
+    asked, code = next_(kit)
+    assert (code, asked["action"], asked["stage"]) == (3, "ask_question", "masters"), asked
+    assert [r["components"] for r in asked["waiting_requests"]] == [["panel_popup"]] and "thiếu 1 ảnh" in asked["question"]["text"]
+    assert M.counted(kit.read_json(paths.STATE)["runs"]["export"]) == 12
+    payload, code = run("question", "answer", "--id", asked["question"]["id"], "--value", "allow", "--evidence",
+                        "cho gen thêm 1 ảnh", *k)
+    assert code == 0, payload
+    action, code = next_(kit)
+    assert (code, action["action"], action["expect"]["names"]) == (4, "generate", ["panel_popup"]), action
+    line = next(x for x in action["prompt"].split(chr(10)) if "panel_popup:" in x)
+    assert "lies UNDER art_spray, art_sponge, panel_title, art_cloth: draw it WHOLE, as if nothing covered it" in line
+    assert "no notch, no cut-out, no transparent hole" in line and "Fix from the last attempt: draw the WHOLE element" in line
+    # measured on the demo: the blue around the title plaque is the popup's own rim
+    assert "The band that shows around panel_title (colour #2" in line and "keep that area solid" in line
+    request = json.loads(Path(action["request_file"]).read_text(encoding="utf-8"))
+    under = {c["component"]: c["around"] for c in request["expect"]["cells"]["panel_popup"]["covered_by"]}
+    assert under == {"art_spray": "unknown", "art_sponge": "unknown", "panel_title": "below", "art_cloth": "unknown"}
+    assert action["budget"]["used"] == 13 and action["budget"]["extra_granted"] == 1
     for name in store.FLOW_GATES:
         r = run_gate(name, {"kind": "kit", "path": kit.root})
         assert r.ok, (name, r.codes, r.details)
@@ -197,13 +224,14 @@ AD_BOX = [90, 40, 900, 750]
 
 
 def _to_nineslice_review(kit) -> dict:
-    """The stopped run brought to the 9-slice review the way the first test does it. -> the draft in force."""
+    """The stopped run brought to the 9-slice review, had the popup been generated WHOLE (M9; the real
+    one is blocked at the sprite gates, first test). -> the draft in force."""
     k = K(kit)
-    fx = stuck_kit(kit)
+    fx = stuck_kit(kit, whole_popup=True)
     action, code = next_(kit)
     assert (code, action["action"], action["stage"]) == (2, "fix", "plan"), action
     problems = {p["component"]: p for p in action["problems"]}
-    draft = json.loads((FIX / "plan.json").read_text(encoding="utf-8"))
+    draft = trial_plan()
     comps = draft["components"]
     for cid in ("art_spray", "art_sponge", "art_cloth"):
         cover = problems[cid]["suggest"]["cover"]
@@ -212,17 +240,22 @@ def _to_nineslice_review(kit) -> dict:
         comps[cid]["export_size"] = cover["export_size"]
     for z, cid in enumerate(("art_spray", "art_brush", "art_sponge", "panel_title", "art_cloth")):
         comps[cid]["placements"][0]["z"] = z
-    popup = problems["panel_popup"]["suggest"]
-    comps["panel_popup"]["stretchable"] = {"axes": popup["axes"], "reason": ""}
-    comps["panel_popup"].pop("nine_slice", None)
-    comps["panel_popup"]["placements"][0]["box"] = popup["fit"]["boxes"][0]["box"]
-    comps["panel_popup"]["export_size"] = popup["fit"]["export_size"]
-    toggle = comps.pop("toggle_thumb")                        # the two blue knobs are one component (S3)
+    popup = problems["panel_popup"]["suggest"]              # the whole popup has a tab in its top side: the script
+    comps["panel_popup"]["stretchable"] = {"axes": popup["axes"] or "", "reason": "co theo nội dung" if popup["axes"] else ""}
+    if not popup["axes"]:                                   # measured which axes can stretch (nothing is assumed)
+        comps["panel_popup"].pop("nine_slice", None)
+    if popup.get("fit"):
+        comps["panel_popup"]["placements"][0]["box"] = popup["fit"]["boxes"][0]["box"]
+        comps["panel_popup"]["export_size"] = popup["fit"]["export_size"]
+    # the two blue knobs are ONE drawing at two sizes (108 and 120 px). N3: one master; N8: the placements of
+    # one component share one size. So: two components, the larger one owns the master, the smaller one is
+    # derived of it (merging the placements into one component is COMPONENT_SIZE_MISMATCH at assemble)
     comps["slider_thumb"]["placements"] = [
         {**p, "box": b["box"]} for p, b in zip(comps["slider_thumb"]["placements"],
-                                               problems["slider_thumb"]["suggest"]["fit"]["boxes"])] + toggle["placements"]
-    comps["slider_thumb"]["export_size"] = toggle["export_size"]
-    draft["sheets"]["bars"]["components"].remove("toggle_thumb")
+                                               problems["slider_thumb"]["suggest"]["fit"]["boxes"])]
+    comps["slider_thumb"]["export_size"] = problems["slider_thumb"]["suggest"]["fit"]["export_size"]
+    comps["slider_thumb"]["master"] = {"kind": "derived", "of": "toggle_thumb"}
+    draft["sheets"]["bars"]["components"].remove("slider_thumb")
     payload, code = run("export", "plan", "--from", write_draft(kit, draft), *k)
     assert code == 0, payload
     assert next_(kit)[0]["action"] == "ask_review"
@@ -322,3 +355,65 @@ def test_the_ad_slot_is_a_placeholder_and_the_users_note_reaches_the_model(kit):
                                        "note": "MREC 300 x 250 dp"}]
     assert AD not in {i["component"] for i in layout["items"]}
     assert not [t for t in layout["texts"] if t["text"] in ("MREC AD", "300 x 250 dp")]
+
+
+# ------------------------------- M8: the assembled screen no longer blocks clean generated sprites (05/12)
+
+def test_assemble_shows_the_clean_generated_components_to_the_user_and_spends_nothing(kit, tmp_path):
+    """Where the real run stopped the second time: `export assemble` blocked ten clean generated
+    components for differing from the demo (ASSEMBLE_BLOCKED, back to K8 with the budget used up). The
+    user looked at the two screens side by side and decided "đủ giống, đưa tôi xem" (M8). From the
+    state after the plan and the 9-slices are approved: nothing is blocked for its drawing, no image is
+    asked for, the budget does not move, and the sprite review page shows each such component with the
+    demo crop, the assembled crop and the reason in plain words."""
+    k = K(kit)
+    _to_nineslice_review(kit)
+    review_in_process(kit, "nineslice_review")
+    action, code = next_(kit)
+    assert (code, action["action"], action["stage"]) == (0, "run", "assemble"), action
+    before = kit.read_json(paths.STATE)["runs"]["export"]
+    payload, code = run(*_argv(action["run"]), *k)
+    assert code == 0, {x: payload.get(x) for x in ("code", "codes", "blocked", "problems")}      # not ASSEMBLE_BLOCKED
+    row = payload["layouts"]["pause__v1"]
+    assert row["blocked"] == [] and payload["not_delivered"] == []
+    # the components the real run blocked for their drawing or their place are shown, each with its reason
+    shown = row["shown"]
+    assert {"art_brush", "art_cloth", "art_sponge", "art_spray", "btn_close", "btn_resume", "divider", "panel_title",
+            "toggle_track"} <= set(shown) <= set(row["needs_review"])
+    assert all(lines and all(": " in x and ("vẽ lại khác nét" in x or "lệch vị trí" in x) for x in lines)
+               for lines in shown.values())
+    assert "lệch vị trí khoảng" in shown["art_cloth"][0] and "độ giống" in shown["art_cloth"][0]
+    report = kit.read_json(paths.ASSEMBLE_REPORT, "gui.assemble/2")
+    assert not [c for c, v in report["components"].items() if v["verdict"] == "block"]
+    codes = {g["gate"]: g["codes"] for g in report["layouts"]["pause__v1"]["gates"]}
+    assert codes["composite.region_fidelity"] == [] and codes["composite.popup_backdrop"] == []
+    # N3 with N8: the two blue knobs are two components on one master; no COMPONENT_SIZE_MISMATCH
+    assert all(g["ok"] for g in report["layouts"]["pause__v1"]["gates"])
+    layout = kit.read_json(f"{paths.MOCKUPS_DIR}/pause__v1.json")
+    knobs = {i["name"]: (i["element"], i["w"]) for i in layout["items"] if "thumb" in i["name"]}
+    assert knobs == {"slider_thumb#1": ("bars/toggle_thumb", 108.0), "slider_thumb#2": ("bars/toggle_thumb", 108.0),
+                     "toggle_thumb": ("bars/toggle_thumb", 120.0)}
+    # nothing was spent: the budget, the image book, the attempts of every unit are what they were
+    after = kit.read_json(paths.STATE)["runs"]["export"]
+    assert M.budget(kit, after) == M.budget(kit, before) and M.counted(after) == 12
+    assert sorted(after["image_gen"]["requests"]) == sorted(before["image_gen"]["requests"])
+    assert M.open_requests(kit.read_json(paths.PLAN), after["units"]) == []
+    assert {c: (u["status"], len(u["attempts"])) for c, u in after["units"].items()} == {
+        c: (u["status"], len(u["attempts"])) for c, u in before["units"].items()}
+
+    # the run goes on to the user's sprite review; the page shows every such component side by side with the demo
+    action, code = next_(kit)
+    assert (code, action["action"], action["stage"]) == (3, "ask_review", "sprite_review"), action
+    assert set(shown) <= set(action["needs_review"]["pause__v1"]) and "ask wait" in action["then"]
+    spec, _ = review_in_process(kit, "sprite_review")
+    pages = {i["title"]: i for i in spec["items"]}
+    for cid, lines in shown.items():
+        item = pages[f"ĐƯA BẠN XEM — {cid} trên màn pause"]
+        assert [im["label"] for im in item["images"]] == [f"Demo đã duyệt — vùng {cid}", f"Bản ghép từ sprite gen lại — vùng {cid}"]
+        assert lines[0] in item["text"] and "cắt sạch" in item["verdict"] and "bạn quyết" in item["verdict"]
+    assert "icon_music trên màn pause" in pages and not pages["icon_music trên màn pause"]["title"].startswith("ĐƯA")
+    after = kit.read_json(paths.STATE)["runs"]["export"]
+    assert M.counted(after) == 12 and M.open_requests(kit.read_json(paths.PLAN), after["units"]) == []
+    for name in store.FLOW_GATES:
+        r = run_gate(name, {"kind": "kit", "path": kit.root})
+        assert r.ok, (name, r.codes, r.details)

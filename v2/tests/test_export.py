@@ -138,7 +138,10 @@ def test_next_walks_from_begin_to_plan_review(kit):
     assert spec["title"] == "Duyệt kế hoạch sản xuất sprite" and len(spec["items"]) == 2
     assert "Số ảnh sẽ gen: 2" in spec["items"][0]["text"] and "btn_green" in spec["items"][1]["text"]
     roles = [im["role"] for im in spec["items"][1]["images"]]
-    assert roles[0] == "demo" and roles.count("build") == 1 + 7        # the demo, the overview, one crop per component
+    # the demo, the overview, one crop per component; revision (M9, user 05/12): plus the picture of
+    # the layers that cover each other (the thumb over the track and the fill of the bar)
+    assert roles[0] == "demo" and roles.count("build") == 1 + 1 + 7
+    assert "Các lớp đè nhau" in spec["items"][1]["text"] and "DƯỚI bar_track" in spec["items"][1]["text"]
     payload, code = run("export", "next", *k)
     assert (code, payload["action"], payload["stage"]) == (2, "fix", "plan")
     assert payload["codes"] == ["PLAN_REJECTED_BY_USER"] and payload["user_notes"] == [f"{L}: thiếu icon tim ở góc trái"]

@@ -14,10 +14,19 @@ The layout lists it (`placeholders`), composite.region_fidelity leaves its box o
 the flat ground is not sampled from it, and the report lists it per screen. Drawing a labelled box
 was not chosen: its straight edges and its label would be content the demo does not have there.
 
-One verdict per component, every check together: `block` (a cut edge, missing
-or added content, below the floor) is never shown to the user as "please
-look" — the component goes back to masters (K8); `review` is listed for the
-sprite review page; `pass`.
+One verdict per component, every check together: `block` (a cut edge, an empty
+sprite; for a master that was not generated also missing or added content and
+a score below the floor) is never shown to the user as "please look" — the
+component goes back to masters (K8); `review` is listed for the sprite review
+page; `pass`.
+
+M8 (user, 05/12/2026, after the real AS94 Pause run, "đủ giống, đưa tôi xem"):
+a component whose master was GENERATED, cut cleanly (it passed every sprite
+gate, or it would not be here) and that differs from the demo only in its
+drawing or its place is not blocked and not generated again: the gate returns
+`review` with REGION_SHOWN_TO_USER, the report lists it under `shown` with the
+reason in plain words, and the sprite review page shows the demo crop next to
+the assembled crop. No K8 attempt, no image. What the user answers decides.
 A screen with a component that K8 stopped is not assembled and not delivered
 (Đ6); it is listed with the reason.
 """
@@ -39,7 +48,7 @@ from . import masters as M
 from . import plan as PL
 
 WORK = "export/work/assemble"
-_REGION_CODES = ("CUT_EDGE", "REGION_CONTENT_MISSING", "REGION_CONTENT_ADDED", "REGION_MISALIGNED")
+_REGION_CODES = ("CUT_EDGE", "SPRITE_EMPTY", "REGION_CONTENT_MISSING", "REGION_CONTENT_ADDED", "REGION_MISALIGNED")
 
 
 def deliverable(plan: dict, units: dict) -> tuple[list[str], list[dict]]:
@@ -111,6 +120,60 @@ def _box_shift(regs: dict, measures: dict, codes: list[str]) -> list[int] | None
     if len(shifts) != 1 or shifts == {(0, 0)}:
         return None
     return list(next(iter(shifts)))
+
+
+_SHOWN = ("REGION_MISALIGNED", "REGION_CONTENT_MISSING", "REGION_CONTENT_ADDED")
+
+
+def shown_reasons(regs: dict, measures: dict) -> list[str]:
+    """M8: why a clean regenerated component is shown to the user, in plain words, one line per region."""
+    out = []
+    for name, r in regs.items():
+        if "REGION_SHOWN_TO_USER" not in r["reasons"]:
+            continue
+        codes = [c for c in _SHOWN if any(x.startswith(c) for x in r["reasons"])]
+        m = measures.get(name) or {}
+        align = m.get("align") if isinstance(m.get("align"), (list, tuple)) and len(m.get("align")) >= 3 else None
+        parts = []
+        if "REGION_MISALIGNED" in codes and align:
+            dx, dy, scale = float(align[0]), float(align[1]), float(align[2])
+            off = int(round(max(abs(dx), abs(dy))))
+            parts.append(f"lệch vị trí khoảng {off} px so với demo (ngang {dx:+.0f}, dọc {dy:+.0f} px"
+                         + (f", cỡ lệch {abs(scale - 1) * 100:.1f}%" if scale != 1.0 else "") + ")")
+        elif "REGION_MISALIGNED" in codes:
+            parts.append("lệch vị trí so với demo")
+        if "REGION_CONTENT_MISSING" in codes:
+            parts.append("vẽ lại khác nét: ít chi tiết / đường nét hơn demo")
+        if "REGION_CONTENT_ADDED" in codes:
+            parts.append("vẽ lại khác nét: nhiều chi tiết / đường nét hơn demo")
+        if "REGION_MISALIGNED" in codes and "vẽ lại khác nét" not in " ".join(parts) and (r.get("ssim") or 1) < 0.8:
+            parts.append("vẽ lại khác nét")
+        score = f"độ giống {r['ssim']:.2f}" if r.get("ssim") is not None else ""
+        if r.get("delta_e") is not None:
+            score += f", lệch màu ΔE {r['delta_e']:.1f}"
+        out.append(f"{name}: " + "; ".join(parts or ["vẽ lại khác nét"]) + (f" ({score.strip(', ')})" if score else ""))
+    return out
+
+
+def empty_sprites(kit: paths.Kit, manifest: dict, keys: list[str]) -> dict[str, float]:
+    """{element key: share of visible pixels} of the sprites that show (almost) nothing: a component
+    that is absent from the assembled screen is a hard block, never "please look" (M8)."""
+    import numpy as np
+    from PIL import Image
+
+    pol = P.load()
+    alpha_min, share_min = int(pol.runner("assemble.visible_alpha_min")), float(pol.runner("assemble.min_visible_share"))
+    out = {}
+    for key in keys:
+        entry = manifest["elements"].get(key)
+        if entry is None or not kit.path(entry["file"]).is_file():
+            continue                                       # SPRITE_MISSING is reported by the render
+        with Image.open(kit.path(entry["file"])) as im:
+            a = np.asarray(im.convert("RGBA"))[..., 3]
+        share = float((a >= alpha_min).mean())
+        if share < share_min:
+            out[key] = round(share, 4)
+    return out
 
 
 def _codes_of(reasons: list[str]) -> list[str]:
@@ -193,6 +256,7 @@ def run(kit: paths.Kit) -> dict:
 
     problems: list[dict] = []                 # layout-level: the plan or a derived file is wrong, a retry cannot fix it
     comp_codes: dict[str, list[str]] = {}
+    empty = empty_sprites(kit, manifest, sorted({i["element"] for d in docs.values() for i in d["items"]}))
     for layout, doc in docs.items():
         target = plan["targets"][layout]
         lay_rel, ren_rel = f"{paths.MOCKUPS_DIR}/{layout}.json", f"{paths.MOCKUPS_DIR}/render/{layout}.png"
@@ -229,9 +293,14 @@ def run(kit: paths.Kit) -> dict:
             for name in names:
                 v = verdicts.get(name) or {"verdict": "pass", "reasons": []}
                 m = measures.get(name) or {}
-                regs[name] = {"verdict": v["verdict"], "reasons": v["reasons"], "ssim": m.get("ssim"),
-                              "delta_e": m.get("delta_e"), "box": m.get("box"),
+                regs[name] = {"verdict": v["verdict"], "reasons": list(v["reasons"]), "ssim": m.get("ssim"),
+                              "delta_e": m.get("delta_e"), "box": m.get("box"), "align": m.get("align"),
                               "measured": name in measures}
+                key = next(i["element"] for i in doc["items"] if i["name"] == name)
+                if key in empty:                           # nothing is drawn: absent, a hard block in every case
+                    regs[name]["verdict"] = "block"
+                    regs[name]["reasons"] = [f"SPRITE_EMPTY: sprite gần như trong suốt (phần nhìn thấy {empty[key]:.2%})"] \
+                        + [r for r in regs[name]["reasons"] if r != "REGION_SHOWN_TO_USER"]
                 row["regions"][name] = regs[name]
             reasons = [r for x in regs.values() for r in x["reasons"]]
             verdict = ("block" if any(x["verdict"] == "block" for x in regs.values())
@@ -245,8 +314,14 @@ def run(kit: paths.Kit) -> dict:
                 if not s.ok:
                     problems.append({"layout": layout, "gate": s.gate, "codes": s.codes, "component": cid,
                                      "mismatched": s.details.get("mismatched"),
-                                     "fix": "Các chỗ đặt của một component phải cùng kích thước: sửa box trong plan."})
-            row["components"][cid] = {"verdict": verdict, "reasons": reasons, "codes": codes, "regions": regs}
+                                     "fix": "Các chỗ đặt của một component phải cùng kích thước: sửa box trong plan. Nếu "
+                                            "đây là CÙNG một hình dùng ở hai cỡ có chủ ý (hai điều khiển khác nhau, ví dụ "
+                                            "núm thanh trượt và núm nút gạt): tách thành hai component, component có chỗ "
+                                            "đặt lớn nhất giữ master, component nhỏ hơn ghi master {\"kind\": \"derived\", "
+                                            "\"of\": \"<id lớn hơn>\"} (một master, mỗi component một cỡ)."})
+            shown = shown_reasons(regs, measures) if verdict == "review" else []
+            row["components"][cid] = {"verdict": verdict, "reasons": reasons, "codes": codes, "regions": regs,
+                                      **({"shown": shown} if shown else {})}
             src = specs.source_of(plan, cid)
             agg = report["components"].setdefault(src, {"verdict": "pass", "codes": [], "layouts": {}})
             agg["layouts"][layout] = {"verdict": verdict, "reasons": reasons,
@@ -267,8 +342,11 @@ def run(kit: paths.Kit) -> dict:
                 comp_codes[src] = agg["codes"]
             elif verdict == "review" and agg["verdict"] == "pass":
                 agg["verdict"] = "review"
+            if shown:
+                agg["layouts"][layout]["shown"] = shown
         row["blocked"] = sorted(c for c, v in row["components"].items() if v["verdict"] == "block")
         row["needs_review"] = sorted(c for c, v in row["components"].items() if v["verdict"] == "review")
+        row["shown"] = sorted(c for c, v in row["components"].items() if v.get("shown"))
 
     status: dict[str, str] = {}
 
@@ -277,6 +355,7 @@ def run(kit: paths.Kit) -> dict:
         us = M.units_of(r_)
         for cid, codes in comp_codes.items():
             status[cid] = retry.fail(us[cid], codes, "assemble")
+            us[cid]["attempts"][-1]["judged"] = M.JUDGED          # under the present rules: not measured again
         tx.write_json(paths.ASSEMBLE_REPORT, report)
         if comp_codes:
             machine.reopen(r_, "export", "masters", "component bị chặn khi ghép: " + ", ".join(sorted(comp_codes)))
@@ -284,6 +363,7 @@ def run(kit: paths.Kit) -> dict:
 
     store.update(kit, record, "export.assemble", "export")
     summary = {"layouts": {name: {"blocked": row["blocked"], "needs_review": row["needs_review"],
+                                  "shown": {c: row["components"][c]["shown"] for c in row["shown"]},
                                   "render": row["render"]["path"]} for name, row in report["layouts"].items()},
                "not_delivered": [{"layout": d["layout"], "reason": d["reason"]} for d in not_delivered],
                "report": paths.ASSEMBLE_REPORT}

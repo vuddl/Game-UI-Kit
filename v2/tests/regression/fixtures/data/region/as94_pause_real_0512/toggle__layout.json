@@ -1,0 +1,54 @@
+{
+ "schema": "gui.layout/2",
+ "layout": "pause__v1",
+ "screen": "pause",
+ "size": [
+  330,
+  170
+ ],
+ "items": [
+  {
+   "name": "toggle_track",
+   "component": "toggle_track",
+   "element": "bars/toggle_track",
+   "x": 30.0,
+   "y": 29.0,
+   "w": 264.0,
+   "h": 108.0,
+   "mode": "nine",
+   "role": "bar",
+   "z": 3,
+   "master_kind": "generate"
+  },
+  {
+   "name": "slider_thumb#3",
+   "component": "slider_thumb",
+   "element": "bars/slider_thumb",
+   "x": 180.0,
+   "y": 22.0,
+   "w": 120.0,
+   "h": 120.0,
+   "mode": "fit",
+   "role": "bar",
+   "z": 7,
+   "master_kind": "generate"
+  }
+ ],
+ "texts": [
+  {
+   "name": "text_3",
+   "text": "ON",
+   "box": [
+    70.0,
+    51.0,
+    88.0,
+    59.0
+   ],
+   "style": {
+    "color": "#008754",
+    "size": 56
+   },
+   "of": null
+  }
+ ]
+}

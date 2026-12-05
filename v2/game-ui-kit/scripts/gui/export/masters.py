@@ -67,6 +67,9 @@ _HINTS = {
     "TRUNCATED_BY_MASK": "draw the complete element, not a part cut by a screen edge",
     "KEY_CONFLICT": "the background colour must not appear in the elements: use exactly the background colour given above",
     "KEY_SPILL": "no shadow or glow of the element may fall on the background colour",
+    "OCCLUDER_BAKED_IN": "draw the WHOLE element as if nothing covered it: a complete, continuous outer outline, and "
+                         "the area that was hidden filled with the element's own material; no notch, no cut-out, no "
+                         "transparent hole and no dent in the shape of what covered it",
 }
 
 
@@ -363,6 +366,43 @@ def _describe(cid: str, comp: dict) -> str:
     return _DESCRIBE.get(role, role)
 
 
+def covered_note(plan: dict, cid: str, demo=None, place: dict | None = None) -> tuple[str, list[dict]]:
+    """M9 (user 05/12): what the prompt says for a component the plan draws UNDER other components, and
+    the list [{"component", "box_in_crop", "around"}] kept in the request. ("", []) when nothing covers
+    it. `demo` (PIL image of the placement's screen) lets the script say whether the band around the
+    covering component is this element's own rim (measured, gates/_plan_layers.around)."""
+    import numpy as np
+
+    from ..gates import _plan_layers as PLY
+
+    cov = PLY.covering(plan, cid, P.load().effective_params("data.component_plan").params)
+    if place is not None:
+        cov = [p for p in cov if p["layout"] == place["layout"] and p["below_box"] == [float(v) for v in place["box"]]]
+    rgb = np.asarray(demo) if demo is not None else None
+    rows, rims = [], []
+    for p in cov:
+        b, a = p["below_box"], p["above_box"]
+        ar = PLY.around(rgb, b, a) if rgb is not None else {"belongs_to": "unknown"}
+        if p["nested"] and ar.get("belongs_to") != "below":
+            continue                # an icon or a button simply inside a panel: the panel is drawn "empty inside" anyway
+        rows.append({"component": p["above_component"],
+                     "box_in_crop": [int(round(a[0] - b[0])), int(round(a[1] - b[1])), int(round(a[2])), int(round(a[3]))],
+                     "around": ar.get("belongs_to"), **({"rim": ar["rim"]} if ar.get("rim") else {})})
+        if ar.get("belongs_to") == "below":
+            rims.append(f"{p['above_component']} (colour {ar['rim']})")
+    if not rows:
+        return "", []
+    names = ", ".join(dict.fromkeys(r["component"] for r in rows))
+    text = (f" On the screen this element lies UNDER {names}: draw it WHOLE, as if nothing covered it. Its outer "
+            "outline is complete and continuous, and the area hidden behind what covers it is filled with the "
+            "element's own material; no notch, no cut-out, no transparent hole and no dent that follows the shape of "
+            f"what covers it. Do not draw {names}.")
+    if rims:
+        text += (" The band that shows around " + ", ".join(dict.fromkeys(rims)) + " on the screen is this element's own "
+                 "rim material: keep that area solid, in that colour; only the inner surface may dip there.")
+    return text, rows
+
+
 def _reference_board(crops: list, names: list[str]) -> bytes:
     """ONE image with every crop in a grid, each labelled "<n>. <component>" (docs note 2)."""
     import io as _io
@@ -427,12 +467,19 @@ def request_doc(kit: paths.Kit, run: dict, plan: dict, req: dict, units: dict) -
             _, largest = specs.placement_sizes(comp)
             cells[cid] = {"min_size": largest, "role": comp["role"], "parts": comp.get("parts"),
                           "stretchable": (comp.get("stretchable") or {}).get("axes", ""), "text": comp.get("text")}
+            whole, under = covered_note(plan, cid, demo, place)
+            if under:
+                cells[cid]["covered_by"] = under
+                crop_refs[-1]["note"] += ("; on the screen " + ", ".join(dict.fromkeys(u["component"] for u in under))
+                                          + " covers part of it: that part must be completed, not left out")
+            shape = comp.get("shape_note") if isinstance(comp.get("shape_note"), str) and comp["shape_note"].strip() else ""
             last = (units.get(cid) or {}).get("attempts") or []
             hint = "; ".join(dict.fromkeys(_HINTS[c] for c in (last[-1].get("codes") if last else []) or [] if c in _HINTS))
             note = (last[-1].get("note") if last else "") or ""
             who = "Why it is drawn again" if last and last[-1].get("stage") == "regen" else "The user asked"
             lines.append(f"{n}. {cid}: {_describe(cid, comp)}; at least {largest[0]}x{largest[1]} px, same shape and "
-                         f"proportions as its reference crop." + (f" Fix from the last attempt: {hint}." if hint else "")
+                         f"proportions as its reference crop." + whole + (f" Its whole shape: {shape.strip()}." if shape else "")
+                         + (f" Fix from the last attempt: {hint}." if hint else "")
                          + (f" {who}: {note}" if note else ""))
     finally:
         for im in opened.values():
@@ -826,7 +873,7 @@ def recover(kit: paths.Kit) -> list[dict]:
                     master = {"path": f"{paths.MASTERS_DIR}/{cid}.png", **meta}
                 got = SP.probe(kit, cid, comp, SP.effective_axes(cid, comp, records), master, file)
                 problem = T.plan_problem(cid, comp, SP.effective_axes(cid, comp, records), got["codes"], got["info"],
-                                         got["measured"]) if got["codes"] else None
+                                         got["measured"], T.demo_look(kit, plan, cid)) if got["codes"] else None
                 if got["codes"] and problem is None:
                     looked.setdefault(cid, []).append(att["n"])        # the image is to blame after all
                     continue
@@ -868,6 +915,53 @@ def recover(kit: paths.Kit) -> list[dict]:
         store.update(kit, mutate, "export.recover.checked", "export")
     return [{"component": cid, "attempt": f["attempt"], "codes": f["codes"], "recut": f["master"] is not None,
              "plan_fix": (f["problem"] or {}).get("codes") or []} for cid, f in found.items()]
+
+
+JUDGED = "M8"          # written on an attempt that `export assemble` blocked under the present rules
+
+
+def recheck_assemble(kit: paths.Kit) -> list[str]:
+    """Units an OLDER version of the skill sent back to `generate` from `export assemble` (real run AS94
+    05/12: ten clean generated components were blocked for differing from the demo, two of them for a
+    cut edge that was the stroke of a live label / the sprite's own displaced edge; the budget was used
+    up). The user's decision M8 and the corrected measure may judge them differently, so such a unit is
+    measured ONCE more before a new image is asked for: it goes back to `cut` with the master it has,
+    no attempt and no image is spent. An attempt `export assemble` blocks under the present rules
+    carries `judged` and is never taken again; neither is one that was rechecked. -> the components."""
+    run = store.load(kit)["runs"]["export"]
+    plan = kit.read_json(paths.PLAN, "gui.plan/2")
+    index = (kit.read_json_opt(paths.MASTERS) or {}).get("components") or {}
+    todo = []
+    for cid, comp in specs.sprite_components(plan).items():
+        unit = units_of(run).get(cid)
+        if not unit or unit.get("status") != "retry" or not unit.get("attempts"):
+            continue
+        att, master = unit["attempts"][-1], index.get(cid)
+        if att.get("stage") != "assemble" or att.get("judged") or att.get("recheck") \
+                or (comp.get("master") or {}).get("kind") != "generate":
+            continue
+        if not master or kit.sha(master["path"]) != master.get("sha256"):
+            continue
+        todo.append(cid)
+    if not todo:
+        return []
+
+    def mutate(tx: store.Tx) -> None:
+        r = tx.state["runs"]["export"]
+        for cid in todo:
+            unit = units_of(r)[cid]
+            att = unit["attempts"][-1]
+            att["recheck"] = {"rule": JUDGED, "codes": list(att.get("codes") or []), "at": io.now()}
+            att["codes"], att["stage"] = [], None
+            n = index[cid].get("attempt")
+            if isinstance(n, int) and n != len(unit["attempts"]):
+                unit["use"] = n
+            unit["status"] = "cut"
+            unit.pop("stopped_because", None)
+        r["step"] = "đo lại ở bước ghép theo quyết định M8 (không gen lại): " + ", ".join(sorted(todo))
+
+    store.update(kit, mutate, "export.recheck_assemble", "export")
+    return todo
 
 
 def run_script_methods(kit: paths.Kit) -> list[dict]:

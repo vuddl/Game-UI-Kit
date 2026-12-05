@@ -1669,5 +1669,121 @@
       "CUT_EDGE"
     ],
     "evidence": "Đo 04/12: SSIM vùng 1.0, 4 cạnh thẳng của crop không có trong demo."
+  },
+  {
+    "id": "CMP-014",
+    "title": "Popup gen lại sạch nằm cao hơn demo 17 px: mép dưới của chính nó không phải CUT_EDGE; khác demo thì đưa người dùng xem (M8)",
+    "rules": [
+      "SX-102",
+      "M8"
+    ],
+    "origin": "Lượt thật $export2 AS94 Pause trong Codex 05/12/2026 (kit k_4493b60e, exp_20261205_01): crop nguyên pixel của bản ghép mockups/render/pause__v1.png và demo đã duyệt; nguồn và hộp cắt ghi ở fixtures/data/region/as94_pause_real_0512/sources.json",
+    "gate": "composite.region_fidelity",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/data/region/as94_pause_real_0512/popup_strip__render.png",
+        "fixtures/data/region/as94_pause_real_0512/popup_strip__demo.png"
+      ],
+      "sha256": [
+        "73db3976fd9c2b82ca6664bc2f5e381c0812d1fb0df8a08bd31c24e668a15ce0",
+        "242b721f8641ffe7ed732a2126bc65f0153c7bd7966039ae05fef7df48ceba57"
+      ],
+      "context": {
+        "layout": "fixtures/data/region/as94_pause_real_0512/popup_strip__layout.json"
+      }
+    },
+    "params": {},
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Đo 05/12: trước khi sửa, hai cạnh ngang của bản ghép ở y 1826 và 1854 (mép trong và mép ngoài viền xanh, dải x 380..620) bị báo CUT_EDGE vì demo có đúng hai cạnh đó thấp hơn 15..18 px, ngoài tầm tìm 16 px. Với cut_edge_side_ratio 0,04 × cao 802 px = 33 px: không còn CUT_EDGE. SSIM 0,7395 < 0,80 trên component master generate: verdict review, REGION_SHOWN_TO_USER (M8), gate đạt."
+  },
+  {
+    "id": "CMP-015",
+    "title": "Nét sổ chữ N của nhãn live \"ON\" (font thay thế) trên nút gạt không phải CUT_EDGE của sprite",
+    "rules": [
+      "SX-102",
+      "M8"
+    ],
+    "origin": "Lượt thật $export2 AS94 Pause trong Codex 05/12/2026 (kit k_4493b60e, exp_20261205_01): crop nguyên pixel của bản ghép mockups/render/pause__v1.png và demo đã duyệt; nguồn và hộp cắt ghi ở fixtures/data/region/as94_pause_real_0512/sources.json",
+    "gate": "composite.region_fidelity",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/data/region/as94_pause_real_0512/toggle__render.png",
+        "fixtures/data/region/as94_pause_real_0512/toggle__demo.png"
+      ],
+      "sha256": [
+        "8702b3bd784fc88674a91110e274b427927a18bbebd8e1176f6510860860a154",
+        "e68579753db7070f945dd80885c36630f508ff7b041eb6354a9ca84224b245a4"
+      ],
+      "context": {
+        "layout": "fixtures/data/region/as94_pause_real_0512/toggle__layout.json"
+      }
+    },
+    "params": {},
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Đo 05/12: cạnh dọc x 726 (trong crop: 126), y 1479..1510, dài 31 px nằm trọn trong box chữ live ON [670,1461,88,59]: ghi ở details.cut_edges_in_live_text, không chặn. toggle_track (generate) SSIM 0,7236: REGION_SHOWN_TO_USER."
+  },
+  {
+    "id": "CMP-016",
+    "title": "Đối chứng M8: cùng ảnh nhưng master KHÔNG phải ảnh gen (layout không ghi master_kind) thì dưới sàn vẫn chặn",
+    "rules": [
+      "SX-102",
+      "N6",
+      "M1"
+    ],
+    "origin": "Lượt thật $export2 AS94 Pause trong Codex 05/12/2026 (kit k_4493b60e, exp_20261205_01): crop nguyên pixel của bản ghép mockups/render/pause__v1.png và demo đã duyệt; nguồn và hộp cắt ghi ở fixtures/data/region/as94_pause_real_0512/sources.json",
+    "gate": "composite.region_fidelity",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/data/region/as94_pause_real_0512/popup_strip__render.png",
+        "fixtures/data/region/as94_pause_real_0512/popup_strip__demo.png"
+      ],
+      "sha256": [
+        "73db3976fd9c2b82ca6664bc2f5e381c0812d1fb0df8a08bd31c24e668a15ce0",
+        "242b721f8641ffe7ed732a2126bc65f0153c7bd7966039ae05fef7df48ceba57"
+      ],
+      "context": {
+        "layout": "fixtures/data/region/as94_pause_real_0512/popup_strip__layout_plain.json"
+      }
+    },
+    "params": {},
+    "expect": "fail",
+    "expect_codes": [
+      "REGION_CONTENT_MISSING"
+    ],
+    "evidence": "Đo 05/12: cùng cặp ảnh với CMP-014, item không có master_kind: SSIM 0,7395 < 0,80 -> REGION_CONTENT_MISSING, verdict block (N6/M1 giữ nguyên cho master cắt từ demo / dùng lại)."
+  },
+  {
+    "id": "CMP-017",
+    "title": "Đối chứng: cùng ảnh nút gạt nhưng layout không khai chữ live thì cạnh thẳng 31 px vẫn là CUT_EDGE",
+    "rules": [
+      "SX-102"
+    ],
+    "origin": "Lượt thật $export2 AS94 Pause trong Codex 05/12/2026 (kit k_4493b60e, exp_20261205_01): crop nguyên pixel của bản ghép mockups/render/pause__v1.png và demo đã duyệt; nguồn và hộp cắt ghi ở fixtures/data/region/as94_pause_real_0512/sources.json",
+    "gate": "composite.region_fidelity",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/data/region/as94_pause_real_0512/toggle__render.png",
+        "fixtures/data/region/as94_pause_real_0512/toggle__demo.png"
+      ],
+      "sha256": [
+        "8702b3bd784fc88674a91110e274b427927a18bbebd8e1176f6510860860a154",
+        "e68579753db7070f945dd80885c36630f508ff7b041eb6354a9ca84224b245a4"
+      ],
+      "context": {
+        "layout": "fixtures/data/region/as94_pause_real_0512/toggle__layout_plain.json"
+      }
+    },
+    "params": {},
+    "expect": "fail",
+    "expect_codes": [
+      "CUT_EDGE"
+    ],
+    "evidence": "Đo 05/12: không có box chữ live trong layout, cạnh dọc dài 31 px (≥ 27 px cần) không có trong demo: CUT_EDGE, verdict block kể cả khi master là generate (lỗi cắt luôn chặn)."
   }
 ]

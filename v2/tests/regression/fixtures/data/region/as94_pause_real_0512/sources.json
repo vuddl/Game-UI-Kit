@@ -1,0 +1,24 @@
+{
+ "run": "AS94 Pause, Codex $export2, 05/12/2026, kit k_4493b60e, exp_20261205_01",
+ "demo_sha256": "ef92651488f1f5255aa077699c8160474e6d1e7d1d7b34f0e7037130f3644c90",
+ "render_sha256": "87ed9f734cce9febf21b08261885368cd7bd98b940aa56ea173cdf7d3ce04303",
+ "how": "PIL crop, PNG, pixels unchanged; layout = mockups/pause__v1.json cut to the crop (boxes moved by the crop origin), master_kind from the plan",
+ "crops": {
+  "popup_strip": {
+   "crop_box_xyxy": [
+    380,
+    1030,
+    620,
+    1900
+   ]
+  },
+  "toggle": {
+   "crop_box_xyxy": [
+    600,
+    1410,
+    930,
+    1580
+   ]
+  }
+ }
+}

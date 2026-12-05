@@ -102,7 +102,8 @@
   "flow.retry_budget": "lát 5 (K8): mỗi unit tối đa 3 lần thử; lần 2 cùng cách, lần 3 đổi cách, rồi dừng",
   "sprite.visual_review_signed": "lát 6 (R3-S4, M3): duyệt sprite bằng mắt chỉ tính khi trỏ bản ghi duyệt có chữ ký; không có param",
   "sprite.nineslice_roundtrip": "A3 (rà soát 05/12): 9-slice compact dựng lại ở cỡ master phải ra đúng master",
-  "sprite.key_spill": "A4 (rà soát 05/12): mép sprite không còn màu nền khóa (bóng/glow mềm phải thành alpha thật)"
+  "sprite.key_spill": "A4 (rà soát 05/12): mép sprite không còn màu nền khóa (bóng/glow mềm phải thành alpha thật)",
+  "sprite.layer_whole": "M9 (người dùng 05/12): lớp bị lớp khác đè phải dựng nguyên hình; khấc/lõm theo hình lớp trên là OCCLUDER_BAKED_IN (chặn)"
  },
  "thresholds": [
   {
@@ -1555,6 +1556,128 @@
    "decision": "M7"
   },
   {
+   "id": "U.sprite.layer_whole.alpha_min",
+   "gate": "sprite.layer_whole",
+   "param": "alpha_min",
+   "value": 128,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "M9: pixel có alpha từ mức này là thuộc hình của sprite khi đo khấc/lõm"
+  },
+  {
+   "id": "U.sprite.layer_whole.ring_ratio",
+   "gate": "sprite.layer_whole",
+   "param": "ring_ratio",
+   "value": 0.15,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "M9: vùng lớp trên che được nới thêm tỷ lệ này × cạnh ngắn của lớp trên (chất liệu lớp dưới lộ ra quanh lớp trên; popup AS94 bị khoét rộng hơn tấm tiêu đề một vành)"
+  },
+  {
+   "id": "U.sprite.layer_whole.min_zone_share",
+   "gate": "sprite.layer_whole",
+   "param": "min_zone_share",
+   "value": 0.35,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "M9: phần thiếu (bao lồi trừ hình) chiếm từ tỷ lệ này của vùng lớp trên che thì coi là khoét theo lớp trên. Lượt thật 05/12: popup bị khoét theo tấm tiêu đề đo 0,67; sprite sạch cao nhất 0,28 (bình xịt dưới miếng bọt biển)"
+  },
+  {
+   "id": "U.sprite.layer_whole.min_inside_share",
+   "gate": "sprite.layer_whole",
+   "param": "min_inside_share",
+   "value": 0.6,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "M9: các mảng thiếu chạm vùng che phải nằm trong vùng đó từ tỷ lệ này (khấc đi theo lớp trên, không phải chỗ lõm sẵn có của vật)"
+  },
+  {
+   "id": "U.sprite.layer_whole.min_hull_share",
+   "gate": "sprite.layer_whole",
+   "param": "min_hull_share",
+   "value": 0.01,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "M9: phần thiếu trong vùng che phải từ tỷ lệ này của bao lồi (không tính vệt mảnh)"
+  },
+  {
+   "id": "U.sprite.layer_whole.work_side_px",
+   "gate": "sprite.layer_whole",
+   "param": "work_side_px",
+   "value": 512,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "M9: mask được đo ở cỡ box của plan, cạnh dài tối đa bấy nhiêu px"
+  },
+  {
+   "id": "fact.sprite.layer_whole.box",
+   "gate": "sprite.layer_whole",
+   "param": "box",
+   "rule": "fact"
+  },
+  {
+   "id": "fact.sprite.layer_whole.occluders",
+   "gate": "sprite.layer_whole",
+   "param": "occluders",
+   "rule": "fact"
+  },
+  {
+   "id": "U.data.component_plan.layer_touch_px",
+   "gate": "data.component_plan",
+   "param": "layer_touch_px",
+   "value": 3,
+   "rule": "detect_up",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "M9: hai box coi là chạm mép khi khe giữa hai cạnh đối nhau không quá số px này"
+  },
+  {
+   "id": "U.data.component_plan.layer_min_overlap_ratio",
+   "gate": "data.component_plan",
+   "param": "layer_min_overlap_ratio",
+   "value": 0.05,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "M9: phần đè nhỏ hơn tỷ lệ này của box nhỏ hơn thì không tính là một cặp lớp đè nhau"
+  },
+  {
+   "id": "U.data.component_plan.layer_side_share",
+   "gate": "data.component_plan",
+   "param": "layer_side_share",
+   "value": 0.5,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "M9: hai box chạm mép phải nằm cạnh nhau trên ít nhất tỷ lệ này của cạnh ngắn hơn"
+  },
+  {
+   "id": "U.data.component_plan.layer_open_edge_step",
+   "gate": "data.component_plan",
+   "param": "layer_open_edge_step",
+   "value": 18.0,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "M9: LAYER_NOT_WHOLE — bước màu giữa 3 px sát mép và dải 7..10 px phía trong nhỏ hơn mức này thì hình chạy thẳng vào mép (không có viền/bo khép lại)"
+  },
+  {
+   "id": "U.data.component_plan.layer_open_edge_share",
+   "gate": "data.component_plan",
+   "param": "layer_open_edge_share",
+   "value": 0.6,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "M9: LAYER_NOT_WHOLE khi từ tỷ lệ này của đoạn mép chung là mép hở"
+  },
+  {
    "id": "U.composite.region_fidelity.visible_only",
    "gate": "composite.region_fidelity",
    "param": "visible_only",
@@ -1798,6 +1921,38 @@
    "rule": "exact",
    "status": "unconfirmed",
    "decision": "M7"
+  },
+  {
+   "id": "U.composite.region_fidelity.cut_edge_side_ratio",
+   "gate": "composite.region_fidelity",
+   "param": "cut_edge_side_ratio",
+   "value": 0.04,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "lượt thật AS94 Pause 05/12: cạnh thẳng của bản ghép được coi là cạnh bị dời (không phải vết cắt) khi demo có đúng cạnh đó trong tầm max(parallel_px, tỷ lệ này × cạnh của component vuông góc với nó). 0,04 = tầm căn chỉnh của M1. Popup gen lại sạch, cao 802 px, nằm cao hơn demo 17 px: mép dưới của chính nó bị báo CUT_EDGE khi tầm tìm chỉ 16 px. Các cổng PSD không dùng (0)"
+  },
+  {
+   "id": "U.composite.region_fidelity.text_cut_edge_share",
+   "gate": "composite.region_fidelity",
+   "param": "text_cut_edge_share",
+   "value": 0.5,
+   "rule": "min",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "lượt thật AS94 Pause 05/12: cạnh thẳng có từ tỷ lệ này trở lên nằm trong box một chữ live (nới occluder_margin_px) là nét chữ do script vẽ (nét sổ chữ N của \"ON\" bằng font thay thế), không phải vết cắt của sprite: ghi ở details.cut_edges_in_live_text, không chặn"
+  },
+  {
+   "id": "M8.composite.region_fidelity.shown_master_kinds",
+   "gate": "composite.region_fidelity",
+   "param": "shown_master_kinds",
+   "value": [
+    "generate"
+   ],
+   "rule": "subset",
+   "status": "decided",
+   "decision": "M8",
+   "note": "người dùng 05/12 (\"đủ giống, đưa tôi xem\"): component có master gen lại (item của layout ghi master_kind thuộc danh sách này), đã qua mọi cổng sprite, mà lệch demo về nét vẽ / vị trí (REGION_MISALIGNED, REGION_CONTENT_MISSING, REGION_CONTENT_ADDED, dưới sàn) thì KHÔNG chặn: verdict review, đưa trang duyệt sprite. CUT_EDGE và lỗi cấu trúc vẫn chặn"
   },
   {
    "id": "U.composite.region_fidelity.cut_edge.redraw_side_px",
@@ -3212,10 +3367,16 @@
    "note": "ghi nhận docs (5): `ask wait` in một dòng tiến độ ra stderr mỗi bấy nhiêu giây"
   },
   "ask.wait_default_s": {
+   "value": 90,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "ghi nhận docs (5): MỘT lần gọi `ask wait` mặc định chờ bấy nhiêu giây rồi trả `wait_again` (ngắn hơn giới hạn thời gian một lệnh shell của Codex, để lệnh không bị cắt giữa chừng); model gọi lại ngay"
+  },
+  "ask.wait_give_up_s": {
    "value": 600,
    "status": "unconfirmed",
    "decision": "M7",
-   "note": "ghi nhận docs (5): `ask wait` mặc định chờ bấy nhiêu giây"
+   "note": "các lần gọi `ask wait` liên tiếp trên cùng một trang đã chờ tổng cộng bấy nhiêu giây mà chưa có trả lời thì trả `tell_user_and_stop`: báo người dùng trang vẫn chờ rồi kết thúc lượt, không chờ vô hạn"
   },
   "state.lock_heartbeat_s": {
    "value": 10,
@@ -3365,6 +3526,30 @@
    "status": "unconfirmed",
    "decision": "M7",
    "note": "khoảng trống tối thiểu giữa các phần tử trên sheet (ghi trong prompt)"
+  },
+  "triage.anchor_blur_sigma": {
+   "value": 2.0,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "PLAN_BOX_ASPECT: khi chọn cách neo box đề xuất theo demo, bản đồ mép của sprite và của demo được làm mờ Gauss bấy nhiêu px trước khi tính tương quan"
+  },
+  "triage.anchor_min_gain": {
+   "value": 0.02,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "PLAN_BOX_ASPECT: box đề xuất chỉ rời cách \"giữ tâm\" khi một cách neo theo mép khớp demo hơn ít nhất chừng này (tương quan bản đồ mép); hai núm tròn giống nhau ở mọi cách neo thì giữ tâm"
+  },
+  "assemble.visible_alpha_min": {
+   "value": 16,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "M8: pixel của sprite có alpha từ mức này trở lên tính là nhìn thấy khi kiểm component vắng mặt ở bước ghép"
+  },
+  "assemble.min_visible_share": {
+   "value": 0.01,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "M8: sprite có phần nhìn thấy dưới tỷ lệ này của canvas thì coi là vắng mặt trên bản ghép (SPRITE_EMPTY): chặn cứng, làm lại theo K8, không đưa người dùng xem"
   },
   "layout.native_paste_max_px": {
    "value": 3,

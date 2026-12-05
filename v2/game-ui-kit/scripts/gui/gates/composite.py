@@ -256,6 +256,35 @@ def _visible_masks(spec: dict, regions: dict, size: tuple[int, int], margin: int
     return out
 
 
+def _layout_extras(spec: dict, kinds: list[str]) -> tuple[list[list[float]], set[str]]:
+    """(boxes [x, y, w, h] of the live texts of the layout context, names of the items whose master is
+    of a kind in `kinds`): what the script draws itself, and what was drawn again by image_gen."""
+    layout_path = context(spec, "layout")
+    if layout_path is None:
+        return [], set()
+    layout = load_json(layout_path)
+    texts = []
+    for t in (layout.get("texts") if isinstance(layout, dict) else None) or []:
+        b = t.get("box") if isinstance(t, dict) else None
+        if isinstance(b, list) and len(b) == 4 and all(isinstance(v, (int, float)) for v in b):
+            texts.append([float(v) for v in b])
+    names = {item_name(item, i) for i, item in enumerate(layout_items(layout))
+             if isinstance(item, dict) and item.get("master_kind") in kinds}
+    return texts, names
+
+
+def _in_text(e: dict, texts: list[list[float]], margin: int) -> float:
+    """Largest share of the span of cut edge `e` that lies inside one live text box (grown by margin)."""
+    f, t = e["span"]
+    best = 0.0
+    for x, y, w, h in texts:
+        x0, y0, x1, y1 = x - margin, y - margin, x + w + margin, y + h + margin
+        (a0, a1), (b0, b1) = ((x0, x1), (y0, y1)) if e["orientation"] == "horizontal" else ((y0, y1), (x0, x1))
+        if b0 <= e["at"] + 0.5 <= b1:
+            best = max(best, (min(t, a1) - max(f, a0)) / max(1, t - f))
+    return best
+
+
 def _sobel_map(g: np.ndarray) -> np.ndarray:
     from scipy import ndimage
 
@@ -263,7 +292,8 @@ def _sobel_map(g: np.ndarray) -> np.ndarray:
 
 
 @gate("composite.region_fidelity")
-@typed(exclude_families="str_list", extra_text_regions="dict", edge_ratio_range="number_pair", cut_edge="dict")
+@typed(exclude_families="str_list", extra_text_regions="dict", edge_ratio_range="number_pair", cut_edge="dict",
+       shown_master_kinds="str_list")
 def region_fidelity(spec, params):
     """Assembled screen vs approved image, measured per region, never globally (K2, N6).
 
@@ -309,6 +339,18 @@ def region_fidelity(spec, params):
       in the candidate that the approved image does not have at that place (an
       opaque rectangular crop pasted over a shape; method and thresholds, chưa
       được người dùng chốt: _cut_edges). A blocked region is never in needs_review.
+      An edge of which >= `text_cut_edge_share` (0.5) lies inside a live text box (grown by the
+      occluder margin) is a stroke of the label the script drew, not a cut: listed under
+      details.cut_edges_in_live_text, not blocking (real run 05/12: the stem of the "N" of "ON").
+      The displaced-edge search reaches max(parallel_px, `cut_edge_side_ratio` (0.04) x the side
+      of the region across the edge): a clean sprite a few percent off its place is not a cut.
+    - M8 (user, 05/12, "đủ giống, đưa tôi xem"): a region whose layout item says `master_kind`
+      in params `shown_master_kinds` (policy: ["generate"], an image drawn again by image_gen;
+      the item reached the layout only after every sprite file gate passed) is NOT blocked by
+      REGION_MISALIGNED / REGION_CONTENT_MISSING / REGION_CONTENT_ADDED: its verdict is `review`
+      with reason REGION_SHOWN_TO_USER and the codes it would have had (details.shown_to_user);
+      the gate does not fail for it. CUT_EDGE on such a region still blocks. Regions without
+      that field (a master cut from the demo, a reused file, every other caller) are as before.
     params ssim_floor / ssim_review are floor / review_below; max_shift_px 0 turns
     the alignment off. details.region_verdicts: one final verdict per region
     (pass / review / block) with its reasons.
@@ -391,21 +433,44 @@ def region_fidelity(spec, params):
                 needs_review.append(name)
 
     cfg = CE.settings(params)
-    cuts = {}
+    texts, soft = _layout_extras(spec, list(params.get("shown_master_kinds", ["generate"])))
+    side_ratio = float(params.get("cut_edge_side_ratio", 0.04))
+    text_share = float(params.get("text_cut_edge_share", 0.5))
+    margin = int(params.get("occluder_margin_px", 4))
+    cuts, text_edges = {}, {}
     for name, box in regions.items():
-        e = CE.find_cut_edges(cand, ref, box, cfg)
+        found = CE.find_cut_edges(cand, ref, box, cfg, side_ratio)
+        # a straight stroke of a LIVE text (the stem of an "N" in the substitute font) is drawn by the
+        # script, not cut out of anything: an edge that lies inside a live text box is not a cut edge
+        mine = [e for e in found if vis_mode and texts and _in_text(e, texts, margin) >= text_share]
+        e = [x for x in found if x not in mine]
+        if mine:
+            text_edges[name] = mine
         if e:
             cuts[name] = e
-    verdicts = {}
+    verdicts, shown = {}, {}
     for name in regions:
         reasons = [f"CUT_EDGE: straight {e['orientation']} edge at {e['at'] + 1} "
                    f"({e['length']} px) not in the approved image (opaque rectangular crop)" for e in cuts.get(name, [])]
+        metric_reasons = []
         for lst, why in ((missing, "REGION_CONTENT_MISSING"), (added, "REGION_CONTENT_ADDED"),
                          (misaligned_fail, "REGION_MISALIGNED")):
             if name in lst:
                 metric = (measures.get(name) or {}).get("metric") or {}
-                reasons.append(why + (": " + "; ".join(metric["reasons"]) if metric.get("verdict") == "block" else
-                                      f": edge ratio {measures[name]['edge_ratio']}" if name in measures else ""))
+                metric_reasons.append(why + (": " + "; ".join(metric["reasons"]) if metric.get("verdict") == "block" else
+                                             f": edge ratio {measures[name]['edge_ratio']}" if name in measures else ""))
+        if name in soft and metric_reasons and not reasons:
+            # M8 (user, 05/12): a component drawn again by image_gen, cleanly cut, that differs from the
+            # demo in its drawing or sits a little off is SHOWN to the user, not blocked. A cut edge
+            # (above) still blocks.
+            shown[name] = [r.split(":", 1)[0] for r in metric_reasons]
+            for lst in (missing, added, misaligned_fail):
+                if name in lst:
+                    lst.remove(name)
+            verdicts[name] = {"verdict": "review", "reasons": ["REGION_SHOWN_TO_USER"] + metric_reasons}
+            needs_review.append(name)
+            continue
+        reasons += metric_reasons
         if reasons:
             verdicts[name] = {"verdict": "block", "reasons": reasons}
         elif name in needs_review:
@@ -428,10 +493,12 @@ def region_fidelity(spec, params):
                "occluded": occluded,
                "missing": missing, "added": added, "misaligned_below_floor": misaligned_fail,
                "misaligned": misaligned, "needs_review": needs_review,
-               "cut_edges": cuts, "region_verdicts": verdicts,
+               "cut_edges": cuts, "cut_edges_in_live_text": text_edges, "shown_to_user": shown,
+               "region_verdicts": verdicts,
                "blocked": sorted(n for n, v in verdicts.items() if v["verdict"] == "block"),
                "cut_edge_thresholds": {**cfg, "status": CE.THRESHOLD_STATUS}}
-    review_codes = (["REGION_NEEDS_REVIEW"] if needs_review else []) + (["REGION_MISALIGNED"] if misaligned else [])
+    review_codes = (["REGION_NEEDS_REVIEW"] if needs_review else []) + (["REGION_MISALIGNED"] if misaligned else []) \
+        + (["REGION_SHOWN_TO_USER"] if shown else [])
     if review_codes:
         details["review_codes"] = review_codes
     if codes:

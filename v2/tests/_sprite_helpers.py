@@ -30,7 +30,8 @@ INK = (24, 26, 34)
 
 def shape(name: str, w: int, h: int, variant: str = ""):
     """One component drawn at w x h on transparent, hard edges. `variant`: "" (as in the demo),
-    "plate" (an opaque square behind it: a square crop), "tint" (the same drawing in a greener
+    "plate" (an opaque square behind it: a square crop), "redrawn" (the coin drawn again with another
+    inner drawing, cleanly cut out: far from the demo, M8), "tint" (the same drawing in a greener
     gold: same structure, mean colour off by about dE 8, the review band)."""
     from PIL import Image, ImageDraw
 
@@ -66,7 +67,11 @@ def shape(name: str, w: int, h: int, variant: str = ""):
     elif name == "icon_coin":
         gold, shade = ((225, 210, 20), (130, 110, 5)) if variant == "tint" else ((245, 200, 40), (150, 100, 10))
         d.ellipse([0, 0, w - 1, h - 1], fill=gold, outline=shade, width=3)
-        d.pieslice([5, 5, w - 6, h - 6], 20, 200, fill=shade)                           # the shaded lower half
+        if variant == "redrawn":                             # the same coin drawn again by another hand (M8): clean
+            d.ellipse([w // 4, h // 4, w - 1 - w // 4, h - 1 - h // 4], fill=shade)     # cut-out, other inner drawing
+            d.ellipse([w // 2 - 4, h // 2 - 4, w // 2 + 4, h // 2 + 4], fill=gold)      # (round shapes: no straight edge)
+        else:
+            d.pieslice([5, 5, w - 6, h - 6], 20, 200, fill=shade)                       # the shaded lower half
     else:
         raise KeyError(name)
     return im
@@ -281,3 +286,34 @@ def generate_all(kit, action: dict, tmp: Path, variants: dict | None = None) -> 
         assert code == 0, payload
         action = next_(kit)[0]
     raise AssertionError("too many generate actions")
+
+
+def made_whole(im, fill_color=None):
+    """A stand-in for an element drawn WHOLE (M9): the shape of `im` (PIL RGBA) with every notch and
+    bite of its outline filled up to its convex hull, each filled pixel taking the colour of the
+    nearest pixel of the shape (or `fill_color`, one opaque colour, when the colours at the cut are
+    close to a key colour). What image_gen is asked for when the element lies under another one;
+    the fixtures cut from a demo only hold the part that was visible."""
+    import cv2
+    import numpy as np
+    from PIL import Image
+    from scipy import ndimage
+
+    arr = np.asarray(im.convert("RGBA")).copy()
+    shape = arr[..., 3] >= 128
+    hull = np.zeros(shape.shape, np.uint8)
+    cv2.fillConvexPoly(hull, cv2.convexHull(cv2.findNonZero(shape.astype(np.uint8))), 1)
+    fill = hull.astype(bool) & ~shape
+    # the soft contour the cut left next to a filled part is drawn over too (a half-transparent rim inside
+    # the object would be read as background showing through)
+    fill = ndimage.binary_dilation(fill, iterations=3) & hull.astype(bool) & (arr[..., 3] < 250) | fill
+    _, (iy, ix) = ndimage.distance_transform_edt(~(shape & ~fill), return_indices=True)
+    arr[fill, :3] = arr[iy[fill], ix[fill], :3] if fill_color is None else fill_color
+    arr[fill, 3] = 255
+    # the colour under the transparent pixels is the colour of the nearest opaque one (a resize must
+    # not mix whatever the file kept there into the new edge)
+    solid = arr[..., 3] >= 128
+    _, (iy, ix) = ndimage.distance_transform_edt(~solid, return_indices=True)
+    clear = arr[..., 3] == 0
+    arr[clear, :3] = arr[iy[clear], ix[clear], :3]
+    return Image.fromarray(arr, "RGBA")

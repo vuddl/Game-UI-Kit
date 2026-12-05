@@ -64,14 +64,86 @@ def _centred(box: list, size: list[int]) -> list[int]:
     return [int(round(x + (w - size[0]) / 2)), int(round(y + (h - size[1]) / 2)), int(size[0]), int(size[1])]
 
 
-def box_options(master_size: list, comp: dict) -> dict:
+_ANCHOR_VI = {"center": "giữ tâm", "top": "neo mép trên", "bottom": "neo mép dưới", "left": "neo mép trái",
+              "right": "neo mép phải"}
+
+
+def _anchors(box: list, size: list[int]) -> dict[str, list[int]]:
+    """Every way to put a box of `size` on the box of the plan: the centre, and each side kept on the
+    axes whose length changes. {"center" | "top" | "bottom" | "left" | "right" | "top-left"...: box}."""
+    x, y, w, h = (float(v) for v in box[:4])
+    xs = {"": x + (w - size[0]) / 2} if abs(size[0] - w) < 0.5 else {"left": x, "": x + (w - size[0]) / 2,
+                                                                        "right": x + w - size[0]}
+    ys = {"": y + (h - size[1]) / 2} if abs(size[1] - h) < 0.5 else {"top": y, "": y + (h - size[1]) / 2,
+                                                                        "bottom": y + h - size[1]}
+    return {("-".join(k for k in (ky, kx) if k) or "center"): [int(round(vx)), int(round(vy)), int(size[0]), int(size[1])]
+            for ky, vy in ys.items() for kx, vx in xs.items()}
+
+
+def _edge_map(gray, sigma: float):
+    from scipy import ndimage
+
+    g = ndimage.gaussian_filter(gray.astype("float32"), 1.0)
+    e = (ndimage.sobel(g, axis=0) ** 2 + ndimage.sobel(g, axis=1) ** 2) ** 0.5
+    return ndimage.gaussian_filter(e, sigma)
+
+
+def anchor_scores(sprite, demo, boxes: dict[str, list[int]], ignore: list | None = None) -> dict[str, float]:
+    """How well the sprite (PIL RGBA), drawn at each candidate box, matches the demo (PIL RGB) there:
+    normalised correlation of the blurred edge maps (the outline of the sprite's alpha and its inner
+    edges against the edges of the demo crop). `ignore`: boxes [x, y, w, h] of the components drawn
+    ABOVE this one (their edges on the demo are not this sprite's): left out of both maps.
+    Measured on the demo itself, nothing is assumed."""
+    import numpy as np
+    from PIL import Image
+
+    sigma = float(P.load().runner("triage.anchor_blur_sigma"))
+    out = {}
+    first = next(iter(boxes.values()))
+    im = sprite.convert("RGBA").resize((max(2, first[2]), max(2, first[3])), Image.LANCZOS)
+    arr = np.asarray(im).astype("float32")
+    alpha = arr[..., 3] / 255.0
+    luma = (arr[..., 0] * 0.299 + arr[..., 1] * 0.587 + arr[..., 2] * 0.114) * alpha
+    es = _edge_map(luma, sigma) + _edge_map(alpha * 255.0, sigma)
+    es = es - es.mean()
+    d = np.asarray(demo.convert("L")).astype("float32")
+    H, W = d.shape
+    keep = np.ones((H, W), bool)
+    for bx, by, bw, bh in ignore or []:
+        keep[max(0, int(by) - 4):max(0, int(by + bh) + 4), max(0, int(bx) - 4):max(0, int(bx + bw) + 4)] = False
+    for name, (x, y, w, h) in boxes.items():
+        x0, y0, x1, y1 = max(0, x), max(0, y), min(W, x + w), min(H, y + h)
+        if x1 - x0 < 8 or y1 - y0 < 8:
+            out[name] = -1.0
+            continue
+        k = keep[y0:y1, x0:x1]
+        if k.mean() < 0.1:
+            out[name] = -1.0
+            continue
+        ed = _edge_map(d[y0:y1, x0:x1], sigma)
+        part = es[y0 - y:y1 - y, x0 - x:x1 - x] * k
+        ed = (ed - ed[k].mean()) * k
+        den = float((part * part).sum() ** 0.5 * (ed * ed).sum() ** 0.5)
+        out[name] = round(float((part * ed).sum()) / den, 4) if den > 1e-6 else -1.0
+    return out
+
+
+def box_options(master_size: list, comp: dict, look=None) -> dict:
     """Boxes with the proportions of the sprite, for every placement of a fixed component.
 
     `fit`: the sprite inside the box of the plan (the side that already touches the box is kept,
-    the other one shrinks; same centre): right when the whole object is visible on the demo.
+    the other one shrinks): right when the whole object is visible on the demo.
     `cover`: the box of the plan inside the sprite (the side that falls short is kept, the other
-    one grows; same centre as a first guess): right when the box of the plan is only the visible
-    part of an object another component covers; the model moves it so the visible part matches."""
+    one grows): right when the box of the plan is only the visible part of an object another
+    component covers; the model moves it so the visible part matches.
+    Where the new box sits on the old one is MEASURED on the demo when `look(layout)` gives
+    (sprite RGBA, demo RGB): the centre and each kept side are tried (anchor_scores) and the best
+    one is proposed, with `anchor`, `anchor_scores` and `off_px` (how far each side of the new box
+    is from the box of the plan: a sprite of other proportions cannot keep both sides). Real run
+    05/12: "same centre" put a popup 17 px below its top edge on the demo. For `fit`, a side is kept
+    only while the opposite side stays inside the alignment range of the fidelity gate; else the
+    centre is proposed and `anchor_best_on_demo` names the side the demo matched. Without `look`:
+    the centre."""
     w, h = (float(v) for v in master_size[:2])
     aspect = w / h
     out = {"sprite": [int(w), int(h)], "sprite_aspect": round(aspect, 4), "fit": {"boxes": []}, "cover": {"boxes": []}}
@@ -80,9 +152,38 @@ def box_options(master_size: list, comp: dict) -> dict:
         narrow = aspect < pw / ph                           # the sprite is narrower than the box
         fit = [int(round(ph * aspect)), int(round(ph))] if narrow else [int(round(pw)), int(round(pw / aspect))]
         cover = [int(round(pw)), int(round(pw / aspect))] if narrow else [int(round(ph * aspect)), int(round(ph))]
+        seen = None
+        if look is not None:
+            try:
+                seen = look(p.get("layout"))
+            except Exception:                               # a proposal must never stop the run
+                seen = None
         for name, size in (("fit", fit), ("cover", cover)):
-            out[name]["boxes"].append({"placement": n, "layout": p.get("layout"), "box_now": list(p["box"][:4]),
-                                       "box": _centred(p["box"], size)})
+            row = {"placement": n, "layout": p.get("layout"), "box_now": list(p["box"][:4]),
+                   "box": _centred(p["box"], size), "anchor": "center"}
+            if seen is not None:
+                cands = _anchors(p["box"], size)
+                scores = anchor_scores(seen[0], seen[1], cands, seen[2] if len(seen) > 2 else None)
+                best = max(scores, key=lambda k: (scores[k], k == "center"))
+                # the centre stays unless a side is clearly better (two round knobs score the same anywhere)
+                if scores[best] - scores.get("center", -1.0) >= float(P.load().runner("triage.anchor_min_gain")):
+                    # `fit`: the whole object is visible, so the box of the plan is its true extent. Keeping one
+                    # side pushes the opposite side away by the whole difference; beyond the alignment range of
+                    # the fidelity gate (a share of the side) the assembled screen is visibly wrong there (real
+                    # run: a popup 34 px short at the bottom, its buttons hanging over its rim). Then the
+                    # centre, which keeps both sides inside the range, is proposed, and the row says so.
+                    reach = float(P.load().value("composite.region_fidelity", "cut_edge_side_ratio"))
+                    far = max(abs(size[0] - pw) / pw, abs(size[1] - ph) / ph)
+                    if name == "fit" and far > reach >= far / 2:
+                        row["anchor_best_on_demo"] = best
+                    else:
+                        row["box"], row["anchor"] = cands[best], best
+                row["anchor_scores"] = scores
+            b, o = row["box"], p["box"]
+            row["off_px"] = {"left": int(round(b[0] - o[0])), "top": int(round(b[1] - o[1])),
+                             "right": int(round((b[0] + b[2]) - (o[0] + o[2]))),
+                             "bottom": int(round((b[1] + b[3]) - (o[1] + o[3])))}
+            out[name]["boxes"].append(row)
     for name in ("fit", "cover"):
         sizes = [b["box"][2:] for b in out[name]["boxes"]]
         big = [max(s[0] for s in sizes), max(s[1] for s in sizes)]
@@ -134,12 +235,49 @@ def _must_stretch(comp: dict) -> str:
     return ("x" if mw - lw > max(2, slack * mw) else "") + ("y" if mh - lh > max(2, slack * mh) else "")
 
 
+def _anchor_text(name: str) -> str:
+    return " + ".join(_ANCHOR_VI.get(k, k) for k in name.split("-")) if name != "center" else _ANCHOR_VI["center"]
+
+
 def _boxes_text(boxes: list[dict]) -> str:
-    return "; ".join(f"{b['layout']}: {b['box_now']} → {b['box']}" for b in boxes)
+    def one(b: dict) -> str:
+        text = f"{b['layout']}: {b['box_now']} → {b['box']}"
+        if b.get("anchor_scores"):
+            off = {k: v for k, v in (b.get("off_px") or {}).items() if v}
+            if b.get("anchor_best_on_demo"):
+                text += (f" ({_anchor_text(b['anchor'])}: trên demo {_anchor_text(b['anchor_best_on_demo'])} khớp hơn, nhưng "
+                         "sẽ đẩy mép đối diện lệch quá tầm căn chỉnh nên chia đều hai phía; sprite SAI TỶ LỆ so với demo, "
+                         "muốn khớp cả hai mép thì phải `regen` đúng tỷ lệ")
+            else:
+                text += f" ({_anchor_text(b['anchor'])}, đo trên demo: khớp nhất trong {len(b['anchor_scores'])} cách neo"
+            text += ("; so với box cũ lệch " + ", ".join(f"{k} {v:+d} px" for k, v in off.items()) if off else "") + ")"
+        return text
+
+    return "; ".join(one(b) for b in boxes)
 
 
-def _box_problem(cid: str, comp: dict, master: list, codes: list[str], declined: bool = False) -> dict:
-    opt = box_options(master, comp)
+def demo_look(kit, plan: dict, cid: str):
+    """look(layout) for box_options: (the master of `cid` as RGBA, the approved screen as RGB, the boxes
+    of the components the plan draws above `cid` there), or None."""
+    from PIL import Image
+
+    from ..gates import _plan_layers as PLY
+    from ..kit import paths
+
+    def look(layout):
+        index = (kit.read_json_opt(paths.MASTERS) or {}).get("components") or {}
+        row, target = index.get(cid), (plan.get("targets") or {}).get(layout)
+        if not row or not target or not kit.path(row["path"]).is_file() or not kit.path(target["image"]).is_file():
+            return None
+        above = [p["above_box"] for p in PLY.pairs(plan, layout) if p["below_component"] == cid and p["kind"] == "overlap"]
+        with Image.open(kit.path(row["path"])) as a, Image.open(kit.path(target["image"])) as b:
+            return a.convert("RGBA"), b.convert("RGB"), above
+
+    return look
+
+
+def _box_problem(cid: str, comp: dict, master: list, codes: list[str], declined: bool = False, look=None) -> dict:
+    opt = box_options(master, comp, look)
     fit = fixed_fit(master, opt["placement"])
     w, h = opt["sprite"]
     pw, ph = opt["placement"]
@@ -159,8 +297,9 @@ def _box_problem(cid: str, comp: dict, master: list, codes: list[str], declined:
         "fix": (why + f"Sprite của {cid} cắt sạch và đủ lớn ({w}×{h} px, tỷ lệ rộng:cao {opt['sprite_aspect']:g}), nhưng box "
                 f"trong plan là {pw}×{ph} px (tỷ lệ {opt['placement_aspect']:g}). Lệch là do tỷ lệ của box, gen lại ảnh "
                 "không sửa được: sửa box trong drafts/plan.json rồi nộp lại bằng `export plan`. "
-                f"(a) Vật nhìn thấy TRỌN trên demo: lấy box theo tỷ lệ sprite, giữ tâm và giữ chiều đang chạm chỗ đặt "
-                f"({_boxes_text(opt['fit']['boxes'])}), export_size {opt['fit']['export_size']}. "
+                f"(a) Vật nhìn thấy TRỌN trên demo: lấy box theo tỷ lệ sprite, giữ chiều đang chạm chỗ đặt "
+                f"({_boxes_text(opt['fit']['boxes'])}), export_size {opt['fit']['export_size']}. Sprite có tỷ lệ khác "
+                "box nên KHÔNG thể vừa giữ tỷ lệ vừa khớp cả hai mép của box cũ: box đề xuất neo theo cách khớp demo nhất. "
                 f"(b) Vật bị component khác CHE một phần (box đang là phần nhìn thấy): khai box NGUYÊN VẬT cỡ "
                 f"{opt['cover']['size'][0]}×{opt['cover']['size'][1]} px, export_size {opt['cover']['export_size']}, đặt "
                 "sao cho phần nhìn thấy khớp demo và phần dư nằm dưới component che nó; ghi `z` nhỏ hơn `z` của "
@@ -169,7 +308,7 @@ def _box_problem(cid: str, comp: dict, master: list, codes: list[str], declined:
 
 
 def _stretch_problem(cid: str, comp: dict, axes: str, master: list | None, codes: list[str], info: dict,
-                     measured: dict) -> dict:
+                     measured: dict, look=None) -> dict:
     limit = int(P.load().value(SIZE_GATE, "max_uniform_stretch_run_px"))
     bad: dict[str, dict] = {}
     for axis in "xy":
@@ -210,19 +349,19 @@ def _stretch_problem(cid: str, comp: dict, axes: str, master: list | None, codes
     if master:
         fit = fixed_fit(master, G.max_placement(comp))
         if fit["blocks"]:
-            opt = box_options(master, comp)
+            opt = box_options(master, comp, look)
             out["suggest"].update(fit=opt["fit"], cover=opt["cover"])
             out["sprite"] = {"master_size": opt["sprite"], "aspect": opt["sprite_aspect"]}
             out["placement"] = {"size": opt["placement"], "aspect": opt["placement_aspect"]}
             out["measured"] = {k: fit[k] for k in ("short", "aspect_off", "needed_snap", "needed_tolerance", "policy")}
             out["fix"] += (f" Khi cố định, sprite (tỷ lệ {opt['sprite_aspect']:g}) không khít box {opt['placement'][0]}×"
-                           f"{opt['placement'][1]} (tỷ lệ {opt['placement_aspect']:g}): sửa luôn box theo tỷ lệ sprite, "
-                           f"giữ tâm ({_boxes_text(opt['fit']['boxes'])}), export_size {opt['fit']['export_size']}.")
+                           f"{opt['placement'][1]} (tỷ lệ {opt['placement_aspect']:g}): sửa luôn box theo tỷ lệ sprite "
+                           f"({_boxes_text(opt['fit']['boxes'])}), export_size {opt['fit']['export_size']}.")
     return out
 
 
 def plan_problem(cid: str, comp: dict, axes: str, codes: list[str], info: dict | None,
-                 measured: dict | None = None) -> dict | None:
+                 measured: dict | None = None, look=None) -> dict | None:
     """The plan problem behind `codes`, or None when the image is to blame (K8 as before).
 
     `axes`: the stretch axes in force for the component (the plan's, or "" once the user refused
@@ -238,7 +377,7 @@ def plan_problem(cid: str, comp: dict, axes: str, codes: list[str], info: dict |
     if any(c in STRETCH_CODES for c in codes):
         if not axes:
             return None
-        return _stretch_problem(cid, comp, axes, master, codes, info, measured)
+        return _stretch_problem(cid, comp, axes, master, codes, info, measured, look)
     if axes and info.get("mode") != "fixed":
         return None                                         # a size code on the fixed axis of a 9-slice: not a box matter
     if not master or min(master) < 1:
@@ -246,7 +385,7 @@ def plan_problem(cid: str, comp: dict, axes: str, codes: list[str], info: dict |
     pw, ph = G.max_placement(comp)
     if master[0] < pw or master[1] < ph:
         return None
-    return _box_problem(cid, comp, master, codes, declined=bool(G.axes_of(comp)) and not axes)
+    return _box_problem(cid, comp, master, codes, declined=bool(G.axes_of(comp)) and not axes, look=look)
 
 
 def fix_action_text(problems: list[dict]) -> str:

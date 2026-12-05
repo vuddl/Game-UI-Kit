@@ -230,6 +230,15 @@ def test_the_slot_is_never_generated_assembled_or_delivered_and_the_report_lists
     bare = tmp_path / "no_placeholder.json"
     bare.write_text(json.dumps({k_: v for k_, v in doc.items() if k_ != "placeholders"}), encoding="utf-8")
     undeclared = run_gate("composite.region_fidelity", {**spec, "context": {**spec["context"], "layout": bare}})
+    # revision (M8, user 05/12 "đủ giống, đưa tôi xem"): the panel was GENERATED, so the difference is shown to
+    # the user (review, REGION_SHOWN_TO_USER) instead of blocked; a master that was not generated is blocked as before
+    assert undeclared.details["region_verdicts"]["panel_popup"]["verdict"] == "review"
+    assert undeclared.details["shown_to_user"]["panel_popup"] and undeclared.ok
+    cut = tmp_path / "no_placeholder_not_generated.json"
+    cut.write_text(json.dumps({**{k_: v for k_, v in doc.items() if k_ not in ("placeholders", "items")},
+                               "items": [{k_: v for k_, v in i.items() if k_ != "master_kind"} for i in doc["items"]]}),
+                   encoding="utf-8")
+    undeclared = run_gate("composite.region_fidelity", {**spec, "context": {**spec["context"], "layout": cut}})
     assert undeclared.details["region_verdicts"]["panel_popup"]["verdict"] == "block"
 
     # the sprite page says the slot is left empty on purpose; the delivery has no sprite for it

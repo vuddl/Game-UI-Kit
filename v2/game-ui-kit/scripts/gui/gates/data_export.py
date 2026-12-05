@@ -237,6 +237,18 @@ def _iou(a: list[float], b: list[float]) -> float:
     return inter / union if union > 0 else 0.0
 
 
+def _source(comps: dict, cid: str) -> str:
+    """The component whose master `cid` is drawn with (follows master.kind derived / of)."""
+    seen = set()
+    while isinstance(comps.get(cid), dict) and cid not in seen:
+        m = comps[cid].get("master") if isinstance(comps[cid].get("master"), dict) else {}
+        if m.get("kind") != "derived" or comps[cid].get("role") == "backdrop" or m.get("of") not in comps:
+            break
+        seen.add(cid)
+        cid = m["of"]
+    return cid
+
+
 def axes_of(comp: dict) -> str:
     st = comp.get("stretchable")
     axes = st.get("axes") if isinstance(st, dict) else None
@@ -389,6 +401,22 @@ def component_plan(spec, params):
                                element alone fits a `sheet_side_px` x `sheet_long_side_px` image
                                either way round; one that does not is reported in `too_large`
                                (more images cannot help it).
+    DERIVED_LARGER_THAN_SOURCE a component `derived` of another one is placed larger than every
+                               placement of its fixed source: a fixed sprite is never scaled up (S2).
+                               Two components that are the same drawing at two sizes (N3: one master;
+                               N8: each component keeps one size) are planned as the larger one owning
+                               the master and the smaller one derived of it; their near-identical
+                               crops are then not SHARED_MASTER_SPLIT.
+    Layers that cover each other (M9, user 05/12; gates/_plan_layers.py)
+    LAYER_ORDER_MISSING        two components overlap partly (neither box holds the other; not the
+                               track / fill / thumb of a bar), the one drawn on top carries no `z`, and
+                               the order is a guess: same rank (sizes decide) or the upper one is an
+                               art / item (it may as well sit behind).
+    LAYER_NOT_WHOLE            the box of a component stops where another one begins (facing edges
+                               within layer_touch_px) and on the demo its content runs into that edge
+                               without closing (no outline, rim or rounded end in the last 10 px on
+                               >= layer_open_edge_share of the shared run): the box is the visible
+                               part. `suggest.box_at_least` reaches under the covering component.
     Geometry (SX-055, N8)
     ITEM_CUT_BY_MASK           id matches forbid_name_regex (_partial), or a smaller instance sits at a
                                canvas edge / under a clip: the asset was planned at its cut size.
@@ -569,6 +597,18 @@ def component_plan(spec, params):
         elif kind == "derived":
             if master.get("of") not in comps or master.get("of") == cid:
                 P.add("MASTER_INVALID", "master derived cần of = id component gốc", component=cid)
+            elif role != "backdrop":
+                # S2: a fixed sprite is never scaled up. The component that owns the master is the one
+                # with the LARGEST placement; the others draw it at their own, smaller size.
+                src = comps.get(_source(comps, cid))
+                sb = [_box(p.get("box")) for p in (src.get("placements") or []) if isinstance(p, dict)] \
+                    if isinstance(src, dict) else []
+                sb = [b for b in sb if b]
+                if sb and not axes_of(src) and (max(b[2] for _, b in boxes) > max(b[2] for b in sb) + tol_px
+                                                or max(b[3] for _, b in boxes) > max(b[3] for b in sb) + tol_px):
+                    P.add("DERIVED_LARGER_THAN_SOURCE", f"{cid} dùng master của {master.get('of')} nhưng chỗ đặt của nó "
+                          "lớn hơn: sprite cố định không được phóng to. Đổi vai: component có chỗ đặt LỚN NHẤT giữ master "
+                          "(generate), component nhỏ hơn ghi derived của nó.", component=cid, source=master.get("of"))
         elif kind == "crop_clean" and master.get("layout") not in by_layout:
             P.add("MASTER_INVALID", "master crop_clean cần layout nguồn", component=cid)
 
@@ -672,6 +712,8 @@ def component_plan(spec, params):
         for b in ids[i + 1:]:
             if (a, b) in named_pairs or comps[a].get("role") != comps[b].get("role"):
                 continue
+            if _source(comps, a) == _source(comps, b):
+                continue                                  # one master already: one is `derived` of the other (S3)
             d = hashes[a] - hashes[b]
             if d <= phash_max:
                 P.add("SHARED_MASTER_SPLIT", f"ảnh demo của {a} và {b} gần trùng (pHash {d}/64): dùng chung một master",
@@ -746,6 +788,27 @@ def component_plan(spec, params):
                   "vùng giữ chỗ lại cho khỏi đè component thật.", placeholder=n, layout=layout,
                   overlaps=list(dict.fromkeys(hit)), box=box)
 
+    # ---- layers that cover each other (M9, user 05/12): the order is declared, the lower layer is whole
+    from . import _plan_layers as PLY
+
+    layer_pairs = {}
+    for layout in sorted(map(str, by_layout)):
+        f = _rel_file(kit, (by_layout[layout].get("image") or {}).get("path"))
+        rgb = None
+        if f is not None and f.is_file():
+            import numpy as _np
+            from PIL import Image as _Image
+
+            with _Image.open(f) as im:
+                rgb = _np.asarray(im.convert("RGB"))
+        try:
+            found = PLY.problems(plan, layout, rgb, params)
+            layer_pairs[layout] = len(PLY.pairs(plan, layout, params))
+        except (KeyError, TypeError, ValueError, IndexError):
+            continue                                      # a malformed plan is reported by the checks above
+        for q in found:
+            P.add(q["code"], q["message"], **{k: v for k, v in q.items() if k not in ("code", "message")})
+
     # ---- coverage (B12): visible UI of a target that no component and no text claims
     cov_min = float(params.get("coverage_min_ratio", 0.92))
     cov_delta = float(params.get("coverage_ui_delta", 40))
@@ -797,6 +860,7 @@ def component_plan(spec, params):
 
     details = {"plan": plan_path.name, "components": len(comps), "layouts": sorted(map(str, by_layout)),
                "image_gen_total": total, "requested_states": requested, "compared_crops": len(hashes),
+               "layer_pairs": layer_pairs,
                "placeholders": [{"layout": layout, "box": box, "kind": (raw_ph or [])[n].get("kind")}
                                 for n, layout, box in held],
                "coverage": {k: {"coverage": v["coverage"], "largest_gap": v["largest_gap"],

@@ -1,0 +1,25 @@
+{
+ "schema": "gui.layout/2",
+ "layout": "pause__v1",
+ "screen": "pause",
+ "size": [
+  240,
+  870
+ ],
+ "items": [
+  {
+   "name": "panel_popup",
+   "component": "panel_popup",
+   "element": "panels/panel_popup",
+   "x": -296.0,
+   "y": 23.0,
+   "w": 912.0,
+   "h": 802.0,
+   "mode": "fit",
+   "role": "panel",
+   "z": 0,
+   "master_kind": "generate"
+  }
+ ],
+ "texts": []
+}

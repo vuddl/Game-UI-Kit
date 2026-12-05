@@ -473,7 +473,9 @@ def test_note5_6_wait_default_and_runnable_commands(kit):
     from gui.policy import policy as P
 
     args = cli.build_parser().parse_args(["ask", "wait"])
-    assert args.timeout is None and P.load().runner("ask.wait_default_s") >= 600
+    pol = P.load()
+    # one call is short (a shell command of Codex is cut off after a few minutes); the loop gives up after the total
+    assert args.timeout is None and pol.runner("ask.wait_default_s") <= 100 and pol.runner("ask.wait_give_up_s") >= 300
     payload, _ = EH.run("export", "begin", *K(kit))
     gui_py = (SKILL / "scripts" / "gui.py").as_posix()
     assert payload["then"].startswith(f'py -3 "{gui_py}" export next --kit "')

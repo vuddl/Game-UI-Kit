@@ -41,6 +41,9 @@ FIELDS = {
                   '"font": "<file trong fonts/>", "align": "center"} (tùy chọn), "label_box": [x, y, w, h] (tùy chọn), '
                   '"state": "<STATE>", "clip": "<MASK>" (box vượt vùng nhìn thấy), "z": <số> (tùy chọn)}] — '
                   'box là hình ĐẦY ĐỦ của asset, không phải phần bị che',
+    "shape_note": '(tùy chọn) một câu tiếng Anh tả HÌNH NGUYÊN của component bị component khác đè, đưa thẳng vào '
+                  'prompt gen: ví dụ "a complete blue rounded rectangle frame; the area behind the title plaque is '
+                  'solid blue; only the inner cream surface dips there"',
     "export_size": "[w, h] chia hết cho 4. Không giãn: bằng chỗ đặt lớn nhất (làm tròn lên bội 4). "
                    "Trục giãn: bản gọn nhất, giữ hai đầu/góc",
     "texts": '(cấp ngoài) [{"layout": "<LAYOUT>", "box": [x, y, w, h], "text": "<TEXT>", "color": "#RRGGBB", '
@@ -78,6 +81,15 @@ RULES = [
     "Item bị mask/viewport che một phần vẫn lập kế hoạch hình đầy đủ, kích thước bằng các item cùng loại.",
     "Vật bị component khác che một phần (đồ trang trí chồng nhau, vật sau bảng tên): khai box NGUYÊN VẬT (ước lượng "
     "phần bị che, box được chồng lên component khác) và ghi z cho vật bị che lẫn component che nó (z lớn nằm trên).",
+    "Lớp đè nhau (M9): mỗi component được dựng lại như MỘT VẬT TRỌN VẸN. Lớp dưới (popup, khung, thẻ) LIỀN MẠCH dưới "
+    "lớp trên: đường bao ngoài trọn vẹn, vùng sau lớp trên được lấp bằng chính chất liệu của lớp dưới, không trong "
+    "suốt, không khấc/lõm theo hình lớp trên; phần lộ ra quanh lớp trên mặc định thuộc lớp dưới (script đo trên demo). "
+    "Lớp trên (tấm tiêu đề, nút, icon) là component riêng đặt đè lên. Hai component đè MỘT PHẦN lên nhau: ghi `z` cho "
+    "component nằm trên; box lớp dưới là hình nguyên (không dừng ở mép lớp trên); thêm `shape_note` tả hình nguyên. "
+    "Cổng báo LAYER_ORDER_MISSING / LAYER_NOT_WHOLE; ảnh gen bị khoét theo lớp trên bị chặn OCCLUDER_BAKED_IN.",
+    "Hai component là CÙNG một hình ở hai cỡ khác nhau (núm thanh trượt và núm nút gạt): component có chỗ đặt lớn "
+    "nhất giữ master (generate); component nhỏ hơn ghi master {\"kind\": \"derived\", \"of\": \"<id lớn hơn>\"} — một "
+    "master, một sprite, mỗi component giữ một cỡ của nó; không liệt kê component derived trong sheet.",
     "Không thêm state pressed/disabled khi form không yêu cầu; state khóa/xám có trong demo thì giữ.",
     "Mọi phần UI nhìn thấy trên demo phải thuộc một component, một mục texts hoặc một vùng giữ chỗ "
     "(cổng đo phần bị bỏ sót).",

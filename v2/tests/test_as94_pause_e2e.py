@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from _export_helpers import review_in_process, run
-from _sprite_helpers import K, next_, start
+from _sprite_helpers import K, made_whole, next_, start
 
 from gui.kit import paths
 from gui.runner.run_gate import run_gate
@@ -41,6 +41,12 @@ def fake_image_gen(request: dict, out: Path) -> None:
     gap, ims = 96, []
     for name in request["expect"]["names"]:
         src = Image.open(FIX / "elements" / lib[name]).convert("RGBA")
+        if name == "art_props":
+            # revision (M9, user 05/12: a layer under another one is rebuilt WHOLE). This fixture element was cut
+            # from the demo, so it ends along the title plaque and the cloth that cover it: sprite.layer_whole
+            # blocks it now (OCCLUDER_BAKED_IN, correctly). image_gen is asked for the whole pile: its stand-in
+            # is the same picture with the hidden part filled in.
+            src = made_whole(src, fill_color=(72, 72, 72))      # (a plain grey: it carries the hue of no key colour)
         mw, mh = request["expect"]["cells"][name]["min_size"]
         k = max(mw / src.width, mh / src.height) * scale
         ims.append(src.resize((max(1, round(src.width * k)), max(1, round(src.height * k))), Image.LANCZOS))

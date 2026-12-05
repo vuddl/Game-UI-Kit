@@ -10,7 +10,8 @@ there is no free `stretch` mode. Items keep the field names the gates read
     {"schema": "gui.layout/2", "layout": "shop__v1", "screen": "shop", "size": [1080, 1920],
      "target": {"path", "sha256"}, "background": {"kind": "flat" | "backdrop", ...},
      "items": [{"name": "btn_buy#1", "component": "btn_buy", "element": "buttons/btn_buy",
-                "x": 120, "y": 1540, "w": 420, "h": 132, "mode": "nine", "role": "button", "z": 6}],
+                "x": 120, "y": 1540, "w": 420, "h": 132, "mode": "nine", "role": "button", "z": 6,
+                "master_kind": "generate"}],
      "texts": [{"name": "btn_buy#1.label", "text": "BUY", "box": [...], "style": {...}, "of": "btn_buy#1"}],
      "placeholders": [{"name": "placeholder_1", "kind": "ad", "box": [...], "note": "..."}]}
 
@@ -56,6 +57,9 @@ def build(plan: dict, layout: str, manifest: dict, background: dict, run_id: str
             rank = (_RANK.get(comp["role"], 5), _BAR.get(part, 0), -(w * h), order, n)
             item = {"name": name, "component": cid, "element": key, "x": x, "y": y, "w": w, "h": h,
                     "mode": "nine" if entry.get("nine_slice") else "fit", "role": comp["role"]}
+            kind = (plan["components"][src].get("master") or {}).get("kind")
+            if isinstance(kind, str):                       # M8: composite.region_fidelity shows a regenerated
+                item["master_kind"] = kind                  # component to the user instead of blocking it
             if p.get("state", "normal") != "normal":
                 item["state"] = p["state"]
             if p.get("clip"):
