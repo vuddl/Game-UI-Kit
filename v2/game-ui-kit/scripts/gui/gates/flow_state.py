@@ -12,6 +12,40 @@ from ._data_common import first_path, load_json_opt
 from ..state import stages as S   # pure stdlib: stage order, digests, changed files
 
 
+# The ledger kinds a passed review stage must point to (every kind listed is required).
+REVIEW_KINDS = {"brief": ("export_brief",), "plan_review": ("production_plan",),
+                "nineslice_review": ("nineslice",), "sprite_review": ("sprite_review",), "psd_review": ("psd_review",)}
+
+
+def _review_unsigned(kit, run: dict, st: dict, kinds: tuple) -> str | None:
+    from ..ask import approvals as AP
+
+    ids = st.get("approvals") if isinstance(st.get("approvals"), list) else []
+    if not ids:
+        return "no approvals"
+    if not AP.is_ledger_kit(kit):
+        return "no ledger"
+    eff = AP.effective(kit)
+    if not eff["ok"]:
+        return "ledger invalid"
+    in_force = {r["id"]: r for r in eff["records"].values()}
+    run_id = run.get("run_id")
+    got = set()
+    for aid in ids:
+        rec = in_force.get(aid)
+        if rec is None:
+            return f"{aid} not in force"
+        if rec["answer"]["value"] != "approve":
+            return f"{aid} is not an approval"
+        sub, binds = rec.get("subject") or {}, rec.get("binds") or {}
+        if run_id not in (sub.get("run_id"), binds.get("run_id"), sub.get("id")) \
+                and not str(sub.get("id", "")).startswith(f"{run_id}/") and rec["kind"] not in ("export_source", "demo"):
+            return f"{aid} belongs to another run"
+        got.add(rec["kind"])
+    missing = [k for k in kinds if k not in got]
+    return f"no {', '.join(missing)} record" if missing else None
+
+
 @gate("flow.state_consistent")
 def state_consistent(spec, params):
     """Every `passed` stage has its artifacts with the recorded sha (design 3.4).
@@ -38,6 +72,14 @@ def state_consistent(spec, params):
                             passed (the stage must become `stale`).
     STAGE_ORDER_BROKEN      a passed stage comes after a stage that is neither
                             passed nor skipped.
+    REVIEW_NOT_SIGNED       (review 4, A1) a review stage (brief, plan_review,
+                            nineslice_review, sprite_review, psd_review) is passed
+                            but its `approvals` do not name, for each kind the stage
+                            needs, a record IN FORCE in the signed ledger, approving,
+                            of this run. A state edited by hand claims nothing.
+    The full list a stage needs is rebuilt from the kit's files by the runner
+    (export/required.py) at every `next`, `package` and `done`; this gate is
+    the cheap check that runs after every state write.
     """
     kit = first_path(spec["path"])
     state = load_json_opt(kit / ".gui" / "state.json")
@@ -117,6 +159,15 @@ def state_consistent(spec, params):
                           if (stages.get(s) or {}).get("status") not in ("passed", "skipped")]
             if not run.get("finished") or unfinished:
                 add("DONE_RUN_UNFINISHED", run=name, unfinished=unfinished, finished=run.get("finished"))
+    for name, run in runs.items():
+        if name != "export" or run.get("status") not in ("active", "paused") or not isinstance(run.get("stages"), dict):
+            continue
+        for stage, kinds in REVIEW_KINDS.items():
+            st = run["stages"].get(stage)
+            if isinstance(st, dict) and st.get("status") == "passed":
+                why = _review_unsigned(kit, run, st, kinds)
+                if why:
+                    add("REVIEW_NOT_SIGNED", run=name, stage=stage, problem=why)
     if current is not None and (runs.get(current) or {}).get("status") != "active":
         add("CURRENT_NOT_ACTIVE", current=current, status=(runs.get(current) or {}).get("status"))
 

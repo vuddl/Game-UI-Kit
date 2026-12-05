@@ -392,3 +392,79 @@ def infer_role(png: Path, params: dict, kit: Path | None) -> tuple[str | None, s
     if parent.parent.name.lower() == "elements" and parent.name.lower() in CATEGORY_ROLE:
         return CATEGORY_ROLE[parent.name.lower()], f"folder elements/{parent.name}"
     return None, "unknown"
+
+
+def kit_root_of(png: Path, max_up: int = 8) -> Path | None:
+    """The kit a sprite file belongs to, also for a delivered copy under export/delivery/:
+    the nearest ancestor holding components/masters.json and manifest.json."""
+    d = Path(png).resolve().parent
+    for _ in range(max_up):
+        if (d / "components" / "masters.json").is_file() and (d / "manifest.json").is_file():
+            return d
+        if d.parent == d:
+            break
+        d = d.parent
+    return None
+
+
+def kit_entry_of(spec: dict, png: Path) -> tuple[Path | None, dict | None]:
+    """(kit, the manifest entry whose pixels are this file, else whose `file` it is)."""
+    ctx = spec.get("context") or {}
+    kit = Path(ctx["kit"]) if ctx.get("kit") else kit_root_of(png)
+    if kit is None:
+        return None, None
+    elements = manifest_elements(kit)
+    sha = sha256_file(png)
+    entry = next((e for e in elements.values() if isinstance(e, dict) and e.get("pixel_sha256") == sha), None)
+    if entry is None:
+        tail = Path(png).as_posix().lower()
+        entry = next((e for e in elements.values() if isinstance(e, dict) and e.get("file")
+                      and tail.endswith("/" + str(e["file"]).lower().lstrip("./"))), None)
+    return kit, entry
+
+
+def kit_master_of(kit: Path, entry: dict) -> dict | None:
+    """The components/masters.json record of the entry's component, or None."""
+    try:
+        masters = read_json(Path(kit) / "components" / "masters.json").get("components") or {}
+    except (ValueError, OSError):
+        return None
+    rec = masters.get(entry.get("component"))
+    return rec if isinstance(rec, dict) else None
+
+
+def dup_features(rgba: np.ndarray, side: int = 64, alpha_cut: int = 128) -> dict:
+    """What the near-duplicate rule compares (S3/N3, review B6): pHash (as `phash`), the aspect
+    of the bbox(alpha >= alpha_cut), the sprite stretched to side x side, and `detail`: the
+    share of interior pixels (alpha mask eroded 2 px) whose luminance changes by more than 8
+    levels to a neighbour. A flat shape (one colour, no drawing inside) has detail near 0:
+    its pHash only reads the silhouette, so two flat shapes of different colours collide."""
+    from scipy import ndimage
+
+    box = alpha_bbox(rgba, alpha_cut - 1)
+    crop = rgba[box[1]:box[3], box[0]:box[2]] if box else rgba
+    small = np.asarray(Image.fromarray(np.ascontiguousarray(crop), "RGBA").resize((side, side), Image.LANCZOS)).astype(float)
+    mask = small[..., 3] >= alpha_cut
+    lum = small[..., :3].mean(axis=2)
+    grad = np.maximum(np.abs(np.diff(lum, axis=0, append=lum[-1:])), np.abs(np.diff(lum, axis=1, append=lum[:, -1:])))
+    inner = ndimage.binary_erosion(mask, iterations=2)
+    detail = float((grad[inner] > 8).mean()) if inner.any() else 0.0
+    return {"phash": phash(rgba, alpha_cut=alpha_cut), "aspect": crop.shape[1] / max(1, crop.shape[0]),
+            "small": small, "mask": mask, "detail": detail}
+
+
+def mean_delta_e(a: dict, b: dict) -> float | None:
+    """Mean CIEDE2000 between two dup_features over the pixels opaque in both (None: no overlap)."""
+    from skimage.color import deltaE_ciede2000, rgb2lab
+
+    both = a["mask"] & b["mask"]
+    if not both.any():
+        return None
+    la, lb = rgb2lab(a["small"][..., :3] / 255.0), rgb2lab(b["small"][..., :3] / 255.0)
+    return float(deltaE_ciede2000(la, lb)[both].mean())
+
+
+def mask_iou(a: dict, b: dict) -> float:
+    inter = (a["mask"] & b["mask"]).sum()
+    union = (a["mask"] | b["mask"]).sum()
+    return float(inter / union) if union else 0.0

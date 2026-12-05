@@ -58,9 +58,9 @@ def write_json(path: Path, data: Any) -> None:
 
 
 def slug(text: Any) -> str:
-    text = unicodedata.normalize("NFD", str(text or "")).replace("đ", "d").replace("Đ", "D")
-    text = "".join(c for c in text if not unicodedata.combining(c)).lower()
-    return re.sub(r"[^a-z0-9]+", "_", text).strip("_")
+    from ..kit.paths import ascii_slug          # one slug for the whole skill (review 4)
+
+    return ascii_slug(text)
 
 
 def inside(root: Path, rel: Any) -> Path | None:

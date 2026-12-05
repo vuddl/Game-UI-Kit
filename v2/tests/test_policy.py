@@ -218,7 +218,9 @@ def test_nested_params_follow_their_own_rules():
     sp = eff.params["sprite_params"]
     assert sp["sprite.trim_margin"]["max_margin_per_axis_px"] == 3
     assert sp["sprite.alpha_specks"]["speck_max_alpha"] == 64
-    assert sp["sprite.near_duplicate_masters"] == {"phash_max_distance": 6, "screens": ["shop"]}
+    assert sp["sprite.near_duplicate_masters"] == {"phash_max_distance": 6, "screens": ["shop"],   # + B6 (05/12)
+                                                   "aspect_tolerance": 0.05, "max_mean_delta_e": 10.0,
+                                                   "flat_detail_max": 0.03, "flat_iou_min": 0.98}
     assert [r["param"] for r in eff.rejected] == ["sprite_params.sprite.trim_margin.max_margin_per_axis_px"]
     eff = POL.effective_params("delivery.quality_gate", {"sprite_params": {"sprite.baked_text": {}}})
     assert eff.not_allowed == ["sprite_params.sprite.baked_text"]

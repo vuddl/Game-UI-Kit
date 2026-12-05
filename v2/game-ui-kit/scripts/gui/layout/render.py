@@ -97,7 +97,8 @@ def render(kit: paths.Kit, doc: dict, manifest: dict) -> tuple[Image.Image, dict
                 style["color"] = T.auto_color(demo.crop((max(0, int(x)), max(0, int(y)), min(W, int(x + w)),
                                                          min(H, int(y + h)))))
             font = kit.path(f"fonts/{Path(str(style['font'])).name}") if style.get("font") else None
-            layer, got = T.draw((W, H), t["text"], t["box"], style, font)
+            role = next((i.get("role") for i in doc.get("items") or [] if i.get("name") == t.get("of")), None)
+            layer, got = T.draw((W, H), t["text"], t["box"], style, font, role or t.get("name"))
             canvas.alpha_composite(layer)
             info["texts"][t["name"]] = got
     return canvas.convert("RGB"), info

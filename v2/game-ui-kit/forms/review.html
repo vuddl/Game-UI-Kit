@@ -19,6 +19,8 @@ h1{font-size:24px;margin:0 0 6px}
 .item h2{font-size:17px;margin:0 0 2px}
 .question{margin:0 0 8px}
 .verdict{background:#f0f3f9;border-radius:8px;padding:8px 12px;margin:0 0 10px;font-size:14px}
+.fields{margin:0 0 10px;font-size:14px}
+.fields input{width:6em;margin-left:6px;padding:4px}
 .verdict b{color:var(--mute);font-weight:600}
 pre{background:#f7f8fa;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;font:13px/1.45 Consolas,monospace;white-space:pre-wrap}
 .images{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:10px 0;align-items:start}
@@ -96,12 +98,21 @@ function render(){
       oninput: ev => { d.note = ev.target.value; }});
     note.value = d.note;
     const choose = value => () => { d.value = value; delete ERR[it.id]; render(); };
+    d.inputs = d.inputs || {};
+    const fields = (it.inputs || []).map(f => {
+      if (!(f.id in d.inputs)) d.inputs[f.id] = f.default;
+      const box = $("input", {type: "number", min: f.min, max: f.max, step: 1,
+        oninput: ev => { d.inputs[f.id] = ev.target.value === "" ? null : Number(ev.target.value); }});
+      box.value = d.inputs[f.id];
+      return $("label", {class: "field"}, $("span", {text: f.label + ` (${f.min}–${f.max}) `}), box);
+    });
     app.append($("section", {class: "item " + (d.value || "") + (ERR[it.id] ? " err" : "")},
       $("h2", {text: it.title}),
       $("p", {class: "question", text: it.question}),
       it.verdict ? $("div", {class: "verdict"}, $("b", {text: "Kết luận của máy: "}), it.verdict) : null,
       it.text ? $("pre", {text: it.text}) : null,
       it.images.length ? $("div", {class: "images" + (pair ? " pair" : "")}, [...left, ...right].map(figure)) : null,
+      fields.length ? $("div", {class: "fields"}, fields) : null,
       $("div", {class: "choose"},
         $("button", {type: "button", class: "yes" + (d.value === "approve" ? " on" : ""), text: it.approve_label, onclick: choose("approve")}),
         $("button", {type: "button", class: "no" + (d.value === "reject" ? " on" : ""), text: it.reject_label, onclick: choose("reject")})),

@@ -15,7 +15,9 @@ that asks for PSD or zip stops before any image is generated.
 
 from __future__ import annotations
 
-from ..kit import paths
+from pathlib import Path
+
+from ..kit import io, paths
 from ..kit.errors import EXIT_GATE, EXIT_MODEL, EXIT_OK, EXIT_ROLE, EXIT_USER, GuiError
 from ..runner.run_gate import run_gate
 from ..state import machine, pending, store
@@ -26,8 +28,13 @@ from . import masters as M
 Action = tuple[dict, int]
 
 
+GUI_PY = Path(__file__).resolve().parents[2] / "gui.py"
+
+
 def cmd(kit: paths.Kit, text: str) -> str:
-    return f'gui.py {text} --kit "{kit.root.as_posix()}"'
+    """A command line that runs as it is (docs note 6): `py -3 "<abs gui.py>" <text> --kit "<kit>"`.
+    Placeholders are short English words in angle brackets: <IMAGE_FILE>, <USER_WORDS>, <VALUE>."""
+    return f'py -3 "{GUI_PY.as_posix()}" {text} --kit "{kit.root.as_posix()}"'
 
 
 def _status(run: dict, stage: str) -> str:
@@ -46,7 +53,7 @@ def _waiting(kit: paths.Kit, q: dict) -> Action:
     if q.get("channel") == "question":
         return {"action": "ask_question", "stage": (q.get("blocks") or {}).get("stage"),
                 "question": pending.public(q),
-                "then": cmd(kit, f'question answer --id {q["id"]} --value <giá trị> --evidence "<lời người dùng>"'),
+                "then": cmd(kit, f'question answer --id {q["id"]} --value <VALUE> --evidence "<USER_WORDS>"'),
                 "message": "Đang chờ người dùng trả lời câu hỏi này. Hỏi lại đúng câu đó bằng Question; "
                            "không tự chọn thay."}, EXIT_USER
     stage = (q.get("blocks") or {}).get("stage")
@@ -69,7 +76,7 @@ def _ask_form(kit: paths.Kit, stage: str, why: str) -> Action:
     waiting = intake.drafts(kit)
     return {"action": "ask_form", "stage": stage, "form": "export", "open": cmd(kit, "ask open export"),
             "then": cmd(kit, "ask wait"), "draft_images": waiting,
-            "add_source": cmd(kit, "export add-source --file <ảnh trong chat>"),
+            "add_source": cmd(kit, "export add-source --file <CHAT_IMAGE>"),
             "message": why + " Ảnh người dùng dán trong chat: chép vào form bằng `export add-source` trước khi mở. "
                              "Mở form, đưa link cho người dùng, rồi gọi `ask wait`. Không điền thay người dùng."}, EXIT_USER
 
@@ -98,9 +105,13 @@ def _brief(kit: paths.Kit, run: dict) -> Action | None:
             if exc.code != "APPROVAL_NOT_SIGNED":
                 raise
             codes, details = list(exc.extra.get("codes") or []), exc.extra.get("details") or {}
+            from ..runner import approval as A
+
+            if not A.check_brief(kit, run).ok:            # A2: the brief on disk is not the one the form signed
+                codes = ["BRIEF_NOT_SIGNED"] + codes
     machine.set_stage(kit, "export", "brief", "blocked", reason="brief export chưa đạt",
                       extra={"codes": codes}, step_text="brief export chưa đạt")
-    return {"action": "fix", "stage": "brief", "codes": codes, "problems": details.get("problems") or details,
+    return {"action": "fix", "stage": "brief", "read": ["references/sprite.md#ma-loi"], "codes": codes, "problems": details.get("problems") or details,
             "open": cmd(kit, "ask open export"), "then": cmd(kit, "ask wait"),
             "message": "Brief export chưa đạt (" + ", ".join(codes) + "). Brief và bản ghi duyệt chỉ do form ghi: "
                        "mở lại form export để người dùng gửi lại; không sửa briefs/export.json bằng tay."}, EXIT_GATE
@@ -126,13 +137,14 @@ def _plan(kit: paths.Kit, run: dict) -> Action | None:
     if st.get("status") == "blocked" and st.get("codes"):
         notes = st.get("review_notes")
         return {"action": "fix", **common, "codes": st["codes"], "problems": st.get("problems") or [],
-                "user_notes": notes,
+                "user_notes": notes, "read": ["references/sprite.md#ma-loi"],
                 "message": ("Người dùng yêu cầu sửa kế hoạch: sửa theo `user_notes`" if notes else
                             "Kế hoạch bị cổng data.component_plan chặn: sửa từng mục trong `problems`")
                            + f" trong {paths.PLAN_DRAFT}, rồi nộp lại bằng lệnh `then`."}, EXIT_GATE
     stale = st.get("stale_because")
     return {"action": "author", **common, "targets": targets, "requested_states": sources["requested_states"],
-            "fields": plan.FIELDS, "rules": plan.RULES, "read": ["references/sprite.md#lap-ke-hoach"],
+            "fields": plan.FIELDS, "rules": plan.RULES, "example": plan.EXAMPLE,
+            "read": ["references/sprite.md#lap-ke-hoach"],
             "stale_because": stale,
             "message": ("Kế hoạch cũ không còn khớp đầu vào. " if stale else "")
                        + "Xem từng ảnh trong `targets`, viết kế hoạch component vào "
@@ -150,20 +162,18 @@ def _plan_review(kit: paths.Kit, run: dict) -> Action | None:
                           step_text="người dùng yêu cầu sửa kế hoạch")
         return None
     if d["status"] == "approved":
+        # Q3: the budget is NOT copied into the state; masters reads it from the signed record every time
         doc = {"schema": "gui.plan_review/2", "run_id": run["run_id"], "plan_sha256": d["plan_sha256"],
-               "image_gen_max": d["image_gen_max"], "approvals": d["require"]}
+               "image_gen_max": d["image_gen_max"], "retry_reserve": d["retry_reserve"], "approvals": d["require"]}
 
         def mutate(tx: store.Tx) -> None:
             tx.write_json(paths.PLAN_REVIEW, doc)
 
         store.update(kit, mutate, "export.plan_review", "export")
-
-        def budget(tx, run_, rec) -> None:
-            run_["image_gen"]["approved_max"] = d["image_gen_max"]          # Q3
-
         machine.set_stage(kit, "export", "plan_review", "passed", inputs=[paths.PLAN], outputs=[paths.PLAN_REVIEW],
-                          approvals=d["require"], tx_hook=budget,
-                          step_text=f"người dùng đã duyệt kế hoạch ({d['image_gen_max']} ảnh)")
+                          approvals=d["require"],
+                          step_text=f"người dùng đã duyệt kế hoạch ({d['image_gen_max']} ảnh, "
+                                    f"dự phòng {d['retry_reserve']})")
         return None
     plan_doc = kit.read_json(paths.PLAN)
     return {"action": "ask_review", "stage": "plan_review", "open": cmd(kit, "review open --stage plan_review"),
@@ -174,7 +184,7 @@ def _plan_review(kit: paths.Kit, run: dict) -> Action | None:
 
 def _fix_blocked(kit: paths.Kit, stage: str, st: dict, how: str, **more) -> Action:
     return {"action": "fix", "stage": stage, "codes": st.get("codes") or [], "problems": st.get("problems") or [],
-            **more, "message": how}, EXIT_GATE
+            "read": ["references/sprite.md#ma-loi"], **more, "message": how}, EXIT_GATE
 
 
 def _unsupported(kit: paths.Kit) -> list[str]:
@@ -202,22 +212,26 @@ def _masters(kit: paths.Kit, run: dict) -> Action | None:
         if not M.run_script_methods(kit):
             break
     plan = kit.read_json(paths.PLAN, "gui.plan/2")
+    M.sync_requests(kit)                                  # issued requests no longer needed stop counting
     reqs = M.open_requests(plan, M.units_of(store.load(kit)["runs"]["export"]))
     if reqs:
-        ask = M.check_budget(kit, 1)
+        ask = M.check_budget(kit)                         # ONE question for every image still missing (B4)
         if ask:
             q = ask["question"]
             return {"action": "ask_question", "stage": "masters", "question": pending.public(q),
-                    "budget": M.budget(store.load(kit)["runs"]["export"]),
+                    "budget": M.budget(kit, store.load(kit)["runs"]["export"]),
                     "waiting_requests": [{"id": r["id"], "components": r["names"]} for r in reqs],
-                    "then": cmd(kit, f'question answer --id {q["id"]} --value <allow|stop> --evidence "<lời người dùng>"'),
-                    "message": f"Đã hết số ảnh người dùng duyệt ở kế hoạch (Q3); còn thiếu {ask['short']} ảnh. Hỏi "
-                               "người dùng đúng câu này bằng Question rồi ghi câu trả lời; không tự gen thêm."}, EXIT_USER
+                    "then": cmd(kit, f'question answer --id {q["id"]} --value <allow|stop> --evidence "<USER_WORDS>"'),
+                    "message": f"Đã hết số ảnh người dùng duyệt ở kế hoạch (Q3); còn {ask['need']} yêu cầu ảnh, thiếu "
+                               f"{ask['short']} ảnh. Hỏi người dùng đúng câu này bằng Question (một câu cho cả phần "
+                               "thiếu) rồi ghi câu trả lời kèm nguyên lời người dùng; không tự gen thêm."}, EXIT_USER
         run = store.load(kit)["runs"]["export"]
         reqs = M.open_requests(plan, M.units_of(run))
     if reqs:
         req = reqs[0]
         rel, doc = M.write_request(kit, run, plan, req)
+        budget = M.issue(kit, req["id"])                  # counted when handed to the model, submitted or not
+        run = store.load(kit)["runs"]["export"]
         units = M.units_of(run)
         from ..runner import retry
         return {"action": "generate", "stage": "masters", "request": req["id"], "method": req["method"],
@@ -226,8 +240,9 @@ def _masters(kit: paths.Kit, run: dict) -> Action | None:
                                for r in doc["references"]],
                 "key_color": doc["key_color"], "expect": doc["expect"],
                 "attempts_left": {cid: retry.left(units.get(cid)) for cid in req["names"]},
-                "budget": M.budget(run), "open_requests": [r["id"] for r in reqs],
-                "then": cmd(kit, f"export add-image --request {req['id']} --file <ảnh vừa gen>"),
+                "budget": budget, "open_requests": [r["id"] for r in reqs],
+                "read": ["references/sprite.md#sinh-anh"],
+                "then": cmd(kit, f"export add-image --request {req['id']} --file <IMAGE_FILE>"),
                 "message": "Gọi image_gen MỘT lần với `prompt` và các ảnh trong `references` (demo đã duyệt + crop), "
                            "lưu ảnh rồi nộp bằng lệnh `then`. Được sửa câu chữ của prompt, không đổi `expect` và "
                            "màu nền khóa. Không sửa pixel bằng tay: tách nền, cắt, trim, 9-slice là việc của script."}, EXIT_MODEL
@@ -236,13 +251,51 @@ def _masters(kit: paths.Kit, run: dict) -> Action | None:
     return None
 
 
+def _state_files(kit: paths.Kit, run: dict, st: dict) -> tuple[list[str], list[str]]:
+    """Docs note (4): the PNGs named like a state the form did not ask for (sprite.unrequested_states).
+    -> (files THIS run wrote itself, still as it wrote them: the script removes them; other files)."""
+    names = {o.get("name") for p in st.get("problems") or [] if isinstance(p, dict)
+             for o in p.get("offenders") or [] if isinstance(o, dict)}
+    if not names:
+        return [], []
+    skip = {"inputs", "captures"}
+    found = sorted(kit.rel(f) for f in kit.root.rglob("*.png")
+                   if f.stem in names and not skip & {x.lower() for x in kit.rel(f).split("/")[:-1]}
+                   and not kit.rel(f).startswith(".gui/"))
+    wrote = {}
+    for line in store.journal(kit):
+        if line.get("run_id") == run.get("run_id"):
+            for f in line.get("files") or []:
+                wrote[f.get("path")] = f.get("after")
+    own = [rel for rel in found if wrote.get(rel) is not None and wrote[rel] == kit.sha(rel)]
+    return own, [rel for rel in found if rel not in own]
+
+
 def _sprites(kit: paths.Kit, run: dict) -> Action | None:
     st = (run.get("stages") or {}).get("sprites") or {}
     run_cmd = cmd(kit, "export sprites")
+    if st.get("status") == "blocked" and "STATE_NOT_REQUESTED" in (st.get("codes") or []):
+        own, other = _state_files(kit, run, st)
+        if own:                                           # the script made them: it removes them itself
+
+            def drop(tx: store.Tx) -> None:
+                for rel in own:
+                    tx.delete(rel)
+
+            store.update(kit, drop, "export.sprites.unrequested_removed", "export")
+        if other:
+            return {"action": "stop_report", "stage": "sprites", "code": "STATE_NOT_REQUESTED", "files": other,
+                    "message": "Trong kit có ảnh mang tên trạng thái (pressed/disabled) mà form không yêu cầu, và "
+                               "không phải do script tạo: " + ", ".join(other[:10]) + ". Báo người dùng chuyển các "
+                               "file đó ra khỏi kit (không tự xóa), rồi gọi lại `export next`."}, EXIT_USER
+        if own:
+            return {"action": "run", "stage": "sprites", "run": run_cmd, "then": cmd(kit, "export next"),
+                    "removed": own, "message": "Script đã tự bỏ các file trạng thái không được yêu cầu do chính nó "
+                                               "tạo. Chạy lại lệnh `run` rồi gọi `export next`."}, EXIT_OK
     if st.get("status") == "blocked" and st.get("codes"):
         return _fix_blocked(kit, "sprites", st, "Tập sprite bị cổng chặn (" + ", ".join(st["codes"]) + "): sửa theo "
-                            "`problems` (gộp master trùng trong plan rồi nộp lại bằng `export plan`, hoặc bỏ file "
-                            "trạng thái không được yêu cầu), rồi chạy lệnh `then`.",
+                            "`problems` (ví dụ gộp master trùng thành một component trong plan rồi nộp lại bằng "
+                            "`export plan`), rồi chạy lệnh `then`. Không xóa hay sửa file trong kit bằng tay.",
                             write=paths.PLAN_DRAFT, then=run_cmd)
     return {"action": "run", "stage": "sprites", "run": run_cmd, "then": cmd(kit, "export next"),
             "message": "Chạy lệnh `run`: script cắt, chuẩn hóa kích thước (S2), đề xuất 9-slice và chạy mọi cổng sprite. "
@@ -288,7 +341,7 @@ def _nineslice_review(kit: paths.Kit, run: dict) -> Action | None:
     if not r.ok:
         machine.set_stage(kit, "export", "nineslice_review", "blocked", reason="9-slice chưa đạt cổng S1",
                           extra={"codes": r.codes, "problems": [r.details.get("elements")]})
-        return {"action": "fix", "stage": "nineslice_review", "codes": r.codes, "problems": r.details.get("elements"),
+        return {"action": "fix", "stage": "nineslice_review", "read": ["references/sprite.md#ma-loi"], "codes": r.codes, "problems": r.details.get("elements"),
                 "run": cmd(kit, "export sprites"),
                 "message": "9-slice đã duyệt không còn khớp sprite (" + ", ".join(r.codes) + "): chạy lại `export sprites`."}, EXIT_GATE
     files = [manifest["elements"][k]["file"] for k in d["approved"]] + [
@@ -342,9 +395,9 @@ def _sprite_review(kit: paths.Kit, run: dict) -> Action | None:
             store.update(kit, back, "export.sprite_review.rejected", "export")
             return None
         notes = [f"{n['subject']}: {n['note']}" for n in d["notes"]]
-        return {"action": "fix", "stage": "sprite_review", "codes": ["SPRITES_REJECTED_BY_USER"], "user_notes": notes,
+        return {"action": "fix", "stage": "sprite_review", "read": ["references/sprite.md#ma-loi"], "codes": ["SPRITES_REJECTED_BY_USER"], "user_notes": notes,
                 "components": sorted(c["component"] for c in d["manifest"]["elements"].values()),
-                "then": cmd(kit, 'export redo --component <id> --note "<lời người dùng>"'),
+                "then": cmd(kit, 'export redo --component <COMPONENT> --note "<USER_WORDS>"'),
                 "message": "Người dùng yêu cầu sửa (xem `user_notes`). Xác định component nào phải làm lại theo lời "
                            "người dùng rồi gọi lệnh `then` (lặp --component được); không tự duyệt thay."}, EXIT_GATE
     rec = d["set_record"]
@@ -408,15 +461,62 @@ def _skip_psd(stage: str):
     return handler
 
 
+def _replace_delivery(kit: paths.Kit, run: dict) -> Action | str | None:
+    """Docs note (1): an old delivery of another run is in export/delivery. The user is asked ONCE
+    (Question) whether to replace it; `export package --force` is refused without that answer.
+    -> None (nothing to ask), "replace" (answered yes), or the action to return."""
+    from . import package as PK
+
+    if not PK.old_delivery(kit, run):
+        return None
+    decided = run.get("replace_delivery") or {}
+    if decided.get("value") == "replace":
+        return "replace"
+    q = pending.current(kit)
+    if decided.get("question_id") and q and q.get("id") == decided["question_id"] and q.get("status") == "answered":
+        value = q["answer"]["value"]
+
+        def keep(tx: store.Tx) -> None:
+            tx.state["runs"]["export"]["replace_delivery"] = {"question_id": q["id"], "value": value,
+                                                              "quote": q.get("evidence"), "at": io.now()}
+
+        store.update(kit, keep, "export.replace_delivery", "export")
+        if value == "replace":
+            return "replace"
+        return {"action": "stop_report", "stage": "package", "code": "DELIVERY_KEPT",
+                "message": "Người dùng giữ bản giao cũ trong export/delivery nên bản mới không được đóng gói. Báo người "
+                           "dùng: muốn giao bản mới thì chép bản cũ ra chỗ khác (hoặc đồng ý thay) rồi gọi lại "
+                           "`export next`."}, EXIT_USER
+    if decided.get("value") == "keep":
+        return {"action": "stop_report", "stage": "package", "code": "DELIVERY_KEPT",
+                "message": "Người dùng đã chọn giữ bản giao cũ; bản mới không được đóng gói."}, EXIT_USER
+    old = PK.old_delivery(kit, run)
+    q = pending.ask(kit, "question", f"Trong export/delivery đã có bản giao cũ ({old['files']} file, lượt "
+                    f"{old['run_id'] or 'không rõ'}). Thay bằng bản mới không?",
+                    ["replace=Thay bản giao cũ", "keep=Giữ bản cũ, không giao bản mới"], command="export",
+                    stage="package")
+
+    def remember(tx: store.Tx) -> None:
+        tx.state["runs"]["export"]["replace_delivery"] = {"question_id": q["id"]}
+
+    store.update(kit, remember, "export.replace_delivery", "export")
+    return {"action": "ask_question", "stage": "package", "question": pending.public(q),
+            "then": cmd(kit, f'question answer --id {q["id"]} --value <replace|keep> --evidence "<USER_WORDS>"'),
+            "message": "Đã có bản giao cũ. Hỏi người dùng đúng câu này bằng Question rồi ghi câu trả lời kèm nguyên "
+                       "lời người dùng; không tự chọn thay."}, EXIT_USER
+
+
 def _package(kit: paths.Kit, run: dict) -> Action | None:
     st = (run.get("stages") or {}).get("package") or {}
-    run_cmd = cmd(kit, "export package")
+    asked = _replace_delivery(kit, run)
+    if isinstance(asked, tuple):
+        return asked
+    run_cmd = cmd(kit, "export package" + (" --force" if asked == "replace" else ""))
     if st.get("status") == "blocked" and st.get("codes"):
         return _fix_blocked(kit, "package", st, "Gói giao bị cổng chặn (" + ", ".join(st["codes"]) + "); chưa có gì "
                             "được giao. Xem `problems`, sửa nguyên nhân rồi chạy lại lệnh `then`.", then=run_cmd)
     return {"action": "run", "stage": "package", "run": run_cmd, "then": cmd(kit, "export next"),
-            "message": "Chạy lệnh `run`: script dựng gói giao và chạy các cổng delivery. Thêm --force chỉ khi người "
-                       "dùng yêu cầu thay bản giao cũ. Rồi gọi `export next`."}, EXIT_OK
+            "message": "Chạy lệnh `run`: script dựng gói giao và chạy các cổng delivery. Rồi gọi `export next`."}, EXIT_OK
 
 
 def _report(kit: paths.Kit, run: dict) -> Action | None:
@@ -433,30 +533,28 @@ HANDLERS = {"intake": _intake, "brief": _brief, "prepare": _prepare, "plan": _pl
 _PRODUCTION = ("masters", "sprites", "nineslice_review", "assemble", "sprite_review", "package")
 
 
-def _ledger_guard(kit: paths.Kit, run: dict) -> Action | None:
-    """At the start of every `next`: a damaged approval book stops the run; a review stage whose
-    approvals are no longer in force (answered again, files changed) is opened again."""
+def _ledger_guard(kit: paths.Kit, run: dict) -> tuple[Action | None, dict | None]:
+    """At the start of every `next`: a damaged approval book stops the run; a review stage the state
+    calls passed (or skipped) whose approvals are not in force is opened again. What each stage needs
+    is rebuilt from the kit's files (export/required.py), never read from the state (review 4, A1).
+    -> (action to return or None, what the reopening write found stale or None)."""
     from ..ask import approvals as AP
-    from ..runner import approval as A
+    from . import required
 
     book = AP.status(kit.root)
     if book["status"] == "invalid":
-        return {"action": "stop_report", "stage": run.get("stage"), "code": "LEDGER_INVALID", "codes": book["codes"],
-                "message": "Sổ duyệt của kit không còn hợp lệ (" + ", ".join(book["codes"]) + "). Dừng và báo "
-                           "người dùng; không lần duyệt nào còn được tính."}, EXIT_USER
-    for stage in S.REVIEW_STAGES:
-        st = (run.get("stages") or {}).get(stage) or {}
-        if st.get("status") != "passed" or (stage != "brief" and not st.get("approval_require")):
-            continue
-        r = A.check(kit, None if stage == "brief" else st["approval_require"])
-        if not r.ok:
-            def back(tx: store.Tx, stage=stage, codes=r.codes) -> None:
-                machine.reopen(tx.state["runs"]["export"], "export", stage,
-                               "bản ghi duyệt không còn hiệu lực: " + ", ".join(codes))
+        return ({"action": "stop_report", "stage": run.get("stage"), "code": "LEDGER_INVALID", "codes": book["codes"],
+                 "message": "Sổ duyệt của kit không còn hợp lệ (" + ", ".join(book["codes"]) + "). Dừng và báo "
+                            "người dùng; không lần duyệt nào còn được tính."}, EXIT_USER), None
+    hit = required.lost(kit, run)
+    if hit:
+        def back(tx: store.Tx) -> None:
+            machine.reopen(tx.state["runs"]["export"], "export", hit["stage"],
+                           "bản ghi duyệt không còn hiệu lực: " + ", ".join(hit["codes"]))
 
-            store.update(kit, back, "export.next.approval_lost", "export")
-            break
-    return None
+        tx = store.update(kit, back, "export.next.approval_lost", "export")
+        return None, tx.data.get("stale", {}).get("export")
+    return None, None
 
 
 def _lost_layouts(plan: dict, units: dict) -> tuple[list[dict], list[str]]:
@@ -520,12 +618,11 @@ def next_action(kit: paths.Kit) -> Action:
     if state.get("current") != "export" or not run or run.get("status") != "active":
         raise GuiError("RUN_NOT_ACTIVE", "Lệnh export chưa chạy; gọi `export begin` trước.", EXIT_ROLE,
                        current=state.get("current"), run=cmd(kit, "export begin"))
-    stale = None
-    if S.find_stale(kit.root, "export", run):          # an input or an output changed since a stage passed
+    q = pending.waiting(kit)
+    guard, stale = (None, None) if q else _ledger_guard(kit, run)   # first: a state claiming approvals it lacks
+    if S.find_stale(kit.root, "export", store.load(kit)["runs"]["export"]):   # an input/output changed since a stage passed
         tx = store.update(kit, lambda tx: None, "export.next.stale", "export")
         stale = tx.data.get("stale", {}).get("export")
-    q = pending.waiting(kit)
-    guard = None if q else _ledger_guard(kit, store.load(kit)["runs"]["export"])
     if q:
         out, code = _waiting(kit, q)
     elif guard:

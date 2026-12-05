@@ -113,8 +113,9 @@ def user_sends_export_form(srv, images: dict[str, bytes], formats=("sprites_png"
     return out
 
 
-def user_reviews(srv, value: str = "approve", note: str = "", only: dict | None = None):
-    """The user on a review page: looks at every image, then decides every item."""
+def user_reviews(srv, value: str = "approve", note: str = "", only: dict | None = None, inputs: dict | None = None):
+    """The user on a review page: looks at every image, then decides every item.
+    `inputs`: {title part: {input id: value}}, numbers typed on the page (the retry reserve of the plan)."""
     b = Browser(srv).open()
     spec = b.spec()
     b.view_all(spec)
@@ -122,6 +123,9 @@ def user_reviews(srv, value: str = "approve", note: str = "", only: dict | None 
     for title, (v, n) in (only or {}).items():
         item = next(it for it in spec["items"] if title in it["title"])
         decisions[item["id"]] = {"value": v, "note": n}
+    for title, values in (inputs or {}).items():
+        item = next(it for it in spec["items"] if title in it["title"])
+        decisions[item["id"]]["inputs"] = dict(values)
     code, out = b.submit(decisions=decisions)
     assert code == 200, out
     return spec, out

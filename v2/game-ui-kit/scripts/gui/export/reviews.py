@@ -143,18 +143,26 @@ def _plan_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
     work = f"{WORK}/{plan_sha[:12]}"
     subs = subjects(run, plan, plan_sha)
     total = plan["image_gen_total"]
+    reserve = default_reserve(plan)
     base = sorted(cid for cid, c in comps.items() if c["layer"] == "base")
     sheets = [f"  {name}: {', '.join(s['components'])}  →  {s['image_gen']} ảnh" for name, s in plan["sheets"].items()]
     reuse = [f"  {r['component']}  ←  {r['from']}" for r in plan.get("reuse") or []]
+    redraw = [f"  Màn {t['screen']} ({layout}): chế độ vẽ lại (ngưỡng so với demo được nới)"
+              for layout, t in plan["targets"].items() if t.get("fidelity_mode") == "redraw"]
     overview = "\n".join(
         [f"Số ảnh sẽ gen: {total}", f"Số component: {len(comps)} (dùng chung: {len(base)})", ""]
         + ["Các sheet gen:"] + (sheets or ["  (không gen ảnh nào)"])
         + (["", "Dùng lại, không gen:"] + reuse if reuse else [])
-        + ["", "Component dùng chung: " + (", ".join(base) or "không có")])
+        + ["", "Component dùng chung: " + (", ".join(base) or "không có")]
+        + (["", "Màn bạn đánh dấu vẽ lại trong form:"] + redraw if redraw else [])
+        + ["", f"Dự phòng cho lần gen lại khi ảnh hỏng: đề xuất {reserve} ảnh (1 lượt cho mỗi sheet). "
+               "Sửa số này ở ô bên dưới nếu muốn; gen quá tổng này thì phải hỏi lại bạn."])
     items = [{"subject": {"type": subs[0]["type"], "id": subs[0]["subject"]},
               "title": "Tổng quan kế hoạch", "binds": subs[0]["binds"],
-              "question": f"Đồng ý gen tối đa {total} ảnh theo kế hoạch này?",
-              "text": overview, "reject_label": "Yêu cầu sửa kế hoạch"}]
+              "question": f"Đồng ý gen tối đa {total} ảnh theo kế hoạch này, cộng phần dự phòng bên dưới?",
+              "text": overview, "reject_label": "Yêu cầu sửa kế hoạch",
+              "inputs": [{"id": "retry_reserve", "type": "int", "label": "Số ảnh dự phòng cho lần gen lại",
+                          "default": reserve, "min": 0, "max": reserve_max(plan)}]}]
     header = f"{'component':<28} {'vai':<16} {'master':<6} {'co giãn':<9} {'xuất (px)':<10} {'nguồn':<12} số chỗ"
     for sub in subs[1:]:
         layout = sub["layout"]
@@ -181,8 +189,11 @@ def _plan_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
         files[rel] = _png(marked)
         demo.close()
         texts = [f"  \"{t.get('text')}\"" for t in plan.get("texts") or [] if isinstance(t, dict) and t.get("layout") == layout]
+        mode = " — chế độ vẽ lại (ngưỡng nới)" if target.get("fidelity_mode") == "redraw" else ""
         items.append({"subject": {"type": sub["type"], "id": sub["subject"], "layout": layout, "screen": target["screen"]},
-                      "title": f"Màn {target['screen']} ({layout})", "binds": sub["binds"],
+                      "title": f"Màn {target['screen']} ({layout}){mode}", "binds": sub["binds"],
+                      **({"verdict": f"Màn {target['screen']}: chế độ vẽ lại (ngưỡng nới), bạn đã chọn trong form; "
+                                     "bản ghép được so với demo bằng ngưỡng nới hơn."} if mode else {}),
                       "question": f"Danh sách component của màn {target['screen']} đã đúng và đủ chưa?",
                       "text": "\n".join([header] + rows + (["", "Chữ tách riêng (live text):"] + texts if texts else [])),
                       "images": images + [{"role": "build", "path": rel, "label": "Vùng từng component"}] + crops,
@@ -193,14 +204,29 @@ def _plan_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
             "blocks": {"command": "export", "stage": "plan_review"}, "run_id": run["run_id"], "items": items}
 
 
+def default_reserve(plan: dict) -> int:
+    """B4: the retry reserve proposed on the plan page: policy turns per sheet (default +1 per sheet)."""
+    per = int(P.load().runner("export.retry_reserve_per_sheet"))
+    return per * len(plan.get("sheets") or {})
+
+
+def reserve_max(plan: dict) -> int:
+    """The most the page accepts: the images of the plan once more (a whole second try)."""
+    return max(default_reserve(plan), int(plan.get("image_gen_total") or 0))
+
+
 def plan_decision(kit: paths.Kit, run: dict) -> dict:
-    """{"status": "none" | "approved" | "rejected", "require", "notes", "plan_sha256", "image_gen_max"}
-    from the ledger, for the plan as it is on disk NOW (an answer about another plan sha counts as none)."""
+    """{"status": "none" | "approved" | "rejected", "require", "notes", "plan_sha256", "image_gen_max",
+    "retry_reserve"} from the ledger, for the plan as it is on disk NOW (an answer about another plan
+    sha counts as none). The reserve is the number the user approved on the page (binds.retry_reserve)."""
     plan = kit.read_json(paths.PLAN, "gui.plan/2")
     plan_sha = kit.sha(paths.PLAN)
     subs = subjects(run, plan, plan_sha)
     got = _answers(kit, subs)
+    rec = got["found"].get(subs[0]["subject"])
+    reserve = (rec.get("binds") or {}).get("retry_reserve") if rec else None
     out = {"status": "none", "plan_sha256": plan_sha, "image_gen_max": plan["image_gen_total"], "notes": got["notes"],
+           "retry_reserve": reserve if isinstance(reserve, int) and not isinstance(reserve, bool) else 0,
            "require": _require(subs), "ledger_ok": got["ledger_ok"], "ledger_codes": got["ledger_codes"]}
     if out["notes"]:
         out["status"] = "rejected"
@@ -261,16 +287,23 @@ def _nine_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
         files[rel] = _png(crop)
         sizes = ns.get("preview_sizes") or {}
         lo, hi = sizes.get("min") or ["?", "?"], sizes.get("max") or ["?", "?"]
+        synth = [{"x": "ngang", "y": "dọc"}.get(a, a) for a in sizes.get("synthetic") or []]
+        kind = "minh họa" if synth else "thật"
+        extra = (f"\nTrong các màn component chỉ có một cỡ theo chiều {', '.join(synth)}; hai bản xem thử dưới đây "
+                 "co và giãn thêm theo chiều đó (cỡ minh họa) để thấy cách nó co giãn.") if synth else ""
+        corner = (ns.get("preview") or {}).get("corner")
         items.append({
             "subject": {"type": "element", "id": s["subject"]}, "title": f"{cid} ({comp['role']})",
             "binds": s["binds"], "question": f"Dùng 9-slice cho {cid}?",
             "text": (f"Sprite gọn: {e['width']}×{e['height']} px. Border giữ nguyên: trái {ns['left']}, phải {ns['right']}, "
                      f"trên {ns['top']}, dưới {ns['bottom']} px.\nTrong các màn, component này co giãn từ "
-                     f"{lo[0]}×{lo[1]} đến {hi[0]}×{hi[1]} px."),
+                     f"{lo[0]}×{lo[1]} đến {hi[0]}×{hi[1]} px." + extra),
             "images": [{"role": "demo", "path": rel, "label": f"Demo ({place['layout']})"},
                        {"role": "build", "path": e["file"], "label": f"Sprite gọn {e['width']}×{e['height']}"},
-                       {"role": "build", "path": ns["preview"]["min"], "label": f"Cỡ nhỏ nhất {lo[0]}×{lo[1]}"},
-                       {"role": "build", "path": ns["preview"]["max"], "label": f"Cỡ lớn nhất {hi[0]}×{hi[1]}"}],
+                       {"role": "build", "path": ns["preview"]["min"], "label": f"Cỡ nhỏ nhất ({kind}) {lo[0]}×{lo[1]}"},
+                       {"role": "build", "path": ns["preview"]["max"], "label": f"Cỡ lớn nhất ({kind}) {hi[0]}×{hi[1]}"}]
+                      + ([{"role": "build", "path": corner, "label": "Góc trên trái ở cỡ lớn nhất, phóng to"}]
+                         if corner else []),
             "reject_label": "Không dùng 9-slice"})
     return {"schema": "gui.review_page/2", "kind": "nineslice", "title": "Duyệt 9-slice",
             "intro": "Mỗi component co giãn được xuất thành một sprite gọn; trong game nó được kéo giãn phần giữa, "

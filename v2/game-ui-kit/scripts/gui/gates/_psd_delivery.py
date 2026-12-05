@@ -172,7 +172,7 @@ EVIDENCE_DEFAULTS = {
 
 # Sprite gates run on every delivered PNG (B4). Set-level gates get all PNGs.
 SPRITE_FILE_GATES = ("sprite.trim_margin", "sprite.canvas_multiple_of_4", "sprite.alpha_specks",
-                     "sprite.opaque_background")
+                     "sprite.opaque_background", "sprite.nineslice_roundtrip", "sprite.key_spill")
 SPRITE_SET_GATES = ("sprite.near_duplicate_masters",)
 
 

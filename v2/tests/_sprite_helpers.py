@@ -241,9 +241,10 @@ def next_(kit):
     return run("export", "next", *K(kit))
 
 
-def start(kit, images: dict[str, bytes], plan_for, formats=("sprites_png",)) -> dict:
+def start(kit, images: dict[str, bytes], plan_for, formats=("sprites_png",), reserve: int | None = None) -> dict:
     """begin -> the user sends the form -> prepare -> plan handed in -> the user approves it.
-    `plan_for(layouts)` gets the layout stems in form order. Returns the first production action."""
+    `plan_for(layouts)` gets the layout stems in form order. Returns the first production action.
+    `reserve`: the spare images the user allows on the plan page (None: the proposed default)."""
     k = K(kit)
     assert run("export", "begin", *k)[1] == 0
     send_form_in_process(kit, images, formats=formats)
@@ -255,7 +256,8 @@ def start(kit, images: dict[str, bytes], plan_for, formats=("sprites_png",)) -> 
     payload, code = run("export", "plan", "--from", write_draft(kit, plan_for(layouts)), *k)
     assert code == 0, payload
     assert next_(kit)[0]["action"] == "ask_review"
-    review_in_process(kit, "plan_review")
+    review_in_process(kit, "plan_review",
+                      inputs={"Tổng quan": {"retry_reserve": reserve}} if reserve is not None else None)
     return next_(kit)[0]
 
 

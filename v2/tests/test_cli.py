@@ -42,7 +42,8 @@ def test_one_json_line_utf8_and_exit_codes(home, project, tmp_path):
     code, out, _ = proc("export", "begin", cwd=project / "Assets", env=env)
     assert code == 0 and json.loads(out)["status"] == "START"
     code, out, _ = proc("mockup", "begin", "--kit", created["kit"], env=env)
-    assert code == 3 and json.loads(out)["code"] == "NEEDS_SETUP" and out.count("\n") == 1
+    # review 4 (small items): $setup / $wireframe / $mockup have no flow in this trial: said plainly
+    assert code == 1 and json.loads(out)["code"] == "NOT_IMPLEMENTED" and out.count("\n") == 1
     code, out, _ = proc("export", "done", "--kit", created["kit"], env=env)
     assert code == 2 and json.loads(out)["codes"] == ["STAGE_NOT_PASSED"]
     code, out, err = proc("export", "frobnicate", env=env)

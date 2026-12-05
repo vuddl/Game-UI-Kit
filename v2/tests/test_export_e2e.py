@@ -12,6 +12,7 @@ from _sprite_helpers import K, generate_all, hand_in, home_png, next_, pause_png
 
 from gui.ask import approvals as AP
 from gui.kit import paths
+from gui.runner import specs
 from gui.runner.run_gate import run_gate
 from gui.state import store
 
@@ -43,7 +44,9 @@ def test_sprites_png_from_form_to_done(kit, tmp_path):
     assert action["expect"]["names"] == ["panel_popup", "btn_green", "icon_close", "icon_coin"]
     assert action["expect"]["cells"]["btn_green"]["min_size"] == [260, 56] and "#" in action["key_color"]
     roles = [r["role"] for r in action["references"]]
-    assert roles.count("visual") == 2 and roles.count("function") == 4        # both approved screens + one crop each
+    # both approved screens + ONE numbered board of the 4 crops (docs note 2: image_gen takes <= 5 images)
+    assert roles.count("visual") == 2 and roles.count("function") == 1 and len(roles) <= 5
+    assert action["references"][-1]["path"].endswith("/board.png")
     assert "NO text" in action["prompt"] and "pressed or disabled" in action["prompt"]
     assert run("export", "sprites", *k)[1] == 5 and run("export", "assemble", *k)[1] == 5       # no jumping ahead
     demo = kit.path(plan["targets"][PAUSE]["image"])
@@ -53,7 +56,9 @@ def test_sprites_png_from_form_to_done(kit, tmp_path):
     assert code == 5 and payload["code"] == "REQUEST_NOT_OPEN"
     payload, code = hand_in(kit, action, tmp_path, variants={"icon_coin": "tint"})
     assert code == 0 and payload["components"] == dict.fromkeys(action["expect"]["names"], "cut")
-    assert payload["budget"] == {"approved_max": 2, "extra_granted": 0, "used": 1, "left": 1}
+    # Q3 / B4: read from the signed plan record (2 images + the reserve of 1 per sheet the user approved);
+    # the request counted when `generate` handed it out, not again at hand-in
+    assert payload["budget"] == {"approved_max": 2, "retry_reserve": 1, "extra_granted": 0, "used": 1, "left": 2}
     payload, code = run("export", "add-image", "--request", "s1_1__a1", "--file", tmp_path / "s1_1__a1.png", *k)
     assert code == 5                                                          # that request is closed
     action = next_(kit)[0]
@@ -82,7 +87,11 @@ def test_sprites_png_from_form_to_done(kit, tmp_path):
     assert manifest["bars/bar_thumb"]["role"] == "slider_thumb" and "nine_slice" not in manifest["icons/icon_coin"]
     qa = kit.read_json(paths.SPRITE_QA, "gui.sprite_qa/2")
     for cid, row in qa["components"].items():
-        assert row["verdict"] == "pass" and len(row["gates"]) == 7 and all(g["ok"] for g in row["gates"].values()), cid
+        # the 7 file gates, + sprite.key_spill (A4: every master here was cut from a key background)
+        # + sprite.nineslice_roundtrip for a 9-slice (A3)
+        extra = {"sprite.key_spill"} | ({"sprite.nineslice_roundtrip"} if row.get("stretch_axes") else set())
+        assert row["verdict"] == "pass" and set(row["gates"]) - set(specs.FILE_GATES) == extra, cid
+        assert len(row["gates"]) == 7 + len(extra) and all(g["ok"] for g in row["gates"].values()), cid
     assert all(g["ok"] for g in qa["set"].values()) and len(qa["set"]) == 3
     names = [f.stem for f in kit.root.rglob("*.png")]
     assert not [n for n in names if n.endswith(("_pressed", "_disabled"))]                 # K3 / M4: nothing derived
@@ -100,7 +109,8 @@ def test_sprites_png_from_form_to_done(kit, tmp_path):
     kit.write_json(paths.MANIFEST, forged)
     assert next_(kit)[0]["action"] == "ask_review" and run("export", "assemble", *k)[1] == 5
     spec, _ = review_in_process(kit, "nineslice_review", only={"bar_fill": ("reject", "thanh này không co giãn")})
-    assert len(spec["items"]) == 4 and [i["role"] for i in spec["items"][0]["images"]] == ["demo", "build", "build", "build"]
+    # demo, compact sprite, min, max + (B14) the corner of the max size enlarged
+    assert len(spec["items"]) == 4 and [i["role"] for i in spec["items"][0]["images"]] == ["demo"] + ["build"] * 4
     assert spec["items"][0]["reject_label"] == "Không dùng 9-slice"
     action, code = next_(kit)                                                 # the refused one becomes a fixed sprite
     assert (code, action["action"], action["stage"]) == (0, "run", "sprites")
@@ -144,6 +154,24 @@ def test_sprites_png_from_form_to_done(kit, tmp_path):
         for key, e in manifest.items()}}
     kit.write_json(paths.SPRITE_REPORT, fake)
     assert run("export", "package", *k)[1] == 5 and next_(kit)[0]["action"] == "ask_review"
+    # review 4, A1 (c3 B2): the state edited by hand to say "sprite_review passed", with a matching
+    # output sha and an approval id of another kind: `next` puts the stage back, package refuses
+    from gui.state import stages as S
+
+    state = json.loads(kit.path(".gui/state.json").read_text(encoding="utf-8"))
+    r = state["runs"]["export"]
+    out = [{"path": paths.SPRITE_REPORT, "sha256": kit.sha(paths.SPRITE_REPORT)}]
+    r["stages"]["sprite_review"] = {"status": "passed", "at": "2026-12-04T19:00:00Z", "inputs": [],
+                                    "inputs_sha": S.inputs_sha([]), "outputs": out,
+                                    "approvals": [AP.verify_ledger(kit.root)["records"][-1]["id"]]}
+    for n in ("psd_build", "psd_qa", "psd_review"):
+        r["stages"][n] = {"status": "skipped", "reason": "x", "at": "2026-12-04T19:00:00Z"}
+    r["stage"] = "package"
+    kit.path(".gui/state.json").write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+    assert "REVIEW_NOT_SIGNED" in gate(kit, "flow.state_consistent").codes
+    action, code = next_(kit)
+    assert (code, action["action"], action["stage"]) == (3, "ask_review", "sprite_review"), action
+    assert stages_of(kit)["sprite_review"] == "running" and gate(kit, "flow.state_consistent").ok
     spec, _ = review_in_process(kit, "sprite_review")
     titles = [i["title"] for i in spec["items"]]
     assert titles[0] == "Bảng sprite (7 sprite)" and sum("icon_coin trên màn" in t for t in titles) == 2
@@ -171,7 +199,10 @@ def test_sprites_png_from_form_to_done(kit, tmp_path):
     assert rep["resources"]["buttons/btn_green"]["nine_slice"]["left"] >= 14 and rep["resources"]["bars/bar_fill"]["nine_slice"] is None
     assert rep["reviewed_by_user"] == {HOME: ["icon_coin"], PAUSE: ["icon_coin"]}
     ledger = {r["id"]: r["kind"] for r in AP.verify_ledger(kit.root)["records"]}
-    assert sorted({ledger[a] for a in rep["approvals_used"]}) == ["export_source", "nineslice", "production_plan", "sprite_review"]
+    assert sorted({ledger[a] for a in rep["approvals_used"]}) == ["export_brief", "export_source", "nineslice",
+                                                                    "production_plan", "sprite_review"]
+    assert rep["image_gen"]["approved_max"] == 2 and rep["image_gen"]["retry_reserve"] == 1
+    assert [d["element"] for d in rep["nine_slice_declined"]] == ["bars/bar_fill"]
     shipped = kit.read_json(f"{paths.DELIVERY_DIR}/UI/manifest.json")["elements"]
     assert shipped["buttons/btn_green"]["file"] == "Base/buttons/btn_green.png" and shipped["bars/bar_thumb"]["role"] == "slider_thumb"
 
@@ -202,3 +233,14 @@ def test_sprites_png_from_form_to_done(kit, tmp_path):
     assert code == 0 and payload["status"] == "DONE", payload
     for name in store.FLOW_GATES:
         assert run_gate(name, {"kind": "kit", "path": kit.root}).ok
+    # small items: the delivery digest is kept at done, so an edit after it is visible to info and doctor
+    assert store.load(kit)["runs"]["export"]["delivered"]["tree_sha256"]
+    info, _ = run("info", *k)
+    assert info["runs"]["export"]["delivery_changed_after_done"] is None
+    shipped_png = kit.path(f"{paths.DELIVERY_DIR}/UI/Base/icons/icon_coin.png")
+    shipped_png.write_bytes(shipped_png.read_bytes() + b"x")
+    info, _ = run("info", *k)
+    assert info["runs"]["export"]["delivery_changed_after_done"]["changed"] == [
+        f"{paths.DELIVERY_DIR}/UI/Base/icons/icon_coin.png"]
+    doctor, code = run("kit", "doctor", *k)
+    assert any("export/delivery" in p for p in doctor["problems"])

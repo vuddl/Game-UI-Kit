@@ -7,7 +7,7 @@ description: "TRIAL of the rebuilt Game UI Kit. Turns approved game UI mockup im
 
 This skill produces game UI sprites from mockup images the user approved. All logic, checks and thresholds live in one script. Your job is a loop: ask the script what to do, do that ONE thing, hand it in, ask again.
 
-This trial delivers the two sprite formats only ("Chỉ sprite PNG", "Bộ UI kit"). PSD and ZIP are not built yet: the script stops and tells you when the form asks for them. The old `game-ui-kit` skill with `$setup`, `$wireframe`, `$mockup`, `$export` is a different skill; never mix its scripts, kits or rules with this one.
+This trial delivers the two sprite formats only ("Chỉ sprite PNG", "Bộ UI kit"). The form does not offer PSD, ZIP or extra button states yet. The old `game-ui-kit` skill with `$setup`, `$wireframe`, `$mockup`, `$export` is a different skill; never mix its scripts, kits or rules with this one.
 
 ## Hard rules
 
@@ -29,12 +29,12 @@ This trial delivers the two sprite formats only ("Chỉ sprite PNG", "Bộ UI ki
 py -3 <skill>/scripts/gui.py <group> <command> [options] --kit "<kit>"
 ```
 
-Every call prints exactly one JSON line and sets an exit code. Commands inside the JSON (`run`, `then`, `open`, `add_source`) start with `gui.py ...` and already carry `--kit`: put `py -3 <skill>/scripts/` in front and replace only the `<...>` placeholders.
+Every call prints exactly one JSON line and sets an exit code. Commands inside the JSON (`run`, `then`, `open`, `add_source`) are complete command lines (`py -3 "<full path of gui.py>" ... --kit "<kit>"`): run them as they are and replace only the `<...>` placeholders (`<IMAGE_FILE>`, `<USER_WORDS>`, `<VALUE>`...).
 
 Finding the kit (once per chat):
 
-1. `gui.py kit doctor` checks Python, the libraries and the skill's own files. If it fails, show the user its `problems` and stop; installing packages needs the user's consent.
-2. `gui.py kit resolve` returns the kit of the current working folder. If it answers `KIT_UNRESOLVED`, ask the user which folder is the source game project (read-only), then run `gui.py kit init --project "<folder>"` and use the `kit` path it returns as `--kit` from then on.
+1. `gui.py kit doctor` checks Python, the libraries and the skill's own files. If it fails, show the user its `problems` and stop. When libraries are missing it names the pip command (`install`); run `gui.py kit doctor --install` only after the user agreed.
+2. `gui.py kit resolve` returns the kit of the current working folder. If it answers `KIT_UNRESOLVED`, ask the user which folder is the source game project (read-only), then run `gui.py kit init --project "<folder>"`. A user who only has mockup images and no project: `gui.py kit init --name "<name>"`. Use the `kit` path it returns as `--kit` from then on.
 
 ## Exit codes
 
@@ -60,13 +60,13 @@ py -3 <skill>/scripts/gui.py export next --kit "<kit>"      # returns ONE action
 
 | `action` | Meaning | What you do | Hand in with |
 |---|---|---|---|
-| `run` | The script can do this step alone. | Run the command in `run` unchanged. Add `--force` to `export package` only when the user asked to replace an earlier delivery. | `run`, then `then` (`export next`) |
-| `author` | A draft file is needed from you. | Open every image in `targets`. Read the files listed in `read` (paths relative to `<skill>`). Write the JSON file named in `write` (relative to the kit) following `fields`, `rules` and `schema`. Generate no image here. | `then` (`export plan --from ...`) |
+| `run` | The script can do this step alone. | Run the command in `run` unchanged (`export package --force` arrives there only when the user agreed to replace an earlier delivery). | `run`, then `then` (`export next`) |
+| `author` | A draft file is needed from you. | Open every image in `targets`. Read the files listed in `read` (paths relative to `<skill>`). Write the JSON file named in `write` (relative to the kit) following `fields`, `rules`, `example` and `schema`; every visible part of a screen belongs to a component or a text entry. Generate no image here. | `then` (`export plan --from ...`) |
 | `generate` | One image is needed. | Call `image_gen` ONCE with `prompt` and the images in `references`. You may reword the prompt; never change `expect`, the element list or `key_color`. Read [references/sprite.md](references/sprite.md#sinh-anh). Save the image as it comes out, unedited. | `then` (`export add-image --request <id> --file <image>`; add `--names` only if the elements came out in another reading order) |
-| `ask_form` | The user must fill in the export form. | First copy images the user pasted in the chat with the `add_source` command (`export add-source --file <image>`). Run `open` (or reuse `url` when the page is still open), give the user the link, then run `then`. | `then` (`ask wait`), repeated while it answers `WAITING`; after `SUBMITTED` call `export next` |
-| `ask_review` | The user must decide on a review page built by the script. | Same as `ask_form`: run `open`, give the link, say in one Vietnamese sentence what the page shows (`summary`, `waiting`, `needs_review`). Do not describe the result as approved. | `then` (`ask wait`), then `export next` |
-| `ask_question` | A choice the user must make. | Ask exactly the text and options in `question` with the Question tool (or a numbered list). | `then` (`question answer --id ... --value <chosen value> --evidence "<the user's words>"`) |
-| `fix` | A check blocked the stage, or the user asked for changes. | Read `codes`, `problems`, `user_notes`. Change only what the action names: the draft in `write`, or run `open` / `run` when given. For codes see [references/sprite.md](references/sprite.md#ma-loi). | `then` (re-submit command; for a refused sprite review: `export redo --component <id> --note "<the user's words>"`) |
+| `ask_form` | The user must fill in the export form. | First copy images the user pasted in the chat with the `add_source` command (`export add-source --file <image>`). Run `open` (or reuse `url` when the page is still open), give the user the link, then run `then`. A form sent again during the run opens with the earlier answers filled in. | `then` (`ask wait`: it waits several minutes and prints progress on stderr), repeated while it answers `WAITING`; after `SUBMITTED` call `export next` |
+| `ask_review` | The user must decide on a review page built by the script. | Same as `ask_form`: run `open`, give the link, say in one Vietnamese sentence what the page shows (`summary`, `waiting`, `needs_review`). The plan page also asks how many spare images to allow for retries. Do not describe the result as approved. | `then` (`ask wait`), then `export next` |
+| `ask_question` | A choice the user must make (more images, replacing an earlier delivery). | Ask exactly the text and options in `question` with the Question tool (or a numbered list). The user's words are quoted in the final report. | `then` (`question answer --id ... --value <chosen value> --evidence "<the user's words>"`) |
+| `fix` | A check blocked the stage, or the user asked for changes. | Read `codes`, `problems`, `user_notes` and the files in `read`. Change only what the action names: the draft in `write`, or run `open` / `run` when given. Never delete or edit other kit files to make a check pass. For codes see [references/sprite.md](references/sprite.md#ma-loi). | `then` (re-submit command; for a refused sprite review: `export redo --component <id> --note "<the user's words>"`) |
 | `stop_report` | The script stops something for a reason only the user can resolve. | Tell the user `code`, the components and screens in `components` / `not_delivered` / `formats`, and the reason. Call `then` only if the action has one; otherwise stop and wait for the user. | `then` when present |
 | `done` | Every stage passed. | Read the file named in `report` (relative to the kit) to the user as it is, in Vietnamese, with the delivery folder. | `run` (`export done`) |
 
@@ -86,6 +86,8 @@ After every hand-in command, whatever its exit code, call `export next` again: a
 - `gui.py ask cancel --evidence "<the user's words>"` and `gui.py question cancel --evidence "<the user's words>"` close a waiting page or question, only when the user said so.
 - `gui.py gate list` and `gui.py gate run <name>` are for diagnosis; their result is never recorded and never replaces a stage.
 - `gui.py export report --kit "<kit>"` prints the report text again after a delivery.
+
+The script trusts the signed approval book and the files, not its own state: a stage marked done by hand, a brief edited after the form, or a changed skill file (`SKILL_INTEGRITY_FAILED`) is refused at the next step, at packaging and at `export done`.
 
 ## Knowledge
 

@@ -35,7 +35,8 @@ def answer(kit, action, value, words="người dùng trả lời trong chat"):
 
 def run_action(kit, action):
     assert action["action"] == "run", action
-    return run(*action["run"].split(" --kit")[0].replace("gui.py ", "").split(), *K(kit))
+    # docs note (6): the command is complete, `py -3 "<abs gui.py>" export sprites --kit "<kit>"`
+    return run(*action["run"].split('gui.py" ', 1)[1].split(" --kit")[0].split(), *K(kit))
 
 
 # ============================================== K8, the image budget, Đ6, ui_kit
@@ -46,7 +47,7 @@ def test_k8_stops_at_the_third_attempt_and_the_other_screen_is_delivered(kit, tm
     k = K(kit)
     action = start(kit, {"Alpha.png": tiny_png(("icon_coin",)), "Beta.png": tiny_png(("icon_coin", "icon_close"), (70, 50, 60))},
                    lambda names: tiny_plan({names[0]: ["icon_coin"], names[1]: ["icon_coin", "icon_close"]}),
-                   formats=("ui_kit",))
+                   formats=("ui_kit",), reserve=0)                       # B4: no spare image, so every retry asks
     bad = {"icon_close": "plate"}
     assert (action["request"], action["method"], action["expect"]["names"]) == ("s1_1__a1", "gen_sheet", ["icon_coin", "icon_close"])
     assert hand_in(kit, action, tmp_path, variants=bad)[1] == 0
@@ -60,7 +61,7 @@ def test_k8_stops_at_the_third_attempt_and_the_other_screen_is_delivered(kit, tm
     # Q3: the approved number (1) is used up -> the user is asked; nothing is generated meanwhile
     action, code = next_(kit)
     assert (code, action["action"], action["stage"]) == (3, "ask_question", "masters")
-    assert action["budget"] == {"approved_max": 1, "extra_granted": 0, "used": 1, "left": 0}
+    assert action["budget"] == {"approved_max": 1, "retry_reserve": 0, "extra_granted": 0, "used": 1, "left": 0}
     assert [o["value"] for o in action["question"]["options"]] == ["allow", "stop"]
     spare = tmp_path / "spare.png"
     spare.write_bytes(tiny_png(("icon_close",)))
@@ -72,7 +73,8 @@ def test_k8_stops_at_the_third_attempt_and_the_other_screen_is_delivered(kit, tm
     action, code = next_(kit)                                                 # attempt 2: the same way
     assert (code, action["action"], action["request"], action["method"]) == (4, "generate", "s1_1__a2__icon_close", "gen_sheet")
     assert action["expect"]["names"] == ["icon_close"] and "cut out" in action["prompt"]
-    assert action["attempts_left"] == {"icon_close": 2} and action["budget"]["left"] == 1
+    # B4: the image counts when its request is handed out (here), not when it is handed in
+    assert action["attempts_left"] == {"icon_close": 2} and action["budget"]["left"] == 0
     assert hand_in(kit, action, tmp_path, variants=bad)[1] == 0
     payload, code = run_action(kit, next_(kit)[0])
     assert code == 2 and payload["blocked"]["icon_close"] == {**payload["blocked"]["icon_close"], "status": "retry", "attempts_left": 1}
@@ -124,7 +126,9 @@ def test_k8_stops_at_the_third_attempt_and_the_other_screen_is_delivered(kit, tm
     assert not [d for d in root.rglob("*") if d.is_dir() and not any(d.iterdir())]
     rep = kit.read_json(paths.DELIVERY_REPORT, "gui.delivery_report/2")
     assert rep["formats"] == ["ui_kit"] and rep["layouts"] == ["alpha__v1"]
-    assert rep["image_gen"] == {"approved_max": 1, "used": 3, "extra_granted": 2}
+    assert {k: rep["image_gen"][k] for k in ("approved_max", "retry_reserve", "used", "extra_granted")} == {
+        "approved_max": 1, "retry_reserve": 0, "used": 3, "extra_granted": 2}
+    assert [a["quote"] for a in rep["user_answers"]] == ["ừ gen thêm 1 ảnh đi", "người dùng trả lời trong chat"]
     lost = rep["not_delivered"][0]
     assert lost["layout"] == "beta__v1" and lost["components"][0]["component"] == "icon_close"
     assert len(lost["components"][0]["attempts"]) == 3 and "OPAQUE_BACKGROUND" in lost["reason"]
@@ -132,7 +136,7 @@ def test_k8_stops_at_the_third_attempt_and_the_other_screen_is_delivered(kit, tm
     assert action["action"] == "done"
     text = kit.path(paths.REPORT_TEXT).read_text(encoding="utf-8")
     assert "Màn beta (beta__v1)" in text and "lần 3 (gen_single)" in text and "Không có bản chưa đạt nào được giao kèm" in text
-    assert "cho thêm 2 ảnh" in text
+    assert "cho thêm 2 ảnh" in text and "ừ gen thêm 1 ảnh đi" in text              # B4: the quote, with its time
     assert run("export", "done", *k)[1] == 0
 
 
@@ -142,7 +146,8 @@ def test_square_crop_is_blocked_at_assemble_and_budget_stop_ends_the_run(kit, tm
     but the assembled screen shows straight edges the demo does not have: blocked, back to
     masters, never on the review page. The user then refuses more images: nothing deliverable."""
     k = K(kit)
-    action = start(kit, {"Gamma.png": tiny_png(("btn_green",))}, lambda names: tiny_plan({names[0]: ["btn_green"]}))
+    action = start(kit, {"Gamma.png": tiny_png(("btn_green",))}, lambda names: tiny_plan({names[0]: ["btn_green"]}),
+                   reserve=0)
     assert hand_in(kit, action, tmp_path, variants={"btn_green": "plate"})[1] == 0
     payload, code = run_action(kit, next_(kit)[0])
     assert code == 0 and payload["passed"] == ["btn_green"], payload
@@ -172,7 +177,7 @@ def test_square_crop_is_blocked_at_assemble_and_budget_stop_ends_the_run(kit, tm
 def test_refusals_on_the_sprite_page_send_components_back(kit, tmp_path):
     k = K(kit)
     action = start(kit, {"Delta.png": tiny_png(("icon_coin", "icon_close"))},
-                   lambda names: tiny_plan({names[0]: ["icon_coin", "icon_close"]}))
+                   lambda names: tiny_plan({names[0]: ["icon_coin", "icon_close"]}), reserve=0)
     L = "delta__v1"
     payload, code = hand_in(kit, action, tmp_path, extra_blob=True)           # one element too many on the sheet
     assert code == 2 and payload["codes"] == ["SHEET_COUNT_MISMATCH"] and payload["cut"]["found"] == 3
@@ -191,8 +196,10 @@ def test_refusals_on_the_sprite_page_send_components_back(kit, tmp_path):
     payload, code = run("export", "sprites", *k)
     assert code == 2 and payload["code"] == "SPRITE_SET_BLOCKED" and "STATE_NOT_REQUESTED" in payload["codes"], (stale, payload)
     action, code = next_(kit)
-    assert (code, action["action"], action["stage"]) == (2, "fix", "sprites") and "STATE_NOT_REQUESTED" in action["codes"]
-    extra.unlink()
+    # docs note (4): a file the script did not make is never deleted by the model: the user is told
+    assert (code, action["action"], action["stage"], action["code"]) == (3, "stop_report", "sprites", "STATE_NOT_REQUESTED")
+    assert action["files"] == ["elements/icons/icon_close_pressed.png"] and extra.exists()
+    extra.unlink()                                                            # the user moves it away
     assert run("export", "sprites", *k)[1] == 0
     assert run_action(kit, next_(kit)[0])[1] == 0                             # assemble
     assert kit.read_json(paths.ASSEMBLE_REPORT)["components"]["icon_coin"]["verdict"] == "review"
@@ -235,7 +242,8 @@ def test_refusals_on_the_sprite_page_send_components_back(kit, tmp_path):
     payload, code = run_action(kit, next_(kit)[0])
     assert code == 0 and payload["sprites"] == 2, payload
     rep = kit.read_json(paths.DELIVERY_REPORT)
-    assert rep["image_gen"] == {"approved_max": 1, "used": 4, "extra_granted": 3}
+    assert {k: rep["image_gen"][k] for k in ("approved_max", "used", "extra_granted")} == {
+        "approved_max": 1, "used": 4, "extra_granted": 3}
     assert next_(kit)[0]["action"] == "done" and run("export", "done", *k)[1] == 0
 
 
@@ -281,8 +289,12 @@ def test_stretchable_without_a_uniform_middle_cannot_be_nine_sliced():
 
     rng = np.random.default_rng(3)
     noisy = np.dstack([rng.integers(0, 255, (56, 200, 3), dtype=np.uint8), np.full((56, 200), 255, np.uint8)])
-    canvas, border, info = N.compact(noisy, "x", [200, 56])
+    canvas, border, info = N.compact(noisy, "x", [200, 56], [100, 56])     # the plan needs it to stretch
     assert canvas is None and info["error"] == "NINESLICE_NO_UNIFORM_BAND"
+    # A3: one placement size only -> the axis is not compacted, the sprite keeps its size there
+    canvas, border, info = N.compact(noisy, "x", [200, 56])
+    assert border is None and info["mode"] == "fixed" and "x" in info["skipped_axes"]
+    assert canvas.shape[1] >= 200
     canvas, border, info = N.compact(np.asarray(shape("btn_green", 520, 112)), "x", [260, 56])   # drawn at 2x
     assert canvas.shape[0] == 56 and canvas.shape[1] % 4 == 0 and canvas.shape[1] <= 64 and info["scale"] == 0.5
     assert border["left"] >= 6 and border["top"] == 0
@@ -356,9 +368,11 @@ def test_backdrop_must_be_derived_from_an_approved_parent(kit):
 
 
 # ============================================== formats this version cannot deliver, lost approvals, --names
-def test_psd_or_zip_stops_right_after_the_form(kit):
+def test_psd_or_zip_stops_right_after_the_form(kit, monkeypatch):
     from _export_helpers import send_form_in_process
+    from gui.ask import forms
 
+    monkeypatch.setattr(forms, "NOT_YET", {})      # B3: the form hides zip now; a brief that has it still stops here
     assert run("export", "begin", *K(kit))[1] == 0
     send_form_in_process(kit, {"Delta.png": tiny_png(("icon_coin", "icon_close"))}, formats=("sprites_png", "zip"))
     for _ in range(2):

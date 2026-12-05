@@ -71,7 +71,9 @@
   "data.brief_schema": "lát 4 (E2): brief export đúng gui.brief.export/2; gate tự đọc brief và ảnh nguồn",
   "data.component_plan": "lát 4 (E4): kế hoạch component (K3/M4, S2/N4, S3/N3, SX-051/052/055); gate tự đọc brief, plan, ảnh nguồn",
   "flow.retry_budget": "lát 5 (K8): mỗi unit tối đa 3 lần thử; lần 2 cùng cách, lần 3 đổi cách, rồi dừng",
-  "sprite.visual_review_signed": "lát 6 (R3-S4, M3): duyệt sprite bằng mắt chỉ tính khi trỏ bản ghi duyệt có chữ ký; không có param"
+  "sprite.visual_review_signed": "lát 6 (R3-S4, M3): duyệt sprite bằng mắt chỉ tính khi trỏ bản ghi duyệt có chữ ký; không có param",
+  "sprite.nineslice_roundtrip": "A3 (rà soát 05/12): 9-slice compact dựng lại ở cỡ master phải ra đúng master",
+  "sprite.key_spill": "A4 (rà soát 05/12): mép sprite không còn màu nền khóa (bóng/glow mềm phải thành alpha thật)"
  },
  "thresholds": [
   {
@@ -474,6 +476,76 @@
    "decision": "S3/N3"
   },
   {
+   "id": "U.sprite.near_duplicate_masters.aspect_tolerance",
+   "gate": "sprite.near_duplicate_masters",
+   "param": "aspect_tolerance",
+   "value": 0.05,
+   "rule": "detect_up",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "B6: hai sprite chỉ coi là cùng hình khi tỷ lệ cạnh bbox lệch không quá chừng này"
+  },
+  {
+   "id": "U.sprite.near_duplicate_masters.max_mean_delta_e",
+   "gate": "sprite.near_duplicate_masters",
+   "param": "max_mean_delta_e",
+   "value": 10.0,
+   "rule": "detect_up",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "B6: cùng hình và ΔE00 trung bình không quá chừng này là trùng master (chặn); lớn hơn là cùng hình khác màu (recolor_candidates, không chặn)"
+  },
+  {
+   "id": "U.sprite.near_duplicate_masters.flat_detail_max",
+   "gate": "sprite.near_duplicate_masters",
+   "param": "flat_detail_max",
+   "value": 0.03,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "B6: tỷ lệ pixel bên trong có nét vẽ không quá chừng này là hình phẳng: không dùng pHash mà so bóng hình"
+  },
+  {
+   "id": "U.sprite.near_duplicate_masters.flat_iou_min",
+   "gate": "sprite.near_duplicate_masters",
+   "param": "flat_iou_min",
+   "value": 0.98,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "B6: hai hình phẳng trùng bóng hình khi IoU (64x64) từ chừng này"
+  },
+  {
+   "id": "U.data.component_plan.sheet_side_px",
+   "gate": "data.component_plan",
+   "param": "sheet_side_px",
+   "value": 1024,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "B9: cạnh ngắn giả định của ảnh gen (tool không chọn được cỡ, ảnh thật ~1024-2172 px)"
+  },
+  {
+   "id": "U.data.component_plan.sheet_pack_ratio",
+   "gate": "data.component_plan",
+   "param": "sheet_pack_ratio",
+   "value": 0.5,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "B9: tổng diện tích phần tử (cộng khoảng trống) chiếm tối đa tỷ lệ này của ảnh"
+  },
+  {
+   "id": "U.data.component_plan.sheet_gap_px",
+   "gate": "data.component_plan",
+   "param": "sheet_gap_px",
+   "value": 48,
+   "rule": "detect_up",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "B9: khoảng trống giữa phần tử khi tính sức chứa (bằng request.cell_gap_px)"
+  },
+  {
    "id": "fact.sprite.near_duplicate_masters.screens",
    "gate": "sprite.near_duplicate_masters",
    "param": "screens",
@@ -646,6 +718,26 @@
    "rule": "max",
    "status": "decided",
    "decision": "M5"
+  },
+  {
+   "id": "U.sprite.optimal_size.placement_tolerance",
+   "gate": "sprite.optimal_size",
+   "param": "placement_tolerance",
+   "value": 0.02,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "B7: nội dung (bbox alpha) nhỏ hơn chỗ đặt không quá tỷ lệ này là sai số lấy mẫu, không phải phóng to; lệch tỷ lệ cạnh quá mức này là ASPECT_MISMATCH"
+  },
+  {
+   "id": "U.sprite.optimal_size.placement_pad_px",
+   "gate": "sprite.optimal_size",
+   "param": "placement_pad_px",
+   "value": 4,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "B7: sprite nhỏ hơn chỗ đặt không quá chừng này px mỗi trục (đệm bội số 4 của N1) không tính là phóng to"
   },
   {
    "id": "fact.sprite.optimal_size.stretchable_axes",
@@ -2249,6 +2341,8 @@
     "sprite.canvas_multiple_of_4",
     "sprite.alpha_specks",
     "sprite.opaque_background",
+    "sprite.nineslice_roundtrip",
+    "sprite.key_spill",
     "sprite.near_duplicate_masters"
    ]
   },
@@ -2656,6 +2750,8 @@
     "sprite.canvas_multiple_of_4",
     "sprite.alpha_specks",
     "sprite.opaque_background",
+    "sprite.nineslice_roundtrip",
+    "sprite.key_spill",
     "sprite.near_duplicate_masters"
    ]
   },
@@ -2846,9 +2942,189 @@
    "rule": "exact",
    "status": "decided",
    "decision": "K8"
+  },
+  {
+   "id": "U.sprite.nineslice_roundtrip.diff_level",
+   "gate": "sprite.nineslice_roundtrip",
+   "param": "diff_level",
+   "value": 32,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "pixel lệch quá số mức này (kênh lệch nhiều nhất, màu nhân alpha) so với master là pixel hỏng"
+  },
+  {
+   "id": "U.sprite.nineslice_roundtrip.max_bad_share",
+   "gate": "sprite.nineslice_roundtrip",
+   "param": "max_bad_share",
+   "value": 0.002,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "tỷ lệ pixel hỏng tối đa trên ảnh dựng lại"
+  },
+  {
+   "id": "U.sprite.nineslice_roundtrip.max_bad_run_px",
+   "gate": "sprite.nineslice_roundtrip",
+   "param": "max_bad_run_px",
+   "value": 6,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "dãy pixel hỏng liền nhau dài nhất được phép (khấc, đường nối); nhiễu rời rạc không tạo dãy dài"
+  },
+  {
+   "id": "fact.sprite.nineslice_roundtrip.border",
+   "gate": "sprite.nineslice_roundtrip",
+   "param": "border",
+   "rule": "fact"
+  },
+  {
+   "id": "fact.sprite.nineslice_roundtrip.scale",
+   "gate": "sprite.nineslice_roundtrip",
+   "param": "scale",
+   "rule": "fact"
+  },
+  {
+   "id": "fact.sprite.nineslice_roundtrip.content",
+   "gate": "sprite.nineslice_roundtrip",
+   "param": "content",
+   "rule": "fact"
+  },
+  {
+   "id": "fact.sprite.nineslice_roundtrip.sizes",
+   "gate": "sprite.nineslice_roundtrip",
+   "param": "sizes",
+   "rule": "fact"
+  },
+  {
+   "id": "U.sprite.key_spill.spill_share",
+   "gate": "sprite.key_spill",
+   "param": "spill_share",
+   "value": 0.2,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "pixel mang phần màu khóa trên mức này (0..1, chiếu sắc độ lên sắc độ màu khóa) là pixel sót màu khóa"
+  },
+  {
+   "id": "U.sprite.key_spill.min_alpha",
+   "gate": "sprite.key_spill",
+   "param": "min_alpha",
+   "value": 32,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "pixel có alpha từ mức này là pixel hiển thị"
+  },
+  {
+   "id": "U.sprite.key_spill.edge_band_px",
+   "gate": "sprite.key_spill",
+   "param": "edge_band_px",
+   "value": 4,
+   "rule": "detect_up",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "chỉ xét pixel hiển thị trong dải này tính từ vùng trong suốt hoặc mép canvas"
+  },
+  {
+   "id": "U.sprite.key_spill.max_spill_px",
+   "gate": "sprite.key_spill",
+   "param": "max_spill_px",
+   "value": 12,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "số pixel sót màu khóa tối đa ở mép (rà soát: icon_music 33 px lọt, btn_mint 4974 px)"
+  },
+  {
+   "id": "fact.sprite.key_spill.key_color",
+   "gate": "sprite.key_spill",
+   "param": "key_color",
+   "rule": "fact"
+  },
+  {
+   "id": "U.data.component_plan.coverage_min_ratio",
+   "gate": "data.component_plan",
+   "param": "coverage_min_ratio",
+   "value": 0.92,
+   "rule": "min",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "B12: phần UI của demo (khác nền) phải nằm trong box của component/chữ ít nhất tỷ lệ này; thấp hơn -> PLAN_COVERAGE_LOW"
+  },
+  {
+   "id": "U.data.component_plan.coverage_ui_delta",
+   "gate": "data.component_plan",
+   "param": "coverage_ui_delta",
+   "value": 40,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "B12: pixel khác màn nền (ảnh demo làm mờ mạnh) quá số mức này mới tính là pixel UI"
   }
  ],
  "runner": {
+  "ask.wait_progress_s": {
+   "value": 30,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "ghi nhận docs (5): `ask wait` in một dòng tiến độ ra stderr mỗi bấy nhiêu giây"
+  },
+  "ask.wait_default_s": {
+   "value": 600,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "ghi nhận docs (5): `ask wait` mặc định chờ bấy nhiêu giây"
+  },
+  "state.lock_heartbeat_s": {
+   "value": 10,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "B10: tiến trình giữ khóa state làm mới khóa mỗi bấy nhiêu giây, nên lệnh chạy lâu (package) không bị coi là khóa chết"
+  },
+  "export.retry_reserve_per_sheet": {
+   "value": 1,
+   "status": "unconfirmed",
+   "decision": "Q3",
+   "note": "B4: số ảnh dự phòng đề xuất trên trang duyệt kế hoạch cho mỗi sheet (người dùng sửa được; số đã duyệt ghi vào bind)"
+  },
+  "slice.soft_min_share": {
+   "value": 0.1,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "A4: pixel còn mang phần màu khóa trên mức này (và nối với nền) là bóng/glow/viền mềm: được giải trộn thành alpha thật"
+  },
+  "slice.soft_max_px": {
+   "value": 24,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "A4: pixel mang màu khóa sâu hơn chừng này px tính từ nền là nét vẽ cùng sắc với màu khóa (không phải bóng): giữ đục"
+  },
+  "slice.absorb_tolerance": {
+   "value": 16,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "A4: phần nét vẽ cùng sắc với màu khóa lan ra các pixel cùng màu (lệch kênh tối đa chừng này mức)"
+  },
+  "slice.key_conflict_max_share": {
+   "value": 0.01,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "A4: quá tỷ lệ này pixel hiển thị là nét vẽ cùng sắc màu khóa thì ảnh bị chặn KEY_CONFLICT; yêu cầu sau đổi màu khóa"
+  },
+  "slice.order_margin": {
+   "value": 0.4,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "B8: cách ghép vùng-tên khác thứ tự đọc rẻ hơn quá mức này (tổng |ln tỷ lệ cạnh vùng/tỷ lệ chỗ đặt|) thì không gán tên theo thứ tự đọc: SHEET_ORDER_UNCERTAIN, cần --names"
+  },
+  "slice.key_choice_share": {
+   "value": 0.15,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "A4: khi chọn màu khóa, pixel của crop tham chiếu mang phần màu khóa trên mức này là pixel bị màu đó ăn mất; chọn màu ít pixel như vậy nhất"
+  },
   "slice.key_tolerance": {
    "value": 24,
    "status": "unconfirmed",
@@ -2874,7 +3150,7 @@
    "note": "vùng nhỏ hơn số px này trên sheet là rác, không phải sprite (bản cũ: 64)"
   },
   "normalize.aspect_snap_ratio": {
-   "value": 0.06,
+   "value": 0.02,
    "status": "unconfirmed",
    "decision": "M7",
    "note": "master lệch tỷ lệ so với chỗ đặt trong mức này thì ép khít chỗ đặt; lệch hơn thì giữ tỷ lệ và để cổng kích thước xét"
@@ -2914,6 +3190,12 @@
    "decision": "M7",
    "note": "K8 lần 3: cách làm thay thế cho từng cách làm"
   },
+  "request.max_references": {
+   "value": 5,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "ghi nhận docs (2): image_gen nhận tối đa chừng này ảnh tham chiếu; các crop ghép thành MỘT bảng đánh số, còn lại là ảnh màn"
+  },
   "request.cell_gap_px": {
    "value": 48,
    "status": "unconfirmed",
@@ -2943,6 +3225,30 @@
    "status": "unconfirmed",
    "decision": "M7",
    "note": "ô tối đa của mỗi sprite trên bảng sprite của trang duyệt"
+  },
+  "nineslice.band_ref_tolerance": {
+   "value": 10,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "A3: mọi dòng của dải giãn lệch tối đa bấy nhiêu mức (RGB nhân alpha, và alpha) so với MỘT dòng tham chiếu của dải, tại mọi pixel; cung bo góc đổi chậm vì thế không lọt vào dải"
+  },
+  "nineslice.preview_synthetic_scale": {
+   "value": [0.6, 1.6],
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "B14: chỉ có một cỡ đặt trên trục giãn thì bản xem thử 9-slice co/giãn theo các hệ số này để người dùng thấy co giãn"
+  },
+  "nineslice.band_ref_tolerance_max": {
+   "value": 24,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "A3: dải giãn được thử từ mức lệch này xuống band_ref_tolerance; lấy dải rộng nhất mà 9-slice dựng lại vẫn ra master (vân/gradient chậm trong panel được gộp khi phép dựng lại đạt, cung bo thì không)"
+  },
+  "nineslice.same_size_ratio": {
+   "value": 0.02,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "A3: cỡ đặt nhỏ nhất và lớn nhất lệch nhau không quá max(2 px, tỷ lệ này) thì coi là không cần giãn trên trục đó"
   }
  }
 }

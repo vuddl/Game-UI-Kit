@@ -26,7 +26,8 @@ def register(groups, common) -> None:
     p.set_defaults(handler=open_form)
     p = sub.add_parser("wait", help="chờ người dùng gửi form / trang duyệt")
     common(p)
-    p.add_argument("--timeout", type=float, default=30)
+    p.add_argument("--timeout", type=float, default=None,
+                   help="số giây chờ (mặc định theo policy, vài phút); tiến độ in ra stderr")
     p.set_defaults(handler=wait)
     p = sub.add_parser("cancel", help="hủy form / trang duyệt đang chờ (cần lời người dùng)")
     common(p)
@@ -105,8 +106,24 @@ def wait(args):
     from . import open_kit
     from ..ask import server
 
+    import sys
+    import time
+
+    from ..policy import policy as P
+
     kit = open_kit(args)
-    code, out = server.wait(kit.root, args.timeout)
+    pol = P.load()
+    timeout = args.timeout if args.timeout is not None else float(pol.runner("ask.wait_default_s"))
+    every = float(pol.runner("ask.wait_progress_s"))
+    last = [time.monotonic()]
+
+    def progress(elapsed: float, rec: dict) -> None:
+        # docs note (5): a short line on stderr now and then, so the shell does not look stuck
+        if time.monotonic() - last[0] >= every:
+            last[0] = time.monotonic()
+            print(f"[ask wait] {int(elapsed)}s: vẫn chờ người dùng ({rec.get('url')})", file=sys.stderr, flush=True)
+
+    code, out = server.wait(kit.root, timeout, progress)
     status = out.get("status")
     return {"ok": code == 0, **out, "message": _WAIT.get(status, str(status))}, \
         EXIT_OK if code == 0 else (EXIT_USAGE if status == "NO_QUESTION" else EXIT_USER)

@@ -528,9 +528,17 @@ def truncated_by_mask(spec, params):
 def near_duplicate_masters(spec, params):
     """SX-023/SX-141, S3, N3: near-identical sprites share one master.
 
-    - NEAR_DUPLICATE_NO_MASTER: two files with pHash distance <=
-      `phash_max_distance` (6/64). pHash: crop bbox(alpha>=128), resize
-      128x128 LANCZOS, over grey 128, grayscale, imagehash.phash 64-bit.
+    - NEAR_DUPLICATE_NO_MASTER: two files are the same drawing. pHash distance <=
+      `phash_max_distance` (6/64, S3) is necessary; pHash: crop bbox(alpha>=128), resize
+      128x128 LANCZOS, over grey 128, grayscale, imagehash.phash 64-bit. Review B6 added:
+      the two bboxes have the same aspect (within `aspect_tolerance`), and the mean
+      CIEDE2000 over the pixels opaque in both (64x64) is <= `max_mean_delta_e`.
+      A flat shape (detail <= `flat_detail_max`: no drawing inside, see
+      _sprite_util.dup_features) has a pHash of its silhouette only: two flat shapes are
+      compared by silhouette IoU >= `flat_iou_min` instead; a flat shape and a drawn one
+      are never the same drawing.
+    - Same drawing, other colours (mean ΔE00 above the limit): not blocked, listed in
+      details.recolor_candidates for the user to look at.
     - PER_SCREEN_COPY: after stripping a trailing `_<screen>` (screens from
       `params.screens`, else the kit's mockup names `<screen>__*.json`,
       longest first), two or more files share the same function name, i.e.
@@ -538,15 +546,35 @@ def near_duplicate_masters(spec, params):
     - PER_SCREEN_UNVERIFIED: no screen list from params or kit, so the name
       rule could not run.
     """
+    from ._sprite_util import dup_features, mask_iou, mean_delta_e
+
     paths = as_paths(spec["path"])
     max_d = int(params.get("phash_max_distance", 6))
-    hashes = [(p, phash(load_rgba(p))) for p in paths]
-    pairs = []
-    for i in range(len(hashes)):
-        for j in range(i + 1, len(hashes)):
-            d = int(hashes[i][1] - hashes[j][1])
-            if d <= max_d:
-                pairs.append({"a": hashes[i][0].name, "b": hashes[j][0].name, "phash_distance": d})
+    aspect_tol = float(params.get("aspect_tolerance", 0.05))
+    max_de = float(params.get("max_mean_delta_e", 10.0))
+    flat_max = float(params.get("flat_detail_max", 0.03))
+    flat_iou = float(params.get("flat_iou_min", 0.98))
+    feats = [(p, dup_features(load_rgba(p))) for p in paths]
+    pairs, recolor = [], []
+    for i in range(len(feats)):
+        for j in range(i + 1, len(feats)):
+            (pa, fa), (pb, fb) = feats[i], feats[j]
+            d = int(fa["phash"] - fb["phash"])
+            if abs(fa["aspect"] / fb["aspect"] - 1) > aspect_tol:
+                continue
+            flat = (fa["detail"] <= flat_max, fb["detail"] <= flat_max)
+            if any(flat):
+                if not all(flat) or mask_iou(fa, fb) < flat_iou:
+                    continue
+                how = "silhouette"
+            elif d <= max_d:
+                how = "phash"
+            else:
+                continue
+            de = mean_delta_e(fa, fb)
+            row = {"a": pa.name, "b": pb.name, "phash_distance": d, "by": how,
+                   "mean_delta_e": None if de is None else round(de, 1)}
+            (pairs if de is not None and de <= max_de else recolor).append(row)
 
     screens = [s.lower() for s in params.get("screens", [])]
     if not screens:
@@ -570,8 +598,8 @@ def near_duplicate_masters(spec, params):
     if not screens_known:
         codes.append("PER_SCREEN_UNVERIFIED")
     if codes:
-        return GateResult.failed(*codes, near_pairs=pairs, per_screen=copies)
-    return GateResult.passed(files=len(paths))
+        return GateResult.failed(*codes, near_pairs=pairs, per_screen=copies, recolor_candidates=recolor)
+    return GateResult.passed(files=len(paths), recolor_candidates=recolor)
 
 
 # ---------------------------------------------------------------- baked_text
@@ -819,9 +847,13 @@ def optimal_size(spec, params):
     Non-stretchable axes:
     - OVERSIZED: sprite / max placement > `oversize_max_ratio` (1.5) on any
       axis — blocking.
-    - UPSCALED_IN_PLACEMENT: on any axis, placement > sprite x
-      `upscale_max_ratio` (1.0), i.e. the smallest sprite/placement ratio
-      < 1 / upscale_max_ratio.
+    - UPSCALED_IN_PLACEMENT: on any axis, placement > sprite x `upscale_max_ratio` (1.0)
+      x (1 + slack); slack = max(`placement_tolerance` 2 %, `placement_pad_px` / placement):
+      resampling and the <= 3 px padding to a multiple of 4 are not an upscale.
+    - ASPECT_MISMATCH (review B7): both axes fixed and the proportions of the sprite and
+      of the placement box differ by more than the two slacks (fix the box in the plan, or
+      generate again with the box's proportions). It comes with UPSCALED_IN_PLACEMENT when
+      an axis also falls short.
     Stretchable axes: NOT_COMPACT_STRETCH if a run of identical rows/cols
     (max neighbour diff <= 8) exceeds `max_uniform_stretch_run_px` (32): the
     9-slice centre should be minimal, not baked at display width. 32 px was
@@ -858,16 +890,28 @@ def optimal_size(spec, params):
     if place:
         pw, ph = place
         details["max_placement"] = [pw, ph]
-        ratios = {}
+        # Review B7: a few % (and the <= 3 px the canvas is padded by to a multiple of 4, N1)
+        # is resampling, not an upscale. The canvas is compared: a layout box drawn around a
+        # sprite holds its margin too (SPR-040); the content bbox is reported.
+        tol = float(params.get("placement_tolerance", 0.02))
+        pad = int(params.get("placement_pad_px", 4))
+        box = alpha_bbox(rgba, 0)
+        details["content_size"] = [int(box[2] - box[0]), int(box[3] - box[1])] if box else [w, h]
+        ratios, slack = {}, {}
         if "x" not in stretch and pw:
-            ratios["x"] = w / pw
+            ratios["x"], slack["x"] = w / pw, max(tol, pad / pw)
         if "y" not in stretch and ph:
-            ratios["y"] = h / ph
+            ratios["y"], slack["y"] = h / ph, max(tol, pad / ph)
         details["sprite_over_placement"] = {k: round(v, 3) for k, v in ratios.items()}
         if ratios:
             if max(ratios.values()) > over_max:
                 codes.append("OVERSIZED")
-            if min(ratios.values()) * up_max < 1.0:
+            short = {k: v for k, v in ratios.items() if v * up_max * (1 + slack[k]) < 1.0}
+            if len(ratios) == 2 and abs(ratios["x"] / ratios["y"] - 1) > slack["x"] + slack["y"]:
+                # the proportions of the sprite and of the box differ: fix the box or generate again
+                codes.append("ASPECT_MISMATCH")
+                details["aspect"] = {"sprite": round(w / h, 3), "placement": round(pw / ph, 3)}
+            if short:
                 codes.append("UPSCALED_IN_PLACEMENT")
     else:
         codes.append("PLACEMENT_UNVERIFIED")

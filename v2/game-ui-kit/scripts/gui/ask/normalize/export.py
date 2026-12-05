@@ -11,20 +11,78 @@ Decisions applied here:
          server served to the browser in the submitting session.
   S6/Đ5  Photoshop script consent is a ledger line, once per install; nothing is
          configured from the form.
+  A2     the brief itself is signed: one `export_brief` ledger line binds the sha256 of
+         its normalised content (`signed_view`: run, submission, formats, requested
+         states, every source with its fidelity_mode). A brief edited by hand, or the
+         brief of an earlier run, no longer matches a line in the book.
 """
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 from .. import approvals, hosts
-from .._util import now_iso, sha256_file, slug
+from .._util import now_iso, sha256_bytes, sha256_file, slug
 from ..forms import FormError
 
 SCHEMA = "gui.brief.export/2"
 PSD = {"components_psd", "screen_psd"}
 CONSENT_TEXT = ("Cho phép tắt cảnh báo chạy script của bản Photoshop này "
                 "(đổi WarnRunningScripts trong PSUserConfig.txt, có bản sao lưu)")
+
+
+def signed_view(brief: dict) -> dict:
+    """What the `export_brief` ledger line stands for: every field of the brief a later stage
+    acts on. Approval ids and the submit time are not part of it (the lines carry them)."""
+    def src(s: dict) -> dict:
+        image = s.get("image") if isinstance(s.get("image"), dict) else {}
+        return {"layout": s.get("layout"), "screen": s.get("screen"), "path": image.get("path"),
+                "sha256": image.get("sha256"), "size": s.get("size"), "fidelity_mode": s.get("fidelity_mode"),
+                "note": s.get("note") or ""}
+
+    ps = brief.get("photoshop") if isinstance(brief.get("photoshop"), dict) else None
+    return {"run_id": brief.get("run_id"), "submission_id": brief.get("submission_id"),
+            "formats": brief.get("formats"), "requested_states": brief.get("requested_states"),
+            "source": brief.get("source"),
+            "sources": [src(s) for s in brief.get("sources") or [] if isinstance(s, dict)],
+            "photoshop": {"path": ps.get("path"), "version": ps.get("version")} if ps else None,
+            "psd": brief.get("psd"), "extra_request": brief.get("extra_request") or ""}
+
+
+def digest(brief: dict) -> str:
+    text = json.dumps(signed_view(brief), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return sha256_bytes(text.encode("utf-8"))
+
+
+def brief_binds(brief: dict) -> dict:
+    return {"brief_sha256": digest(brief), "run_id": brief.get("run_id"), "submission_id": brief.get("submission_id")}
+
+
+def prefill(brief: dict, form: dict) -> tuple[dict, list[dict]]:
+    """(answers, [{"path", "fields"}]) of a brief sent earlier in this run, for the questions the form
+    still has: the user who sends the form again mid-run does not type everything twice."""
+    by_id = {q["id"]: q for q in form.get("questions") or []}
+    old = brief.get("answers") if isinstance(brief.get("answers"), dict) else {}
+    answers = {}
+    for qid, q in by_id.items():
+        v = old.get(qid)
+        values = {o["value"] for o in q.get("options") or []}
+        if q["type"] == "single" and isinstance(v, str) and v in values:
+            answers[qid] = v
+        elif q["type"] == "multi" and isinstance(v, list):
+            answers[qid] = [x for x in v if x in values]
+        elif q["type"] == "text" and isinstance(v, str):
+            answers[qid] = v
+    files = []
+    if brief.get("source") == "provided" and "screens" in by_id:
+        for s in brief.get("sources") or []:
+            image = s.get("image") if isinstance(s, dict) else None
+            if isinstance(image, dict) and isinstance(image.get("path"), str):
+                files.append({"path": image["path"],
+                              "fields": {"screen": s.get("label") or s.get("screen") or "", "note": s.get("note") or "",
+                                         "fidelity_redraw": s.get("fidelity_mode") == "redraw"}})
+    return answers, files
 
 
 def build(ctx) -> tuple[dict, list[dict]]:
@@ -113,19 +171,33 @@ def build(ctx) -> tuple[dict, list[dict]]:
             raise FormError("Thiếu đồng ý.", {"photoshop_script_consent": "Cần tick ô này để tiếp tục."})
         psd = {"background": a.get("psd_background")}
 
-    brief = {"schema": SCHEMA, "form": "export", "submission_id": ctx.submission_id, "submitted": now_iso(),
+    run_id = getattr(ctx, "run_id", None)
+    brief = {"schema": SCHEMA, "form": "export", "submission_id": ctx.submission_id, "run_id": run_id,
+             "submitted": now_iso(),
              "channel": "form", "formats": formats, "source": source, "sources": sources,
              "layouts": [s["layout"] for s in sources],
              "requested_states": list(a.get("requested_states") or []),
              "photoshop": photoshop, "psd": psd, "extra_request": a.get("extra_request") or "",
-             "answers": a}
+             "answers": a, "brief_approval_id": None}
+    redraw = [s["screen"] for s in sources if s["fidelity_mode"] == "redraw"]
+    entries.append({"slot": ("brief",), "kind": "export_brief",
+                    "subject": {"type": "brief", "id": str(run_id or ctx.submission_id),
+                                "submission_id": ctx.submission_id},
+                    "approved": [], "binds": brief_binds(brief), "shown": [],
+                    "answer": {"question": "Gửi form export với các lựa chọn này?", "value": "approve",
+                               "label": "Gửi form export",
+                               "note": "định dạng: " + ", ".join(formats)
+                                       + "; trạng thái thêm: " + (", ".join(brief["requested_states"]) or "không")
+                                       + "; màn vẽ lại (ngưỡng nới): " + (", ".join(redraw) or "không")}})
     return brief, entries
 
 
 def bind(brief: dict, entry: dict, record: dict, kit_id: str) -> None:
     """Put the id of a written ledger line where its entry points."""
     slot = entry["slot"]
-    if slot[0] == "sources":
+    if slot[0] == "brief":
+        brief["brief_approval_id"] = record["id"]
+    elif slot[0] == "sources":
         brief["sources"][slot[1]]["approval_id"] = record["id"]
     elif slot[0] == "photoshop":
         brief["photoshop"]["consent_id"] = record["id"]

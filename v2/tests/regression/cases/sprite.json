@@ -1860,5 +1860,241 @@
     "expect": "pass",
     "expect_codes": [],
     "evidence": "Nền pattern con sâu cuộn tròn; role background lấy từ thư mục elements/backgrounds; OCR đọc 5 chữ '9' đơn lẻ 0.73–0.95 giống nhau trên cả hai nền (ảnh đục, nền không ảnh hưởng). Gate cũ báo BAKED_TEXT ×4."
+  },
+  {
+    "id": "SPR-065",
+    "title": "Nút gen trên nền magenta, cắt bằng alpha nhị phân: bóng mềm thành dải magenta",
+    "rules": [
+      "SX-148"
+    ],
+    "origin": "Rà soát 05/12 A4; ảnh gen thật trên nền magenta (.codex/generated_images/01a1b4c3-dfed-7663-a954-e43959c319a6/exec-5423dfa1-62d8-4505-a3b0-24f3f6b28c5c.png), crop nút đầu tiên: fixtures/sprite/a4/gen_magenta_button_sheet_crop.png",
+    "gate": "sprite.key_spill",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/a4/gen_magenta_button_old.png",
+      "sha256": "eb75ab37894094a5d1a9cdf8fc133ff8633d17a0011facb4800957411deacb81"
+    },
+    "params": {
+      "key_color": [
+        250,
+        4,
+        249
+      ],
+      "note": "key_color là fact: màu nền khóa đã bỏ khi cắt master (components/masters.json)"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "KEY_SPILL"
+    ],
+    "evidence": "Cắt bằng slice.extract_alpha bản cũ (ramp=0): 4382 pixel ở mép (≤4 px từ vùng trong suốt) mang >0.2 sắc độ magenta."
+  },
+  {
+    "id": "SPR-066",
+    "title": "Cùng nút, cắt bằng giải trộn bóng mềm thành alpha thật",
+    "rules": [
+      "SX-148"
+    ],
+    "origin": "Rà soát 05/12 A4; ảnh gen thật trên nền magenta (.codex/generated_images/01a1b4c3-dfed-7663-a954-e43959c319a6/exec-5423dfa1-62d8-4505-a3b0-24f3f6b28c5c.png), crop nút đầu tiên: fixtures/sprite/a4/gen_magenta_button_sheet_crop.png",
+    "gate": "sprite.key_spill",
+    "input": {
+      "kind": "png",
+      "path": "fixtures/sprite/a4/gen_magenta_button_new.png",
+      "sha256": "8023ad952a8a50e15a56226fc0d13cffbf2ded9cb1d26ea9deca5ee2e440c866"
+    },
+    "params": {
+      "key_color": [
+        250,
+        4,
+        249
+      ],
+      "note": "key_color là fact: màu nền khóa đã bỏ khi cắt master (components/masters.json)"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Cắt bằng extract_alpha mới (giải trộn + khử màu khóa): 0 pixel mép mang sắc độ magenta; bóng mềm thành pixel tối bán trong suốt."
+  },
+  {
+    "id": "SPR-061",
+    "title": "btn_mint AS94 compact cũ cắt vào cung bo hai đầu (hình quả chanh)",
+    "rules": [
+      "S2"
+    ],
+    "origin": "Rà soát 05/12 A3; ảnh nine_zoom.png của người rà",
+    "gate": "sprite.nineslice_roundtrip",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/sprite/a3/btn_mint_x_compact_old.png",
+        "fixtures/sprite/as94/elements/buttons/btn_mint.png"
+      ],
+      "sha256": [
+        "d5d577e6637fc12d36d8506c18e29b950de8b812f4250d88880b2c8103bb2ed6",
+        "c6a1325dedd5ce40d7b4f993c92c51938bfc9f819908c166478b9c967f8df7be"
+      ]
+    },
+    "params": {
+      "border": {
+        "left": 86,
+        "right": 84,
+        "top": 0,
+        "bottom": 0
+      },
+      "scale": 0.47685185185185186,
+      "sizes": [
+        [
+          420,
+          206
+        ],
+        [
+          729,
+          206
+        ]
+      ],
+      "note": "path[0] là sprite compact, path[1] là master; border/scale/sizes là fact do export sprites ghi"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "NINESLICE_ROUNDTRIP_FAILED"
+    ],
+    "evidence": "Compact bản cũ 180x208, border 86/84; dựng lại ở cỡ master 713x206: 369 px lệch >32 mức (0.25%), dãy hỏng dài 20 px, lệch lớn nhất 249."
+  },
+  {
+    "id": "SPR-062",
+    "title": "btn_mint AS94 compact mới giữ trọn cung bo",
+    "rules": [
+      "S2"
+    ],
+    "origin": "Rà soát 05/12 A3; ảnh nine_zoom.png của người rà",
+    "gate": "sprite.nineslice_roundtrip",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/sprite/a3/btn_mint_x_compact_new.png",
+        "fixtures/sprite/as94/elements/buttons/btn_mint.png"
+      ],
+      "sha256": [
+        "0634672f748df84eb934b89141d136c55c93aba64748f5cee7c07ba404546a4f",
+        "c6a1325dedd5ce40d7b4f993c92c51938bfc9f819908c166478b9c967f8df7be"
+      ]
+    },
+    "params": {
+      "border": {
+        "left": 104,
+        "right": 99,
+        "top": 0,
+        "bottom": 0
+      },
+      "scale": 0.47685185185185186,
+      "sizes": [
+        [
+          420,
+          206
+        ],
+        [
+          729,
+          206
+        ]
+      ],
+      "content": [
+        212,
+        206
+      ],
+      "note": "path[0] là sprite compact, path[1] là master; border/scale/sizes là fact do export sprites ghi"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Compact mới {'left': 104, 'right': 99, 'top': 0, 'bottom': 0}; dựng lại ở cỡ master và ở 420x206, 729x206: 5e-05 pixel lệch >32 mức, dãy dài nhất 4."
+  },
+  {
+    "id": "SPR-063",
+    "title": "popup_blue AS94 compact cũ có khấc ở 4 góc trong",
+    "rules": [
+      "S2"
+    ],
+    "origin": "Rà soát 05/12 A3; ảnh nine_zoom.png của người rà",
+    "gate": "sprite.nineslice_roundtrip",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/sprite/a3/popup_blue_xy_compact_old.png",
+        "corpus:AS94/ui_art/as94/elements/popups/popup_blue.png"
+      ],
+      "sha256": [
+        "ed081523283aa863e85e00bc5361b84cc8fefeb1b41568adceede6223d41957c",
+        "7d4a077e97ad543c6ee7df15ce15a5dd6f0df9227691fab77471b042306b6b92"
+      ]
+    },
+    "params": {
+      "border": {
+        "left": 84,
+        "right": 82,
+        "top": 89,
+        "bottom": 102
+      },
+      "scale": 0.7198105761641673,
+      "sizes": [
+        [
+          600,
+          500
+        ],
+        [
+          912,
+          844
+        ]
+      ],
+      "note": "path[0] là sprite compact, path[1] là master; border/scale/sizes là fact do export sprites ghi"
+    },
+    "expect": "fail",
+    "expect_codes": [
+      "NINESLICE_ROUNDTRIP_FAILED"
+    ],
+    "evidence": "Compact cũ 176x200, border 84/82/89/102; dựng lại ở cỡ master: 0.83% pixel lệch >32 mức, dãy hỏng dài 746 px (đường nối)."
+  },
+  {
+    "id": "SPR-064",
+    "title": "popup_blue AS94 compact mới dựng lại đúng master",
+    "rules": [
+      "S2"
+    ],
+    "origin": "Rà soát 05/12 A3; ảnh nine_zoom.png của người rà",
+    "gate": "sprite.nineslice_roundtrip",
+    "input": {
+      "kind": "pair",
+      "path": [
+        "fixtures/sprite/a3/popup_blue_xy_compact_new.png",
+        "corpus:AS94/ui_art/as94/elements/popups/popup_blue.png"
+      ],
+      "sha256": [
+        "59ce7f404d002e498017581e43d5a65c22f53ce83e50c6f916dc66a5454d408c",
+        "7d4a077e97ad543c6ee7df15ce15a5dd6f0df9227691fab77471b042306b6b92"
+      ]
+    },
+    "params": {
+      "border": {
+        "left": 95,
+        "right": 93,
+        "top": 99,
+        "bottom": 109
+      },
+      "scale": 0.7198105761641673,
+      "sizes": [
+        [
+          600,
+          500
+        ],
+        [
+          912,
+          844
+        ]
+      ],
+      "content": [
+        196,
+        216
+      ],
+      "note": "path[0] là sprite compact, path[1] là master; border/scale/sizes là fact do export sprites ghi"
+    },
+    "expect": "pass",
+    "expect_codes": [],
+    "evidence": "Compact mới 196x216, border {'left': 95, 'right': 93, 'top': 99, 'bottom': 109}; dựng lại ở cỡ master và ở 600x500, 912x844: tỷ lệ lệch >32 mức 4e-05, dãy dài nhất 5 px (nhiễu rời)."
   }
 ]

@@ -276,6 +276,34 @@ def _crop_hash(image, box: list[float], min_side: int):
     return imagehash.phash(crop)
 
 
+def _sheet_over_capacity(members: list, n: int, comps: dict, params: dict) -> dict | None:
+    """Review B9: can `n` generated images hold the sheet's components, each at least at its
+    largest placement? The image tool does not choose the size (about 1024-2172 px a side):
+    the shorter side is assumed `sheet_side_px` (1024). The components are split in n runs
+    as export/masters.sheet_parts does; a run fits when every element (+ the gap) fits the
+    side and the summed areas fill at most `sheet_pack_ratio` of the image.
+    -> None, or {"side_px", "parts", "need_images"}."""
+    side = float(params.get("sheet_side_px", 1024))
+    ratio = float(params.get("sheet_pack_ratio", 0.5))
+    gap = float(params.get("sheet_gap_px", 48))
+    sizes = [max_placement(comps[m]) or [0, 0] for m in members]
+
+    def fits(chunk: list) -> bool:
+        area = sum((w + gap) * (h + gap) for w, h in chunk)
+        return all(max(w, h) + 2 * gap <= side for w, h in chunk) and (len(chunk) == 1 or area <= ratio * side * side)
+
+    def runs(k: int) -> list:
+        k = max(1, min(k, len(sizes)))
+        size = -(-len(sizes) // k)
+        return [sizes[i * size:(i + 1) * size] for i in range(k) if sizes[i * size:(i + 1) * size]]
+
+    bad = [i + 1 for i, chunk in enumerate(runs(n)) if not fits(chunk)]
+    if not bad:
+        return None
+    need = next((k for k in range(n + 1, len(sizes) + 1) if all(fits(c) for c in runs(k))), None)
+    return {"side_px": int(side), "parts": bad, "need_images": need or len(sizes)}
+
+
 @gate("data.component_plan")
 @typed(forbid_name_regex="str")
 def component_plan(spec, params):
@@ -298,6 +326,10 @@ def component_plan(spec, params):
                                `clip` (the mask that hides the rest), a state the component lacks.
     REGION_CLAIMED_TWICE       two components of one role and one part claim the same region
                                (IoU > region_iou_max).
+    PLAN_COVERAGE_LOW          (B12) less than coverage_min_ratio of the target's visible UI (pixels that
+                               differ from their smoothed surroundings by > coverage_ui_delta) lies in a
+                               component box, a text box, or the border ring of a container: something on
+                               the screen was left out of the plan (gates/_plan_coverage.py).
     States (K3 / M4)
     STATE_NOT_REQUESTED        a state other than normal that is neither in the brief's
                                requested_states nor shown in a target (a placement with that state);
@@ -324,6 +356,9 @@ def component_plan(spec, params):
     SHEET_INVALID              a generated component without its sheet, a sheet naming an unknown or
                                non-generated component, image_gen < 1.
     IMAGE_GEN_TOTAL_MISMATCH   image_gen_total is not the sum over the sheets.
+    SHEET_OVER_CAPACITY        (review B9) the sheet's images cannot hold its components at their
+                               largest placement (image side assumed `sheet_side_px`, summed area
+                               <= `sheet_pack_ratio`, `sheet_gap_px` between): raise image_gen.
     Geometry (SX-055, N8)
     ITEM_CUT_BY_MASK           id matches forbid_name_regex (_partial), or a smaller instance sits at a
                                canvas edge / under a clip: the asset was planned at its cut size.
@@ -618,6 +653,24 @@ def component_plan(spec, params):
                     P.add("REGION_CLAIMED_TWICE", f"{a} và {b} cùng chiếm một vùng của {layout}", layout=layout,
                           components=[a, b])
 
+    # ---- coverage (B12): visible UI of a target that no component and no text claims
+    cov_min = float(params.get("coverage_min_ratio", 0.92))
+    cov_delta = float(params.get("coverage_ui_delta", 40))
+    coverage = {}
+    from . import _plan_coverage as PC                    # cheap: measured on a reduced copy
+
+    for layout in sorted(map(str, by_layout)):
+        f = _rel_file(kit, (by_layout[layout].get("image") or {}).get("path"))
+        if f is None or not f.is_file():
+            continue
+        m = PC.measure(f, plan, layout, cov_delta)
+        coverage[layout] = m
+        if m["ui_px"] and m["coverage"] < cov_min:
+            P.add("PLAN_COVERAGE_LOW", f"màn {layout}: chỉ {m['coverage']:.0%} phần UI nhìn thấy nằm trong box của "
+                  f"component/chữ; vùng bỏ sót lớn nhất quanh box {m['largest_gap']}. Thêm component hoặc mục texts "
+                  "cho phần còn thiếu (icon, thanh, chữ... nằm trong panel cũng cần component riêng).",
+                  layout=layout, coverage=m["coverage"], minimum=cov_min, largest_gap=m["largest_gap"])
+
     # ---- sheets and the image count (Q3)
     total = 0
     for name, sheet in sheets.items():
@@ -631,12 +684,18 @@ def component_plan(spec, params):
                   sheet=name)
         else:
             total += n
+            over = _sheet_over_capacity(members, n, comps, params)
+            if over:
+                P.add("SHEET_OVER_CAPACITY", f"sheet {name}: {n} ảnh không đủ chỗ cho {len(members)} phần tử ở cỡ đặt "
+                      f"lớn nhất của chúng (ảnh gen giả định cạnh {over['side_px']} px). Tăng image_gen của sheet "
+                      f"lên ít nhất {over['need_images']} (và image_gen_total), hoặc chia sheet.", sheet=name, **over)
     if plan.get("image_gen_total") != total:
         P.add("IMAGE_GEN_TOTAL_MISMATCH", f"image_gen_total phải bằng tổng các sheet ({total})",
               declared=plan.get("image_gen_total"), sheets=total)
 
     details = {"plan": plan_path.name, "components": len(comps), "layouts": sorted(map(str, by_layout)),
-               "image_gen_total": total, "requested_states": requested, "compared_crops": len(hashes)}
+               "image_gen_total": total, "requested_states": requested, "compared_crops": len(hashes),
+               "coverage": {k: {"coverage": v["coverage"], "largest_gap": v["largest_gap"]} for k, v in coverage.items()}}
     if P.items:
         return GateResult.failed(*P.codes, problems=P.items[:200], **details)
     return GateResult.passed(**details)

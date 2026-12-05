@@ -60,6 +60,9 @@ def prepare(kit: paths.Kit) -> dict:
     state = store.load(kit)
     run = machine._active_run(state, "export")
     machine.require_stage(run, "export", "prepare")
+    from ..runner import approval as A
+
+    A.require_brief(kit, run)                   # A2: only the brief the form of this run signed is measured
     doc = build(kit, run)
 
     def mutate(tx: store.Tx) -> None:

@@ -35,6 +35,15 @@ def photoshop(tmp_path, monkeypatch):
 
 
 @pytest.fixture
+def all_choices(monkeypatch):
+    """The PSD / zip / state choices are hidden until their slices are done (review 4, B3). The form code
+    behind them is kept, and these tests exercise it with the choices turned back on."""
+    from gui.ask import forms
+
+    monkeypatch.setattr(forms, "NOT_YET", {})
+
+
+@pytest.fixture
 def form(vkit, no_photoshop):
     srv = server.start(vkit, server.FormPage(vkit, "export"))
     yield srv
@@ -62,18 +71,22 @@ def test_submit_writes_brief_and_signed_ledger(form, vkit):
     ids = [q["id"] for q in spec["form"]["questions"]]
     assert "source" not in ids                      # nothing approved in the kit yet: not asked
     values = [o["value"] for q in spec["form"]["questions"] if q["id"] == "format" for o in q["options"]]
-    assert values == ["sprites_png", "ui_kit", "screen_psd", "components_psd", "zip"]      # Đ7: no unity
+    # Đ7: no unity. B3 (review 4): PSD and zip are not offered until their slices are done, nor the
+    # pressed / disabled states (the whole question is gone)
+    assert values == ["sprites_png", "ui_kit"] and "requested_states" not in ids
     f1 = attach(b, "Shop Main.png", (10, 120, 200))
     f2 = attach(b, "shop_alt.png", (200, 120, 10))
-    code, data = b.submit(answers={
-        "screens": [{"key": f1["key"], "fields": {"screen": "Shop", "note": "bản chính", "fidelity_redraw": True}},
-                    {"key": f2["key"], "fields": {"screen": "Shop"}}],
-        "format": ["sprites_png", "zip"], "requested_states": [], "extra_request": "font Baloo 2"})
+    answers = {"screens": [{"key": f1["key"], "fields": {"screen": "Shop", "note": "bản chính", "fidelity_redraw": True}},
+                           {"key": f2["key"], "fields": {"screen": "Shop"}}],
+               "format": ["sprites_png", "zip"], "extra_request": "font Baloo 2"}
+    assert b.submit(answers=answers)[0] == 400                   # a hidden choice posted anyway is refused
+    code, data = b.submit(answers={**answers, "format": ["sprites_png"]})
     assert code == 200, data
-    assert data["approval_ids"] == ["ap_0001", "ap_0002"]
+    # A2: the third line signs the brief itself (formats, states, fidelity_mode of every screen)
+    assert data["approval_ids"] == ["ap_0001", "ap_0002", "ap_0003"]
 
     brief = read_json(vkit / "briefs/export.json")
-    assert brief["schema"] == "gui.brief.export/2" and brief["formats"] == ["sprites_png", "zip"]
+    assert brief["schema"] == "gui.brief.export/2" and brief["formats"] == ["sprites_png"]
     assert brief["source"] == "provided" and brief["layouts"] == ["shop__v1", "shop__v2"]
     assert brief["requested_states"] == [] and brief["photoshop"] is None and brief["psd"] is None
     assert brief["extra_request"] == "font Baloo 2"
@@ -95,7 +108,12 @@ def test_submit_writes_brief_and_signed_ledger(form, vkit):
     q = question.read(vkit)
     assert q["schema"] == "gui.question/2" and q["status"] == "answered" and q["channel"] == "form"
     assert q["form"] == "export" and q["blocks"] == {"command": "export", "stage": "brief"}
-    assert q["answer"]["approval_ids"] == ["ap_0001", "ap_0002"] and q["answer"]["out"] == "briefs/export.json"
+    assert q["answer"]["approval_ids"] == ["ap_0001", "ap_0002", "ap_0003"] and q["answer"]["out"] == "briefs/export.json"
+    from gui.ask.normalize import export as NE
+
+    signed = v["records"][2]
+    assert signed["kind"] == "export_brief" and brief["brief_approval_id"] == "ap_0003"
+    assert signed["binds"]["brief_sha256"] == NE.digest(brief) and "shop" in signed["answer"]["note"]
     names = sorted(p.name for p in (vkit / ".gui").iterdir())
     assert "question.json" in names and "ask.json" not in names                       # one record, one file (Q2)
     lines = [ln for ln in io_read_lines(vkit / ".gui/journal.jsonl") if ln.get("question")]
@@ -234,7 +252,7 @@ def test_images_from_chat_are_offered_and_only_count_once_sent(vkit, no_photosho
     assert not (vkit / "inputs/export/_draft/lobby.png").exists()      # sent: not offered again
 
 
-def test_psd_needs_photoshop_and_consent_once_per_install(vkit, photoshop, keyhome):
+def test_psd_needs_photoshop_and_consent_once_per_install(vkit, photoshop, keyhome, all_choices):
     srv = server.start(vkit, server.FormPage(vkit, "export"))
     try:
         b = Browser(srv).open()
@@ -278,7 +296,7 @@ def test_psd_needs_photoshop_and_consent_once_per_install(vkit, photoshop, keyho
     brief = read_json(vkit / "briefs/export.json")
     assert brief["photoshop"]["consent_id"] == "ap_0002" and gate("data.approval_signed", vkit).ok
     assert [r["kind"] for r in AP.verify_ledger(vkit)["records"]] == [
-        "export_source", "photoshop_script_consent", "export_source"]
+        "export_source", "photoshop_script_consent", "export_brief", "export_source", "export_brief"]
 
 
 def test_export_from_screens_already_approved_in_the_kit(vkit, no_photoshop):
@@ -295,7 +313,7 @@ def test_export_from_screens_already_approved_in_the_kit(vkit, no_photoshop):
         code, data = b.submit(answers={"source": "existing", "layouts": ["home"], "format": ["sprites_png"]})
         assert code == 400 and "layouts" in data["fields"]
         code, data = b.submit(answers={"source": "existing", "layouts": ["shop__v1"], "format": ["sprites_png"]})
-        assert code == 200 and data["approval_ids"] == []
+        assert code == 200 and data["approval_ids"] == ["ap_0003"]      # only the signed brief (A2)
     finally:
         srv.stop()
     brief = read_json(vkit / "briefs/export.json")

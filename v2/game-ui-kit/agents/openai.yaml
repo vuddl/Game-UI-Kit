@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game UI Kit v2"
+  short_description: "Export game UI mockups as clean sprites, 9-slice data and a UI kit"
+  default_prompt: "Use $game-ui-kit-v2 to export the UI of my mockup as sprites."

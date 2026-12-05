@@ -225,8 +225,8 @@ async function open(token){
   if (!r.ok) return false;
   ({sid: SID, nonce: NONCE} = await r.json());
   SPEC = await (await fetch(`/spec?sid=${encodeURIComponent(SID)}`)).json();
-  for (const [qid, files] of Object.entries(SPEC.prefill || {})) FILES[qid] = files.map(f => ({...f, fields: {}}));
-  Object.assign(V, SPEC.form.fixed || {});
+  for (const [qid, files] of Object.entries(SPEC.prefill || {})) FILES[qid] = files.map(f => ({...f, fields: f.fields || {}}));
+  Object.assign(V, SPEC.prefill_answers || {}, SPEC.form.fixed || {});
   document.title = SPEC.form.title;
   document.getElementById("bar").hidden = false;
   document.getElementById("send").onclick = send;

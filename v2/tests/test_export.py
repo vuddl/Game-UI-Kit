@@ -91,7 +91,8 @@ def test_next_walks_from_begin_to_plan_review(kit):
     payload, code = run("export", "next", *k)
     assert (code, payload["action"], payload["stage"]) == (0, "run", "prepare") and "export prepare" in payload["run"]
     assert payload["stages"] == {"intake": "passed", "brief": "passed"}
-    assert store.load(kit)["runs"]["export"]["stages"]["brief"]["approvals"] == ["ap_0001"]
+    # the source, and (review 4, A2) the export_brief line that signs the brief itself
+    assert store.load(kit)["runs"]["export"]["stages"]["brief"]["approvals"] == ["ap_0001", "ap_0002"]
     L = "shop_main__v1"
     payload, code = submit(kit, good_plan(L))
     assert code == 5 and payload["code"] == "STAGE_NOT_CURRENT"        # plan before prepare
@@ -141,7 +142,9 @@ def test_next_walks_from_begin_to_plan_review(kit):
     payload, code = run("export", "next", *k)
     assert (code, payload["action"], payload["stage"]) == (2, "fix", "plan")
     assert payload["codes"] == ["PLAN_REJECTED_BY_USER"] and payload["user_notes"] == [f"{L}: thiếu icon tim ở góc trái"]
-    assert submit(kit, good_plan(L))[1] == 0                           # the same plan again: still the rejected one
+    # review 4, B5: the very plan the user refused is refused at once by `export plan`, with the user's notes
+    payload, code = submit(kit, good_plan(L))
+    assert code == 2 and payload["code"] == "PLAN_REJECTED_BY_USER" and payload["user_notes"]
     assert run("export", "next", *k)[0]["codes"] == ["PLAN_REJECTED_BY_USER"]
     better = edit(good_plan(L), lambda p: (
         p["components"].update(icon_heart=dict(p["components"]["icon_coin"], placements=[
@@ -158,7 +161,9 @@ def test_next_walks_from_begin_to_plan_review(kit):
     state = store.load(kit)["runs"]["export"]
     assert {n: s["status"] for n, s in state["stages"].items()} == dict.fromkeys(
         ["intake", "brief", "prepare", "plan", "plan_review"], "passed")
-    assert state["image_gen"] == {"approved_max": 2, "used": 0}                               # Q3
+    # Q3 / review 4 (A1, B4): no approved number in the state; the request handed out is counted at once
+    assert state["image_gen"]["used"] == 1 and "approved_max" not in state["image_gen"]
+    assert state["image_gen"]["requests"]["s1_1__a1"]["status"] == "issued"
     assert len(state["stages"]["plan_review"]["approvals"]) == 2
     review = kit.read_json(paths.PLAN_REVIEW, "gui.plan_review/2")
     assert review["plan_sha256"] == kit.sha(paths.PLAN) and review["image_gen_max"] == 2
@@ -268,8 +273,11 @@ def C(name):
     return lambda fn: (lambda p: fn(p["components"][name]))
 
 
-def test_plan_passes_and_each_wrong_state_plan_is_blocked(kit):
+def test_plan_passes_and_each_wrong_state_plan_is_blocked(kit, monkeypatch):
     """K3 / M4: no state beyond normal unless the form asked for it or the demo shows it."""
+    from gui.ask import forms
+
+    monkeypatch.setattr(forms, "NOT_YET", {})       # review 4, B3: the form hides pressed/disabled for now; the rule stays
     to_plan_stage(kit, states=("pressed",))
     base = good_plan()
     assert submit(kit, base)[1] == 0
@@ -485,19 +493,24 @@ def test_plan_review_needs_the_users_signed_answer(kit):
 
     # the user approves this plan; an approval does not carry over to another plan
     spec, out = review_in_process(kit)
-    assert out["approval_ids"] == ["ap_0002", "ap_0003"]
+    assert out["approval_ids"] == ["ap_0003", "ap_0004"]                 # after the source and the signed brief (A2)
     rec = AP.effective(kit.root)["records"][("production_plan", "plan", run_["run_id"])]
-    assert rec["binds"] == {"plan_sha256": kit.sha(paths.PLAN), "image_gen_max": 2} and rec["channel"] == "review_page"
+    # B4: the retry reserve the page proposed (1 per sheet) is signed with the plan
+    assert rec["binds"] == {"plan_sha256": kit.sha(paths.PLAN), "image_gen_max": 2, "retry_reserve": 1}
+    assert rec["channel"] == "review_page"
     assert all(a["path"].startswith("export/work/plan_review/") for r in AP.verify_ledger(kit.root)["records"][1:]
                for a in r["approved"])
     other = edit(good_plan(), lambda p: p["sheets"]["s1"].update(image_gen=5) or p.update(image_gen_total=5))
     assert submit(kit, other)[1] == 0
     payload, code = run("export", "next", *k)
     assert (code, payload["action"]) == (3, "ask_review") and "5" in payload["message"]      # Q3: more images, ask again
-    assert store.load(kit)["runs"]["export"]["image_gen"]["approved_max"] == 0
+    from gui.export import masters as M
+
+    # A1: the budget is read from the signed record of the plan on disk, never copied into the state
+    assert M.budget(kit, store.load(kit)["runs"]["export"])["approved_max"] == 0
     review_in_process(kit)
     assert run("export", "next", *k)[0]["action"] == "generate"
-    assert store.load(kit)["runs"]["export"]["image_gen"]["approved_max"] == 5
+    assert M.budget(kit, store.load(kit)["runs"]["export"])["approved_max"] == 5
     # what delivery will re-check (slice 6 calls this at package time): the brief's sources and the review subjects
     from gui.runner import approval
 

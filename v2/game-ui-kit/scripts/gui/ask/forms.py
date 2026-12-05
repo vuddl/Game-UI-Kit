@@ -30,6 +30,17 @@ MAX_UPLOAD = 300 * 1024 * 1024
 MAX_TEXT = 5000
 
 
+# B3 (review 4) / Đ7: choices the skill cannot deliver yet are not offered (a posted value is refused like
+# any value outside the option list). THE ONE PLACE to turn them back on when their slice is done:
+# remove the value here. A question left without options is not asked at all.
+NOT_YET = {
+    "export": {
+        "format": ["screen_psd", "components_psd", "zip"],     # PSD (slices 7-9) and the zip package
+        "requested_states": ["pressed", "disabled"],           # state sprites are not generated yet
+    },
+}
+
+
 class FormError(ValueError):
     """A submit the server refuses. `fields` maps question id -> message (Vietnamese)."""
 
@@ -66,11 +77,17 @@ def load_form(name: str, kit: Path, origin: dict | None = None) -> dict:
         raise ValueError(f"no form {name!r} in {FORMS}")
     fixed: dict[str, Any] = {}
     by_id = {}
-    for q in form["questions"]:
+    hidden = NOT_YET.get(slug(name), {})
+    for q in list(form["questions"]):
         if q.get("type") not in TYPES or not isinstance(q.get("id"), str):
             raise ValueError(f"form {name}: bad question {q.get('id')!r}")
         if q.get("options_from"):
             q["options"] = _options_from(q["options_from"], kit) + list(q.get("extra_options") or [])
+        if hidden.get(q["id"]) and isinstance(q.get("options"), list):
+            q["options"] = [o for o in q["options"] if o.get("value") not in hidden[q["id"]]]
+            if not q["options"]:
+                form["questions"].remove(q)
+                continue
         by_id[q["id"]] = q
     for q in form["questions"]:
         conds = q.get("show_if")
@@ -224,9 +241,21 @@ class Uploads:
                            "question": question, "size": size}
         return key
 
+    def register_earlier(self, rel: str, fields: dict) -> str:
+        """An image of the form sent earlier in this run: offered as already attached, with its fields."""
+        f = (self.kit / rel).resolve()
+        if self.kit.resolve() not in f.parents or not f.is_file() or f.suffix.lower() not in IMAGE_TYPES:
+            raise FormError("Tệp không còn.")
+        import re
+
+        key = self._register(self.kit / rel, re.sub(r"^[0-9a-f]{10}_", "", f.name), None)
+        self.files[key]["path"] = rel
+        self.files[key]["fields"] = dict(fields or {})
+        return key
+
     def public(self, key: str) -> dict:
         f = self.files[key]
-        return {"key": key, "name": f["name"], "size": f["size"]}
+        return {"key": key, "name": f["name"], "size": f["size"], **({"fields": f["fields"]} if f.get("fields") else {})}
 
     def add(self, question: dict, name: str, data: bytes) -> list[dict]:
         """Store one uploaded file (an image, or a ZIP/RAR of images). Returns the images added."""
@@ -278,7 +307,7 @@ class Uploads:
         """The file of `key`, moved out of _draft into the submission folder if needed."""
         f = self.files[key]
         src = self.kit / f["path"]
-        if "/_draft/" in f["path"]:
+        if self.folder.resolve() not in src.resolve().parents:      # a chat image (_draft) or one sent earlier
             self.folder.mkdir(parents=True, exist_ok=True)
             dst = self.folder / src.name
             shutil.copyfile(src, dst)

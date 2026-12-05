@@ -7,7 +7,7 @@ Trial name. When v2 replaces the old skill this command becomes `$export`; until
 
 Read the `game-ui-kit-v2` skill's `SKILL.md` in the Codex skills folder and follow it exactly. If `game-ui-kit-v2` is not installed, say so in Vietnamese and stop; do not fall back to the old `game-ui-kit` skill.
 
-1. Find the kit as that file describes (`gui.py kit doctor`, `gui.py kit resolve`, and `gui.py kit init --project "<folder>"` when the kit is unknown).
+1. Find the kit as that file describes (`gui.py kit doctor`, `gui.py kit resolve`, and `gui.py kit init --project "<folder>"` when the kit is unknown, or `gui.py kit init --name "<name>"` when the user has mockup images only).
 2. Run `gui.py export begin --kit "<kit>"`.
 3. Loop: run `gui.py export next --kit "<kit>"`, do the ONE action it returns as the action table in `SKILL.md` says, run its hand-in command, call `gui.py export next` again, until the action is `done` or `stop_report`.
 

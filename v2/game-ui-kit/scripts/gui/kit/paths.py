@@ -50,9 +50,17 @@ def home() -> Path:
     return Path(env) if env else Path.home() / ".game-ui-kit"
 
 
+def ascii_slug(text) -> str:
+    """THE slug of the skill: Vietnamese marks removed (đ -> d), lower case, a-z0-9 and _ ("" when nothing is left)."""
+    import unicodedata
+
+    text = unicodedata.normalize("NFD", str(text or "")).replace("đ", "d").replace("Đ", "D")
+    text = "".join(c for c in text if not unicodedata.combining(c)).lower()
+    return re.sub(r"[^a-z0-9]+", "_", text).strip("_")
+
+
 def slug(text: str) -> str:
-    s = re.sub(r"[^a-z0-9]+", "_", str(text).lower()).strip("_")
-    return s or "kit"
+    return ascii_slug(text) or "kit"
 
 
 class Kit:

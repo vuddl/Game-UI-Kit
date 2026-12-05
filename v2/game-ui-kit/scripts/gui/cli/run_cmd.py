@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..kit.errors import EXIT_OK
+from ..kit.errors import EXIT_OK, EXIT_USAGE, GuiError
 from ..state import machine
 
 _MESSAGES = {"START": "Bắt đầu lệnh mới.", "RESUME": "Tiếp tục lệnh đang tạm dừng.",
@@ -31,6 +31,10 @@ def register(groups, common, commands) -> None:
 def begin(args):
     from . import open_kit
 
+    if args.run_command != "export":
+        raise GuiError("NOT_IMPLEMENTED", f"Bản thử nghiệm này chưa có luồng ${args.run_command}; chỉ $export chạy được.",
+                       EXIT_USAGE, command=args.run_command,
+                       fix="Báo người dùng; dùng $export2 với ảnh mockup đã có.")
     kit = open_kit(args)
     origin = None
     if getattr(args, "from_mockup", False):
@@ -48,8 +52,13 @@ def done(args):
     from . import open_kit
 
     kit = open_kit(args)
+    delivered = None
     if args.run_command == "export":
         from ..export import package
         package.verify(kit)                      # the delivery on disk must still pass the delivery gates
-    out = machine.done(kit, args.run_command)
+        delivered = package.delivery_digest(kit)
+    out = machine.done(kit, args.run_command, delivered)
+    from ..state import reset as R
+
+    out["backup_pruned"] = R.prune_backups(kit)
     return {"ok": True, **out, "message": "Đã kết thúc lệnh."}, EXIT_OK

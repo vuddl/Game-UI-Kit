@@ -54,6 +54,18 @@ def _ledger(kit: paths.Kit) -> dict:
             "in_force": len(st["in_force"])}
 
 
+def _budget(kit: paths.Kit, cmd: str, run: dict) -> dict | None:
+    """The image budget as masters reads it (Q3: from the signed plan record, not from the state)."""
+    if cmd != "export":
+        return run.get("image_gen")
+    from ..export import masters as M
+
+    try:
+        return M.budget(kit, run)
+    except Exception:                               # a damaged plan or ledger: info still answers
+        return {"used": M.counted(run)}
+
+
 def info(args):
     from . import open_kit
     from ..policy import policy as P
@@ -70,9 +82,13 @@ def info(args):
                      "origin": run.get("origin"),
                      "stages": {n: (run["stages"].get(n) or {}).get("status", "pending")
                                 for n in S.order(cmd, run)},
-                     "image_gen": run.get("image_gen"),
+                     "image_gen": _budget(kit, cmd, run),
                      "inputs_changed": stale_now,
                      "external_stale": (run.get("external") or {}).get("stale") or []}
+        if cmd == "export" and run.get("status") == "done":
+            from ..export import package
+
+            runs[cmd]["delivery_changed_after_done"] = package.delivery_changed(kit, run)
     active = delegation.active(state)
     expired = [d for d in state["delegations"] if not delegation.is_active(d)]
     pol = P.load()

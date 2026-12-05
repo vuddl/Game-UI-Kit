@@ -15,7 +15,9 @@ never written by the model; this module only checks and serves it.
                 "images": [{"role": "demo", "path": "demos/shop/ab12.png", "label": "Demo"},
                            {"role": "build", "path": "mockups/render/shop__v1.png", "label": "Bản dựng"}],
                 "binds": {"canvas_sha256": "..."},
-                "reject_label": "Không dùng 9-slice"}]}
+                "inputs": [{"id": "retry_reserve", "type": "int", "label": "...",      # optional numbers the
+                            "default": 1, "min": 0, "max": 2}],                     # user sets; on approve they
+                "reject_label": "Không dùng 9-slice"}]}                           # become binds of the line
 
 An image with role "demo" or "reference" is shown for comparison (left side);
 every other image is what the user approves (recorded in `approved`). All
@@ -76,7 +78,17 @@ class ReviewPage:
                 self.images[key] = f.relative_to(self.kit.resolve()).as_posix()
                 images.append({"key": key, "role": str(img.get("role") or "build"),
                                "label": str(img.get("label") or ""), "path": self.images[key]})
+            inputs = []
+            for f in it.get("inputs") or []:
+                if not (isinstance(f, dict) and isinstance(f.get("id"), str) and f.get("type") == "int"
+                        and all(isinstance(f.get(k), int) and not isinstance(f.get(k), bool) for k in ("default", "min", "max"))
+                        and f["min"] <= f["default"] <= f["max"]):
+                    raise ValueError(f"item {n}: input needs id, type int, default/min/max")
+                if f["id"] in (it.get("binds") or {}):
+                    raise ValueError(f"item {n}: input {f['id']} would overwrite a bind")
+                inputs.append({k: f[k] for k in ("id", "type", "default", "min", "max")} | {"label": str(f.get("label") or f["id"])})
             self.items.append({"id": f"item_{n}", "subject": subject, "title": str(it.get("title") or sub["id"]),
+                               "inputs": inputs,
                                "question": str(it.get("question") or f"Duyệt {sub['id']}?"),
                                "verdict": str(it.get("verdict") or ""), "text": str(it.get("text") or ""),
                                "images": images, "binds": it.get("binds") if isinstance(it.get("binds"), dict) else {},
@@ -86,7 +98,7 @@ class ReviewPage:
     def public_spec(self) -> dict:
         return {"mode": "review", "kind": self.kind, "title": self.title, "intro": str(self.spec.get("intro") or ""),
                 "items": [{k: it[k] for k in ("id", "title", "question", "verdict", "text",
-                                              "approve_label", "reject_label")}
+                                              "approve_label", "reject_label", "inputs")}
                           | {"images": [{"key": i["key"], "role": i["role"], "label": i["label"]} for i in it["images"]]}
                           for it in self.items]}
 
@@ -107,6 +119,25 @@ class ReviewPage:
             if value == "reject" and not note:
                 errors[it["id"]] = "Ghi rõ cần sửa gì."
                 continue
+            binds = dict(it["binds"])
+            if value == "approve" and it["inputs"]:
+                # numbers the user sets on the page (the retry reserve of the plan, B4) become binds of the line;
+                # an input the page did not post keeps the default the page showed
+                posted = d.get("inputs") if isinstance(d.get("inputs"), dict) else {}
+                bad = None
+                for f in it["inputs"]:
+                    v = posted.get(f["id"], f["default"])
+                    if v is None:
+                        v = f["default"]
+                    if isinstance(v, float) and v.is_integer():
+                        v = int(v)
+                    if not (isinstance(v, int) and not isinstance(v, bool) and f["min"] <= v <= f["max"]):
+                        bad = f"{f['label']}: nhập số nguyên từ {f['min']} đến {f['max']}."
+                        break
+                    binds[f["id"]] = v
+                if bad:
+                    errors[it["id"]] = bad
+                    continue
             seen, approved = [], []
             for img in it["images"]:
                 sha = sha256_file(self.kit / img["path"])
@@ -119,7 +150,7 @@ class ReviewPage:
                     approved.append({"path": img["path"], "sha256": sha})
             else:
                 out.append({"kind": self.kind, "subject": it["subject"], "approved": approved,
-                            "binds": it["binds"], "shown": seen,
+                            "binds": binds, "shown": seen,
                             "answer": {"question": it["question"], "value": value,
                                        "label": it["approve_label"] if value == "approve" else it["reject_label"],
                                        "note": note}})

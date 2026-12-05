@@ -2,8 +2,10 @@
 
 Ordinary text is never part of a sprite (N10): it is drawn here from the
 plan's `label` / `texts`, centred in its box and shrunk to fit. The font is a
-file of the kit (`fonts/`) when the style names one, else Pillow's built-in
-font.
+file of the kit (`fonts/`) when the style names one; otherwise (review, NHỎ) the
+nearest system font for the role (bold for buttons, titles and tabs, regular for the
+rest), reported as a substitute font, and Pillow's built-in font only when no system
+font is found.
 """
 
 from __future__ import annotations
@@ -15,9 +17,31 @@ from PIL import Image, ImageColor, ImageDraw, ImageFont
 from ..policy import policy as P
 
 
-def load_font(size: int, path: str | Path | None = None):
+_BOLD_ROLES = ("button", "title", "tab", "lettering", "badge", "header")
+_SYSTEM_FONTS = {"bold": ("arialbd.ttf", "segoeuib.ttf", "DejaVuSans-Bold.ttf", "LiberationSans-Bold.ttf"),
+                 "regular": ("arial.ttf", "segoeui.ttf", "DejaVuSans.ttf", "LiberationSans-Regular.ttf")}
+
+
+def pick_font(path: str | Path | None, role: str | None) -> tuple[str | None, str]:
+    """(font file to use or None for Pillow's own, "kit" | "substitute" | "builtin")."""
     if path and Path(path).is_file():
-        return ImageFont.truetype(str(path), int(size))
+        return str(path), "kit"
+    weight = "bold" if any(r in str(role or "") for r in _BOLD_ROLES) else "regular"
+    for name in _SYSTEM_FONTS[weight]:
+        try:
+            ImageFont.truetype(name, 12)
+            return name, "substitute"
+        except OSError:
+            continue
+    return None, "builtin"
+
+
+def load_font(size: int, path: str | Path | None = None):
+    if path and (Path(path).is_file() or not Path(path).parent.parts):
+        try:
+            return ImageFont.truetype(str(path), int(size))
+        except OSError:
+            pass
     return ImageFont.load_default(int(size))
 
 
@@ -49,9 +73,13 @@ def auto_color(demo_crop: Image.Image) -> str:
 
 
 def draw(canvas_size: tuple[int, int], text: str, box: list[float], style: dict | None = None,
-         font_path: str | Path | None = None) -> tuple[Image.Image, dict]:
-    """(RGBA layer of the canvas size with the text centred in `box`, info)."""
+         font_path: str | Path | None = None, role: str | None = None) -> tuple[Image.Image, dict]:
+    """(RGBA layer of the canvas size with the text centred in `box`, info). info["font"] names
+    the font drawn with and info["font_source"] says whether it is the kit's, a substitute
+    system font (`font_substitute`: the report must say so) or Pillow's built-in one."""
     pol = P.load()
+    wanted = font_path
+    font_path, source = pick_font(font_path, role)
     style = style or {}
     x, y, w, h = (float(v) for v in box)
     color = ImageColor.getrgb(str(style.get("color") or "#FFFFFF"))[:3]
@@ -81,4 +109,6 @@ def draw(canvas_size: tuple[int, int], text: str, box: list[float], style: dict 
     mask = Image.new("L", canvas_size, 0)
     ImageDraw.Draw(mask).text(position, text, font=font, fill=255)
     layer.alpha_composite(Image.merge("RGBA", [Image.new("L", canvas_size, c) for c in color] + [mask]))
-    return layer, {"size": size, "fits": fits(), "color": "#%02X%02X%02X" % color}
+    return layer, {"size": size, "fits": fits(), "color": "#%02X%02X%02X" % color,
+                   "font": Path(font_path).name if font_path else "pillow-default", "font_source": source,
+                   "font_substitute": source != "kit", "font_wanted": Path(wanted).name if wanted else None}

@@ -76,11 +76,13 @@ def pad4(arr: np.ndarray) -> tuple[np.ndarray, tuple[int, int]]:
     return out, (left, top)
 
 
-def fixed(master: np.ndarray, max_placement: list[int]) -> tuple[np.ndarray | None, dict]:
+def fixed(master: np.ndarray | None, max_placement: list[int]) -> tuple[np.ndarray | None, dict]:
     """A component that does not stretch: its largest placement, scaled down only (S2).
     A master whose aspect is within the policy snap ratio of the placement is fitted
     exactly; otherwise it keeps its aspect and the size gate judges the result."""
     snap = float(P.load().runner("normalize.aspect_snap_ratio"))
+    if master is None:
+        return None, {"error": "EMPTY_SPRITE"}
     src = trim(clean(master))
     if src is None:
         return None, {"error": "EMPTY_SPRITE"}
@@ -119,36 +121,125 @@ def _collapse(arr: np.ndarray, axis: int, band: tuple[int, int], keep: int, inse
     return out, before, after
 
 
-def compact(master: np.ndarray, axes: str, max_placement: list[int]) -> tuple[np.ndarray | None, dict | None, dict]:
+GATE_RT = "sprite.nineslice_roundtrip"
+
+
+def roundtrip_limits() -> dict:
+    """The locked limits of the 9-slice round trip (the gate sprite.nineslice_roundtrip uses the same)."""
+    pol = P.load()
+    return {k: pol.value(GATE_RT, k) for k in ("diff_level", "max_bad_share", "max_bad_run_px")}
+
+
+def roundtrip_ok(check: dict, limits: dict) -> bool:
+    return (check["bad_share"] <= float(limits["max_bad_share"])
+            and check["worst_run"] <= int(limits["max_bad_run_px"]))
+
+
+def scaled_source(master: np.ndarray, scale: float) -> np.ndarray | None:
+    """The master as the compact sprite saw it: cleaned, trimmed, at `scale` (before the middle was collapsed)."""
+    src = trim(clean(master))
+    if src is None:
+        return None
+    h, w = src.shape[:2]
+    return trim(clean(resize(src, (round(w * scale), round(h * scale)))))
+
+
+def _axis_border(axis_name: str, before: int, after: int) -> dict:
+    border = {"left": 0, "right": 0, "top": 0, "bottom": 0}
+    a, b = ("left", "right") if axis_name == "x" else ("top", "bottom")
+    border[a], border[b] = int(before), int(after)
+    return border
+
+
+def compact(master: np.ndarray | None, axes: str, max_placement: list[int],
+            min_placement: list[int] | None = None) -> tuple[np.ndarray | None, dict | None, dict]:
     """A stretchable component: (canvas, borders {left, right, top, bottom}, info).
-    No uniform band on a stretch axis -> (None, None, {"error": "NINESLICE_NO_UNIFORM_BAND"}): the
-    component cannot be 9-sliced as drawn."""
+
+    Per stretch axis: find the band of lines that are really one line (NS.stretch_band),
+    collapse it, then CHECK: the result drawn 9-sliced at the size of the master must give
+    the master back (NS.roundtrip, limits of the gate sprite.nineslice_roundtrip). A band
+    that fails is narrowed twice; an axis that still fails is not compacted
+    (`info["skipped_axes"]`): the sprite keeps its full size on that axis and has no border
+    there. That is only allowed when no placement needs the axis to stretch
+    (`min_placement` == `max_placement` on it); otherwise
+    (None, None, {"error": "NINESLICE_NO_UNIFORM_BAND"}): the component cannot be 9-sliced
+    as drawn. No axis left -> the sprite is built as a fixed one (borders None)."""
     pol = P.load()
     tol = float(pol.runner("nineslice.band_tolerance"))
+    ref_tol = float(pol.runner("nineslice.band_ref_tolerance"))
+    ref_max = max(ref_tol, float(pol.runner("nineslice.band_ref_tolerance_max")))
     share = float(pol.runner("nineslice.band_min_share"))
     keep = int(pol.runner("nineslice.center_keep_px"))
     inset = int(pol.runner("nineslice.band_inset_px"))
+    slack = float(pol.runner("nineslice.same_size_ratio"))
+    limits = roundtrip_limits()
+    if master is None:
+        return None, None, {"error": "EMPTY_SPRITE"}
     src = trim(clean(master))
     if src is None:
         return None, None, {"error": "EMPTY_SPRITE"}
     h, w = src.shape[:2]
     mw, mh = int(max_placement[0]), int(max_placement[1])
+    lw, lh = (int(min_placement[0]), int(min_placement[1])) if min_placement else (mw, mh)
+    must = ("x" if mw - lw > max(2, slack * mw) else "") + ("y" if mh - lh > max(2, slack * mh) else "")
     s = {"x": mh / h, "y": mw / w}.get(axes, min(mw / w, mh / h))
     s = min(s, 1.0)
     out = trim(clean(resize(src, (round(w * s), round(h * s)))))
     if out is None:
         return None, None, {"error": "EMPTY_SPRITE"}
+    source = out
     border = {"left": 0, "right": 0, "top": 0, "bottom": 0}
-    bands = {}
+    bands, skipped = {}, {}
     for axis_name, axis, a, b in (("x", 1, "left", "right"), ("y", 0, "top", "bottom")):
         if axis_name not in axes:
             continue
-        band = NS.stretch_band(out.astype(np.float64), axis, tol, share)
-        if band is None:
-            return None, None, {"error": "NINESLICE_NO_UNIFORM_BAND", "axis": axis_name,
-                                "scaled": [out.shape[1], out.shape[0]]}
-        bands[axis_name] = [int(band[0]), int(band[1])]
-        out, border[a], border[b] = _collapse(out, axis, band, keep, inset)
+        # The widest band (over the tolerance levels) whose 9-slice still gives the master back: a slow texture or gradient
+        # inside a panel may collapse when the round trip holds; an arc never does (A3).
+        done, check, band, found = None, {"bad_share": None, "worst_run": None}, None, False
+        for level in sorted({ref_max, (ref_max + ref_tol) / 2, ref_tol}, reverse=True):
+            band = NS.stretch_band(out.astype(np.float64), axis, tol, share, level)
+            if band is None:
+                continue
+            for attempt in range(3):                            # the band as found, then narrowed twice
+                cut = attempt * max(2, (band[1] - band[0]) // 8)
+                b0, b1 = band[0] + cut, band[1] - cut
+                if b1 - b0 < max(4, keep):
+                    break
+                cand, before, after = _collapse(out, axis, (b0, b1), keep, inset)
+                check = NS.roundtrip(out, cand, _axis_border(axis_name, before, after), float(limits["diff_level"]))
+                if roundtrip_ok(check, limits):
+                    if done is None or b1 - b0 > done[3][1] - done[3][0]:
+                        done = (cand, before, after, [int(b0), int(b1)])
+                    break
+            found = found or band is not None
+        if not found:
+            skipped[axis_name] = {"reason": "no band of identical lines"}
+            continue
+        if done is None:
+            band = band or (0, 0)
+            skipped[axis_name] = {"reason": "the 9-slice does not give the master back", "band": [int(band[0]), int(band[1])],
+                                  "bad_share": check["bad_share"], "worst_run": check["worst_run"]}
+            continue
+        out, border[a], border[b], bands[axis_name] = done
+    blocked = [x for x in skipped if x in must]
+    if blocked:
+        return None, None, {"error": "NINESLICE_NO_UNIFORM_BAND", "axis": blocked[0], "skipped_axes": skipped,
+                            "must_stretch": must, "scaled": [source.shape[1], source.shape[0]]}
+    if skipped:
+        left_axes = "".join(x for x in axes if x not in skipped)
+        if left_axes:
+            canvas, border, info = compact(master, left_axes, max_placement, min_placement)
+        else:
+            (canvas, info), border = fixed(master, max_placement), None
+        info = dict(info, requested_axes=axes, skipped_axes=skipped)
+        info.setdefault("axes", "")
+        return canvas, border, info
+    sizes = [[lw, lh], [mw, mh]]
+    check = NS.roundtrip(source, out, border, float(limits["diff_level"]), sizes)
+    if not roundtrip_ok(check, limits):                         # both axes together (corners): never ship it unchecked
+        return None, None, {"error": "NINESLICE_NO_UNIFORM_BAND", "axis": axes, "roundtrip": check,
+                            "scaled": [source.shape[1], source.shape[0]]}
+    content_border = dict(border)
     canvas, (left, top) = pad4(out)
     H, W = canvas.shape[:2]
     if "x" in axes:
@@ -159,5 +250,7 @@ def compact(master: np.ndarray, axes: str, max_placement: list[int]) -> tuple[np
         border["bottom"] += H - out.shape[0] - top
     return canvas, {k: int(v) for k, v in border.items()}, {
         "mode": "nine", "axes": axes, "master_size": [w, h], "scale": round(s, 4), "bands": bands,
-        "content": [out.shape[1], out.shape[0]], "upscale_needed": bool(("x" not in axes and w < mw)
-                                                                         or ("y" not in axes and h < mh))}
+        "scale_exact": s, "source_size": [source.shape[1], source.shape[0]],
+        "content": [out.shape[1], out.shape[0]], "content_border": {k: int(v) for k, v in content_border.items()},
+        "roundtrip": check,
+        "upscale_needed": bool(("x" not in axes and w < mw) or ("y" not in axes and h < mh))}

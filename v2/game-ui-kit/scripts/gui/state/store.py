@@ -4,7 +4,9 @@ One writer path (`update`), used only at role `main` (K6):
   lock -> re-read state and question -> mark stale stages -> mutate ->
   rev + 1 -> atomic writes -> flow gates -> journal line -> unlock.
 The lock (.gui/state.lock) is held only for that read-modify-write, so two
-chats writing the same kit interleave without losing a write (Q6). If a flow
+chats writing the same kit interleave without losing a write (Q6). While it is
+held a heartbeat keeps it fresh, so a long write is not mistaken for a dead
+writer (B10). If a flow
 gate fails after the write, everything written in the transaction is put back
 and the caller gets exit code 2.
 
@@ -87,6 +89,7 @@ class Lock:
                 fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
                 os.write(fd, f"{os.getpid()} {io.now()}".encode("utf-8"))
                 os.close(fd)
+                self._beat()
                 return self
             except (FileExistsError, PermissionError):
                 try:
@@ -100,7 +103,33 @@ class Lock:
                                    lock=str(self.path))
                 time.sleep(0.03)
 
+    def _beat(self) -> None:
+        """B10: while the lock is held, its mtime is refreshed every few seconds by a daemon thread, so a
+        long write (package runs every delivery gate inside it) is never taken for a dead writer.
+        A writer that dies stops beating; after LOCK_STALE_S the next one takes the lock over."""
+        import threading
+
+        try:
+            from ..policy import policy as P
+
+            every = min(float(P.load().runner("state.lock_heartbeat_s")), LOCK_STALE_S / 3)
+        except Exception:
+            every = LOCK_STALE_S / 3
+        self._stop = threading.Event()
+
+        def beat() -> None:
+            while not self._stop.wait(every):
+                try:
+                    os.utime(self.path)
+                except OSError:
+                    return
+
+        self._thread = threading.Thread(target=beat, name="state-lock-heartbeat", daemon=True)
+        self._thread.start()
+
     def __exit__(self, *exc):
+        if getattr(self, "_stop", None) is not None:
+            self._stop.set()
         try:
             self.path.unlink()
         except OSError:

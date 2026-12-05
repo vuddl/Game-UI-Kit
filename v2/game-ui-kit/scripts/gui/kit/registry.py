@@ -39,17 +39,23 @@ def _save(data: dict, home: Path) -> None:
     io.write_json(boundary.check_home_write(home / REGISTRY, home, projects), data)
 
 
-def init_kit(project: Path | str, name: str | None = None, kit_root: Path | str | None = None,
+STANDALONE = "standalone"          # registry entry of the kits made without a source project (mockup images only)
+
+
+def init_kit(project: Path | str | None, name: str | None = None, kit_root: Path | str | None = None,
              canvas: list[int] | None = None, home: Path | None = None) -> tuple[paths.Kit, bool]:
-    """Create (or reopen) the kit of a source project and register it. -> (kit, created)."""
+    """Create (or reopen) the kit of a source project and register it. -> (kit, created).
+    `project` None (docs note 7): a kit for someone who only has mockup images. It is found by
+    --kit only (no working folder maps to it); nothing else changes."""
     home = boundary.norm(home or paths.home())
-    project = boundary.norm(project)
-    if not project.is_dir():
+    project = boundary.norm(project) if project else None
+    if project is not None and not project.is_dir():
         raise GuiError("PROJECT_NOT_FOUND", f"Không tìm thấy thư mục project nguồn: {project}", project=str(project))
-    name = paths.slug(name or project.name)
-    root = boundary.norm(kit_root) if kit_root else home / "workspaces" / paths.slug(project.name) / name
+    name = paths.slug(name or (project.name if project else "mockup"))
+    root = boundary.norm(kit_root) if kit_root else (
+        home / "workspaces" / (paths.slug(project.name) if project else "_mockup") / name)
     boundary.check_layout(root, project)
-    if boundary.inside(home, project):
+    if project is not None and boundary.inside(home, project):
         raise GuiError("KIT_INSIDE_PROJECT", "Thư mục game-ui-kit (GUI_KIT_HOME) phải nằm ngoài project game nguồn.",
                        home=str(home), project=str(project))
     meta_path = root / paths.KIT_FILE
@@ -57,16 +63,20 @@ def init_kit(project: Path | str, name: str | None = None, kit_root: Path | str 
     if created:
         if root.exists() and any(root.iterdir()):
             raise GuiError("KIT_DIR_NOT_EMPTY", f"Thư mục kit đã có file nhưng không có kit.json: {root}", kit=str(root))
-        meta = {"schema": "gui.kit/2", "kit_id": "k_" + secrets.token_hex(4),
-                "name": name, "project": {"path": str(project).replace("\\", "/"), "name": project.name},
+        meta = {"schema": "gui.kit/2", "kit_id": "k_" + secrets.token_hex(4), "name": name,
+                "project": ({"path": str(project).replace("\\", "/"), "name": project.name} if project
+                            else {"path": None, "name": None}),
                 "canvas": canvas, "created": io.now()}
         io.write_json(boundary.check_write(meta_path, root, project), meta)
     kit = paths.Kit(root)
-    if kit.project is None or _key(kit.project) != _key(project):
+    if (kit.project is None) != (project is None) or (project is not None and _key(kit.project) != _key(project)):
         raise GuiError("KIT_OTHER_PROJECT", "Kit này thuộc project nguồn khác.", kit=str(root),
                        project=str(kit.project))
     data = load(home)
-    entry = data["projects"].setdefault(_key(project), {"path": str(project).replace("\\", "/"), "kits": {}})
+    if project is None:
+        entry = data["projects"].setdefault(STANDALONE, {"path": None, "kits": {}})
+    else:
+        entry = data["projects"].setdefault(_key(project), {"path": str(project).replace("\\", "/"), "kits": {}})
     entry["kits"][name] = {"path": str(root).replace("\\", "/"), "kit_id": kit.kit_id, "v2": True,
                            "schema": kit.meta["schema"], "registered": io.now()}
     entry["default"] = entry.get("default") or name
@@ -144,5 +154,6 @@ def resolve(kit_arg: str | None = None, cwd: Path | str | None = None, home: Pat
         return paths.Kit(entry["kits"][name]["path"], role, task_id)
     raise GuiError("KIT_UNRESOLVED",
                    "Chưa biết kit nào: thư mục làm việc không thuộc project đã đăng ký. "
-                   "Hỏi người dùng project game nguồn rồi chạy `kit init --project <đường dẫn>`, hoặc truyền --kit.",
+                   "Hỏi người dùng project game nguồn rồi chạy `kit init --project <PROJECT_DIR>` (người chỉ có ảnh "
+                   "mockup: `kit init --name <NAME>`, không cần project), hoặc truyền --kit.",
                    EXIT_USER, cwd=str(boundary.norm(cwd or Path.cwd())))

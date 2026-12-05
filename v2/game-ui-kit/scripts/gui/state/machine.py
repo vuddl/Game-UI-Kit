@@ -7,7 +7,7 @@ question is waiting AND the last stage of the run has passed (G4).
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import datetime
 
 from ..kit import io, paths
 from ..kit.errors import EXIT_GATE, EXIT_ROLE, EXIT_USER, GuiError
@@ -29,10 +29,10 @@ def needs_setup(kit: paths.Kit) -> bool:
 def _new_run(state: dict, command: str, origin: dict | None) -> dict:
     n = state["counters"].get("run", 0) + 1
     state["counters"]["run"] = n
-    day = datetime.now(timezone.utc).strftime("%Y%m%d")
+    day = datetime.now().astimezone().strftime("%Y%m%d")          # the user's local day
     return {"run_id": f"{_PREFIX[command]}_{day}_{n:02d}", "status": "active", "origin": origin,
             "stage": (S.STAGE_ORDER.get(command) or [None])[0], "step": "bắt đầu", "started": io.now(),
-            "finished": None, "periods": 1, "stages": {}, "image_gen": {"approved_max": 0, "used": 0},
+            "finished": None, "periods": 1, "stages": {}, "image_gen": {"used": 0, "requests": {}},
             "external": {"stale": []}}
 
 
@@ -170,8 +170,15 @@ def set_stage(kit: paths.Kit, command: str, stage: str, status: str, inputs: lis
         if not approvals and not brief_approvals:
             raise GuiError("APPROVAL_NOT_SIGNED", "Stage duyệt chỉ đạt khi có bản ghi duyệt có chữ ký.", EXIT_GATE,
                            codes=["APPROVAL_UNVERIFIED"], stage=stage)
-        r = A.require_signed(kit, None if brief_approvals else approvals, stage)
-        approval_ids = [c["approval_id"] for c in r.details.get("checked") or [] if c.get("approval_id")]
+        checked = []
+        if brief_approvals:
+            checked += A.require_signed(kit, None, stage).details.get("checked") or []
+            # A2: the brief itself is signed by the form of THIS run (export_brief line)
+            run_now = _active_run(store.load(kit), command)
+            checked += A.require_signed(kit, A.brief_require(kit, run_now), stage).details.get("checked") or []
+        if approvals:
+            checked += A.require_signed(kit, approvals, stage).details.get("checked") or []
+        approval_ids = list(dict.fromkeys(c["approval_id"] for c in checked if c.get("approval_id")))
 
     def mutate(tx: store.Tx) -> dict:
         run = _active_run(tx.state, command)
@@ -215,7 +222,9 @@ def set_stage(kit: paths.Kit, command: str, stage: str, status: str, inputs: lis
     return store.update(kit, mutate, "stage", command).result
 
 
-def done(kit: paths.Kit, command: str) -> dict:
+def done(kit: paths.Kit, command: str, delivered: dict | None = None) -> dict:
+    """`delivered` (export): the digest of export/delivery at this moment, kept so `info` and `kit doctor`
+    see a delivery edited after the run ended."""
     _check_command(command)
 
     def mutate(tx: store.Tx) -> dict:
@@ -234,6 +243,8 @@ def done(kit: paths.Kit, command: str) -> dict:
                            codes=["STAGE_NOT_PASSED"], unfinished=open_, last_stage=last,
                            fix=f"Gọi `{command} next` và làm tiếp stage {open_[0] if open_ else last}.")
         run["status"], run["finished"], run["step"] = "done", io.now(), "xong"
+        if delivered is not None:
+            run["delivered"] = delivered
         tx.state["current"] = None
         return {"status": "DONE", "command": command, "run_id": run["run_id"], "finished": run["finished"]}
 

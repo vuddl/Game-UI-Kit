@@ -111,7 +111,7 @@ def _close(kit, op: str, qid: str | None, fn) -> dict:
             # already closed (e.g. answered from another chat): report it, change nothing
             tx.data["noop"] = True
             return {**public(q), "already": q.get("status")}
-        fn(q)
+        fn(q, tx)
         q["closed"] = io.now()
         return public(q)
 
@@ -119,12 +119,23 @@ def _close(kit, op: str, qid: str | None, fn) -> dict:
     return store.update(kit, mutate, op, ((q or {}).get("blocks") or {}).get("command")).result
 
 
+def _remember(tx: store.Tx, q: dict) -> None:
+    """Every answer given through the Question tool is self-declared (the agent types the user's words):
+    the run keeps it with its quote and time, and the final report prints them all (review 4, B4)."""
+    run = tx.state["runs"].get((q.get("blocks") or {}).get("command") or "")
+    if isinstance(run, dict):
+        run.setdefault("answers", []).append({"question_id": q["id"], "text": q.get("text"),
+                                              "stage": (q.get("blocks") or {}).get("stage"),
+                                              "value": q["answer"]["value"], "label": q["answer"]["label"],
+                                              "quote": q["evidence"], "at": io.now()})
+
+
 def answer(kit: paths.Kit, qid: str, value: str, evidence: str) -> dict:
     """Answer a `question`-channel question with the user's own words as evidence."""
     if not str(evidence or "").strip():
         raise GuiError("EVIDENCE_MISSING", "Cần --evidence là lời người dùng đã trả lời.")
 
-    def fn(q: dict) -> None:
+    def fn(q: dict, tx: store.Tx) -> None:
         if q.get("channel") != "question":
             raise GuiError("QUESTION_CHANNEL_FORBIDDEN",
                            "Câu hỏi này chờ người dùng gửi form/trang duyệt; CLI không trả lời thay được.",
@@ -136,6 +147,7 @@ def answer(kit: paths.Kit, qid: str, value: str, evidence: str) -> dict:
         q["status"] = "answered"
         q["answer"] = {"value": opt["value"], "label": opt["label"]}
         q["evidence"] = str(evidence)
+        _remember(tx, q)
 
     return _close(kit, "question.answer", qid, fn)
 
@@ -210,7 +222,7 @@ def cancel(kit: paths.Kit, evidence: str, qid: str | None = None) -> dict:
     if not str(evidence or "").strip():
         raise GuiError("EVIDENCE_MISSING", "Hủy câu hỏi cần --evidence là lời người dùng.")
 
-    def fn(q: dict) -> None:
+    def fn(q: dict, tx: store.Tx) -> None:
         q["status"] = "cancelled"
         q["evidence"] = ({"channel": "chat", "quote": str(evidence).strip()} if q.get("channel") == "form"
                          else str(evidence))

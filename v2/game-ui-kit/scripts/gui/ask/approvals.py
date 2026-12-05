@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import os
 import re
+import secrets
 import threading
 import time
 from pathlib import Path
@@ -33,12 +34,13 @@ from ._util import now_iso, parse_iso, sha256_file
 
 SCHEMA = "gui.approval/2"
 BOOK = "approvals"
-KINDS = ("export_source", "demo", "wireframe", "production_plan", "nineslice", "sprite_review",
+KINDS = ("export_source", "export_brief", "demo", "wireframe", "production_plan", "nineslice", "sprite_review",
          "psd_review", "photoshop_script_consent", "policy_override")
 TARGET_KINDS = ("export_source", "demo")          # kinds that make an image a design target
 VALUES = ("approve", "reject")
 _SHA = re.compile(r"^[0-9a-f]{64}$")
 _lock = threading.Lock()
+_shown_lock = threading.Lock()
 
 
 class LedgerError(Exception):
@@ -232,11 +234,23 @@ def shown_copy(kit: Path, data: bytes, ext: str) -> dict:
     sha = sha256_bytes(data)
     rel = f"approvals/shown/{sha}{ext.lower()}"
     target = Path(kit) / rel
-    if not target.is_file() or target.stat().st_size != len(data):
-        target.parent.mkdir(parents=True, exist_ok=True)
-        tmp = target.with_name(target.name + f".{os.getpid()}.tmp")
-        tmp.write_bytes(data)
-        os.replace(tmp, target)
+    with _shown_lock:                       # two requests for the same bytes (min == max preview) arrive together
+        if not target.is_file() or target.stat().st_size != len(data):
+            target.parent.mkdir(parents=True, exist_ok=True)
+            tmp = target.with_name(f"{target.name}.{os.getpid()}.{threading.get_ident()}.{secrets.token_hex(4)}.tmp")
+            try:
+                tmp.write_bytes(data)
+                try:
+                    os.replace(tmp, target)
+                except OSError:             # another process put the same bytes there first (Windows: target busy)
+                    if not target.is_file() or target.stat().st_size != len(data):
+                        raise
+            finally:
+                if tmp.exists():
+                    try:
+                        tmp.unlink()
+                    except OSError:
+                        pass
     return {"path": rel, "sha256": sha}
 
 

@@ -20,9 +20,11 @@ IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp")
 
 
 def brief_of_run(kit: paths.Kit, run: dict) -> dict | None:
-    """The export brief when it was sent DURING this run (every new $export opens the form, QT-159)."""
+    """The export brief when the form of THIS run wrote it (every new $export opens the form, QT-159).
+    The brief carries the run id, and the `export_brief` ledger line signs it (A2): a brief of an
+    earlier run cannot be reused by editing its `submitted` time."""
     brief = kit.read_json_opt(paths.BRIEF_EXPORT)
-    if not isinstance(brief, dict):
+    if not isinstance(brief, dict) or brief.get("run_id") != run.get("run_id"):
         return None
     sent, started = io.parse_time(brief.get("submitted")), io.parse_time(run.get("started"))
     if sent is None or started is None or sent < started:

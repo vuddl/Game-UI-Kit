@@ -11,7 +11,8 @@ from __future__ import annotations
 from ..kit import paths
 from ..state import machine
 
-_KIND = {"export_source": "ảnh nguồn (demo đã duyệt)", "demo": "demo", "production_plan": "kế hoạch sản xuất",
+_KIND = {"export_source": "ảnh nguồn (demo đã duyệt)", "export_brief": "form export (định dạng, chế độ từng màn)",
+         "demo": "demo", "production_plan": "kế hoạch sản xuất",
          "nineslice": "9-slice", "sprite_review": "sprite và bản ghép", "psd_review": "PSD",
          "photoshop_script_consent": "đồng ý script Photoshop"}
 _FORMAT = {"sprites_png": "Chỉ sprite PNG", "ui_kit": "Bộ UI kit (sprite + ảnh ghép từng màn)"}
@@ -59,10 +60,24 @@ def text(kit: paths.Kit) -> str:
     if rep.get("reviewed_by_user"):
         lines += ["", "## Component bạn đã xem riêng (máy đo thấy lệch nhẹ so với demo)", ""]
         lines += [f"- {layout}: {', '.join(names)}" for layout, names in rep["reviewed_by_user"].items()]
+    if rep.get("nine_slice_declined"):
+        lines += ["", "## Component bạn chọn không dùng 9-slice (giao nguyên cỡ)", ""]
+        lines += [f"- {d['element']}: \"{d['note']}\" ({d['at']})" if d.get("note") else f"- {d['element']} ({d['at']})"
+                  for d in rep["nine_slice_declined"]]
     ig = rep.get("image_gen") or {}
     lines += ["", "## Ảnh đã gen", "",
               f"- Đã dùng {ig.get('used', 0)} ảnh; bạn duyệt {ig.get('approved_max', 0)} ảnh ở kế hoạch"
+              + (f" cộng {ig['retry_reserve']} ảnh dự phòng" if ig.get("retry_reserve") else "")
               + (f", cho thêm {ig['extra_granted']} ảnh" if ig.get("extra_granted") else "") + "."]
+    for g in ig.get("grants") or []:
+        if g.get("delegation"):
+            lines.append(f"- Thêm {g.get('extra')} ảnh theo ủy quyền {g['delegation']} ({g.get('at')}).")
+    answers = rep.get("user_answers") or []
+    if answers:
+        lines += ["", "## Câu trả lời ghi qua chat (agent ghi lại lời bạn, không có chữ ký)", ""]
+        for a in answers:
+            lines.append(f"- {a.get('at')}: \"{a.get('text')}\" → {a.get('label')} — lời bạn: \"{a.get('quote')}\"")
+        lines.append("- Nếu có câu nào bạn không nói, hãy báo lại.")
     if rep.get("limits"):
         lines += ["", "## Giới hạn", ""] + [f"- {x}" for x in rep["limits"]]
     lines += ["", "## Cổng kiểm tra lúc đóng gói", ""]

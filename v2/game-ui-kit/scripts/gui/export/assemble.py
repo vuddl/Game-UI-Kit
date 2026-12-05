@@ -87,6 +87,24 @@ def _background(kit: paths.Kit, plan: dict, layout: str) -> tuple[dict, dict[str
              "dim_color": pol.value(LR.BACKDROP_GATE, "dim_color"), "blur": 0}, {rel: data}, parent)
 
 
+def _box_shift(regs: dict, measures: dict, codes: list[str]) -> list[int] | None:
+    """[dx, dy] when a component is blocked ONLY as misaligned and every region of it moved by the same
+    whole-pixel offset at scale 1 (the plan box is off, the sprite is not); else None."""
+    if codes != ["REGION_MISALIGNED"]:
+        return None
+    shifts = set()
+    for name, r in regs.items():
+        if r["verdict"] != "block":
+            continue
+        align = (measures.get(name) or {}).get("align")
+        if not (isinstance(align, (list, tuple)) and len(align) >= 3 and float(align[2]) == 1.0):
+            return None
+        shifts.add((int(round(float(align[0]))), int(round(float(align[1])))))
+    if len(shifts) != 1 or shifts == {(0, 0)}:
+        return None
+    return list(next(iter(shifts)))
+
+
 def _codes_of(reasons: list[str]) -> list[str]:
     return list(dict.fromkeys(r.split(":", 1)[0].strip() for r in reasons if r.split(":", 1)[0].strip() in _REGION_CODES))
 
@@ -95,6 +113,9 @@ def run(kit: paths.Kit) -> dict:
     state = store.load(kit)
     run_ = machine._active_run(state, "export")
     machine.require_stage(run_, "export", "assemble")
+    from ..runner import approval as A
+
+    A.require_brief(kit, run_)                  # A2: the fidelity_mode the gates read is the one the user sent
     plan = kit.read_json(paths.PLAN, "gui.plan/2")
     manifest = kit.read_json(paths.MANIFEST, "gui.manifest/2")
     units = M.units_of(run_)
@@ -224,7 +245,15 @@ def run(kit: paths.Kit) -> dict:
                                       "ssim": min((x["ssim"] for x in regs.values() if x["ssim"] is not None), default=None),
                                       "delta_e": max((x["delta_e"] for x in regs.values() if x["delta_e"] is not None),
                                                      default=None)}
-            if verdict == "block":
+            shift = _box_shift(regs, measures, codes) if verdict == "block" else None
+            if shift is not None:
+                # docs note (9): the sprite is right but sits at a fixed offset in every region: the plan box is
+                # wrong. That is a plan fix, not a new image (no K8 attempt is spent).
+                problems.append({"layout": layout, "component": cid, "codes": ["PLAN_BOX_MISALIGNED"],
+                                 "shift_px": shift,
+                                 "fix": f"Box của {cid} trong plan lệch {shift[0]:+d}, {shift[1]:+d} px so với demo: "
+                                        "dời box trong drafts/plan.json rồi nộp lại bằng `export plan`."})
+            elif verdict == "block":
                 agg["verdict"] = "block"
                 agg["codes"] = list(dict.fromkeys(agg["codes"] + (codes or ["REGION_BLOCKED"])))
                 comp_codes[src] = agg["codes"]

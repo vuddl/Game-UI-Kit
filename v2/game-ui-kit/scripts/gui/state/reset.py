@@ -100,6 +100,27 @@ def reset(kit: paths.Kit, command: str | None = None, dry_run: bool = False) -> 
     return out
 
 
+def prune_backups(kit: paths.Kit) -> int:
+    """After a run ends: drop the kept copies (.gui/backup) no run in the state can still go back to.
+    Only the newest run of each command is in the state, and only those can be reset; a copy that is
+    the `before` of none of their journal lines is never read again. -> files removed."""
+    folder = kit.path(paths.BACKUP_DIR)
+    if not folder.is_dir():
+        return 0
+    state = store.load(kit)
+    live = {r.get("run_id") for r in state["runs"].values() if r.get("status") != "reset"}
+    keep = {f.get("before") for ln in store.journal(kit) if ln.get("run_id") in live for f in ln.get("files") or []}
+    n = 0
+    for f in folder.iterdir():
+        if f.is_file() and f.name not in keep:
+            try:
+                f.unlink()
+                n += 1
+            except OSError:
+                pass
+    return n
+
+
 def _prune_empty_dirs(kit: paths.Kit, removed: list[str]) -> None:
     for rel in removed:
         folder = kit.path(rel).parent

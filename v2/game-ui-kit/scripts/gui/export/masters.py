@@ -7,8 +7,11 @@ reading order); the model generates ONE image for it and hands it in with
 cutting, the master of each component. Script methods (`reuse`, `crop_clean`)
 need no image and run inside `next`.
 
-Budget (Q3): the number of images approved on the plan review page. One more
-needs the user's answer (a Question) or a delegation `exceed_image_budget`.
+Budget (Q3): the number of images approved on the plan review page plus the
+retry reserve approved there (read from the signed record, never from the
+state). An image counts when its request is handed out. More need ONE answer
+of the user (a Question) for the whole shortfall, or a delegation
+`exceed_image_budget`.
 Retries (K8) are per component: runner/retry.py.
 """
 
@@ -25,7 +28,7 @@ from ..sprite import slice as SL
 
 SCRIPT_METHODS = ("reuse", "crop_clean")
 GEN_METHODS = ("gen_sheet", "gen_single")
-KEY_COLORS = ("#00FF00", "#FF00FF", "#0000FF")
+KEY_COLORS = ("#00FF00", "#FF00FF", "#0000FF", "#00FFFF", "#FF8000")
 _DESCRIBE = {
     "button": "button body only, with NO text and NO icon on it",
     "panel": "panel only, empty inside: no text, no buttons, no icons",
@@ -42,6 +45,7 @@ _HINTS = {
     "UNTRIMMED_MARGIN": "draw the element with the same proportions as its reference crop",
     "UPSCALED_IN_PLACEMENT": "draw the element larger and with the same proportions as its reference crop",
     "OVERSIZED": "keep the proportions of the reference crop",
+    "ASPECT_MISMATCH": "draw the element with exactly the width:height proportions given for it",
     "COMPOSITE_SPRITE": "draw only this one part; other parts and colours belong to other elements",
     "BAKED_TEXT": "no text, letters or numbers on the element",
     "TEXT_EXPORTED_AS_SPRITE": "no text, letters or numbers on the element",
@@ -54,6 +58,8 @@ _HINTS = {
     "REGION_CONTENT_MISSING": "match the reference crop: same shape, colours and details",
     "REGION_CONTENT_ADDED": "match the reference crop: nothing extra on the element",
     "TRUNCATED_BY_MASK": "draw the complete element, not a part cut by a screen edge",
+    "KEY_CONFLICT": "the background colour must not appear in the elements: use exactly the background colour given above",
+    "KEY_SPILL": "no shadow or glow of the element may fall on the background colour",
 }
 
 
@@ -123,29 +129,121 @@ def script_work(plan: dict, units: dict) -> list[tuple[str, dict]]:
 
 
 # ---------------------------------------------------------------------- budget
+# Q3. The number of images comes from the SIGNED answer on the plan review page (the
+# `production_plan` record of this run for the plan on disk: binds.image_gen_max, plus the
+# retry reserve the user approved there, binds.retry_reserve), never from the state. More
+# images come only from an answer of the user (a Question, kept with the quote) or a
+# delegation. An image is counted when its request is ISSUED (`generate`), not when the image
+# is handed in: a request that was issued and never answered still counts, unless the script
+# itself cancels it (its components stopped or the plan changed).
 
-def allowed(run: dict) -> int:
+COUNTED = ("issued", "submitted")
+
+
+def plan_budget(kit: paths.Kit, run: dict) -> dict:
+    """{"plan", "reserve", "approval_id"} read from the ledger; zeros when no approval is in force."""
+    from ..ask import approvals as AP
+
+    out = {"plan": 0, "reserve": 0, "approval_id": None}
+    eff = AP.effective(kit.root)
+    rec = eff["records"].get(("production_plan", "plan", str(run.get("run_id")))) if eff["ok"] else None
+    if rec is None or rec["answer"]["value"] != "approve":
+        return out
+    binds = rec.get("binds") or {}
+    if binds.get("plan_sha256") != kit.sha(paths.PLAN):
+        return out
+
+    def num(v) -> int:
+        return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else 0
+
+    return {"plan": num(binds.get("image_gen_max")), "reserve": num(binds.get("retry_reserve")), "approval_id": rec["id"]}
+
+
+def _granted(run: dict) -> int:
+    return sum(int(g.get("extra", 0)) for g in run["image_gen"].get("grants") or [])
+
+
+def allowed(kit: paths.Kit, run: dict) -> int:
+    b = plan_budget(kit, run)
+    return b["plan"] + b["reserve"] + _granted(run)
+
+
+def counted(run: dict) -> int:
+    """Images that count against the budget: every request that was issued and not cancelled by the script."""
+    return sum(1 for r in (run["image_gen"].get("requests") or {}).values() if r.get("status") in COUNTED)
+
+
+def budget(kit: paths.Kit, run: dict) -> dict:
+    b = plan_budget(kit, run)
+    total, used = b["plan"] + b["reserve"] + _granted(run), counted(run)
+    return {"approved_max": b["plan"], "retry_reserve": b["reserve"], "extra_granted": _granted(run), "used": used,
+            "left": max(0, total - used)}
+
+
+def _unissued(run: dict, reqs: list[dict]) -> list[dict]:
+    known = run["image_gen"].get("requests") or {}
+    return [r for r in reqs if (known.get(r["id"]) or {}).get("status") not in COUNTED]
+
+
+def sync_requests(kit: paths.Kit) -> list[str]:
+    """Cancel requests that were issued, never answered, and are no longer needed (the script stopped
+    their components, or the plan changed). They stop counting. -> the ids cancelled."""
+    run = store.load(kit)["runs"]["export"]
+    plan = kit.read_json(paths.PLAN, "gui.plan/2")
+    open_ids = {r["id"] for r in open_requests(plan, units_of(run))}
+    gone = [rid for rid, r in (run["image_gen"].get("requests") or {}).items()
+            if r.get("status") == "issued" and rid not in open_ids]
+    if gone:
+        def mutate(tx: store.Tx) -> None:
+            ig = tx.state["runs"]["export"]["image_gen"]
+            for rid in gone:
+                ig["requests"][rid].update(status="cancelled", cancelled_at=io.now())
+            ig["used"] = counted(tx.state["runs"]["export"])
+
+        store.update(kit, mutate, "export.request_cancelled", "export")
+    return gone
+
+
+def _issue(kit: paths.Kit, run: dict, rid: str) -> None:
+    """Inside a state write: count the request `rid` (once). Refuses when the budget is used up."""
     ig = run["image_gen"]
-    return int(ig.get("approved_max", 0)) + sum(int(g.get("extra", 0)) for g in ig.get("grants") or [])
+    reqs = ig.setdefault("requests", {})
+    if (reqs.get(rid) or {}).get("status") not in COUNTED:
+        if counted(run) + 1 > allowed(kit, run):
+            raise GuiError("IMAGE_BUDGET_EXCEEDED", "Đã hết số ảnh người dùng duyệt; phải hỏi người dùng trước khi gen thêm.",
+                           EXIT_USER, budget=budget(kit, run), fix="Gọi `export next` để hỏi người dùng.")
+        reqs[rid] = {"status": "issued", "issued_at": io.now()}
+    ig["used"] = counted(run)
 
 
-def budget(run: dict) -> dict:
-    ig = run["image_gen"]
-    return {"approved_max": ig.get("approved_max", 0), "extra_granted": allowed(run) - ig.get("approved_max", 0),
-            "used": ig.get("used", 0), "left": max(0, allowed(run) - ig.get("used", 0))}
+def issue(kit: paths.Kit, rid: str) -> dict:
+    """Count the request the `generate` action is about to hand to the model. -> the budget after it."""
+    def mutate(tx: store.Tx) -> None:
+        _issue(kit, tx.state["runs"]["export"], rid)
+
+    run = store.load(kit)["runs"]["export"]
+    if (run["image_gen"].get("requests") or {}).get(rid, {}).get("status") not in COUNTED:
+        store.update(kit, mutate, "export.request_issued", "export")
+        run = store.load(kit)["runs"]["export"]
+    return budget(kit, run)
 
 
-def check_budget(kit: paths.Kit, need: int) -> dict | None:
-    """None when `need` more images fit. Otherwise the Question to ask (already recorded), or the
-    answer is applied: more images granted, or the waiting components stopped. Q3."""
+def check_budget(kit: paths.Kit, need: int | None = None) -> dict | None:
+    """None when every image still to be requested fits. Otherwise ONE Question for the whole
+    shortfall (already recorded), or its answer is applied: that many images granted, or the
+    waiting components stopped. `need` defaults to the open requests not issued yet. Q3."""
     from ..state import delegation
 
     state = store.load(kit)
     run = state["runs"]["export"]
-    if run["image_gen"].get("used", 0) + need <= allowed(run):
+    plan = kit.read_json(paths.PLAN, "gui.plan/2")
+    waiting = _unissued(run, open_requests(plan, units_of(run)))
+    need = len(waiting) if need is None else need
+    total, used = allowed(kit, run), counted(run)
+    if used + need <= total:
         return None
     ig = run["image_gen"]
-    short = ig.get("used", 0) + need - allowed(run)
+    short = used + need - total
     q = pending.current(kit)
     asked = ig.get("question") or {}
 
@@ -159,9 +257,8 @@ def check_budget(kit: paths.Kit, need: int) -> dict | None:
                 g.setdefault("grants", []).append({"extra": int(asked.get("extra", short)), "question_id": q["id"],
                                                    "evidence": q.get("evidence"), "at": io.now()})
             else:
-                plan = kit.read_json(paths.PLAN, "gui.plan/2")
                 units = units_of(r)
-                for req in open_requests(plan, units):
+                for req in _unissued(r, open_requests(plan, units)):
                     for cid in req["names"]:
                         unit = units.setdefault(cid, retry.new_unit())
                         last = (unit["attempts"][-1].get("codes") if unit["attempts"] else None) or []
@@ -170,7 +267,7 @@ def check_budget(kit: paths.Kit, need: int) -> dict | None:
             return value
 
         store.update(kit, apply, "export.image_budget", "export")
-        return check_budget(kit, need) if value == "allow" else None
+        return check_budget(kit) if value == "allow" else None
 
     d = delegation.allows(state, "exceed_image_budget")
     used_by = {g.get("delegation") for g in ig.get("grants") or []}
@@ -183,8 +280,10 @@ def check_budget(kit: paths.Kit, need: int) -> dict | None:
         return None
 
     if not (q and q.get("status") == "waiting"):
-        text = (f"Đã dùng {ig.get('used', 0)}/{allowed(run)} ảnh đã duyệt ở kế hoạch. Cần thêm {short} ảnh để làm tiếp. "
-                "Cho gen thêm hay dừng các component còn thiếu?")
+        b = budget(kit, run)
+        text = (f"Đã dùng {used}/{total} ảnh được duyệt (kế hoạch {b['approved_max']}, dự phòng {b['retry_reserve']}, "
+                f"cho thêm {b['extra_granted']}). Còn {need} yêu cầu ảnh phải làm, thiếu {short} ảnh. "
+                f"Cho gen thêm {short} ảnh hay dừng các component còn thiếu?")
         q = pending.ask(kit, "question", text, [f"allow=Cho gen thêm {short} ảnh", "stop=Dừng, không gen thêm"],
                         command="export", stage="masters")
 
@@ -192,23 +291,43 @@ def check_budget(kit: paths.Kit, need: int) -> dict | None:
             tx.state["runs"]["export"]["image_gen"]["question"] = {"id": q["id"], "extra": short}
 
         store.update(kit, remember, "export.image_budget", "export")
-    return {"question": q, "short": short}
+    return {"question": q, "short": short, "need": need}
 
 
 # -------------------------------------------------------------------- requests
 
-def _key_color(crops: list) -> str:
-    """The key colour furthest from what must be drawn."""
+def _avoid_keys(kit: paths.Kit, req: dict, units: dict) -> set[str]:
+    """Key colours of earlier attempts of these components that were blocked because the
+    key was in the art (KEY_CONFLICT) or stayed on it (KEY_SPILL): not used again."""
+    out = set()
+    for cid in req["names"]:
+        for att in (units.get(cid) or {}).get("attempts") or []:
+            if {"KEY_CONFLICT", "KEY_SPILL"} & set(att.get("codes") or []) and att.get("request"):
+                doc = kit.read_json_opt(f"{paths.REQUESTS_DIR}/{att['request']}.json") or {}
+                if isinstance(doc, dict) and doc.get("key_color"):
+                    out.add(str(doc["key_color"]).upper())
+    return out
+
+
+def _key_color(crops: list, avoid: set[str] | None = None) -> str:
+    """The key colour furthest in hue from what must be drawn (review A4).
+
+    A pixel of the art that carries part of a key's colour (SL.key_share above the
+    policy level) would be read as a mix with the background and lose opacity when the
+    key is removed: green on a mint button, magenta on a purple gem. The key whose hue
+    the fewest pixels of the reference crops carry is chosen; ties keep the list order."""
     import numpy as np
 
     if not crops:
-        return KEY_COLORS[0]
-    pixels = np.concatenate([np.asarray(c.convert("RGB").resize((32, 32))).reshape(-1, 3) for c in crops]).astype(int)
-    best, best_share = KEY_COLORS[0], 2.0
-    for key in KEY_COLORS:
-        rgb = np.array([int(key[i:i + 2], 16) for i in (1, 3, 5)])
-        share = float((np.abs(pixels - rgb).max(axis=1) <= 96).mean())
-        if share < best_share:
+        return next((k for k in KEY_COLORS if k.upper() not in (avoid or set())), KEY_COLORS[0])
+    level = float(P.load().runner("slice.key_choice_share"))
+    pixels = np.concatenate([np.asarray(c.convert("RGB").resize((48, 48))).reshape(-1, 3) for c in crops]).astype(float)
+    keys = [k for k in KEY_COLORS if k.upper() not in (avoid or set())] or list(KEY_COLORS)
+    best, best_share = keys[0], 2.0
+    for key in keys:
+        rgb = np.array([int(key[i:i + 2], 16) for i in (1, 3, 5)], dtype=float)
+        share = float((SL.key_share(pixels, rgb) > level).mean())
+        if share < best_share - 1e-9:
             best, best_share = key, share
     return best
 
@@ -225,6 +344,36 @@ def _describe(cid: str, comp: dict) -> str:
     return _DESCRIBE.get(role, role)
 
 
+def _reference_board(crops: list, names: list[str]) -> bytes:
+    """ONE image with every crop in a grid, each labelled "<n>. <component>" (docs note 2)."""
+    import io as _io
+    import math
+
+    from PIL import Image, ImageDraw, ImageFont
+
+    cell = int(min(384, max(128, max(max(c.size) for c in crops))))
+    label = max(16, cell // 12)
+    try:
+        font = ImageFont.truetype("arial.ttf", label)
+    except OSError:
+        font = ImageFont.load_default()
+    cols = int(math.ceil(math.sqrt(len(crops))))
+    rows = int(math.ceil(len(crops) / cols))
+    pad = 16
+    board = Image.new("RGB", (cols * (cell + pad) + pad, rows * (cell + label + 2 * pad) + pad), (255, 255, 255))
+    draw = ImageDraw.Draw(board)
+    for i, (crop, name) in enumerate(zip(crops, names)):
+        x = pad + (i % cols) * (cell + pad)
+        y = pad + (i // cols) * (cell + label + 2 * pad)
+        draw.text((x, y), f"{i + 1}. {name}", fill=(0, 0, 0), font=font)
+        im = crop.copy()
+        im.thumbnail((cell, cell), Image.LANCZOS)
+        board.paste(im, (x + (cell - im.width) // 2, y + label + pad // 2 + (cell - im.height) // 2))
+    buf = _io.BytesIO()
+    board.save(buf, "PNG")
+    return buf.getvalue()
+
+
 def request_doc(kit: paths.Kit, run: dict, plan: dict, req: dict, units: dict) -> tuple[dict, dict[str, bytes]]:
     """(the request document, {kit path: PNG bytes of a reference crop})."""
     import io as _io
@@ -234,7 +383,7 @@ def request_doc(kit: paths.Kit, run: dict, plan: dict, req: dict, units: dict) -
     gap = int(P.load().runner("request.cell_gap_px"))
     comps = plan["components"]
     crops: dict[str, bytes] = {}
-    refs, images, cells, lines, opened = [], [], {}, [], {}
+    refs, images, cells, lines, opened, crop_refs, used = [], [], {}, [], {}, [], {}
     try:
         for n, cid in enumerate(req["names"], 1):
             comp = comps[cid]
@@ -245,6 +394,7 @@ def request_doc(kit: paths.Kit, run: dict, plan: dict, req: dict, units: dict) -
                 opened[layout] = Image.open(kit.path(target["image"])).convert("RGB")
                 refs.append({"path": target["image"], "sha256": target["sha256"], "role": "visual",
                              "note": f"approved screen {target['screen']}: the style to match"})
+            used[target["image"]] = used.get(target["image"], 0) + 1
             demo = opened[layout]
             x, y, w, h = (int(round(v)) for v in place["box"])
             crop = demo.crop((max(0, x), max(0, y), min(demo.width, x + w), min(demo.height, y + h)))
@@ -253,8 +403,8 @@ def request_doc(kit: paths.Kit, run: dict, plan: dict, req: dict, units: dict) -
             crop.save(buf, "PNG")
             rel = f"{paths.REQUESTS_DIR}/{req['id']}/{cid}.png"
             crops[rel] = buf.getvalue()
-            refs.append({"path": rel, "sha256": io.sha256_bytes(buf.getvalue()), "role": "function",
-                         "note": f"{cid}: what this element is (crop of the approved screen)"})
+            crop_refs.append({"path": rel, "sha256": io.sha256_bytes(buf.getvalue()), "role": "function",
+                              "note": f"{cid}: what this element is (crop of the approved screen)"})
             _, largest = specs.placement_sizes(comp)
             cells[cid] = {"min_size": largest, "role": comp["role"], "parts": comp.get("parts"),
                           "stretchable": (comp.get("stretchable") or {}).get("axes", ""), "text": comp.get("text")}
@@ -267,7 +417,20 @@ def request_doc(kit: paths.Kit, run: dict, plan: dict, req: dict, units: dict) -
     finally:
         for im in opened.values():
             im.close()
-    key = _key_color(images)
+    # Docs note (2): image_gen takes at most `request.max_references` images. The screens come
+    # first (the style), the one most used first; the crops go on ONE numbered board.
+    limit = int(P.load().runner("request.max_references"))
+    screens = sorted(refs, key=lambda r: -used.get(r["path"], 0))[:max(1, limit - 1)]
+    dropped = [r["path"] for r in refs if r not in screens]
+    if len(crop_refs) > 1:
+        board = _reference_board(images, list(req["names"]))
+        rel = f"{paths.REQUESTS_DIR}/{req['id']}/board.png"
+        crops[rel] = board
+        refs = screens + [{"path": rel, "sha256": io.sha256_bytes(board), "role": "function",
+                           "note": "the elements to draw, numbered as in the prompt (crops of the approved screens)"}]
+    else:
+        refs = screens + crop_refs
+    key = _key_color(images, _avoid_keys(kit, req, units))
     single = req["method"] == "gen_single"
     head = ("One game UI element for production, centred" if single else
             f"A game UI sprite sheet for production with exactly {len(req['names'])} separate elements")
@@ -278,12 +441,15 @@ def request_doc(kit: paths.Kit, run: dict, plan: dict, req: dict, units: dict) -
          "The elements, in this reading order (left to right, then top to bottom), each fully visible, not touching, "
          f"with at least {gap} px of background between them and to the image border:"),
         *lines,
-        "Match the style, colours, outline and lighting of the approved screen (first reference). The crops show what "
-        "each element is; do not copy the screen behind them.",
+        "Match the style, colours, outline and lighting of the approved screen (first reference). "
+        + ("The last reference is a board with each element numbered as above: it shows what each element is; "
+           if len(crop_refs) > 1 else "The crop shows what the element is; ")
+        + "do not copy the screen behind them.",
         "No text, letters or numbers unless an element says so. No pressed or disabled variants. Nothing else in the image.",
     ])
     doc = {"schema": "gui.gen_request/2", "id": req["id"], "run_id": run["run_id"], "method": req["method"],
-           "attempt": req["attempt"], "prompt": prompt, "references": refs, "transparent_background": False,
+           "attempt": req["attempt"], "prompt": prompt, "references": refs, "crops": crop_refs,
+           "screens_left_out": dropped, "transparent_background": False,
            "key_color": key, "plan_sha256": kit.sha(paths.PLAN),
            "expect": {"kind": "single" if single else "sheet", "names": list(req["names"]), "cells": cells,
                       "order": "reading order: left to right, then top to bottom"}}
@@ -317,12 +483,37 @@ def _png(arr) -> bytes:
     return buf.getvalue()
 
 
-def _cut_sheet(path: Path, names: list[str], single: bool) -> tuple[dict[str, bytes], list[str], dict]:
-    """({component: master PNG}, codes, info). Codes block every name of the request."""
+def _hex(key) -> str | None:
+    """The key colour removed from an image as #RRGGBB (None: the image had no key background)."""
+    if key is None:
+        return None
+    return "#" + "".join(f"{int(round(min(255, max(0, float(v))))):02X}" for v in key)
+
+
+def _extract(path: Path) -> dict:
+    """SL.extract_alpha with the policy values (A4: soft shadows / glows unmixed into alpha)."""
     pol = P.load()
-    got = SL.extract_alpha(SL.load(path), int(pol.runner("slice.key_tolerance")), 0,
-                           float(pol.runner("slice.min_flat_share")))
-    info = {"background": got["source"], "flat_share": got["flat_share"]}
+    return SL.extract_alpha(SL.load(path), int(pol.runner("slice.key_tolerance")), 0,
+                            float(pol.runner("slice.min_flat_share")), float(pol.runner("slice.soft_min_share")),
+                            int(pol.runner("slice.soft_max_px")), float(pol.runner("slice.absorb_tolerance")))
+
+
+def _cut_sheet(path: Path, names: list[str], single: bool, cells: dict | None = None,
+               named: bool = False) -> tuple[dict[str, bytes], list[str], dict]:
+    """({component: master PNG}, codes, info). Codes block every name of the request.
+    KEY_CONFLICT (A4): the art itself is drawn in the key's hue (more than the policy share of
+    the visible pixels deep inside the art carry the key): its shadows cannot be told from
+    the art, so the image is not used; the next request picks another key colour.
+    SHEET_ORDER_UNCERTAIN (B8): the regions in reading order do not have the proportions of
+    the elements in request order (`cells` = expect.cells of the request) while another
+    pairing does; the names must be given (`named`: --names was given, then it is trusted).
+    info["preview_png"]: the sheet with numbered regions and the names they get."""
+    pol = P.load()
+    got = _extract(path)
+    info = {"background": got["source"], "flat_share": got["flat_share"], "soft_px": got.get("soft_px", 0),
+            "key_color": _hex(got["key"]), "key_conflict_share": got.get("key_conflict_share", 0.0)}
+    if got.get("key_conflict_share", 0.0) > float(pol.runner("slice.key_conflict_max_share")):
+        return {}, ["KEY_CONFLICT"], info
     rgba = got["rgba"]
     if single:
         arr = SL.whole(rgba)
@@ -336,9 +527,25 @@ def _cut_sheet(path: Path, names: list[str], single: bool) -> tuple[dict[str, by
                 regions=[[b["x0"], b["y0"], b["x1"] - b["x0"] + 1, b["y1"] - b["y0"] + 1] for b in boxes])
     if not boxes:
         return {}, ["EMPTY_SHEET"], info
+    info["preview_png"] = _rgb_png(SL.numbered_preview(rgba, boxes, names))
     if len(boxes) != len(names):
         return {}, ["SHEET_COUNT_MISMATCH"], info
+    if cells and not named:
+        expected = [tuple((cells.get(n) or {}).get("min_size") or (1, 1)) for n in names]
+        match = SL.match_cells(boxes, expected, float(pol.runner("slice.order_margin")))
+        info["order_check"] = {**match, "best_names": [names[match["best"].index(i)] for i in range(len(names))]
+                               if len(match["best"]) == len(names) else []}
+        if not match["ok"]:
+            return {}, ["SHEET_ORDER_UNCERTAIN"], info
     return {name: _png(SL.cut(rgba, labels, box)) for name, box in zip(names, boxes)}, [], info
+
+
+def _rgb_png(im) -> bytes:
+    import io as _io
+
+    buf = _io.BytesIO()
+    im.save(buf, "PNG")
+    return buf.getvalue()
 
 
 def _write_masters(tx: store.Tx, kit: paths.Kit, run: dict, masters: dict[str, bytes], meta: dict) -> None:
@@ -378,9 +585,9 @@ def add_image(kit: paths.Kit, request_id: str, file: str | Path, names: list[str
         raise GuiError("REQUEST_NOT_OPEN", f"Không có yêu cầu ảnh đang mở với mã {request_id}.", EXIT_ROLE,
                        open=[r["id"] for r in open_requests(plan, units_of(run))],
                        fix="Gọi `export next`; chỉ nộp ảnh cho yêu cầu mà action generate nêu.")
-    if run["image_gen"].get("used", 0) + 1 > allowed(run):
+    if _unissued(run, [req]) and counted(run) + 1 > allowed(kit, run):
         raise GuiError("IMAGE_BUDGET_EXCEEDED", "Đã hết số ảnh người dùng duyệt; phải hỏi người dùng trước khi gen thêm.",
-                       EXIT_USER, budget=budget(run), fix="Gọi `export next` để hỏi người dùng.")
+                       EXIT_USER, budget=budget(kit, run), fix="Gọi `export next` để hỏi người dùng.")
     src = Path(file)
     try:
         with Image.open(src) as im:
@@ -390,7 +597,7 @@ def add_image(kit: paths.Kit, request_id: str, file: str | Path, names: list[str
         raise GuiError("IMAGE_INVALID", "Không đọc được ảnh.", path=str(file))
     sha = io.sha256_file(src)
     doc = kit.read_json_opt(f"{paths.REQUESTS_DIR}/{request_id}.json") or {}
-    if sha in {r.get("sha256") for r in doc.get("references") or []} | {t["sha256"] for t in plan["targets"].values()}:
+    if sha in {r.get("sha256") for r in (doc.get("references") or []) + (doc.get("crops") or [])}             | {t["sha256"] for t in plan["targets"].values()}:
         raise GuiError("IMAGE_IS_REFERENCE", "Ảnh nộp chính là ảnh tham chiếu (demo hoặc crop), không phải ảnh mới gen.",
                        EXIT_GATE, codes=["IMAGE_IS_REFERENCE"])
     if sha in {i.get("sha256") for i in run["image_gen"].get("images") or []}:
@@ -402,16 +609,34 @@ def add_image(kit: paths.Kit, request_id: str, file: str | Path, names: list[str
             raise GuiError("NAMES_MISMATCH", "--names phải là đúng các component của yêu cầu, theo thứ tự đọc trên ảnh.",
                            expected=order)
         order = list(names)
-    masters, codes, info = _cut_sheet(src, order, req["method"] == "gen_single")
+    cells = (doc.get("expect") or {}).get("cells") if isinstance(doc, dict) else None
+    masters, codes, info = _cut_sheet(src, order, req["method"] == "gen_single", cells, bool(names))
     rel = f"{paths.GEN_DIR}/{request_id}.png"
+    preview = info.pop("preview_png", None)
+    preview_rel = f"{paths.GEN_DIR}/{request_id}__regions.png" if preview else None
+    if codes == ["SHEET_ORDER_UNCERTAIN"]:
+        # B8: not taken in (no attempt is used): the model looks at the preview and hands the
+        # same image in again with --names in the order the regions are numbered.
+        def keep_preview(tx: store.Tx) -> None:
+            tx.write_bytes(preview_rel, preview)
+
+        store.update(kit, keep_preview, "export.sheet_preview", "export")
+        raise GuiError("SHEET_ORDER_UNCERTAIN",
+                       "Không chắc vùng nào trên ảnh là component nào: tỷ lệ các vùng theo thứ tự đọc không khớp "
+                       "các component theo thứ tự yêu cầu.", EXIT_GATE, codes=["SHEET_ORDER_UNCERTAIN"],
+                       preview=preview_rel, regions=info.get("regions"), expected=order,
+                       suggested=info.get("order_check", {}).get("best_names"),
+                       fix="Mở ảnh xem thử (vùng được đánh số theo thứ tự đọc), rồi nộp lại CÙNG ảnh bằng `export "
+                           "add-image` kèm --names liệt kê tên component theo đúng thứ tự số 1, 2, 3...")
 
     def mutate(tx: store.Tx) -> dict:
         r = tx.state["runs"]["export"]
         ig = r["image_gen"]
-        if ig.get("used", 0) + 1 > allowed(r):
-            raise GuiError("IMAGE_BUDGET_EXCEEDED", "Đã hết số ảnh người dùng duyệt.", EXIT_USER, budget=budget(r))
+        _issue(kit, r, request_id)                 # counted when issued; here only if `generate` never issued it
+        ig["requests"][request_id].update(status="submitted", submitted_at=io.now(), image=sha)
         tx.copy_in(src, rel)
-        ig["used"] = ig.get("used", 0) + 1
+        if preview:
+            tx.write_bytes(preview_rel, preview)
         ig.setdefault("images", []).append({"request": request_id, "path": rel, "sha256": sha, "size": size,
                                             "at": io.now()})
         units = units_of(r)
@@ -425,15 +650,17 @@ def add_image(kit: paths.Kit, request_id: str, file: str | Path, names: list[str
                 status[cid] = "cut"
         if masters:
             _write_masters(tx, kit, r, masters, {"method": req["method"], "attempt": req["attempt"],
-                                                 "request": request_id, "image_sha256": sha})
+                                                 "request": request_id, "image_sha256": sha,
+                                                 "key_color": info.get("key_color")})
         machine.reopen(r, "export", "masters", f"ảnh mới cho {request_id}")
         r["step"] = f"đã nhận ảnh cho {request_id}"
         return status
 
     status = store.update(kit, mutate, "export.add_image", "export").result
     run = store.load(kit)["runs"]["export"]
-    return {"request": request_id, "image": {"path": rel, "sha256": sha, "size": size}, "codes": codes, "cut": info,
-            "components": status, "budget": budget(run)}
+    return {"request": request_id, "image": {"path": rel, "sha256": sha, "size": size}, "codes": codes,
+            "cut": {**info, "preview": preview_rel},
+            "components": status, "budget": budget(kit, run)}
 
 
 def run_script_methods(kit: paths.Kit) -> list[dict]:
@@ -447,20 +674,20 @@ def run_script_methods(kit: paths.Kit) -> list[dict]:
     if not work:
         return []
     done = []
-    built: dict[str, tuple[dict, bytes | None, list[str]]] = {}
+    built: dict[str, tuple[dict, bytes | None, list[str], str | None]] = {}
     for cid, nxt in work:
         comp = plan["components"][cid]
         master = comp.get("master") or {}
-        data, codes = None, []
+        data, codes, key = None, [], None
         if nxt["method"] == "reuse" and master.get("kind") == "reuse":
             f = kit.path(str(master.get("from")))
             if io.sha256_file(f) != master.get("sha256"):
                 codes = ["REUSE_FILE_CHANGED"]
             else:
-                got = SL.extract_alpha(SL.load(f), int(P.load().runner("slice.key_tolerance")), 0,
-                                       float(P.load().runner("slice.min_flat_share")))
+                got = _extract(f)
                 arr = SL.whole(got["rgba"])
                 data, codes = (_png(arr), []) if arr is not None else (None, ["EMPTY_SHEET"])
+                key = _hex(got["key"])
         else:
             place = max(comp["placements"], key=lambda p: p["box"][2] * p["box"][3])
             layout = master.get("layout") if master.get("layout") in plan["targets"] else place["layout"]
@@ -471,18 +698,18 @@ def run_script_methods(kit: paths.Kit) -> list[dict]:
                 crop = im.convert("RGBA").crop((max(0, x), max(0, y), min(im.width, x + w), min(im.height, y + h)))
             import numpy as np
             data = _png(np.asarray(crop))
-        built[cid] = (nxt, data, codes)
+        built[cid] = (nxt, data, codes, key)
 
     def mutate(tx: store.Tx) -> None:
         r = tx.state["runs"]["export"]
         units = units_of(r)
-        for cid, (nxt, data, codes) in built.items():
+        for cid, (nxt, data, codes, key) in built.items():
             unit = units.setdefault(cid, retry.new_unit())
             retry.start(unit, nxt["method"])
             if data is None:
                 status = retry.fail(unit, codes, "masters")
             else:
-                _write_masters(tx, kit, r, {cid: data}, {"method": nxt["method"], "attempt": nxt["n"]})
+                _write_masters(tx, kit, r, {cid: data}, {"method": nxt["method"], "attempt": nxt["n"], "key_color": key})
                 status = "cut"
             done.append({"component": cid, "method": nxt["method"], "attempt": nxt["n"], "status": status,
                          "codes": codes})

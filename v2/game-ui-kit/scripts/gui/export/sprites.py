@@ -65,28 +65,54 @@ def _build(kit: paths.Kit, cid: str, comp: dict, axes: str, master: dict) -> dic
     with Image.open(kit.path(master["path"])) as im:
         arr = np.asarray(im.convert("RGBA")).copy()
     largest = G.max_placement(comp)
+    smallest, biggest = specs.placement_sizes(comp)
     if axes:
-        canvas, border, info = N.compact(arr, axes, largest)
+        canvas, border, info = N.compact(arr, axes, largest, smallest)
     else:
         (canvas, info), border = N.fixed(arr, largest), None
     if canvas is None:
         return {"codes": [info["error"]], "info": info}
     out = {"png": _png(canvas), "nine": border, "info": info, "size": [canvas.shape[1], canvas.shape[0]],
            "has_transparency": bool((canvas[..., 3] < 255).any()), "previews": {}}
+    out["stretch_axes"] = str(info.get("axes", axes)) if border else ""
     if border:
-        smallest, biggest = specs.placement_sizes(comp)
-        shots = NS.previews(Image.fromarray(canvas, "RGBA"), border, smallest, biggest)
+        low, high = P.load().runner("nineslice.preview_synthetic_scale")
+        sizes = NS.preview_sizes(border, [canvas.shape[1], canvas.shape[0]], out["stretch_axes"], smallest, biggest,
+                                 float(low), float(high))
+        shots = NS.previews(Image.fromarray(canvas, "RGBA"), border, sizes["min"], sizes["max"])
         out["previews"] = {k: _rgb_png(v) for k, v in shots.items()}
-        out["preview_sizes"] = {"min": smallest, "max": biggest}
+        out["preview_sizes"] = sizes
+        out["check_sizes"] = [smallest, biggest]                # real placements: what compact checked
     return out
 
 
-def _file_gates(kit: paths.Kit, rel: str, comp: dict, axes: str) -> tuple[dict, list[str]]:
+NINE_GATE = "sprite.nineslice_roundtrip"
+
+
+KEY_GATE = "sprite.key_spill"
+
+
+def _file_gates(kit: paths.Kit, rel: str, comp: dict, axes: str, nine: dict | None = None,
+                key: str | None = None) -> tuple[dict, list[str]]:
+    """The per-file sprite gates; for a 9-slice also sprite.nineslice_roundtrip (A3) on
+    the sprite and its master; for a master cut from a key background sprite.key_spill (A4).
+    `nine`: {"border", "scale", "sizes", "master"} of the sprite; `key`: the key colour removed."""
     facts = specs.file_facts(comp, axes)
     results, codes = {}, []
     for name in specs.FILE_GATES:
         r = run_gate(name, {"kind": "png", "path": kit.path(rel), "context": {"kit": kit.root}}, facts=facts[name])
         results[name] = {"ok": r.ok, "codes": list(r.codes)}
+        codes += [c for c in r.codes if c not in codes]
+    if nine:
+        r = run_gate(NINE_GATE, {"kind": "pair", "path": [kit.path(rel), kit.path(nine["master"])]},
+                     facts={"border": nine["border"], "scale": nine["scale"], "sizes": nine["sizes"],
+                            "content": nine["content"]})
+        results[NINE_GATE] = {"ok": r.ok, "codes": list(r.codes), "roundtrip": r.details.get("roundtrip"),
+                              "seam": r.details.get("seam")}
+        codes += [c for c in r.codes if c not in codes]
+    if key:
+        r = run_gate(KEY_GATE, {"kind": "png", "path": kit.path(rel)}, facts={"key_color": key})
+        results[KEY_GATE] = {"ok": r.ok, "codes": list(r.codes), "spill_px": r.details.get("spill_px")}
         codes += [c for c in r.codes if c not in codes]
     return results, codes
 
@@ -111,6 +137,10 @@ def _set_gates(kit: paths.Kit, files: dict[str, str], sources: dict) -> tuple[di
         r = run_gate("sprite.near_duplicate_masters", {"kind": "png_set", "path": paths_, "context": {"kit": kit.root}},
                      facts=facts["sprite.near_duplicate_masters"])
         results[r.gate] = r.summary()
+        # B6: same drawing in other colours is not blocked; the user looks at it (plan / sprite page)
+        results[r.gate]["recolor_candidates"] = [
+            {"a": by_name.get(p["a"], p["a"]), "b": by_name.get(p["b"], p["b"]), "phash_distance": p["phash_distance"],
+             "mean_delta_e": p.get("mean_delta_e")} for p in r.details.get("recolor_candidates") or []]
         if not r.ok:
             pairs = [[by_name.get(p["a"], p["a"]), by_name.get(p["b"], p["b"]), p["phash_distance"]]
                      for p in r.details.get("near_pairs") or []]
@@ -186,11 +216,12 @@ def run(kit: paths.Kit) -> dict:
         if specs.label_of(comp) and comp["role"] == "lettering":
             entry["label"] = specs.label_of(comp)
         if got["nine"]:
-            prev = {k: f"{paths.NINESLICE_DIR}/{cid}/{k}.png" for k in ("min", "max")}
+            prev = {k: f"{paths.NINESLICE_DIR}/{cid}/{k}.png" for k in got["previews"]}
             for k, data in got["previews"].items():
                 writes[prev[k]] = data
             entry["nine_slice"] = {"status": "proposed", **got["nine"], "canvas_sha256": sha, "preview": prev,
-                                   "preview_sizes": got["preview_sizes"], "approval_id": None}
+                                   "preview_sizes": got["preview_sizes"], "check_sizes": got["check_sizes"],
+                                   "approval_id": None}
         manifest["elements"][key] = entry
 
     for entry in manifest["elements"].values():                   # S1: approved only by a signed answer for THIS canvas
@@ -214,9 +245,17 @@ def run(kit: paths.Kit) -> dict:
     for cid in built:
         comp = comps[cid]
         rel = specs.element_file(cid, comp)
-        gates_, codes = _file_gates(kit, rel, comp, effective_axes(cid, comp, records))
+        entry = manifest["elements"][specs.element_key(cid, comp)]
+        ns, norm = entry.get("nine_slice"), entry.get("normalize") or {}
+        real = norm.get("axes", "") if ns else ""                 # an axis the round trip refused does not stretch
+        nine = ({"border": {k: ns[k] for k in ("left", "right", "top", "bottom")}, "scale": norm["scale_exact"],
+                 "sizes": ns["check_sizes"], "master": index[cid]["path"],
+                 "content": norm.get("content")}
+                if ns else None)
+        gates_, codes = _file_gates(kit, rel, comp, real, nine, index[cid].get("key_color"))
         qa["components"][cid] = {"element": specs.element_key(cid, comp), "file": rel, "sha256": kit.sha(rel),
-                                 "axes": effective_axes(cid, comp, records), "gates": gates_, "codes": codes,
+                                 "axes": effective_axes(cid, comp, records), "stretch_axes": real,
+                                 "skipped_axes": norm.get("skipped_axes"), "gates": gates_, "codes": codes,
                                  "verdict": "block" if codes else "pass"}
         if codes:
             failed[cid] = codes

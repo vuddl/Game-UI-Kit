@@ -69,6 +69,16 @@ class FormPage:
         self.title = str(self.form.get("title") or self.form_id)
         self.blocks = self.form.get("blocks") or {"command": self.form_id, "stage": "brief"}
         self.kind = self.form_id
+        self.earlier: dict = {}             # answers of the form already sent in this run (sent again mid-run)
+        self.earlier_keys: list[str] = []
+        old = _earlier_brief(self.kit, self.form_id)
+        if old and hasattr(self.normalizer, "prefill"):
+            self.earlier, files = self.normalizer.prefill(old, self.form)
+            for f in files:
+                try:
+                    self.earlier_keys.append(self.uploads.register_earlier(f["path"], f["fields"]))
+                except (FormError, OSError, ValueError):
+                    continue
 
     @property
     def images(self) -> dict[str, str]:
@@ -77,10 +87,34 @@ class FormPage:
     def public_spec(self) -> dict:
         prefill = {}
         first_files = next((q["id"] for q in self.form["questions"] if q["type"] == "files"), None)
-        if first_files and self.uploads.draft_keys:
-            prefill[first_files] = [self.uploads.public(k) for k in self.uploads.draft_keys]
+        keys = self.earlier_keys + self.uploads.draft_keys
+        if first_files and keys:
+            prefill[first_files] = [self.uploads.public(k) for k in keys]
         form = {k: self.form.get(k) for k in ("id", "title", "intro", "questions", "fixed")}
-        return {"mode": "form", "form": form, "prefill": prefill}
+        return {"mode": "form", "form": form, "prefill": prefill, "prefill_answers": self.earlier}
+
+
+def _run(kit: Path, form: str) -> dict:
+    """The active run this form belongs to ({} when there is none)."""
+    from ..kit import paths
+    from ..state import store
+
+    try:
+        state = store.load(paths.Kit(kit))
+    except GuiError:
+        return {}
+    run = state["runs"].get(form) or {}
+    return run if run.get("status") == "active" and state.get("current") == form else {}
+
+
+def _earlier_brief(kit: Path, form: str) -> dict | None:
+    """The brief this form already wrote DURING the active run, or None (a brief of another run is never offered)."""
+    from ._util import read_json
+
+    run = _run(kit, form)
+    out = normalize.output_path(form) if normalize.get(form) else None
+    brief = read_json(Path(kit) / out) if out and run else None
+    return brief if isinstance(brief, dict) and brief.get("run_id") == run.get("run_id") else None
 
 
 def _origin(kit: Path, form: str) -> dict | None:
@@ -173,6 +207,12 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- GET
     def do_GET(self):
+        try:
+            self._get()
+        except Exception as exc:        # never an empty reply: the page shows the error and can ask again
+            self.reply_json(500, {"error": f"Lỗi khi xử lý ({type(exc).__name__}). Tải lại trang."})
+
+    def _get(self):
         if not self.host_ok():
             return
         url = urlparse(self.path)
@@ -309,7 +349,8 @@ class Handler(BaseHTTPRequestHandler):
         else:
             answers = validate(page.form, body.get("answers"))
             ctx = SimpleNamespace(kit=srv.kit, answers=answers, uploads=page.uploads, shown=s.shown,
-                                  submission_id=page.submission_id)
+                                  submission_id=page.submission_id,
+                                  run_id=_run(srv.kit, page.form_id).get("run_id"))
             brief, entries = page.normalizer.build(ctx)
             out = normalize.output_path(page.form_id)
         lines = [{k: v for k, v in e.items() if k != "slot"} | {"channel": channel, "page_id": srv.page_id,
@@ -484,7 +525,7 @@ def open_detached(kit: Path, mode: str, arg: str, *, keep: int = 86400, browser:
     return 1, {"status": "ERROR", "message": "The form server did not start."}
 
 
-def wait(kit: Path, timeout: float = 30) -> tuple[int, dict]:
+def wait(kit: Path, timeout: float = 30, progress=None) -> tuple[int, dict]:
     """Wait for the answer of the pending form. Writes nothing.
     SUBMITTED (0) | CANCELLED (3) | WAITING (3: still open) | TIMEOUT (3: the page
     is gone and nobody answered) | NO_QUESTION (1)."""
@@ -492,9 +533,12 @@ def wait(kit: Path, timeout: float = 30) -> tuple[int, dict]:
     rec = question.read(kit)
     if not rec or rec.get("channel") != "form":
         return 1, {"status": "NO_QUESTION", "message": "No form or review page was opened for this kit."}
-    deadline = time.monotonic() + timeout
+    start = time.monotonic()
+    deadline = start + timeout
     while rec.get("status") == "waiting":
         left = deadline - time.monotonic()
+        if progress is not None:
+            progress(time.monotonic() - start, rec)
         if not alive(rec):
             rec = question.read(kit) or rec          # it may have answered and closed just now
             if rec.get("status") == "waiting":

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import sys
+from pathlib import Path
 
 from ..kit import paths, registry
 from ..kit.errors import EXIT_OK, EXIT_USAGE, GuiError
@@ -17,8 +18,8 @@ LIBRARIES = {"PIL": "pillow", "numpy": "numpy", "scipy": "scipy", "skimage": "sc
 def register(groups, common) -> None:
     kit = groups.add_parser("kit", help="tạo / tìm / kiểm kit")
     sub = kit.add_subparsers(dest="command", required=True, parser_class=type(kit))
-    p = sub.add_parser("init", help="tạo kit cho một project game nguồn và đăng ký")
-    p.add_argument("--project", required=True, help="thư mục project game nguồn (chỉ đọc)")
+    p = sub.add_parser("init", help="tạo kit (cho một project game nguồn, hoặc chỉ cho ảnh mockup) và đăng ký")
+    p.add_argument("--project", help="thư mục project game nguồn (chỉ đọc); bỏ trống khi chỉ có ảnh mockup")
     p.add_argument("--name", help="tên kit (mặc định: tên project)")
     p.add_argument("--kit", help="đặt kit ở đường dẫn này thay cho workspaces/<project>/<kit>")
     p.add_argument("--canvas", help="kích thước màn, ví dụ 1080x1920")
@@ -28,6 +29,7 @@ def register(groups, common) -> None:
     p.set_defaults(handler=resolve)
     p = sub.add_parser("doctor", help="kiểm Python, thư viện, policy, integrity.json, sổ duyệt của kit")
     common(p)
+    p.add_argument("--install", action="store_true", help="cài các thư viện còn thiếu bằng pip (requirements.txt của skill)")
     p.set_defaults(handler=doctor)
 
 
@@ -55,10 +57,15 @@ def resolve(args):
     return {"ok": True, **_kit_info(kit), "role": kit.role}, EXIT_OK
 
 
-def doctor(args):
-    from .. import gates
-    from ..policy import policy as P
+REQUIREMENTS = Path(__file__).resolve().parents[3] / "requirements.txt"
 
+
+def install_command() -> str:
+    """The pip command, ready to run (docs note 10)."""
+    return f'py -3 -m pip install -r "{REQUIREMENTS.as_posix()}"'
+
+
+def _libraries() -> tuple[dict, list[dict]]:
     missing, libs = [], {}
     for mod, package in LIBRARIES.items():
         try:
@@ -67,6 +74,23 @@ def doctor(args):
         except Exception as exc:  # a broken install counts as missing
             libs[package] = None
             missing.append({"package": package, "error": f"{type(exc).__name__}: {exc}"[:160]})
+    return libs, missing
+
+
+def doctor(args):
+    from .. import gates
+    from ..policy import policy as P
+
+    libs, missing = _libraries()
+    installed = None
+    if missing and getattr(args, "install", False):
+        import subprocess
+
+        p = subprocess.run([sys.executable, "-m", "pip", "install", "-r", str(REQUIREMENTS)], capture_output=True)
+        installed = {"command": install_command(), "exit_code": p.returncode,
+                     "output": p.stdout.decode("utf-8", "replace")[-1500:] + p.stderr.decode("utf-8", "replace")[-1500:]}
+        importlib.invalidate_caches()
+        libs, missing = _libraries()
     problems = [f"thiếu thư viện {m['package']}" for m in missing]
     if sys.version_info < (3, 10):
         problems.append("cần Python 3.10 trở lên")
@@ -102,12 +126,24 @@ def doctor(args):
         approvals = AP.status(kit.root)
         if approvals["status"] == "invalid":
             problems.append("sổ duyệt không hợp lệ: " + ", ".join(approvals["codes"]))
+        from ..export import package
+        from ..state import store
+
+        run = store.load(kit)["runs"].get("export") or {}
+        changed = package.delivery_changed(kit, run) if run.get("status") == "done" else None
+        kit_info["delivery_changed_after_done"] = changed
+        if changed:
+            problems.append("export/delivery bị sửa sau khi lệnh export kết thúc: "
+                            + ", ".join((changed["changed"] + changed["missing"] + changed["added"])[:5]))
     ok = not problems
     return {"ok": ok, "python": sys.version.split()[0], "libraries": libs, "missing": missing,
             "policy": policy_info, "home": str(paths.home()).replace("\\", "/"), "kit": kit_info,
             "approvals": approvals,
             "integrity": {k: integ[k] for k in ("status", "changed", "missing", "extra", "tree_sha256", "files")},
             "photoshop": "chưa kiểm (lát 8)",
-            "problems": problems,
-            "message": "Môi trường đạt." if ok else "Môi trường chưa đạt: " + "; ".join(problems)}, \
+            "problems": problems, "requirements": REQUIREMENTS.as_posix(),
+            **({"install": install_command()} if missing else {}),
+            **({"installed": installed} if installed else {}),
+            "message": ("Môi trường đạt." if ok else "Môi trường chưa đạt: " + "; ".join(problems))
+            + (f" Cài thư viện còn thiếu: `{install_command()}` (hoặc `kit doctor --install`)." if missing else "")}, \
         EXIT_OK if ok else EXIT_USAGE

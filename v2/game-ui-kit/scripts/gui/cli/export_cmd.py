@@ -104,7 +104,7 @@ def add_image(args):
     message = (f"Đã nhận ảnh cho {args.request} và cắt được {len(out['components'])} master. " if ok else
                f"Đã nhận ảnh cho {args.request} nhưng không cắt được ({', '.join(out['codes'])}); lần thử này đã tính. ")
     return {"ok": ok, "stage": "masters", **out, "then": flow.cmd(kit, "export next"),
-            "message": message + f"Ảnh đã dùng: {out['budget']['used']}/{out['budget']['approved_max'] + out['budget']['extra_granted']}. "
+            "message": message + f"Ảnh đã dùng: {out['budget']['used']}/{out['budget']['used'] + out['budget']['left']}. "
                        "Gọi `export next`."}, EXIT_OK if ok else EXIT_GATE
 
 

@@ -11,7 +11,12 @@ The new delivery is written inside ONE state write together with its report,
 the delivery gates run on it there, and when any of them blocks the whole
 write is put back: a delivery exists on disk only if it passed
 delivery.quality_gate, delivery.qa_evidence, sprite.visual_review_signed and
-the signed approvals of every review stage (runner.approval.for_delivery).
+the signed approvals of every review stage. The list of approvals is rebuilt
+from the kit's files (export/required.py: brief, plan, manifest, assemble
+report), never read from the state (review 4, A1), and the brief on disk must
+be the one the form of this run signed (A2).
+Before anything is written the skill's own files must match integrity.json
+(design 4.4, B2: SKILL_INTEGRITY_FAILED).
 Screens that K8 stopped are listed as not delivered with their reason (Đ6).
 """
 
@@ -23,10 +28,10 @@ from ..runner import approval as A
 from ..runner import specs
 from ..runner.run_gate import run_gate
 from ..state import machine, store
-from ..state import stages as S
 
 ROOT = paths.DELIVERY_DIR
 FAMILY_GATES = ("delivery.quality_gate", "delivery.qa_evidence")
+PSD_FORMATS = ("screen_psd", "components_psd")
 
 
 def _tree(kit: paths.Kit, plan: dict, manifest: dict, sprite_report: dict, assemble: dict, formats: list[str]) -> tuple[dict, dict, dict]:
@@ -65,19 +70,30 @@ def _tree(kit: paths.Kit, plan: dict, manifest: dict, sprite_report: dict, assem
     return files, resources, delivered
 
 
-def _extra_approvals(run: dict) -> tuple[list[dict], list[str]]:
-    require, ids = [], []
-    for stage in S.REVIEW_STAGES:
-        st = (run.get("stages") or {}).get(stage) or {}
-        if st.get("status") == "passed":
-            require += st.get("approval_require") or []
-            ids += st.get("approvals") or []
-    return require, list(dict.fromkeys(ids))
+def check_integrity() -> None:
+    """B2 (design 4.4): a delivery is made only by the skill version integrity.json describes."""
+    from ..kit import integrity
+
+    integ = integrity.check()
+    if integ["status"] != "ok":
+        files = (integ["changed"] + integ["missing"] + integ["extra"])[:20]
+        raise GuiError("SKILL_INTEGRITY_FAILED", "Mã của skill khác integrity.json (" + integ["status"] + "): "
+                       + (", ".join(files[:5]) or "integrity.json") + ". Không đóng gói / kết thúc khi skill đã bị sửa.",
+                       EXIT_GATE, codes=["SKILL_INTEGRITY_FAILED"], integrity={k: integ[k] for k in (
+                           "status", "changed", "missing", "extra")},
+                       fix="Báo người dùng; cài lại skill (hoặc khôi phục file đã sửa) rồi chạy `kit doctor`.")
+
+
+def approvals_used(rows: list[dict]) -> list[str]:
+    return list(dict.fromkeys(i for row in rows for i in row["approval_ids"]))
 
 
 def gates(kit: paths.Kit, run: dict) -> tuple[list[dict], list[dict]]:
     """Run every delivery gate on export/delivery as it is on disk. -> (summaries, failures with details)."""
+    from . import required
+
     sources = kit.read_json(paths.EXPORT_SOURCES, "gui.export.sources/2")
+    brief = kit.read_json_opt(paths.BRIEF_EXPORT) or {}
     results, failed = [], []
 
     def take(r, **more) -> None:
@@ -91,9 +107,15 @@ def gates(kit: paths.Kit, run: dict) -> tuple[list[dict], list[dict]]:
     take(run_gate("sprite.nineslice_approved", {"kind": "kit", "path": kit.root}))
     take(run_gate("sprite.unrequested_states", {"kind": "kit", "path": kit.root},
                   facts=specs.set_facts(sources)["sprite.unrequested_states"]))
-    require, _ = _extra_approvals(run)
-    for n, r in enumerate(A.for_delivery(kit, require)):
-        take(r, scope="brief" if n == 0 else "review_stages")
+    if any(f in PSD_FORMATS for f in brief.get("formats") or []):      # S4: only when a PSD is delivered
+        take(run_gate("delivery.background_scope", {"kind": "kit", "path": kit.root},
+                      facts={"formats": list(brief.get("formats") or [])}))
+    for row in required.for_delivery(kit, run):                       # A1: every review stage, from kit facts
+        for r in row.get("results") or []:
+            take(r, scope=row["stage"])
+        if row["require"] is None or (not row["ok"] and not row.get("results")):
+            failed.append({"gate": "data.approval_signed", "codes": row["codes"], "scope": row["stage"],
+                           "details": {"reason": row["reason"]}})
     return results, failed
 
 
@@ -106,10 +128,46 @@ def _short(details: dict) -> dict:
     return out
 
 
+def delivery_digest(kit: paths.Kit) -> dict:
+    """{"files": {path: sha256}, "tree_sha256"} of export/delivery as it is on disk."""
+    root = kit.path(ROOT)
+    files = {kit.rel(f): io.sha256_file(f) for f in sorted(root.rglob("*")) if f.is_file()} if root.is_dir() else {}
+    return {"files": files, "tree_sha256": io.sha256_json(files)}
+
+
+def delivery_changed(kit: paths.Kit, run: dict) -> dict | None:
+    """After `export done`: what changed in export/delivery since (None when nothing did, or nothing was recorded)."""
+    was = run.get("delivered") if isinstance(run.get("delivered"), dict) else None
+    if not was or not isinstance(was.get("files"), dict):
+        return None
+    now = delivery_digest(kit)
+    if now["tree_sha256"] == was.get("tree_sha256"):
+        return None
+    old, new = was["files"], now["files"]
+    return {"changed": sorted(p for p in old if p in new and new[p] != old[p]),
+            "missing": sorted(p for p in old if p not in new), "added": sorted(p for p in new if p not in old)}
+
+
+def old_delivery(kit: paths.Kit, run: dict) -> dict | None:
+    """{"files", "run_id"} of a delivery left in export/delivery by ANOTHER run, or None."""
+    root = kit.path(ROOT)
+    files = [f for f in root.rglob("*") if f.is_file()] if root.is_dir() else []
+    if not files:
+        return None
+    rep = kit.read_json_opt(paths.DELIVERY_REPORT)
+    rid = rep.get("run_id") if isinstance(rep, dict) else None
+    return None if rid == run.get("run_id") else {"files": len(files), "run_id": rid}
+
+
 def package(kit: paths.Kit, force: bool = False) -> dict:
+    from . import masters as M
+    from . import required
+
     state = store.load(kit)
     run = machine._active_run(state, "export")
     machine.require_stage(run, "export", "package")
+    check_integrity()
+    A.require_brief(kit, run)                     # A2: the formats read below are the ones the user sent
     brief = kit.read_json(paths.BRIEF_EXPORT, "gui.brief.export/2")
     formats = list(brief["formats"])
     other = [f for f in formats if f not in paths.SPRITE_FORMATS]
@@ -119,15 +177,18 @@ def package(kit: paths.Kit, force: bool = False) -> dict:
     manifest = kit.read_json(paths.MANIFEST, "gui.manifest/2")
     assemble = kit.read_json(paths.ASSEMBLE_REPORT, "gui.assemble/2")
     sprite_report = kit.read_json(paths.SPRITE_REPORT, "gui.sprite_quality/2")
-    old_report = kit.read_json_opt(paths.DELIVERY_REPORT)
     root = kit.path(ROOT)
     old_files = sorted(kit.rel(f) for f in root.rglob("*") if f.is_file()) if root.is_dir() else []
-    if old_files and not force and not (isinstance(old_report, dict) and old_report.get("run_id") == run["run_id"]):
-        raise GuiError("DELIVERY_EXISTS", "Đã có một bản giao cũ trong export/delivery. Chỉ thay nó khi người dùng yêu "
-                       "cầu: chạy `export package --force`.", EXIT_ROLE, files=len(old_files))
+    old = old_delivery(kit, run)
+    if old and not (force and (run.get("replace_delivery") or {}).get("value") == "replace"):
+        raise GuiError("DELIVERY_EXISTS", "Đã có một bản giao cũ trong export/delivery. Chỉ thay nó khi người dùng trả "
+                       "lời đồng ý thay (câu hỏi của `export next`); --force không thay được câu trả lời đó.", EXIT_ROLE,
+                       files=old["files"], old_run=old["run_id"],
+                       fix="Gọi `export next`: nó hỏi người dùng có thay bản giao cũ không.")
     files, resources, delivered = _tree(kit, plan, manifest, sprite_report, assemble, formats)
     manifest_rel = f"{ROOT}/UI/manifest.json"
-    _, approval_ids = _extra_approvals(run)
+    approval_ids = approvals_used(required.for_delivery(kit, run))
+    b = M.budget(kit, run)
     ig = run["image_gen"]
     limits = []
     if brief.get("requested_states"):
@@ -142,9 +203,13 @@ def package(kit: paths.Kit, force: bool = False) -> dict:
               "reviewed_by_user": {name: row.get("needs_review") or [] for name, row in assemble["layouts"].items()
                                    if row.get("needs_review")},
               "not_delivered": assemble["not_delivered"],
-              "image_gen": {"approved_max": ig.get("approved_max", 0), "used": ig.get("used", 0),
-                            "extra_granted": sum(int(g.get("extra", 0)) for g in ig.get("grants") or [])},
-              "image_gen_used": ig.get("used", 0), "limits": limits, "external": {"copies": [], "pending": []}}
+              "image_gen": {"approved_max": b["approved_max"], "retry_reserve": b["retry_reserve"], "used": b["used"],
+                            "extra_granted": b["extra_granted"],
+                            "grants": [{k: g.get(k) for k in ("extra", "question_id", "delegation", "evidence", "at")}
+                                       for g in ig.get("grants") or []]},
+              "user_answers": list(run.get("answers") or []),
+              "nine_slice_declined": _declined(kit, run),
+              "image_gen_used": b["used"], "limits": limits, "external": {"copies": [], "pending": []}}
     layout_of = {f"{ROOT}/UI/{row['screen']}/demo/{name}.png": name for name, row in assemble["layouts"].items()}
     outcome: dict = {}
 
@@ -191,6 +256,19 @@ def package(kit: paths.Kit, force: bool = False) -> dict:
             "gates": outcome["results"]}
 
 
+def _declined(kit: paths.Kit, run: dict) -> list[dict]:
+    """Components the user answered "Không dùng 9-slice" for in this run: delivered as fixed sprites."""
+    from ..ask import approvals as AP
+
+    out = []
+    for rec in AP.effective(kit.root)["records"].values():
+        if rec["kind"] == "nineslice" and rec["answer"]["value"] == "reject" \
+                and (rec.get("binds") or {}).get("run_id") == run["run_id"]:
+            out.append({"element": rec["subject"]["id"], "note": rec["answer"].get("note") or "", "at": rec["at"],
+                        "approval_id": rec["id"]})
+    return sorted(out, key=lambda d: d["element"])
+
+
 def _prune_empty(root) -> None:
     if not root.is_dir():
         return
@@ -205,6 +283,7 @@ def verify(kit: paths.Kit) -> None:
     run = store.load(kit)["runs"].get("export") or {}
     if ((run.get("stages") or {}).get("package") or {}).get("status") != "passed":
         return                                           # machine.done reports the unfinished stage
+    check_integrity()                                    # B2: the delivery is closed only by an intact skill
     _, failed = gates(kit, run)
     if failed:
         codes = sorted({c for f in failed for c in f["codes"]})

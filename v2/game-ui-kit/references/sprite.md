@@ -92,7 +92,7 @@ Every generated component belongs to one sheet. `sheets: {"<name>": {"components
 
 ### Example
 
-A valid draft for one screen with layout `shop__v1` of 400×600 (a popup panel, a close icon, a green button with the label BUY, and a title as text). Layout names come from `targets[].layout` of the action. Do not write `schema`, `run_id`, `targets`, `max_placement` or `reuse`: the script owns them.
+A valid draft for one screen with layout `shop__v1` of 400×600 (a popup panel, a close icon, a coin icon, a progress bar as track, fill and thumb, a green button with the label BUY, and a title as text). Every visible part of the screen is in it: something left out is refused (`PLAN_COVERAGE_LOW`). Layout names come from `targets[].layout` of the action. Do not write `schema`, `run_id`, `targets`, `max_placement` or `reuse`: the script owns them.
 
 ```json
 {
@@ -114,19 +114,54 @@ A valid draft for one screen with layout `shop__v1` of 400×600 (a popup panel, 
       "placements": [{"layout": "shop__v1", "box": [330, 110, 40, 40]}],
       "export_size": [40, 40]
     },
+    "icon_coin": {
+      "role": "icon", "layer": "screen", "family": "icons", "parts": ["icon"],
+      "master": {"kind": "generate", "sheet": "s2"},
+      "stretchable": {"axes": "", "reason": ""},
+      "construction": "smart_object_by_role", "states": ["normal"], "text": "none",
+      "placements": [{"layout": "shop__v1", "box": [40, 130, 48, 48]}],
+      "export_size": [48, 48]
+    },
+    "bar_track": {
+      "role": "bar", "layer": "screen", "family": "bars", "parts": ["track"],
+      "master": {"kind": "generate", "sheet": "s2"},
+      "stretchable": {"axes": "x", "reason": "the bar follows the width of its row"},
+      "nine_slice": {"status": "proposed"},
+      "construction": "shape", "states": ["normal"], "text": "none",
+      "placements": [{"layout": "shop__v1", "box": [110, 140, 200, 28]}],
+      "export_size": [64, 28]
+    },
+    "bar_fill": {
+      "role": "bar", "layer": "screen", "family": "bars", "parts": ["fill"],
+      "master": {"kind": "generate", "sheet": "s2"},
+      "stretchable": {"axes": "x", "reason": "the fill grows with the value"},
+      "nine_slice": {"status": "proposed"},
+      "construction": "shape", "states": ["normal"], "text": "none",
+      "placements": [{"layout": "shop__v1", "box": [110, 140, 120, 28]}],
+      "export_size": [64, 28]
+    },
+    "bar_thumb": {
+      "role": "bar", "layer": "screen", "family": "bars", "parts": ["thumb"],
+      "master": {"kind": "generate", "sheet": "s2"},
+      "stretchable": {"axes": "", "reason": ""},
+      "construction": "shape", "states": ["normal"], "text": "none",
+      "placements": [{"layout": "shop__v1", "box": [214, 134, 40, 40]}],
+      "export_size": [40, 40]
+    },
     "btn_green": {
       "role": "button", "layer": "screen", "family": "buttons", "parts": ["frame", "surface"],
       "master": {"kind": "generate", "sheet": "s1"},
       "stretchable": {"axes": "x", "reason": "the same button is used at several widths"},
       "nine_slice": {"status": "proposed"},
       "construction": "shape", "states": ["normal"], "text": "live",
-      "placements": [{"layout": "shop__v1", "box": [60, 440, 280, 72], "label": "BUY"}],
+      "placements": [{"layout": "shop__v1", "box": [60, 440, 280, 72], "label": "BUY", "label_style": {"color": "#FFFFFF"}}],
       "export_size": [140, 72]
     }
   },
   "texts": [{"layout": "shop__v1", "box": [120, 60, 160, 30], "text": "SHOP"}],
-  "sheets": {"s1": {"components": ["panel_popup", "btn_green", "icon_close"], "image_gen": 1}},
-  "image_gen_total": 1
+  "sheets": {"s1": {"components": ["panel_popup", "btn_green", "icon_close"], "image_gen": 1},
+             "s2": {"components": ["icon_coin", "bar_track", "bar_fill", "bar_thumb"], "image_gen": 1}},
+  "image_gen_total": 2
 }
 ```
 
@@ -166,11 +201,13 @@ If `export next` returns `ask_question` about the image budget, ask the user exa
 | `LAYER_NOT_BASE`, `BASE_WITHOUT_REUSE` | used on several screens but not `base`; `base` with a single use | set the layer correctly, or add `layer_reason` |
 | `STATE_NOT_REQUESTED` | a state nobody asked for and no target shows; a state suffix in an id | remove it; keep only states in `requested_states` or visible in a target |
 | `MASTER_INVALID`, `SHEET_INVALID`, `IMAGE_GEN_TOTAL_MISMATCH` | unknown master kind, reuse of a missing or changed file, a generated component without a sheet, a sheet naming a wrong component, a total that is not the sum | correct `master`, `sheets`, `image_gen_total` |
+| `SHEET_OVER_CAPACITY` | a sheet asks for more elements than its images can hold at their placed size (the image tool does not choose the size) | raise `image_gen` of that sheet or split it, and update `image_gen_total` |
 | `BACKDROP_PARENT_INVALID` | a popup backdrop that is not derived from the approved parent screen | `master: {"kind": "derived", "parent_layout": "<parent layout>"}`, full-canvas box. If the parent screen is not among the targets, tell the user: it has to be sent in the form |
 | `ITEM_CUT_BY_MASK`, `INSTANCE_SIZE_MISMATCH` | an item planned at its cut size; instances of one component with different proportions | plan the full shape with `clip`; re-measure, or split into two components |
 | `STRETCH_ROLE_INVALID`, `NINE_SLICE_WITHOUT_STRETCH`, `NINE_SLICE_STATUS_INVALID` | stretch on a role that never stretches; 9-slice without stretch; a status other than `proposed` | fix `stretchable` / `nine_slice` |
 | `EXPORT_SIZE_NOT_MULTIPLE_OF_4`, `EXPORT_SIZE_OVERSIZED`, `EXPORT_SIZE_NOT_OPTIMAL`, `MAX_PLACEMENT_MISMATCH` | file size not a multiple of 4, larger or smaller than the rule in "Size" | recompute `export_size` from the largest placement (fixed axes) and the compact rule (stretch axes) |
-| `PLAN_REJECTED_BY_USER` | the user asked for changes on the plan review page | apply `user_notes` to the draft, nothing more |
+| `PLAN_REJECTED_BY_USER` | the user asked for changes on the plan review page; `export plan` also refuses, at once, a draft identical to the plan the user refused | apply `user_notes` to the draft, nothing more |
+| `PLAN_COVERAGE_LOW` | a visible part of a screen (an icon, a bar, a line of text, often inside a panel) is in no component and no `texts` entry; `largest_gap` shows where | add the missing component or text entry; a panel box does not cover what is drawn on it |
 
 ### Handing in an image (`export add-image`)
 
@@ -184,6 +221,8 @@ If `export next` returns `ask_question` about the image budget, ask the user exa
 | `BACKGROUND_NOT_FLAT` | the background is not one flat key colour | next attempt: insist on one flat colour up to the border, no gradient, texture or shadow |
 | `SHEET_COUNT_MISMATCH` | the number of separate shapes differs from the request (missing, extra, touching, or one element in pieces) | next attempt: exactly the listed elements, clearly apart, each in one piece |
 | `EMPTY_SHEET` | nothing but background found | next attempt: elements must contrast with the key colour |
+| `KEY_CONFLICT` | the elements themselves are drawn in the key colour, so the background cannot be removed cleanly | next attempt: the script picks another key colour; use exactly the one in the new prompt |
+| `SHEET_ORDER_UNCERTAIN` | the shapes on the image do not match the requested elements in reading order | look at the image and hand it in again with `--names` in the order seen on it |
 | `REUSE_FILE_CHANGED` | a file the plan reuses is no longer the file whose `sha256` the plan names | call `export next`; if the component stops, tell the user which file changed |
 
 ### Sprite checks (`export sprites`; the component goes back to `generate`)
@@ -195,6 +234,8 @@ If `export next` returns `ask_question` about the image budget, ask the user exa
 | `BAKED_TEXT`, `TEXT_EXPORTED_AS_SPRITE` | text found on a sprite that must have none | no letters or numbers |
 | `ALPHA_SPECKS` | detached dust, sparkles or faint glow | nothing detached from the element |
 | `UPSCALED`, `UPSCALED_IN_PLACEMENT`, `OVERSIZED`, `UNTRIMMED_MARGIN` | the element came out too small for its placement, or with other proportions than its crop | larger, same proportions as the reference crop; fewer elements in the image |
+| `ASPECT_MISMATCH` | the element's width:height differs from its placement | exactly the proportions the prompt gives |
+| `KEY_SPILL` | key colour is left on the visible edge of the sprite (a shadow or glow drawn onto the background) | no shadow or glow falling on the background colour |
 | `NINESLICE_NO_UNIFORM_BAND`, `NOT_COMPACT_STRETCH` | no plain stretch band in the middle | a plain middle: no pattern, ornament or gradient along the stretch axis |
 | `TRUNCATED_BY_MASK`, `PARTIAL_NAME` | the element was drawn cut by a screen edge or mask | the complete element |
 | `NEAR_DUPLICATE_NO_MASTER`, `PER_SCREEN_COPY`, `DUPLICATE_RESOURCE` | two sprites are the same thing (`fix` with `write`) | merge them into one component in the draft and hand the plan in again |
@@ -205,6 +246,7 @@ If `export next` returns `ask_question` about the image budget, ask the user exa
 |---|---|---|
 | `REGION_CONTENT_MISSING`, `REGION_CONTENT_ADDED`, `REGION_MISALIGNED`, `REGION_BLOCKED` | the sprite differs clearly from the approved screen at its place (shape, colours, details, or it sits shifted inside its box) | the component goes back to `generate`: match the crop, same proportions, nothing missing, nothing extra |
 | `REGION_SIZE_MISMATCH`, `SPRITE_MISSING` | the screen cannot be assembled as planned (`fix` with `write`) | correct the plan entries named in `problems` and hand the plan in again |
+| `PLAN_BOX_MISALIGNED` | the sprite is right but its box in the plan is off by the same offset everywhere (`shift_px`); no image is spent on it | move the box in the draft by `shift_px` and hand the plan in again |
 | `BACKDROP_PARENT_MISSING`, `BACKDROP_PARENT_MISMATCH`, `BACKDROP_DIM_MISMATCH`, `BACKDROP_BLURRED` | the popup's backdrop is not its parent screen dimmed the standard way | check `parent_layout` in the plan; if the target itself was made differently, report it to the user |
 | `REGION_NEEDS_REVIEW` | a small measured difference | not yours: the user sees these components on the sprite review page |
 
@@ -216,11 +258,15 @@ If `export next` returns `ask_question` about the image budget, ask the user exa
 | `NINESLICE_NOT_APPROVED` | a 9-slice the user has not approved, or refused | follow `export next`: it reopens the review or rebuilds the sprite as fixed |
 | `RETRY_BUDGET_USED` | a component failed every allowed attempt | report each component with its codes; call `then` to continue with the other screens |
 | `IMAGE_BUDGET_DENIED` | the user chose not to allow more images | report; the waiting components are stopped |
+| `IMAGE_BUDGET_EXCEEDED` | every approved image (plan plus the spare images approved on the plan page) is used; an image counts as soon as its request is handed to you | call `export next`: it asks the user ONE question for all the images still missing |
 | `NOTHING_DELIVERABLE` | every screen needs a stopped component | report per screen and ask the user: other images or scope, or `$reset2` |
 | `FORMAT_NOT_IMPLEMENTED` | the form asked for PSD or ZIP | tell the user this trial delivers sprite formats only; they run `$export2` again and choose one of them |
-| `DELIVERY_EXISTS` | an earlier delivery is in the kit | ask the user whether to replace it; only on a yes run `export package --force` |
+| `DELIVERY_EXISTS`, `DELIVERY_KEPT` | an earlier delivery is in the kit; `export next` asks the user whether to replace it (`DELIVERY_KEPT`: the user keeps it) | ask the question of the action; `--force` alone is refused without the user's yes |
+| `STATE_NOT_REQUESTED` (stage `sprites`) | images named like a state nobody asked for are in the kit; the script removes the ones it made itself | report the listed files to the user; never delete them yourself |
+| `SKILL_INTEGRITY_FAILED` | a file of the skill differs from its integrity list | report to the user and stop; nothing is packaged or finished |
 | `PACKAGE_BLOCKED`, `DELIVERY_NOT_VERIFIED`, `SPRITE_QA_FAILED`, `QA_STALE`, `UNLISTED_DELIVERY_FILE` | the delivery does not pass its checks (often a file changed after it was checked) | call `export next`; never copy files into the delivery folder by hand |
-| `BRIEF_*`, `SOURCE_CHANGED`, `APPROVAL_NOT_SIGNED` | the form answers are missing, old or changed | reopen the form (`open` in the action) for the user; never edit the brief |
+| `BRIEF_*`, `BRIEF_NOT_SIGNED`, `SOURCE_CHANGED`, `APPROVAL_NOT_SIGNED` | the form answers are missing, old, from an earlier run, or changed after the form signed them | reopen the form (`open` in the action) for the user; never edit the brief |
+| `REVIEW_NOT_SIGNED`, `APPROVAL_FACTS_MISSING`, `REVIEW_SKIPPED_WITH_SUBJECTS` | a review stage is marked done without the user's signed answer for the files as they are | call `export next`: the review page is opened again |
 | `LEDGER_INVALID`, `KIT_DOWNGRADED`, `INTERNAL_ERROR` | the approval book or the kit is damaged, or the script crashed | report to the user and stop |
 
 A code that is not in these tables: report it with its `message` as it is. Do not guess a repair that touches files the action did not name.

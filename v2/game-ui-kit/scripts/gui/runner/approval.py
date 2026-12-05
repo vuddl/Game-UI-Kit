@@ -30,9 +30,41 @@ def require_signed(kit: paths.Kit, require: list[dict] | None = None, stage: str
     return r
 
 
+def brief_require(kit: paths.Kit, run: dict) -> list[dict]:
+    """The `export_brief` line the brief ON DISK needs (A2): the form of THIS run signed exactly this
+    content. Built from the file, so a brief edited by hand (fidelity_mode, formats, requested
+    states, submitted, run_id) or left by an earlier run finds no matching line."""
+    from ..ask.normalize import export as NE
+
+    brief = kit.read_json_opt(paths.BRIEF_EXPORT)
+    brief = brief if isinstance(brief, dict) else {}
+    binds = NE.brief_binds(brief)
+    binds["run_id"] = run.get("run_id")                   # the brief must be the one of this run
+    if brief.get("run_id") != run.get("run_id"):
+        binds["brief_sha256"] = "brief-of-another-run"    # never matches a line
+    return [{"kind": "export_brief", "subject": str(run.get("run_id")), "binds": binds}]
+
+
+def check_brief(kit: paths.Kit, run: dict) -> RunResult:
+    return check(kit, brief_require(kit, run))
+
+
+def require_brief(kit: paths.Kit, run: dict) -> None:
+    """Called wherever the brief's choices are acted on (prepare, plan, assemble, package)."""
+    r = check_brief(kit, run)
+    if not r.ok:
+        codes = ["BRIEF_NOT_SIGNED"] + [c for c in r.codes if c.startswith("LEDGER_")]
+        raise GuiError("BRIEF_NOT_SIGNED",
+                       "briefs/export.json không khớp bản người dùng đã gửi qua form của lượt này (sổ duyệt). "
+                       "Brief chỉ do form ghi; không dùng tiếp được.", EXIT_GATE, codes=codes, gate=r.gate,
+                       details=r.details,
+                       fix="Gọi `export next`: form export sẽ được mở lại để người dùng gửi.")
+
+
 def for_delivery(kit: paths.Kit, extra: list[dict] | None = None) -> list[RunResult]:
     """Every approval a delivery stands on, re-checked at package time: the brief's
-    sources, then the subjects the run recorded for its review stages (`extra`)."""
+    sources, then the subjects of every review stage (`extra`, rebuilt from kit facts by
+    export/required.py, never read from the state)."""
     out = [check(kit)]
     if extra:
         out.append(check(kit, extra))

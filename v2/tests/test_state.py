@@ -51,6 +51,11 @@ def approvals_ok(monkeypatch):
 
     monkeypatch.setattr(approval, "require_signed",
                         lambda kit, require=None, stage=None: SimpleNamespace(details={"checked": []}))
+    # review 4 (A1): flow.state_consistent also wants a passed review stage to point at records in force
+    # in the ledger; that part is tested in test_review4_trust.py and stubbed here for the same reason
+    from gui.gates import flow_state
+
+    monkeypatch.setattr(flow_state, "_review_unsigned", lambda *a, **kw: None)
 
 
 _SIGNED = [{"kind": "sprite_review", "subject": "stub"}]
