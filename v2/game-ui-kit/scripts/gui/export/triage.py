@@ -41,6 +41,35 @@ STRETCH_CODE = "PLAN_STRETCH_NOT_COMPACT"
 PLAN_FIX_CODES = (BOX_CODE, STRETCH_CODE)
 STOP_CODE = "PLAN_FIX_NOT_CONVERGED"
 SIZE_GATE = "sprite.optimal_size"
+STRETCH_ROLES = ("button", "panel", "frame", "bar", "tab", "background_ui")      # references/sprite.md: only bodies stretch
+
+
+def stretch_option(master_img, comp: dict, master_size: list) -> dict | None:
+    """A body whose sprite has other proportions than its box can often keep the demo's box and
+    stretch along the axis that falls short (real run AS94 05/12: the whole popup, 1.178 against a
+    box of 1.096, was proposed a box 44 px shorter than the demo while it 9-slices along y with a
+    clean round trip). -> {"axes", "boxes"} when normalize.compact builds that axis without error
+    at the plan's sizes, else None. Tried before any box change."""
+    if master_img is None or comp.get("role") not in STRETCH_ROLES:
+        return None
+    mp = G.max_placement(comp)
+    if not mp or not master_size or min(master_size) < 1:
+        return None
+    from ..sprite import normalize as N
+
+    short = "y" if master_size[0] / master_size[1] > mp[0] / mp[1] else "x"
+    have = G.axes_of(comp)
+    for axes in dict.fromkeys(["".join(a for a in "xy" if a in have + short), short]):
+        try:
+            canvas, border, info = N.compact(master_img, axes, mp, mp)
+        except Exception:
+            continue
+        if canvas is None or (info or {}).get("error") or (info or {}).get("skipped_axes"):
+            continue
+        boxes = [{"layout": pl.get("layout"), "box": [int(round(v)) for v in pl["box"]]}
+                 for pl in comp.get("placements") or [] if isinstance(pl, dict) and isinstance(pl.get("box"), list)]
+        return {"axes": axes, "boxes": boxes, "border": border, "sprite": [int(canvas.shape[1]), int(canvas.shape[0])]}
+    return None
 
 
 def ceil4(v: float) -> int:
@@ -276,8 +305,10 @@ def demo_look(kit, plan: dict, cid: str):
     return look
 
 
-def _box_problem(cid: str, comp: dict, master: list, codes: list[str], declined: bool = False, look=None) -> dict:
+def _box_problem(cid: str, comp: dict, master: list, codes: list[str], declined: bool = False, look=None,
+                 master_img=None) -> dict:
     opt = box_options(master, comp, look)
+    st = None if declined else stretch_option(master_img, comp, master)
     fit = fixed_fit(master, opt["placement"])
     w, h = opt["sprite"]
     pw, ph = opt["placement"]
@@ -287,14 +318,21 @@ def _box_problem(cid: str, comp: dict, master: list, codes: list[str], declined:
     why = (f"Người dùng đã chọn \"Không dùng 9-slice\" cho {cid} trên trang duyệt, nên nó được xuất CỐ ĐỊNH từ cùng "
            f"master ở cỡ chỗ đặt lớn nhất ({pw}×{ph} px); khi còn là 9-slice thì tỷ lệ của box không ảnh hưởng. "
            "Nếu người dùng có ghi chú kèm (xem `user_notes`) thì làm theo ghi chú trước. ") if declined else ""
+    first = ""
+    if st:
+        first = (f"(0) ƯU TIÊN — {cid} là thân giãn được: GIỮ NGUYÊN box như demo ("
+                 + "; ".join(f"{b['layout']}: {b['box']}" for b in st["boxes"])
+                 + f") và đặt stretchable.axes = \"{st['axes']}\" (kèm nine_slice: {{\"status\": \"proposed\"}}, reason "
+                 "theo thiết kế). Script đã dựng thử 9-slice trên chính sprite này ở cỡ box: đạt. Chỉ dùng (a)/(b) "
+                 "khi thiết kế không cho phần này co giãn. ")
     return {
         "component": cid, "codes": [BOX_CODE], "gate_codes": list(codes), "cause": "plan",
         **({"because": "nineslice_declined"} if declined else {}),
         "sprite": {"master_size": [w, h], "aspect": opt["sprite_aspect"]},
         "placement": {"size": [pw, ph], "aspect": opt["placement_aspect"]},
-        "suggest": {"fit": opt["fit"], "cover": opt["cover"]},
+        "suggest": {**({"stretch": st} if st else {}), "fit": opt["fit"], "cover": opt["cover"]},
         "measured": {k: fit[k] for k in ("short", "aspect_off", "needed_snap", "needed_tolerance", "policy")},
-        "fix": (why + f"Sprite của {cid} cắt sạch và đủ lớn ({w}×{h} px, tỷ lệ rộng:cao {opt['sprite_aspect']:g}), nhưng box "
+        "fix": (why + first + f"Sprite của {cid} cắt sạch và đủ lớn ({w}×{h} px, tỷ lệ rộng:cao {opt['sprite_aspect']:g}), nhưng box "
                 f"trong plan là {pw}×{ph} px (tỷ lệ {opt['placement_aspect']:g}). Lệch là do tỷ lệ của box, gen lại ảnh "
                 "không sửa được: sửa box trong drafts/plan.json rồi nộp lại bằng `export plan`. "
                 f"(a) Vật nhìn thấy TRỌN trên demo: lấy box theo tỷ lệ sprite, giữ chiều đang chạm chỗ đặt "
@@ -361,7 +399,7 @@ def _stretch_problem(cid: str, comp: dict, axes: str, master: list | None, codes
 
 
 def plan_problem(cid: str, comp: dict, axes: str, codes: list[str], info: dict | None,
-                 measured: dict | None = None, look=None) -> dict | None:
+                 measured: dict | None = None, look=None, master_img=None) -> dict | None:
     """The plan problem behind `codes`, or None when the image is to blame (K8 as before).
 
     `axes`: the stretch axes in force for the component (the plan's, or "" once the user refused
@@ -385,7 +423,8 @@ def plan_problem(cid: str, comp: dict, axes: str, codes: list[str], info: dict |
     pw, ph = G.max_placement(comp)
     if master[0] < pw or master[1] < ph:
         return None
-    return _box_problem(cid, comp, master, codes, declined=bool(G.axes_of(comp)) and not axes, look=look)
+    return _box_problem(cid, comp, master, codes, declined=bool(G.axes_of(comp)) and not axes, look=look,
+                        master_img=master_img)
 
 
 def fix_action_text(problems: list[dict]) -> str:

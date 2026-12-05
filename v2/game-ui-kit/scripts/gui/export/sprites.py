@@ -58,6 +58,18 @@ def _rgb_png(im) -> bytes:
     return buf.getvalue()
 
 
+def _master_rgba(kit: paths.Kit, entry: dict | None):
+    """The master of a component as an RGBA array, or None (triage tries a stretch on it)."""
+    try:
+        import numpy as np
+        from PIL import Image
+
+        with Image.open(kit.path(entry["path"])) as im:
+            return np.asarray(im.convert("RGBA")).copy()
+    except Exception:
+        return None
+
+
 def _build(kit: paths.Kit, cid: str, comp: dict, axes: str, master: dict, master_file=None) -> dict:
     """Normalise one master. -> {"png", "nine", "previews", "info"} or {"codes": [...]}.
     `master_file`: another file than the master of the index (a master cut again from an earlier image)."""
@@ -374,7 +386,7 @@ def run(kit: paths.Kit) -> dict:
     for cid in list(failed):
         problem = T.plan_problem(cid, comps[cid], effective_axes(cid, comps[cid], records), failed[cid],
                                  (seen.get(cid) or {}).get("info"), (seen.get(cid) or {}).get("measured"),
-                                 T.demo_look(kit, plan, cid))
+                                 T.demo_look(kit, plan, cid), master_img=_master_rgba(kit, index.get(cid)))
         if problem:
             plan_fix[cid] = problem
             qa["components"][cid]["plan_fix"] = problem["codes"]

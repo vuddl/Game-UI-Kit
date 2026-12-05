@@ -657,3 +657,39 @@ def test_a_refused_draft_leaves_the_plan_in_force_and_the_stage_order_alone(kit)
     assert exc.value.code == "PLAN_BLOCKED" and exc.value.extra.get("problems") is not None
     stages = store.load(kit)["runs"]["export"]["stages"]
     assert stages["plan"]["status"] == "passed" and stages["plan_review"]["status"] == "passed"
+
+
+FIX4 = TRIAL / "fix4"
+
+
+def test_a_fragment_touching_the_cut_border_is_not_part_of_the_sprite():
+    """Real run 05/12: one pixel of alpha 45 in a corner of the whole popup master widened its box by
+    46 px; every size and aspect measured from it was wrong and the plan fix looped."""
+    from gui.sprite import normalize as N
+
+    m = np.asarray(Image.open(FIX4 / "panel_popup_whole.png").convert("RGBA"))
+    assert m.shape[1::-1] == (1292, 1116) and m[1115, 0, 3] > 32          # the stray pixel is still in the file
+    src = N.trim(N.clean(m))
+    assert src.shape[1::-1] == (1246, 1058)
+    lone = np.zeros((40, 40, 4), np.uint8)                                 # a real small part inside is kept
+    lone[10:30, 10:30] = (200, 50, 50, 255)
+    lone[2:4, 2:4] = (200, 50, 50, 200)                                    # not touching the border: N2 decides
+    assert N.clean(lone)[3, 3, 3] == 200
+
+
+def test_a_body_off_in_proportions_is_proposed_to_stretch_before_its_box_shrinks():
+    """Real run 05/12: the whole popup (1.178) against the demo's box 912x832 (1.096) was proposed a
+    box 44 px shorter. It 9-slices along y with a clean round trip: keep the demo's box, stretch y."""
+    m = np.asarray(Image.open(FIX4 / "panel_popup_whole.png").convert("RGBA"))
+    comp = {"role": "panel", "stretchable": {"axes": "", "reason": ""},
+            "placements": [{"layout": "pause__v1", "box": [84, 1040, 912, 832]}]}
+    p = T.plan_problem("panel_popup", comp, "", ["UPSCALED_IN_PLACEMENT"],
+                       {"mode": "fixed", "master_size": [1246, 1058], "upscale_needed": False}, {}, master_img=m)
+    assert p and p["codes"] == ["PLAN_BOX_ASPECT"]
+    st = p["suggest"]["stretch"]
+    assert st["axes"] == "y" and st["boxes"] == [{"layout": "pause__v1", "box": [84, 1040, 912, 832]}]
+    assert p["fix"].index("(0) ƯU TIÊN") < p["fix"].index("(a)")
+    icon = dict(comp, role="icon")                                         # not a body: no stretch offered
+    q = T.plan_problem("x", icon, "", ["UPSCALED_IN_PLACEMENT"],
+                       {"mode": "fixed", "master_size": [1246, 1058], "upscale_needed": False}, {}, master_img=m)
+    assert "stretch" not in q["suggest"]

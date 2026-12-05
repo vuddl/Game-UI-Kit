@@ -872,8 +872,17 @@ def recover(kit: paths.Kit) -> list[dict]:
                     file.write_bytes(data)
                     master = {"path": f"{paths.MASTERS_DIR}/{cid}.png", **meta}
                 got = SP.probe(kit, cid, comp, SP.effective_axes(cid, comp, records), master, file)
+                img = None
+                try:
+                    import numpy as np
+                    from PIL import Image
+
+                    with Image.open(file if file is not None else kit.path(master["path"])) as im:
+                        img = np.asarray(im.convert("RGBA")).copy()
+                except Exception:
+                    img = None
                 problem = T.plan_problem(cid, comp, SP.effective_axes(cid, comp, records), got["codes"], got["info"],
-                                         got["measured"], T.demo_look(kit, plan, cid)) if got["codes"] else None
+                                         got["measured"], T.demo_look(kit, plan, cid), master_img=img) if got["codes"] else None
                 if got["codes"] and problem is None:
                     looked.setdefault(cid, []).append(att["n"])        # the image is to blame after all
                     continue

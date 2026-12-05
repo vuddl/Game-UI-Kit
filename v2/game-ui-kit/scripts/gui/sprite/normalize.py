@@ -32,8 +32,9 @@ def resize(arr: np.ndarray, size: tuple[int, int]) -> np.ndarray:
 
 
 def clean(arr: np.ndarray) -> np.ndarray:
-    """Clear what is not a pixel of the sprite: fully transparent colour, and faint
-    stray specks by the definition of N2 (sprite.alpha_specks)."""
+    """Clear what is not a pixel of the sprite: fully transparent colour, faint stray specks
+    by the definition of N2 (sprite.alpha_specks), and fragments smaller than N2's area that
+    touch the border of the cut (a piece of a neighbour or of the background, any alpha)."""
     from scipy import ndimage
 
     pol = P.load()
@@ -48,8 +49,18 @@ def clean(arr: np.ndarray) -> np.ndarray:
         areas = ndimage.sum_labels(np.ones_like(alpha), labels, idx)
         peaks = ndimage.maximum(alpha, labels, idx)
         body = int(np.argmax(areas))
+        objs = ndimage.find_objects(labels)
+        h, w = alpha.shape
         for i, (a, m) in enumerate(zip(areas, peaks)):
-            if i != body and a < min_area and m <= max_alpha:
+            if i == body or a >= min_area:
+                continue
+            sl = objs[i]
+            edge = sl[0].start == 0 or sl[1].start == 0 or sl[0].stop == h or sl[1].stop == w
+            # N2: a faint speck. Also, whatever its alpha, a fragment under min_area that touches the
+            # border of the cut: a piece of what lay outside the cut, not of the sprite (real run 05/12:
+            # one pixel of alpha 45 in a corner of the popup master widened its box by 46 px and every
+            # size and aspect measured from it was wrong).
+            if m <= max_alpha or edge:
                 out[labels == i + 1] = 0
     out[out[..., 3] == 0] = 0
     return out
