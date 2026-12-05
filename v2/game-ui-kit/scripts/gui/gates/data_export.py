@@ -223,14 +223,18 @@ def ceil4(v: float) -> int:
     return n + (-n) % 4
 
 
-def _front_ok(front: Any, cid: str, layout: str, box: list[float], comps: dict) -> bool:
+def _front_ok(front: Any, cid: str, layout: str, box: list[float], comps: dict, placement_z: Any = None) -> bool:
     """A placement's `front`: the polygon part of it shows in front of `over` (a sprite mask)."""
     if not isinstance(front, dict) or not isinstance(front.get("over"), str) or front["over"] == cid:
         return False
     over = comps.get(front["over"])
-    if not isinstance(over, dict) or not any(isinstance(q, dict) and q.get("layout") == layout
-                                             for q in over.get("placements") or []):
+    there = [q for q in (over.get("placements") or []) if isinstance(q, dict) and q.get("layout") == layout] \
+        if isinstance(over, dict) else []
+    if not there:
         return False
+    zs = [q.get("z") for q in there if _num(q.get("z"))]
+    if _num(placement_z) and zs and float(placement_z) >= max(float(z) for z in zs):
+        return False                      # `front` lies BELOW `over`: above it nothing would be masked
     poly = front.get("polygon")
     if not isinstance(poly, list) or len(poly) < 3 or not all(
             isinstance(pt, list) and len(pt) == 2 and all(_num(v) for v in pt) for pt in poly):
@@ -550,10 +554,10 @@ def component_plan(spec, params):
                 P.add("PLACEMENT_BOX_INVALID", f"placement dùng state {p.get('state')!r} không có trong states",
                       component=cid, placement=n)
                 continue
-            if "front" in p and not _front_ok(p["front"], cid, layout, box, comps):
+            if "front" in p and not _front_ok(p["front"], cid, layout, box, comps, p.get("z")):
                 P.add("PLACEMENT_FRONT_INVALID",
                       "front phải là {\"over\": <component khác có mặt trên cùng màn>, \"polygon\": [[x, y], ...] "
-                      "(≥ 3 điểm, tọa độ màn, chạm box của placement)}",
+                      "(≥ 3 điểm, tọa độ màn, chạm box của placement)}; z của placement phải nhỏ hơn z của over",
                       component=cid, placement=n, layout=layout)
                 continue
             boxes.append((p, box))

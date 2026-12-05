@@ -38,9 +38,16 @@
 **P1. Ops không cần Photoshop (M)**
 - `psd/ops.py`: đọc layout + plan + manifest + recipe + brief, xuất `ops.json`. Mỗi component đi đúng một đường:
   - `construction: shape` có recipe → shape + effect, 9-slice dùng `nine_mapper`;
-  - icon / art / chữ trang trí / nền → Smart Object nhúng sprite ở **độ phân giải gốc**, chặn nếu bị phóng (SX-119);
+  - icon / art / chữ trang trí / nền → Smart Object nhúng **bản gốc độ phân giải cao** (`components/masters/`, cắt mép thừa và làm sạch như sprite). Bị phóng to thì chỉ ghi lại, không chặn (N5);
   - không có recipe → Smart Object kèm ghi "chưa native" (K9). **Không bao giờ vector trace** (SX-118);
-  - chữ thường → live text, font lấy từ `fonts/`; thiếu font thì chặn với `FONT_NOT_INSTALLED`, không rơi về Arial (SX-121);
+  - chữ thường → live text. Font lấy từ `fonts/` của kit. Kit không có font thì **script tự chọn font gần nhất trong máy, không hỏi bạn** (bạn quyết 06/12):
+    - so từng chữ cái trên demo với font vẽ thử, theo diện tích, viền và tỉ lệ;
+    - một font chung cho cả màn; dòng nào khớp hơn hẳn với font khác mới dùng font riêng;
+    - font bản Trial/Demo bị trừ điểm;
+    - lựa chọn được ghi vào `font_substituted` trong báo cáo; không bao giờ rơi mù về Arial (SX-121).
+
+    Thử trên AS94 Pause: cả màn dùng Barlow Black, riêng HAPTICS dùng Panton Narrow Black. Bản cũ chấm theo diện tích cả từ đã chọn Arial Black, sai dáng chữ.
+  - chữ trang trí có hiệu ứng khó dựng bằng layer effect → vai `lettering` trong plan → Smart Object ảnh;
   - ảnh trong khung → Smart Object clip vào shape (SX-120);
   - mới: `front` → bản sao đặt trên lớp `over` kèm layer mask theo polygon;
   - vùng giữ chỗ quảng cáo → không dựng.

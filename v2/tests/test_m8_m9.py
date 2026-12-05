@@ -728,6 +728,10 @@ def test_a_screen_note_with_a_no_regenerate_note_is_a_plan_fix_and_front_draws_p
     payload, code = run("export", "plan", "--from", write_draft(kit, plan), *k)
     assert code != 0 and "PLACEMENT_FRONT_INVALID" in json.dumps(payload), payload
     x, y, w, h = coin["box"]
+    coin["z"], close["z"] = 2, 1                       # drawn ABOVE `over`: there is nothing to mask
+    coin["front"] = {"over": "icon_close", "polygon": [[x, y], [x + w / 2, y], [x + w / 2, y + h], [x, y + h]]}
+    payload, code = run("export", "plan", "--from", write_draft(kit, plan), *k)
+    assert code != 0 and "PLACEMENT_FRONT_INVALID" in json.dumps(payload), payload
     coin["z"], close["z"] = 0, 1
     coin["front"] = {"over": "icon_close", "polygon": [[x, y], [x + w / 2, y], [x + w / 2, y + h], [x, y + h]]}
     payload, code = run("export", "plan", "--from", write_draft(kit, plan), *k)
