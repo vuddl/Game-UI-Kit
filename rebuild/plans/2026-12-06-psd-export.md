@@ -1,0 +1,87 @@
+# Kế hoạch: test và sửa xuất PSD (v2) — 06/12/2026
+
+## Hiện trạng
+
+- **Bản v1** (`game-ui-kit/`) có dựng PSD trong Photoshop. Các loại layer đã được dạy trong `references/photoshop.md`:
+  - shape layer + layer effect cho UI khung (nút, popup, panel, khung, thanh);
+  - Smart Object nhúng cho icon, art, chữ trang trí, nền cảnh;
+  - live text cho chữ thường;
+  - ảnh clip vào shape cho khung avatar.
+- **Mã dựng của v1** nằm ở các chỗ sau:
+  - `uikit.py` 2542–2997: `psd_ops` và `PSD_JSX` khoảng 375 dòng ExtendScript. Hàm `drawShape`, `drawPath` vẽ shape/vector, `setEffects` gắn effect, `drawSmart` đặt Smart Object, `drawText` tạo chữ, `layer.grouped` để clip.
+  - `photoshop.py`: tìm bản Photoshop và chạy script.
+  - `psd_recipe.py`: recipe shape, `render_recipe`, `to_photoshop`.
+- **Bản v2** đã chuyển 6 cổng `psd.*` và 3 cổng `delivery.*` sang, có test hồi quy (`tests/regression/cases/psd.json`, khoảng 100 ca). **Chưa có bộ dựng**: `psd_build / psd_qa / psd_review` đang bị bỏ qua (`export/flow.py:575`). Form chọn PSD thì dừng ngay từ đầu.
+- **Máy có Photoshop** 2021, 2025, 2026, 2027; psd-tools 1.27 đã có trong venv.
+
+## Lỗi PSD đã ghi nhận ở v1 (phải sửa khi chuyển sang)
+
+| Mã | Lỗi | Nguồn |
+|---|---|---|
+| SX-118 | Không có recipe thì mặc định **vector trace** sprite (ra hàng trăm path dải màu) | `inventory/2-san-xuat.md:199` |
+| SX-121 | Font không có thì **lặng lẽ dùng Arial**; font thiếu chỉ được ghi lại | `:202`, `:287` |
+| SX-117 | Lớp ảnh đục nằm **đè lên shape**: đổi màu fill không thấy gì | `:198`, D139/D141 |
+| SX-119 / SX-079 | Smart Object **bị phóng to** từ crop nhỏ; không kiểm cỡ so với master | `:200`, `:140` |
+| SX-120 | **Ảnh clip vào shape** chưa làm | `:201` |
+| SX-131 | Fidelity đo **cả màn** (0,966) thay vì vùng UI (0,879) | `:217` |
+| SX-126/127/143 | Tin cờ tự khai (`fidelity_verified`, `verified`); `--no-run` vẫn báo đạt; report bị ghi đè cả file | `:207`, `:208`, `:234` |
+| Review cổng 1 | `material_over_shape` báo sai trên file đúng (S2); `effects_baked` trượt 4/10 file AS98 (S4); `truncated_by_mask` đạt khi thiếu `instance_groups` | `reviews/2026-12-04-gates-review-1.md:42,52,58` |
+| Review cổng 2 | Target không gắn với demo đã duyệt (B1); kiểm render cả màn, thiếu composite thì bỏ qua (B3); `window_requires_no_fx` khai hai nơi khác nhau (N7) | `reviews/2026-12-04-gates-review-2.md:16,30,73` |
+
+## Các bước (mỗi bước kết thúc bằng test chạy được)
+
+**P0. Đo nền (S, không sửa gì)**
+- Chạy test hồi quy `psd.*` / `delivery.*` trên các PSD thật ngoài repo (AS98 `guns__v2.psd`, `guns_trial`) để biết ca nào đang bị bỏ qua vì thiếu file.
+- Chạy thử `PSD_JSX` của v1 trên Photoshop 2027 với một màn nhỏ, xác nhận script còn chạy được.
+- Kết quả: danh sách ca đạt / trượt / bỏ qua. Thêm marker pytest `photoshop`: tự bỏ qua khi máy không có Photoshop.
+
+**P1. Ops không cần Photoshop (M)**
+- `psd/ops.py`: đọc layout + plan + manifest + recipe + brief, xuất `ops.json`. Mỗi component đi đúng một đường:
+  - `construction: shape` có recipe → shape + effect, 9-slice dùng `nine_mapper`;
+  - icon / art / chữ trang trí / nền → Smart Object nhúng sprite ở **độ phân giải gốc**, chặn nếu bị phóng (SX-119);
+  - không có recipe → Smart Object kèm ghi "chưa native" (K9). **Không bao giờ vector trace** (SX-118);
+  - chữ thường → live text, font lấy từ `fonts/`; thiếu font thì chặn với `FONT_NOT_INSTALLED`, không rơi về Arial (SX-121);
+  - ảnh trong khung → Smart Object clip vào shape (SX-120);
+  - mới: `front` → bản sao đặt trên lớp `over` kèm layer mask theo polygon;
+  - vùng giữ chỗ quảng cáo → không dựng.
+- Test đơn vị cho từng đường, chạy không cần Photoshop.
+
+**P2. Recipe shape (M)**
+- Chuyển `psd_recipe.py` gần như nguyên vẹn.
+- Thêm lệnh `psd recipe draft | check | add`. `check` dựng xấp xỉ bằng numpy rồi đo M1 so với sprite (rẻ, không cần Photoshop). Chỉ recipe qua `check` mới được `add`.
+- Đo **độ phủ recipe** trên AS94 Pause: bao nhiêu component UI khung dựng được bằng shape mà vẫn đạt.
+
+**P3. Dựng và render trong Photoshop (L, cần Photoshop)**
+- Chuyển `photoshop.py`. Chỉ sửa `PSUserConfig.txt` khi có bản ghi đồng ý cho đúng bản Photoshop đó (S6, Đ5).
+- `jsx/build.jsx` lấy từ `PSD_JSX`, bỏ nhánh vector, đặt tên nhóm theo id component, lưu với Maximize Compatibility.
+- `jsx/render.jsx`: mở chỉ để đọc, xuất PNG, kiểm sha của PSD không đổi.
+- Đọc `tree.json` bằng psd-tools, chạy 5 cổng tĩnh, rồi viết cổng mới `psd.render_matches_layers` (sửa B3: thiếu composite thì chặn, không bỏ qua).
+- Sửa lỗi cổng S2, S4, `truncated_by_mask`, N7 bằng chính file thật của P0.
+
+**P4. Thử sửa, bằng chứng, QA (L, cần Photoshop)**
+- `jsx/trial.jsx` lấy từ `make_trial_kit.jsx` (đã chạy thật trên Photoshop 2027), thêm `gradient_fill`.
+- Sổ `evidence.jsonl` có chữ ký. Cổng mới `delivery.evidence_provenance`: chặn PSD bị sửa sau khi dựng.
+- `psd_report.json` ghi theo từng layout, không ghi đè cả file, không có cờ tự khai (SX-126/127).
+- Fidelity đo **từng component** trên render của Photoshop (SX-131). Ngưỡng M1: chặn khi < 0,80, đưa bạn xem khi < 0,95.
+- Mỗi PSD có ít nhất 1 lần thử đổi fill và 1 lần thử đổi chữ (M6). PSD không có chữ thì miễn và ghi rõ (Đ3).
+
+**P5. Nối vào luồng `$export2` và đóng gói (M)**
+- Thay `_skip_psd` bằng các bước thật.
+- Form: chọn Photoshop, ô đồng ý tắt cảnh báo script, nền `image` / `redraw`.
+- Trang duyệt PSD: cặp demo và render cho các component cần người xem.
+- Đóng gói vào `delivery/PSD/<layout>.psd`; `components.psd` một artboard cho mỗi sprite.
+- Test đầu-cuối có Photoshop trên kit mẫu nhỏ.
+
+**P6. Chạy thật (Codex)**
+- `$export2` cho AS94 Pause với `screen_psd`. Bạn duyệt trang PSD.
+- Mở file trong Photoshop: shape sửa được, effect còn sống, chữ sửa được, Smart Object đủ độ phân giải, mask của khăn đúng.
+
+## Cần bạn quyết trước khi làm
+
+1. **Phạm vi đợt đầu**: chỉ `screen_psd`, hay làm luôn `components_psd` (mỗi sprite một artboard)?
+2. **Bản Photoshop dùng để test**: 2027 (bản duy nhất từng chạy thật), hay test thêm 2025/2026?
+3. **Ngưỡng của cổng PSD** đang tự đặt, chưa chốt: `effects_baked` 0,3 / 0,1, `surface_min_canvas_ratio` 0,005 (`reviews-2:91-94`). Tôi sẽ đưa ví dụ thật có nhãn ở P0/P3 để bạn chốt.
+
+## Vai trò
+
+Như rebuild: Claude dựng và sửa skill; Codex chạy skill ở P6. Lỗi test hay agent gặp trong lúc làm thì tự sửa rồi báo.
