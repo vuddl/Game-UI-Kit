@@ -104,6 +104,18 @@ Script, PSD và ảnh render nằm ở thư mục tạm `p0_out/`. Đọc lại 
 | Pause-screen (người dựng) | đạt | đạt | đạt | đạt | đạt |
 | `pause__production_v1.psd` (v1 xuất cho AS94) | đạt | **trượt** `RASTER_OVER_SHAPE` | **trượt** `EFFECTS_HIDDEN_BY_RASTER`, `EFFECTS_RATIO_LOW` | **trượt** `SO_OPAQUE_RECT_CROP` | đạt |
 
+**`Pause-screen.psd` chỉ là mẫu về cấu trúc layer, không phải mẫu về art** (bạn chỉ ra 06/12; hình trong `rebuild/reviews/2026-12-06-psd-p0/`):
+- Đúng và nên làm theo:
+  - khung, thanh, toggle là shape + effect native;
+  - bề mặt nút là PSB có shape bên trong;
+  - chữ là type layer;
+  - tấm title có **layer mask** khoét chỗ để mép khăn nằm trước. Đây đúng là cách bạn yêu cầu cho khăn.
+- Chưa đúng, không được bắt chước:
+  1. **Bốn món art** (bình xịt, bọt biển, bàn chải, khăn) bị gộp thành **một** Smart Object, lại đặt tên là `Microfiber_cloth`. Đúng ra mỗi món là một Smart Object riêng, như plan đã tách `art_spray`, `art_sponge`, `art_brush`, `art_cloth`.
+  2. **Art bị cắt thẳng theo mép trên của title**, ở y ≈ 1031–1038: đáy bình xịt và bọt biển bị xén. Dưới vết cắt còn dính **một dải màu kem của title** (`pause-screen-art-bi-cat-thang.png`). Tức là art được cắt ra từ demo chứ không dựng lại nguyên vật. Đây là lỗi "vật bị che phải nguyên vẹn" và "cắt không sạch", là lỗi chặn.
+  3. Còn sót layer rác: group `Cleaning props` rỗng và ẩn, `Layer 1` là pixel rỗng clip vào title.
+- **5 cổng tĩnh hiện tại không bắt được lỗi nào trong ba lỗi trên.** Cần thêm cổng `psd.art_not_whole`: chạy các phép đo cắt sạch của sprite (mép cắt thẳng, dải màu của lớp che, vật nguyên vẹn) trên nội dung của từng Smart Object art, và đối chiếu với plan để bắt việc một Smart Object chứa nhiều component. Ca test hồi quy cho file này sẽ thêm `expect: fail` với cổng mới; các ca cũ về cấu trúc vẫn để `pass`.
+
 **Kết luận:**
 - Các cổng phân biệt đúng file người dựng với file v1 cũ.
 - Hai lỗi Arial và clip **lọt qua mọi cổng**. Cần thêm hai cổng: `psd.font_fallback` (type layer dùng font không có trong kit hoặc ArialMT khi kit có font) và `psd.window_not_clipped` (Smart Object nằm trong shape khung mà không clip). Việc này đưa vào P1/P3.
