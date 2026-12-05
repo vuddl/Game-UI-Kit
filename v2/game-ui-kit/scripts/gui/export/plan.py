@@ -46,6 +46,9 @@ FIELDS = {
     "texts": '(cấp ngoài) [{"layout": "<LAYOUT>", "box": [x, y, w, h], "text": "<TEXT>", "color": "#RRGGBB", '
              '"size": <px>, "stroke": <px>, "stroke_color": "#RRGGBB", "font": "<file trong fonts/>", "align": "center"}] '
              '— chữ đứng riêng (tiêu đề, mô tả, số); chỉ layout/box/text là bắt buộc',
+    "placeholders": '(cấp ngoài, tùy chọn) [{"layout": "<LAYOUT>", "box": [x, y, w, h], "kind": "ad", "note": "<mô tả>"}] '
+                    '— vùng GIỮ CHỖ vẽ trên demo mà KHÔNG xuất (S5): ô giữ chỗ quảng cáo (MREC, banner...). Không '
+                    'component, không sprite, không gen; chữ bên trong không khai `texts`. kind chỉ có "ad"',
     "sheets": '{"<tên>": {"components": ["<id>"...], "image_gen": 1}} — mỗi sheet là một lần gen ảnh',
     "image_gen_total": "tổng image_gen của các sheet; đây là số ảnh người dùng sẽ duyệt (Q3)",
 }
@@ -76,7 +79,11 @@ RULES = [
     "Vật bị component khác che một phần (đồ trang trí chồng nhau, vật sau bảng tên): khai box NGUYÊN VẬT (ước lượng "
     "phần bị che, box được chồng lên component khác) và ghi z cho vật bị che lẫn component che nó (z lớn nằm trên).",
     "Không thêm state pressed/disabled khi form không yêu cầu; state khóa/xám có trong demo thì giữ.",
-    "Mọi phần UI nhìn thấy trên demo phải thuộc một component hoặc một mục texts (cổng đo phần bị bỏ sót).",
+    "Mọi phần UI nhìn thấy trên demo phải thuộc một component, một mục texts hoặc một vùng giữ chỗ "
+    "(cổng đo phần bị bỏ sót).",
+    "Ô giữ chỗ quảng cáo vẽ trên demo (ô phẳng ghi \"MREC AD\", \"BANNER\", \"300 x 250 dp\"...) KHÔNG phải component: "
+    "khai nó ở `placeholders` (kind \"ad\", box cả ô), không lập component nền và không khai chữ bên trong. Vùng giữ "
+    "chỗ không được đè component thật; `placeholder_hints` của action (nếu có) là chỗ máy đọc thấy chữ quảng cáo.",
     "Không ghi schema, run_id, targets, max_placement, reuse: script tự điền.",
 ]
 
@@ -127,7 +134,9 @@ def normalize(kit: paths.Kit, run: dict, draft) -> dict:
     return {"schema": SCHEMA, "run_id": run["run_id"], "targets": targets, "components": comps,
             "texts": draft.get("texts") if isinstance(draft.get("texts"), list) else [],
             "sheets": sheets, "image_gen_total": total if isinstance(total, int) and not isinstance(total, bool) else -1,
-            "reuse": reuse}
+            "reuse": reuse,
+            # S5: regions drawn on the demo that are not exported; absent when the draft has none (the gate checks them)
+            **({"placeholders": draft["placeholders"]} if draft.get("placeholders") not in (None, []) else {})}
 
 
 def summary(plan: dict) -> dict:
@@ -141,7 +150,58 @@ def summary(plan: dict) -> dict:
             "stretchable": sum(1 for c in comps.values() if G.axes_of(c)),
             "generate": sum(1 for c in comps.values() if (c.get("master") or {}).get("kind") == "generate"),
             "reuse": len(plan.get("reuse") or []), "sheets": len(plan.get("sheets") or {}),
-            "image_gen_total": plan.get("image_gen_total"), "per_layout": per_layout}
+            "image_gen_total": plan.get("image_gen_total"), "per_layout": per_layout,
+            "placeholders": len(placeholders(plan))}
+
+
+def placeholders(plan: dict, layout: str | None = None) -> list[dict]:
+    """S5: the regions the plan declares as drawn on the demo and NOT exported (an ad slot), of one
+    layout or of all: [{"layout", "box", "kind", "note"}]. Read from a plan the gate has passed."""
+    return [{"layout": ph["layout"], "box": [float(v) for v in ph["box"]], "kind": ph.get("kind"),
+             "note": str(ph.get("note") or "")}
+            for ph in plan.get("placeholders") or []
+            if isinstance(ph, dict) and isinstance(ph.get("box"), list) and len(ph["box"]) == 4
+            and (layout is None or ph.get("layout") == layout)]
+
+
+KIND_LABEL = {"ad": "vùng giữ chỗ quảng cáo"}
+
+
+def placeholder_hints(kit: paths.Kit, plan: dict | None = None) -> list[dict]:
+    """S5, a hint for the model and the user: where OCR reads the caption of an ad slot on a target
+    and the plan (when given) declares no placeholder there. Never decides anything."""
+    from ..gates import _plan_coverage as PC
+    from ..policy import policy as P
+
+    patterns = P.load().runner("plan.placeholder_hint_patterns")
+    sources = kit.read_json(paths.EXPORT_SOURCES, "gui.export.sources/2")
+    out = []
+    for name, row in sources["layouts"].items():
+        declared = PC.placeholder_boxes(plan, name) if plan else []
+        try:
+            found = PC.ad_hints(kit.path(row["image"]["path"]), patterns, declared)
+        except Exception:                                   # a hint must never stop the run (OCR missing, odd image)
+            continue
+        for h in found:
+            inside = sorted(cid for cid, c in ((plan or {}).get("components") or {}).items()
+                            if isinstance(c, dict) and c.get("role") not in ("backdrop", "background_scene")
+                            for p in c.get("placements") or []
+                            if isinstance(p, dict) and p.get("layout") == name and _same_plate(p.get("box"), h["box"]))
+            out.append({"layout": name, "words": h["words"], "text_box": h["text_box"], "box": h["box"], "kind": "ad",
+                        **({"components": inside} if inside else {}),
+                        "hint": "Máy đọc thấy chữ của một ô giữ chỗ quảng cáo (" + ", ".join(f'"{w}"' for w in h["words"])
+                                + f") trên màn {name}. Nếu đúng là ô giữ chỗ quảng cáo vẽ trên demo thì khai ở "
+                                "`placeholders` (kind \"ad\", box cả ô"
+                                + (f", gợi ý {h['box']}" if h["box"] else "") + "), không lập component và không khai "
+                                "chữ bên trong" + (f"; bỏ khỏi plan: {', '.join(inside)}" if inside else "") + "."})
+    return out
+
+
+def _same_plate(box, plate) -> bool:
+    """A component planned for the plate of the ad slot itself (not the popup the slot sits in)."""
+    if not plate or not (isinstance(box, list) and len(box) == 4 and all(isinstance(v, (int, float)) for v in box)):
+        return False
+    return G._iou([float(v) for v in box], [float(v) for v in plate]) > 0.5
 
 
 def rejected_by_user(kit: paths.Kit, run: dict, plan_sha: str) -> list[str] | None:
@@ -194,13 +254,31 @@ def submit(kit: paths.Kit, source: str) -> dict:
                        codes=r.codes, problems=problems, gate=r.gate, policy_sha256=r.policy_sha256,
                        fix=f"Sửa {source} theo từng mục trong problems rồi nộp lại bằng `export plan --from {source}`.")
 
+    changed = kit.sha(paths.PLAN) != io.sha256_bytes(io.json_bytes(doc))
+
     def mutate(tx: store.Tx) -> None:
         tx.write_json(paths.PLAN, doc)
+        q = tx.question
+        # A plan page still waiting shows the plan that was just replaced (real run 05/12: the page of
+        # the box-fix plan was open when the user's note asked for another plan). An answer given there
+        # is bound to the old plan and would count for nothing: the page is closed as superseded, no
+        # answer is written, and `export next` opens the page of the plan in force.
+        if changed and q and q.get("status") == "waiting" and q.get("channel") == "form" and q.get("form") == "review" \
+                and (q.get("blocks") or {}).get("stage") == "plan_review":
+            q.update(status="superseded", closed=io.now(),
+                     evidence={"channel": "script", "reason": "kế hoạch đã được nộp lại; trang này hiện kế hoạch cũ"})
+            tx.data["superseded_page"] = q.get("id")
 
-    store.update(kit, mutate, "export.plan", "export")
+    tx_done = store.update(kit, mutate, "export.plan", "export")
     sources = kit.read_json(paths.EXPORT_SOURCES)
     images = [row["image"]["path"] for row in sources["layouts"].values()]
     machine.set_stage(kit, "export", "plan", "passed", inputs=[paths.BRIEF_EXPORT, paths.EXPORT_SOURCES] + images,
                       outputs=[paths.PLAN], extra={"gate": r.summary()},
                       step_text="kế hoạch component đạt; chờ người dùng duyệt")
-    return {"plan": paths.PLAN, "sha256": kit.sha(paths.PLAN), "summary": summary(doc), "gate": r.summary()}
+    out = {"plan": paths.PLAN, "sha256": kit.sha(paths.PLAN), "summary": summary(doc), "gate": r.summary()}
+    if tx_done.data.get("superseded_page"):
+        out["superseded_page"] = tx_done.data["superseded_page"]
+    hints = placeholder_hints(kit, doc)
+    if hints:                                               # S5: said once more before the user reads the plan page
+        out["placeholder_hints"] = hints
+    return out

@@ -86,6 +86,16 @@ Decorative objects often overlap (a pile of tools behind a title plaque, a chara
 - Say what is in front with `"z"` on the placements: a larger `z` is drawn later (on top). A placement with `z` is drawn above every placement without one, so give `z` to the covered objects AND to the component that covers them (for example tools `0`, `1`, the plaque `2`, the cloth lying over the plaque `3`). Without `z` the script orders by role (backgrounds, panels, frames, bars, buttons, items, icons and art, lettering).
 - The re-assembled screen is compared with the demo as a whole picture, so a correctly ordered covered part is not counted against the object.
 
+<a id="vung-giu-cho"></a>
+### Placeholders: drawn on the mockup, not exported (S5)
+
+A mockup often shows where an ad will sit: a flat plate with a caption such as "MREC AD", "BANNER" or an ad size. The game does not ship that plate, so it is not a sprite. Declare it in the top-level `placeholders` of the draft (next to `texts`), one entry per slot: `"placeholders": [{"layout": "pause__v1", "box": [90, 40, 900, 750], "kind": "ad", "note": "MREC 300 x 250 dp"}]`.
+
+- `box` is the whole slot on the target; `kind` comes from a closed list (`fields` of the action; today only `"ad"`); `note` is free text for the user.
+- Plan NO component for the plate and NO `texts` entry for its caption. Nothing is generated, cut or delivered for it; the re-assembled screen leaves the place empty and is not compared with the demo there.
+- A placeholder is not a way to skip real UI. It may not cover or contain a component or a planned text (`PLACEHOLDER_OVERLAPS_COMPONENT`); a panel that holds the slot is fine. The user sees every placeholder on the plan page, marked as not exported, and approves the plan with it.
+- `placeholder_hints` of the action (when present) lists places where the script read an ad caption on a target, with a proposed box. It is a hint: look at the image and decide. Anything that is not an ad slot stays a normal component.
+
 ### Construction
 
 `construction: "shape"` for bodies that could be rebuilt from shapes (`button`, `panel`, `frame`, `bar`, `tab`, `background_ui`, `backdrop`); `"smart_object_by_role"` for `icon`, `item`, `art`, `lettering`, `background_scene`. It matters for PSD later; the gate checks it now.
@@ -197,7 +207,7 @@ If `export next` returns `ask_question` about the image budget, ask the user exa
 
 Some blocks cannot be repaired by a new image: the generated element is clean, complete and large enough, but the plan describes it wrongly. The script recognises these, keeps the image, spends no attempt and no image of the budget, and returns `fix` with `write` (the plan draft), `problems` and `then` (`export plan --from ...`). Each entry of `problems` names one component:
 
-- `PLAN_BOX_ASPECT`: the box has other proportions than the sprite. `suggest.fit` is the box with the sprite's proportions inside the old box (same centre; use it when the whole object is visible on the demo, the box was just measured loosely). `suggest.cover` is the size of the whole object when your box was only its visible part (another component covers the rest): use that size, place the box so the visible part matches the demo, and set `z` as described in "Objects that cover each other". Copy `export_size` from the option you take. Look at the demo to choose; do not pick by habit.
+- `PLAN_BOX_ASPECT`: the box has other proportions than the sprite. With `because: "nineslice_declined"` the component was planned as a 9-slice and the user answered "Không dùng 9-slice": it is now built as one fixed sprite from the same image, and only then do the proportions of its box count; read `user_notes` first, the user may have said why. `suggest.fit` is the box with the sprite's proportions inside the old box (same centre; use it when the whole object is visible on the demo, the box was just measured loosely). `suggest.cover` is the size of the whole object when your box was only its visible part (another component covers the rest): use that size, place the box so the visible part matches the demo, and set `z` as described in "Objects that cover each other". Copy `export_size` from the option you take. Look at the demo to choose; do not pick by habit.
 - `PLAN_STRETCH_NOT_COMPACT`: the shape cannot be made compact along a stretch axis you planned (a notch, an ear, two plain zones). `suggest.axes` is the stretch to use instead: `""` means a fixed sprite (remove `nine_slice`, `export_size` from the largest placement, and take the box in `suggest.fit` when one is given); a single axis means that axis still stretches. When `suggest.axes` is null the placements really need the stretch: split the component by size or by part.
 
 Change only the components named, keep every other entry and every component id as it is (a renamed component is a new one and would need a new image; when two components must merge, keep one of the two ids). Hand the draft in with `then`. The user approves the changed plan again; the page says how many images exist and that none is added. Then the script cuts the sprites again from the images it already has.
@@ -227,7 +237,9 @@ Only when you compare the sprite with the demo and the IMAGE drew the wrong thin
 | `STRETCH_ROLE_INVALID`, `NINE_SLICE_WITHOUT_STRETCH`, `NINE_SLICE_STATUS_INVALID` | stretch on a role that never stretches; 9-slice without stretch; a status other than `proposed` | fix `stretchable` / `nine_slice` |
 | `EXPORT_SIZE_NOT_MULTIPLE_OF_4`, `EXPORT_SIZE_OVERSIZED`, `EXPORT_SIZE_NOT_OPTIMAL`, `MAX_PLACEMENT_MISMATCH` | file size not a multiple of 4, larger or smaller than the rule in "Size" | recompute `export_size` from the largest placement (fixed axes) and the compact rule (stretch axes) |
 | `PLAN_REJECTED_BY_USER` | the user asked for changes on the plan review page; `export plan` also refuses, at once, a draft identical to the plan the user refused | apply `user_notes` to the draft, nothing more |
-| `PLAN_COVERAGE_LOW` | a visible part of a screen (an icon, a bar, a line of text, often inside a panel) is in no component and no `texts` entry; `largest_gap` shows where | add the missing component or text entry; a panel box does not cover what is drawn on it |
+| `PLAN_COVERAGE_LOW` | a visible part of a screen (an icon, a bar, a line of text, often inside a panel) is in no component and no `texts` entry; `largest_gap` shows where | add the missing component or text entry; a panel box does not cover what is drawn on it; an ad slot drawn on the mockup goes in `placeholders` |
+| `PLACEHOLDER_INVALID` | an entry of `placeholders` without a known layout, with a box that is not `[x, y, w, h]` inside the canvas, or with a `kind` outside the list | correct the entry; only an ad slot is a placeholder, anything else is a component |
+| `PLACEHOLDER_OVERLAPS_COMPONENT` | a placeholder covers or contains a component, a label, a `texts` entry or another placeholder (`overlaps` names them) | remove the components and texts that belong to the ad slot itself (they are not exported), or shrink the placeholder so it leaves real UI alone |
 
 ### Handing in an image (`export add-image`)
 
@@ -279,6 +291,7 @@ Only when you compare the sprite with the demo and the IMAGE drew the wrong thin
 |---|---|---|
 | `SPRITES_REJECTED_BY_USER`, `REJECTED_BY_USER` | the user refused sprites on the review page | from `user_notes` decide which components the user means, then `export redo --component <id> --note "<the user's words>"`; ask when it is unclear |
 | `NINESLICE_NOT_APPROVED` | a 9-slice the user has not approved, or refused | follow `export next`: it reopens the review or rebuilds the sprite as fixed |
+| `user_notes` on any action | the user typed a note when refusing on a review page (9-slice, sprites); it stays on every action while it applies | do what the note says before the action's own proposal; a note that changes the plan is applied in the draft (`plan_write`) and handed in with `plan_then` |
 | `RETRY_BUDGET_USED` | a component failed every allowed attempt | report each component with its codes; call `then` to continue with the other screens |
 | `IMAGE_BUDGET_DENIED` | the user chose not to allow more images | report; the waiting components are stopped |
 | `IMAGE_BUDGET_EXCEEDED` | every approved image (plan plus the spare images approved on the plan page, plus images the user allowed by a question or by a delegation still in force) is used; an image counts as soon as its request is handed to you | call `export next`: it asks the user ONE question for all the images still missing, unless the user's delegation covers them |

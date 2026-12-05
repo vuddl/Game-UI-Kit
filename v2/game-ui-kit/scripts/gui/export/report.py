@@ -15,6 +15,7 @@ _KIND = {"export_source": "ảnh nguồn (demo đã duyệt)", "export_brief": "
          "demo": "demo", "production_plan": "kế hoạch sản xuất",
          "nineslice": "9-slice", "sprite_review": "sprite và bản ghép", "psd_review": "PSD",
          "photoshop_script_consent": "đồng ý script Photoshop", "delegation": "quyền tự quyết có thời hạn"}
+_PLACEHOLDER = {"ad": "vùng giữ chỗ quảng cáo"}
 _FORMAT = {"sprites_png": "Chỉ sprite PNG", "ui_kit": "Bộ UI kit (sprite + ảnh ghép từng màn)"}
 
 
@@ -64,6 +65,11 @@ def text(kit: paths.Kit) -> str:
         lines += ["", "## Component bạn chọn không dùng 9-slice (giao nguyên cỡ)", ""]
         lines += [f"- {d['element']}: \"{d['note']}\" ({d['at']})" if d.get("note") else f"- {d['element']} ({d['at']})"
                   for d in rep["nine_slice_declined"]]
+    if rep.get("placeholders"):
+        lines += ["", "## Vùng giữ chỗ trên demo KHÔNG xuất (theo kế hoạch bạn đã duyệt)", ""]
+        lines += [f"- Màn {p.get('screen')} ({p['layout']}): {_PLACEHOLDER.get(p.get('kind'), p.get('kind'))}, box "
+                  f"{[int(round(v)) for v in p['box']]}" + (f" — {p['note']}" if p.get("note") else "")
+                  + ". Không có sprite; trên ảnh ghép chỗ này để trống." for p in rep["placeholders"]]
     ig = rep.get("image_gen") or {}
     lines += ["", "## Ảnh đã gen", "",
               f"- Đã dùng {ig.get('used', 0)} ảnh; bạn duyệt {ig.get('approved_max', 0)} ảnh ở kế hoạch"

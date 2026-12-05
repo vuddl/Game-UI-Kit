@@ -210,6 +210,9 @@ def package(kit: paths.Kit, force: bool = False) -> dict:
               "user_answers": list(run.get("answers") or []),
               "delegations": _delegations(kit, run),
               "nine_slice_declined": _declined(kit, run),
+              # S5: regions of the demo the approved plan declares as NOT exported (an ad slot), delivered screens only
+              "placeholders": [{**ph, "screen": plan["targets"][ph["layout"]]["screen"]}
+                               for ph in _placeholders(plan) if ph["layout"] in assemble["layouts"]],
               "image_gen_used": b["used"], "limits": limits, "external": {"copies": [], "pending": []}}
     layout_of = {f"{ROOT}/UI/{row['screen']}/demo/{name}.png": name for name, row in assemble["layouts"].items()}
     outcome: dict = {}
@@ -266,6 +269,12 @@ def _delegations(kit: paths.Kit, run: dict) -> list[dict]:
              "granted_at": d["granted_at"], "expires_at": d["expires_at"], "quote": d["evidence"]["quote"],
              "uses": [u for u in used if u["delegation"] == d["id"]]}
             for d in DG.granted_lines(kit, str(run["run_id"])).values()]
+
+
+def _placeholders(plan: dict) -> list[dict]:
+    from . import plan as PL
+
+    return PL.placeholders(plan)
 
 
 def _declined(kit: paths.Kit, run: dict) -> list[dict]:

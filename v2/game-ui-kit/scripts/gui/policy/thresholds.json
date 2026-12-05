@@ -3141,9 +3141,70 @@
    "status": "unconfirmed",
    "decision": "M7",
    "note": "thử AS94 05/12: màn parent của popup (layout mà backdrop trỏ parent_layout) chỉ lập một background_scene phủ trọn canvas thì cảnh đó tự phủ chi tiết của nó (PLAN_COVERAGE_LOW không áp), với điều kiện OCR không đọc được chữ nào trên ảnh; parent có chữ (màn có UI) vẫn đo như thường"
+  },
+  {
+   "id": "S5.data.component_plan.placeholder_kinds",
+   "gate": "data.component_plan",
+   "param": "placeholder_kinds",
+   "value": [
+    "ad"
+   ],
+   "rule": "subset",
+   "status": "decided",
+   "decision": "S5",
+   "note": "S5 (lượt chạy thật AS94 05/12): vùng giữ chỗ vẽ trên demo mà KHÔNG xuất thành sprite, khai ở `placeholders` của plan. Danh sách đóng các loại; hiện chỉ có \"ad\" (ô giữ chỗ quảng cáo: MREC, banner...). Loại khác -> PLACEHOLDER_INVALID"
+  },
+  {
+   "id": "U.data.component_plan.placeholder_overlap_max_ratio",
+   "gate": "data.component_plan",
+   "param": "placeholder_overlap_max_ratio",
+   "value": 0.05,
+   "rule": "max",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "S5: vùng giữ chỗ không được dùng để né component thật. Phần giao giữa vùng giữ chỗ và box của một component (hoặc một mục texts) lớn hơn tỷ lệ này của hình nhỏ hơn trong hai hình -> PLACEHOLDER_OVERLAPS_COMPONENT. Không tính nền phủ trọn canvas (backdrop, background_scene) và khung chứa (panel, frame, background_ui, tab) bao trọn vùng giữ chỗ"
+  },
+  {
+   "id": "U.sprite.composite_parts.shape_char_min_conf",
+   "gate": "sprite.composite_parts",
+   "param": "shape_char_min_conf",
+   "value": 0.9,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "lượt chạy thật AS94 05/12: bong bóng trong chai xịt bị OCR đọc thành \"00011\" (tin cậy 0,53-0,67). Chuỗi chỉ gồm ký tự hình tròn/nét sổ (0 O o 1 I l |) chỉ tính là chữ khi độ tin cậy >= số này; chữ số thật (\"100\", \"10\") OCR đọc với độ tin cậy cao hơn"
+  },
+  {
+   "id": "U.sprite.baked_text.shape_char_min_conf",
+   "gate": "sprite.baked_text",
+   "param": "shape_char_min_conf",
+   "value": 0.9,
+   "rule": "detect_down",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "như sprite.composite_parts.shape_char_min_conf (hai cổng dùng chung một lần đọc OCR)"
   }
  ],
  "runner": {
+  "plan.placeholder_area_warn_ratio": {
+   "value": 0.4,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "S5: tổng diện tích các vùng giữ chỗ của một màn lớn hơn tỷ lệ này của canvas thì trang duyệt kế hoạch hiện cảnh báo (không chặn; người dùng quyết). MREC 900x750 trên màn 1080x1920 của AS94 Pause là 0,33"
+  },
+  "plan.placeholder_hint_patterns": {
+   "value": [
+    "MREC",
+    "BANNER",
+    "ADVERT",
+    "QUANGCAO",
+    "(^|[^A-Z])ADS?($|[^A-Z])",
+    "[0-9]{2,4} ?[Xx×] ?[0-9]{2,4} ?(DP|PX)?$"
+   ],
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "S5: OCR đọc trên demo một dòng chữ khớp một trong các mẫu này (chữ hoa, bỏ dấu) thì action `author`/`fix` của plan và trang duyệt kế hoạch GỢI Ý khai vùng đó là vùng giữ chỗ quảng cáo. Chỉ là gợi ý: script không tự khai, không chặn"
+  },
   "ask.wait_progress_s": {
    "value": 30,
    "status": "unconfirmed",

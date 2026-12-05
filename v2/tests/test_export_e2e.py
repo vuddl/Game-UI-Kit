@@ -114,6 +114,9 @@ def test_sprites_png_from_form_to_done(kit, tmp_path):
     assert spec["items"][0]["reject_label"] == "Không dùng 9-slice"
     action, code = next_(kit)                                                 # the refused one becomes a fixed sprite
     assert (code, action["action"], action["stage"]) == (0, "run", "sprites")
+    # what the user typed next to "Không dùng 9-slice" goes with the action, word for word (real run 05/12)
+    assert action["user_notes"] == ['bar_fill (trang duyệt 9-slice, người dùng chọn "Không dùng 9-slice"): thanh này không co giãn']
+    assert action["user_notes_from"][0]["component"] == "bar_fill" and action["message"].startswith("NGƯỜI DÙNG ĐÃ GHI CHÚ")
     assert run("export", "sprites", *k)[1] == 0
     manifest = kit.read_json(paths.MANIFEST)["elements"]
     assert "nine_slice" not in manifest["bars/bar_fill"] and manifest["bars/bar_fill"]["width"] == 120

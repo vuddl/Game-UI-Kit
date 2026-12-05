@@ -640,6 +640,7 @@ def _ocr_kwargs(params: dict, role: str | None) -> dict:
         "single_char_min_conf": float(params.get("single_char_min_conf", 0.85)),
         "single_char_classes": str(params.get("single_char_classes", "digit")),
         "repeat_char_min_conf": float(params.get("repeat_char_min_conf", 0.95)),
+        "shape_char_min_conf": float(params.get("shape_char_min_conf", 0.9)),
         "confirm_min_conf": float(params.get("confirm_min_ocr_confidence", 0.5)),
         "require_all_backgrounds": True,
         "allow_single_char": role not in skip,
@@ -657,7 +658,9 @@ def baked_text(spec, params):
     on one background, confirmed on the other by >= 2 letters/digits with
     confidence >= `confirm_min_ocr_confidence` (0.5); a run of one repeated
     character ('111', '77') only with confidence >= `repeat_char_min_conf`
-    (0.95); or one digit with confidence >= `single_char_min_conf` (0.85).
+    (0.95); a string of circle/bar glyphs only (0 O o 1 I l: bubbles and
+    stripes read as '00011') only with confidence >= `shape_char_min_conf`
+    (0.9); or one digit with confidence >= `single_char_min_conf` (0.85).
     Roles in `single_char_skip_roles` (background, decor, pattern) take no
     single-character hits. Not user-approved ("chưa được người dùng chốt"):
     the both-backgrounds rule for multi-character hits, 0.5, 0.95, and the

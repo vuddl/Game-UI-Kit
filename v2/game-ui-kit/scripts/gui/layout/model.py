@@ -11,7 +11,12 @@ there is no free `stretch` mode. Items keep the field names the gates read
      "target": {"path", "sha256"}, "background": {"kind": "flat" | "backdrop", ...},
      "items": [{"name": "btn_buy#1", "component": "btn_buy", "element": "buttons/btn_buy",
                 "x": 120, "y": 1540, "w": 420, "h": 132, "mode": "nine", "role": "button", "z": 6}],
-     "texts": [{"name": "btn_buy#1.label", "text": "BUY", "box": [...], "style": {...}, "of": "btn_buy#1"}]}
+     "texts": [{"name": "btn_buy#1.label", "text": "BUY", "box": [...], "style": {...}, "of": "btn_buy#1"}],
+     "placeholders": [{"name": "placeholder_1", "kind": "ad", "box": [...], "note": "..."}]}
+
+`placeholders` (S5, only when the plan has some): regions drawn on the approved image that are NOT
+exported (an ad slot). Nothing is drawn there (the ground or the panel under it shows) and the
+fidelity gate leaves these boxes out of every region it measures.
 """
 
 from __future__ import annotations
@@ -73,10 +78,15 @@ def build(plan: dict, layout: str, manifest: dict, background: dict, run_id: str
         if isinstance(t.get("text"), str) and isinstance(t.get("box"), list) and len(t["box"]) == 4:
             texts.append({"name": f"text_{n + 1}", "text": t["text"], "box": [float(v) for v in t["box"]],
                           "style": _style(t), "of": None})
+    held = [{"name": f"placeholder_{n + 1}", "kind": ph.get("kind"), "box": [float(v) for v in ph["box"]],
+             "note": str(ph.get("note") or "")}
+            for n, ph in enumerate(ph for ph in plan.get("placeholders") or []
+                                   if isinstance(ph, dict) and ph.get("layout") == layout
+                                   and isinstance(ph.get("box"), list) and len(ph["box"]) == 4)]
     return {"schema": SCHEMA, "layout": layout, "screen": target["screen"], "size": list(target["size"]),
             "run_id": run_id, "target": {"path": target["image"], "sha256": target["sha256"]},
             "fidelity_mode": target.get("fidelity_mode", "standard"), "background": background,
-            "items": items, "texts": texts}
+            "items": items, "texts": texts, **({"placeholders": held} if held else {})}
 
 
 def backdrop_of(plan: dict, layout: str) -> tuple[str, dict] | None:

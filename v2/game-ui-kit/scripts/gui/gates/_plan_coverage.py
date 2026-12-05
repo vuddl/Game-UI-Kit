@@ -21,6 +21,9 @@ What counts as UI, measured on the approved target:
   boxes. Its "UI" pixels are the scene's own detail, which the scene sprite carries, so the scene
   claims them (scene_only_parent). The caller first reads the target with OCR: a parent that shows
   text has UI on it and is measured as usual (policy, unconfirmed).
+- a placeholder of the plan (`placeholders`: a region drawn on the demo that is NOT exported, S5: an ad
+  slot) claims its whole box: what is drawn inside it (the white plate, "MREC AD", "300 x 250 dp")
+  needs no component and no `texts` entry.
 coverage = claimed UI pixels / UI pixels. Measured, not perfect: one small icon left out rarely moves the
 number enough, and on a container with an even texture what sits inside it cannot be told apart from the
 texture; a missing title, bar, group of icons or a whole element is caught (policy, unconfirmed).
@@ -67,7 +70,109 @@ def _boxes(plan: dict, layout: str) -> tuple[list[list[float]], list[list[float]
     for t in plan.get("texts") or []:
         if isinstance(t, dict) and t.get("layout") == layout and isinstance(t.get("box"), list) and len(t["box"]) == 4:
             full.append([float(v) for v in t["box"]])
+    full += placeholder_boxes(plan, layout)                 # S5: declared, shown to the user, not exported
     return full, rings
+
+
+def placeholder_boxes(plan: dict, layout: str) -> list[list[float]]:
+    """The boxes of the plan's placeholders on one layout (well-formed ones only)."""
+    out = []
+    for ph in plan.get("placeholders") or []:
+        b = ph.get("box") if isinstance(ph, dict) and ph.get("layout") == layout else None
+        if isinstance(b, list) and len(b) == 4 and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in b):
+            out.append([float(v) for v in b])
+    return out
+
+
+def _plain(text: str) -> str:
+    """Upper case without accents (QUẢNG CÁO -> QUANG CAO), for the hint patterns."""
+    import unicodedata
+
+    flat = unicodedata.normalize("NFD", str(text).replace("đ", "d").replace("Đ", "D"))
+    return "".join(c for c in flat if not unicodedata.combining(c)).upper().strip()
+
+
+def ad_hints(image_path: Path, patterns: list[str], declared: list[list[float]] | None = None) -> list[dict]:
+    """S5, a HINT only: places of the target where OCR reads a line that looks like the caption of an ad
+    slot ("MREC AD", "BANNER", "300 x 250 dp"; `patterns`: regular expressions matched on the line in
+    upper case without accents, and on the same line without spaces). Lines close to each other are
+    one hint. -> [{"words": [...], "text_box": [x, y, w, h], "box": [x, y, w, h] | None}], `box` being
+    the flat plate around the text (the region within `FLAT_DELTA` levels of the colour around the
+    text, when it is a filled rectangle smaller than the canvas). A hint whose text lies inside a box
+    of `declared` (the placeholders the plan already has) is left out. Nothing is decided here: the
+    model looks at the image, the user reads the plan page."""
+    import re
+
+    import numpy as np
+    from PIL import Image
+
+    from ._sprite_util import ocr_text
+
+    rx = [re.compile(p) for p in patterns]
+    with Image.open(image_path) as im:
+        rgb = np.asarray(im.convert("RGB")).copy()
+    H, W = rgb.shape[:2]
+    rgba = np.dstack([rgb, np.full((H, W), 255, np.uint8)])
+    lines = []
+    for h in ocr_text(rgba, backgrounds=((0, 0, 0),)):
+        text = _plain(h["text"])
+        if any(r.search(text) or r.search(text.replace(" ", "")) for r in rx):
+            lines.append((h["text"], [int(v) for v in h["box"]]))
+    groups: list[dict] = []
+    for text, (x0, y0, x1, y1) in sorted(lines, key=lambda r: (r[1][1], r[1][0])):
+        for g in groups:                                    # the next line of the same caption
+            gx0, gy0, gx1, gy1 = g["xyxy"]
+            if x0 <= gx1 and x1 >= gx0 and y0 - gy1 <= 2 * max(y1 - y0, 8):
+                g["words"].append(text)
+                g["xyxy"] = [min(gx0, x0), min(gy0, y0), max(gx1, x1), max(gy1, y1)]
+                break
+        else:
+            groups.append({"words": [text], "xyxy": [x0, y0, x1, y1]})
+    out = []
+    for g in groups:
+        x0, y0, x1, y1 = g["xyxy"]
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        if any(b[0] <= cx <= b[0] + b[2] and b[1] <= cy <= b[1] + b[3] for b in declared or []):
+            continue
+        out.append({"words": g["words"], "text_box": [x0, y0, x1 - x0 + 1, y1 - y0 + 1],
+                    "box": _flat_plate(rgb, (x0, y0, x1, y1))})
+    return out
+
+
+FLAT_DELTA = 12             # a pixel belongs to the plate when no channel is further than this from its colour
+FLAT_FILL = 0.85            # the plate fills at least this share of its bounding box (a rectangle, not a scene)
+FLAT_MAX_CANVAS = 0.9       # ... and is smaller than this share of the canvas (else it is the screen itself)
+
+
+def _flat_plate(rgb, xyxy) -> list[int] | None:
+    """[x, y, w, h] of the flat rectangle a caption sits on, or None when there is none."""
+    import numpy as np
+
+    try:
+        from scipy import ndimage
+    except ImportError:
+        return None
+    H, W = rgb.shape[:2]
+    x0, y0, x1, y1 = xyxy
+    m = max(4, (y1 - y0) // 2)
+    a, b, c, d = max(0, x0 - m), max(0, y0 - m), min(W, x1 + m + 1), min(H, y1 + m + 1)
+    ring = np.ones((d - b, c - a), bool)
+    ring[max(0, y0 - b):y1 + 1 - b, max(0, x0 - a):x1 + 1 - a] = False     # around the text, not the text
+    if ring.sum() < 16:
+        return None
+    colour = np.median(rgb[b:d, a:c][ring], axis=0)
+    near = (np.abs(rgb.astype(np.int16) - colour.astype(np.int16)).max(axis=2) <= FLAT_DELTA)
+    near[max(0, y0):y1 + 1, max(0, x0):x1 + 1] = True                         # the letters do not cut the plate
+    lab, _ = ndimage.label(near)
+    seed = lab[min(H - 1, max(0, (y0 + y1) // 2)), min(W - 1, max(0, (x0 + x1) // 2))]
+    if not seed:
+        return None
+    ys, xs = np.nonzero(lab == seed)
+    bx0, by0, bx1, by1 = int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())
+    bw, bh = bx1 - bx0 + 1, by1 - by0 + 1
+    if bw * bh > FLAT_MAX_CANVAS * W * H or len(xs) < FLAT_FILL * bw * bh:
+        return None
+    return [bx0, by0, bw, bh]
 
 
 def scene_only_parent(plan: dict, layout: str, size) -> bool:

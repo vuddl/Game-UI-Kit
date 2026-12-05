@@ -8,6 +8,12 @@ plan has a backdrop, composite.region_fidelity (M1 / M2, cut edges),
 layout.same_component_same_size (N8). layout.ads_reserved is not run: an
 export plan carries no ad placement to check.
 
+Placeholders (S5): a region the plan declares as drawn on the demo and NOT exported (an ad slot) has
+no sprite, so nothing is drawn there: the assembled screen shows the ground (or the panel) under it.
+The layout lists it (`placeholders`), composite.region_fidelity leaves its box out of every region,
+the flat ground is not sampled from it, and the report lists it per screen. Drawing a labelled box
+was not chosen: its straight edges and its label would be content the demo does not have there.
+
 One verdict per component, every check together: `block` (a cut edge, missing
 or added content, below the floor) is never shown to the user as "please
 look" — the component goes back to masters (K8); `review` is listed for the
@@ -30,6 +36,7 @@ from ..runner import retry, specs
 from ..runner.run_gate import run_gate
 from ..state import machine, store
 from . import masters as M
+from . import plan as PL
 
 WORK = "export/work/assemble"
 _REGION_CODES = ("CUT_EDGE", "REGION_CONTENT_MISSING", "REGION_CONTENT_ADDED", "REGION_MISALIGNED")
@@ -71,6 +78,7 @@ def _background(kit: paths.Kit, plan: dict, layout: str) -> tuple[dict, dict[str
     target = plan["targets"][layout]
     if planned is None:
         boxes = [p["box"] for c in plan["components"].values() for p in c["placements"] if p["layout"] == layout]
+        boxes += [ph["box"] for ph in PL.placeholders(plan, layout)]      # the ad plate is not the ground
         with Image.open(kit.path(target["image"])) as demo:
             return {"kind": "flat", "color": LR.flat_ground(demo, boxes),
                     "note": "nền phẳng để đo, không phải sprite giao"}, {}, None
@@ -192,7 +200,7 @@ def run(kit: paths.Kit) -> dict:
                "render": {"path": ren_rel, "sha256": kit.sha(ren_rel)},
                "target": {"path": target["image"], "sha256": target["sha256"]},
                "background": doc["background"], "texts": infos[layout]["texts"], "gates": [], "regions": {},
-               "components": {}}
+               "components": {}, "placeholders": doc.get("placeholders") or []}
         report["layouts"][layout] = row
         if infos[layout]["missing"]:
             problems.append({"layout": layout, "codes": ["SPRITE_MISSING"], "items": infos[layout]["missing"]})

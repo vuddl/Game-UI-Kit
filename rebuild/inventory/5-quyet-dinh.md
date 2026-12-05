@@ -97,3 +97,13 @@ Theo mục 9 của `rebuild/design/01-core-and-export.md`. Người dùng chọn
 | Đ7 | Xuất dữ liệu Unity: tạm ẩn khỏi form, làm sau khi sprite và PSD ổn. |
 | Đ8 | Phiên con song song mặc định tắt, cho tới khi thử xong 3 phiên con gen ảnh cùng lúc. |
 | Đ9 | Ảnh mockup người dùng gửi qua form `$export` được coi là demo đã duyệt ngay khi bấm gửi. |
+
+## Quyết định sau lượt chạy thật `$export2` (05/12/2026)
+
+Nguồn: lượt chạy thật màn Pause AS94 trong Codex ngày 05/12/2026 (kit k_4493b60e, lượt exp_20261205_01).
+
+| Mã | Quyết định |
+|---|---|
+| S5 | Vùng giữ chỗ quảng cáo vẽ trên demo (MREC, banner…) KHÔNG xuất thành sprite. Nguồn: trên trang duyệt 9-slice, người dùng chọn "Không dùng 9-slice" cho `panel_ad_placeholder` (ô trắng "MREC AD / 300 x 250 dp") và ghi nguyên văn: "riêng các demo về ads không cần phải xuất" (bản ghi duyệt ap_0011). Cách làm: plan khai vùng đó ở `placeholders` (`kind` thuộc danh sách đóng trong policy, hiện chỉ có `ad`); không gen, không master, không sprite, không vào gói giao; chữ bên trong không khai; cổng độ phủ coi là đã nhận; bản ghép để trống chỗ đó và không so vùng đó với demo; trang duyệt kế hoạch và báo cáo cuối ghi rõ "không xuất". Vùng giữ chỗ không được đè component thật. |
+| S5 — ghi chú tới model | Ghi chú người dùng gõ khi từ chối trên trang duyệt (9-slice, sprite, kế hoạch) phải đi kèm action kế tiếp của `export next`, nguyên văn, kèm component; model làm theo ghi chú trước khi áp đề xuất tự động. Ở lượt chạy thật, ghi chú trên không tới được model nên sprite quảng cáo vẫn bị dựng cố định. |
+| Chưa chốt | Các ngưỡng mới của S5 (tỷ lệ đè tối đa, tỷ lệ diện tích cảnh báo, mẫu chữ gợi ý, độ tin cậy OCR cho chuỗi chỉ gồm hình tròn/nét sổ) ghi `unconfirmed` trong policy. `aspect_snap_ratio` và `placement_tolerance` giữ nguyên, chờ người dùng chốt. |

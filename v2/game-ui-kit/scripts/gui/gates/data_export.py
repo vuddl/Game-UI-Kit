@@ -319,7 +319,7 @@ def _sheet_over_capacity(members: list, n: int, comps: dict, params: dict) -> di
 
 
 @gate("data.component_plan")
-@typed(forbid_name_regex="str")
+@typed(forbid_name_regex="str", placeholder_kinds="str_list")
 def component_plan(spec, params):
     """The component plan obeys the production rules checkable before generation (design 3.5.7).
 
@@ -346,6 +346,17 @@ def component_plan(spec, params):
                                the screen was left out of the plan (gates/_plan_coverage.py). A popup's
                                parent screen planned as one full-canvas background_scene is covered
                                by it when OCR reads no text on it (scene_only_parent).
+    Placeholders (S5, user 05/12)
+    PLACEHOLDER_INVALID        `placeholders` is not a list of {"layout", "box", "kind", "note"}: an unknown
+                               layout, a box that is not [x, y, w, h] > 0 inside the canvas, a kind outside
+                               `placeholder_kinds` (closed list: "ad"), a note that is not a string.
+    PLACEHOLDER_OVERLAPS_COMPONENT  a placeholder is not a way round a real component: its box shares more
+                               than `placeholder_overlap_max_ratio` of the smaller of the two with the box
+                               of a component, a label box, a `texts` entry or another placeholder. Not
+                               counted: full-canvas grounds (backdrop, background_scene) and a container
+                               (panel, frame, background_ui, tab) that holds the whole placeholder.
+                               A placeholder is never generated, has no master and no sprite; coverage
+                               counts its box as claimed; the user sees it on the plan page (signed).
     States (K3 / M4)
     STATE_NOT_REQUESTED        a state other than normal that is neither in the brief's
                                requested_states nor shown in a target (a placement with that state);
@@ -674,6 +685,67 @@ def component_plan(spec, params):
                     P.add("REGION_CLAIMED_TWICE", f"{a} và {b} cùng chiếm một vùng của {layout}", layout=layout,
                           components=[a, b])
 
+    # ---- placeholders (S5): regions of the demo that are declared and NOT exported
+    kinds = list(params.get("placeholder_kinds") or ["ad"])
+    overlap_max = float(params.get("placeholder_overlap_max_ratio", 0.05))
+    raw_ph = plan.get("placeholders")
+    held: list[tuple[int, str, list[float]]] = []
+    if raw_ph is not None and not isinstance(raw_ph, list):
+        P.add("PLACEHOLDER_INVALID", "placeholders phải là danh sách [{layout, box, kind, note}]")
+        raw_ph = []
+    for n, ph in enumerate(raw_ph or []):
+        box = _box(ph.get("box")) if isinstance(ph, dict) else None
+        size = canvas.get(ph.get("layout")) if isinstance(ph, dict) else None
+        if box is None or size is None:
+            P.add("PLACEHOLDER_INVALID", "vùng giữ chỗ cần layout có trong brief và box [x, y, w, h] > 0", placeholder=n)
+            continue
+        if box[0] < 0 or box[1] < 0 or box[0] + box[2] > size[0] or box[1] + box[3] > size[1]:
+            P.add("PLACEHOLDER_INVALID", "box của vùng giữ chỗ vượt canvas", placeholder=n, layout=ph["layout"])
+            continue
+        if ph.get("kind") not in kinds:
+            P.add("PLACEHOLDER_INVALID", f"kind {ph.get('kind')!r} không hợp lệ; vùng giữ chỗ chỉ có loại: "
+                  f"{', '.join(kinds)} (ô giữ chỗ quảng cáo vẽ trên demo). Thứ khác là component thật.",
+                  placeholder=n, layout=ph["layout"], kinds=kinds)
+            continue
+        if ph.get("note") is not None and not isinstance(ph.get("note"), str):
+            P.add("PLACEHOLDER_INVALID", "note của vùng giữ chỗ phải là chuỗi", placeholder=n)
+            continue
+        held.append((n, ph["layout"], box))
+
+    def _shared(a: list[float], b: list[float]) -> float:
+        w = min(a[0] + a[2], b[0] + b[2]) - max(a[0], b[0])
+        h = min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
+        return max(0.0, w) * max(0.0, h) / min(a[2] * a[3], b[2] * b[3])
+
+    for i, (n, layout, box) in enumerate(held):
+        hit: list[str] = []
+        for cid, b, role, _ in regions.get(layout, []):
+            holds = b[0] <= box[0] and b[1] <= box[1] and b[0] + b[2] >= box[0] + box[2] and b[1] + b[3] >= box[1] + box[3]
+            size = canvas[layout]
+            ground = role in ("backdrop", "background_scene") and [round(v) for v in b] == [0, 0, size[0], size[1]]
+            if ground or (role in ("panel", "frame", "background_ui", "tab") and holds and b[2] * b[3] > box[2] * box[3]):
+                continue
+            if _shared(box, b) > overlap_max:
+                hit.append(cid)
+        for cid, c in comps.items():
+            for pl in c.get("placements") or []:
+                lb = _box(pl.get("label_box")) if isinstance(pl, dict) and pl.get("layout") == layout else None
+                if lb and _shared(box, lb) > overlap_max and cid not in hit:
+                    hit.append(cid)
+        for k, t in enumerate(plan.get("texts") or []):
+            tb = _box(t.get("box")) if isinstance(t, dict) and t.get("layout") == layout else None
+            if tb and _shared(box, tb) > overlap_max:
+                hit.append(f"texts[{k}] \"{t.get('text')}\"")
+        for m, layout2, box2 in held[i + 1:]:
+            if layout2 == layout and _shared(box, box2) > overlap_max:
+                hit.append(f"placeholders[{m}]")
+        if hit:
+            P.add("PLACEHOLDER_OVERLAPS_COMPONENT", f"vùng giữ chỗ placeholders[{n}] của {layout} đè lên: "
+                  + ", ".join(dict.fromkeys(hit)) + ". Vùng giữ chỗ không xuất gì nên không được chứa hay đè component "
+                  "khác: bỏ component/chữ nằm TRONG vùng quảng cáo khỏi plan (chúng không được xuất), hoặc thu box "
+                  "vùng giữ chỗ lại cho khỏi đè component thật.", placeholder=n, layout=layout,
+                  overlaps=list(dict.fromkeys(hit)), box=box)
+
     # ---- coverage (B12): visible UI of a target that no component and no text claims
     cov_min = float(params.get("coverage_min_ratio", 0.92))
     cov_delta = float(params.get("coverage_ui_delta", 40))
@@ -725,6 +797,8 @@ def component_plan(spec, params):
 
     details = {"plan": plan_path.name, "components": len(comps), "layouts": sorted(map(str, by_layout)),
                "image_gen_total": total, "requested_states": requested, "compared_crops": len(hashes),
+               "placeholders": [{"layout": layout, "box": box, "kind": (raw_ph or [])[n].get("kind")}
+                                for n, layout, box in held],
                "coverage": {k: {"coverage": v["coverage"], "largest_gap": v["largest_gap"],
                                 **({"scene_only_parent": True} if v.get("scene_only_parent") else {}),
                                 **({"parent_text": v["parent_text"]} if v.get("parent_text") else {})}

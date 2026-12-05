@@ -230,6 +230,15 @@ def _ocr_on_background(rgba: np.ndarray, bg: tuple) -> list[dict]:
     return [dict(d) for d in dets]
 
 
+_SHAPE_CHARS = frozenset("0Oo1Il")
+
+
+def _shape_chars_only(text: str) -> bool:
+    """'00011', 'OO', '1001': two or more letters/digits, every one a circle or a bar."""
+    chars = _ALNUM.findall(text)
+    return len(chars) >= 2 and all(c in _SHAPE_CHARS for c in chars)
+
+
 def _one_repeated_char(text: str) -> bool:
     """'111', '77', 'AA': every letter/digit is the same character."""
     chars = {c.upper() for c in _ALNUM.findall(text)}
@@ -247,6 +256,7 @@ def ocr_text(
     allow_single_char: bool = True,
     repeat_char_min_conf: float = 0.0,
     confirm_min_conf: float = 0.5,
+    shape_char_min_conf: float = 0.0,
 ) -> list[dict]:
     """Run OCR on the sprite composited over each background; return text hits.
 
@@ -259,7 +269,12 @@ def ocr_text(
       backdrop); a string of one repeated character ('111', '77', 'AA') needs
       confidence >= `repeat_char_min_conf` (the sprite gates pass 0.95; the
       default 0 keeps the old rule for other callers), since vents, stripes
-      and pixel steps read as runs of 1/7/A; or
+      and pixel steps read as runs of 1/7/A; a string made ONLY of the glyphs
+      that plain shapes look like, circles and bars (0 O o 1 I l: '00011',
+      'OO', '1001'), needs confidence >= `shape_char_min_conf` (the sprite
+      gates pass 0.9; default 0 = old rule): bubbles in a spray bottle read as
+      '00011' at 0.53-0.67 on the real AS94 run of 05/12, while drawn digits
+      ('100') read above it; or
     - with `allow_single_char`, exactly one letter/digit of an allowed class
       (`single_char_classes`: "digit", "alnum"; default digit) with
       confidence >= `single_char_min_conf` (0.85) on EVERY background, same
@@ -272,12 +287,14 @@ def ocr_text(
     keep the old any-background rule for other callers (PSD delivery OCR).
     Not user-approved thresholds: the every-background rule for
     multi-character hits with its 0.5 confirmation floor, 0.95 for
-    repeated-character strings, and digits-only
+    repeated-character strings, 0.9 for circle/bar-only strings, and digits-only
     0.85 for single characters ("chưa được người dùng chốt").
     Raw OCR results are cached per process by sha256 of the pixels.
     """
     def multi(d, floor=min_conf):
         if d["chars"] < min_chars or d["confidence"] < floor:
+            return False
+        if _shape_chars_only(d["text"]) and d["confidence"] < shape_char_min_conf:
             return False
         return not (_one_repeated_char(d["text"]) and d["confidence"] < repeat_char_min_conf)
 

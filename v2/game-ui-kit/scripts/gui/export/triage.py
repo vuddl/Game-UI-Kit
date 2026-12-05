@@ -138,18 +138,25 @@ def _boxes_text(boxes: list[dict]) -> str:
     return "; ".join(f"{b['layout']}: {b['box_now']} → {b['box']}" for b in boxes)
 
 
-def _box_problem(cid: str, comp: dict, master: list, codes: list[str]) -> dict:
+def _box_problem(cid: str, comp: dict, master: list, codes: list[str], declined: bool = False) -> dict:
     opt = box_options(master, comp)
     fit = fixed_fit(master, opt["placement"])
     w, h = opt["sprite"]
     pw, ph = opt["placement"]
+    # The plan asked for a 9-slice and the USER answered "Không dùng 9-slice" on the review page: the
+    # component is now one fixed sprite built from the same master at its largest placement, and
+    # only then do the proportions of the box matter (real run AS94 05/12, an ad plate off by 2.46%).
+    why = (f"Người dùng đã chọn \"Không dùng 9-slice\" cho {cid} trên trang duyệt, nên nó được xuất CỐ ĐỊNH từ cùng "
+           f"master ở cỡ chỗ đặt lớn nhất ({pw}×{ph} px); khi còn là 9-slice thì tỷ lệ của box không ảnh hưởng. "
+           "Nếu người dùng có ghi chú kèm (xem `user_notes`) thì làm theo ghi chú trước. ") if declined else ""
     return {
         "component": cid, "codes": [BOX_CODE], "gate_codes": list(codes), "cause": "plan",
+        **({"because": "nineslice_declined"} if declined else {}),
         "sprite": {"master_size": [w, h], "aspect": opt["sprite_aspect"]},
         "placement": {"size": [pw, ph], "aspect": opt["placement_aspect"]},
         "suggest": {"fit": opt["fit"], "cover": opt["cover"]},
         "measured": {k: fit[k] for k in ("short", "aspect_off", "needed_snap", "needed_tolerance", "policy")},
-        "fix": (f"Sprite của {cid} cắt sạch và đủ lớn ({w}×{h} px, tỷ lệ rộng:cao {opt['sprite_aspect']:g}), nhưng box "
+        "fix": (why + f"Sprite của {cid} cắt sạch và đủ lớn ({w}×{h} px, tỷ lệ rộng:cao {opt['sprite_aspect']:g}), nhưng box "
                 f"trong plan là {pw}×{ph} px (tỷ lệ {opt['placement_aspect']:g}). Lệch là do tỷ lệ của box, gen lại ảnh "
                 "không sửa được: sửa box trong drafts/plan.json rồi nộp lại bằng `export plan`. "
                 f"(a) Vật nhìn thấy TRỌN trên demo: lấy box theo tỷ lệ sprite, giữ tâm và giữ chiều đang chạm chỗ đặt "
@@ -239,7 +246,7 @@ def plan_problem(cid: str, comp: dict, axes: str, codes: list[str], info: dict |
     pw, ph = G.max_placement(comp)
     if master[0] < pw or master[1] < ph:
         return None
-    return _box_problem(cid, comp, master, codes)
+    return _box_problem(cid, comp, master, codes, declined=bool(G.axes_of(comp)) and not axes)
 
 
 def fix_action_text(problems: list[dict]) -> str:

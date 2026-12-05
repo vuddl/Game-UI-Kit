@@ -187,3 +187,138 @@ def test_the_stopped_run_goes_on_with_a_plan_fix_and_no_new_image(kit, tmp_path,
     for name in store.FLOW_GATES:
         r = run_gate(name, {"kind": "kit", "path": kit.root})
         assert r.ok, (name, r.codes, r.details)
+
+
+# ------------------------------------------------- S5: the ad slot of the demo is not exported (05/12)
+
+USER_NOTE = "riêng các demo về ads không cần phải xuất"       # typed next to "Không dùng 9-slice" on the real run
+AD = "panel_ad_placeholder"
+AD_BOX = [90, 40, 900, 750]
+
+
+def _to_nineslice_review(kit) -> dict:
+    """The stopped run brought to the 9-slice review the way the first test does it. -> the draft in force."""
+    k = K(kit)
+    fx = stuck_kit(kit)
+    action, code = next_(kit)
+    assert (code, action["action"], action["stage"]) == (2, "fix", "plan"), action
+    problems = {p["component"]: p for p in action["problems"]}
+    draft = json.loads((FIX / "plan.json").read_text(encoding="utf-8"))
+    comps = draft["components"]
+    for cid in ("art_spray", "art_sponge", "art_cloth"):
+        cover = problems[cid]["suggest"]["cover"]
+        for p, b in zip(comps[cid]["placements"], cover["boxes"]):
+            p["box"] = [p["box"][0], p["box"][1], b["box"][2], b["box"][3]]
+        comps[cid]["export_size"] = cover["export_size"]
+    for z, cid in enumerate(("art_spray", "art_brush", "art_sponge", "panel_title", "art_cloth")):
+        comps[cid]["placements"][0]["z"] = z
+    popup = problems["panel_popup"]["suggest"]
+    comps["panel_popup"]["stretchable"] = {"axes": popup["axes"], "reason": ""}
+    comps["panel_popup"].pop("nine_slice", None)
+    comps["panel_popup"]["placements"][0]["box"] = popup["fit"]["boxes"][0]["box"]
+    comps["panel_popup"]["export_size"] = popup["fit"]["export_size"]
+    toggle = comps.pop("toggle_thumb")                        # the two blue knobs are one component (S3)
+    comps["slider_thumb"]["placements"] = [
+        {**p, "box": b["box"]} for p, b in zip(comps["slider_thumb"]["placements"],
+                                               problems["slider_thumb"]["suggest"]["fit"]["boxes"])] + toggle["placements"]
+    comps["slider_thumb"]["export_size"] = toggle["export_size"]
+    draft["sheets"]["bars"]["components"].remove("toggle_thumb")
+    payload, code = run("export", "plan", "--from", write_draft(kit, draft), *k)
+    assert code == 0, payload
+    assert next_(kit)[0]["action"] == "ask_review"
+    review_in_process(kit, "plan_review", inputs={"Tổng quan": {"retry_reserve": fx["budget"]["retry_reserve"]}})
+    action, code = next_(kit)
+    assert (action["action"], action["stage"]) == ("run", "sprites"), action
+    payload, code = run(*_argv(action["run"]), *k)
+    assert code == 0, {x: payload.get(x) for x in ("code", "codes", "problems", "blocked", "plan_fix")}
+    action, code = next_(kit)
+    assert (code, action["action"], action["stage"]) == (3, "ask_review", "nineslice_review"), action
+    return draft
+
+
+def test_the_ad_slot_is_a_placeholder_and_the_users_note_reaches_the_model(kit):
+    k = K(kit)
+    draft = _to_nineslice_review(kit)
+    before = kit.read_json(paths.STATE)["runs"]["export"]
+    manifest = kit.read_json(paths.MANIFEST)["elements"]
+    assert f"backgrounds/{AD}" in manifest and manifest[f"backgrounds/{AD}"]["nine_slice"]
+    sprites_before = {key: e["pixel_sha256"] for key, e in manifest.items()}
+
+    # the user, on the 9-slice page: "Không dùng 9-slice" for the ad plate, with the words of the real run
+    review_in_process(kit, "nineslice_review", only={AD: ("reject", USER_NOTE)})
+    action, code = next_(kit)
+    assert (code, action["action"], action["stage"]) == (0, "run", "sprites"), action
+    assert action["user_notes"] == [f"{AD} (trang duyệt 9-slice, người dùng chọn \"Không dùng 9-slice\"): {USER_NOTE}"]
+    note = action["user_notes_from"][0]
+    assert (note["page"], note["component"], note["note"], note["answer"]) == (
+        "nineslice_review", AD, USER_NOTE, "Không dùng 9-slice") and note["approval_id"].startswith("ap_")
+    assert action["message"].startswith("NGƯỜI DÙNG ĐÃ GHI CHÚ") and "TRƯỚC" in action["message"]
+    assert "export plan --from" in action["plan_then"] and action["plan_write"] == paths.PLAN_DRAFT
+
+    # what the real run did (the note never reached it): the fixed sprite, off by 2.46% -> a box fix. The
+    # thresholds are untouched; the problem now says WHY it is fixed, and the note still travels with it
+    payload, code = run(*_argv(action["run"]), *k)
+    assert code == 2 and payload["code"] == "SPRITES_PLAN_FIX" and list(payload["plan_fix"]) == [AD], payload
+    action, code = next_(kit)
+    assert (code, action["action"], action["stage"], action["codes"]) == (2, "fix", "plan", [T.BOX_CODE]), action
+    problem = action["problems"][0]
+    assert problem["component"] == AD and problem["because"] == "nineslice_declined"
+    assert problem["fix"].startswith("Người dùng đã chọn \"Không dùng 9-slice\"") and "user_notes" in problem["fix"]
+    assert problem["measured"]["aspect_off"] == pytest.approx(0.0246, abs=2e-3)
+    assert problem["measured"]["policy"] == {"aspect_snap_ratio": 0.02, "placement_tolerance": 0.02, "placement_pad_px": 4}
+    assert USER_NOTE in action["user_notes"][0] and action["message"].startswith("NGƯỜI DÙNG ĐÃ GHI CHÚ")
+
+    # the model follows the note: the ad plate and its two captions leave the plan, the slot is declared
+    comps = draft["components"]
+    comps.pop(AD)
+    draft["sheets"]["panels"]["components"].remove(AD)
+    draft["texts"] = [t for t in draft["texts"] if t["text"] not in ("MREC AD", "300 x 250 dp")]
+    draft["placeholders"] = [{"layout": "pause__v1", "box": AD_BOX, "kind": "ad", "note": "MREC 300 x 250 dp"}]
+    payload, code = run("export", "plan", "--from", write_draft(kit, draft), *k)
+    assert code == 0, payload
+    assert payload["summary"]["placeholders"] == 1 and "placeholder_hints" not in payload
+    gate = run_gate("data.component_plan", {"kind": "kit", "path": kit.root})
+    assert gate.ok and gate.details["coverage"]["pause__v1"]["coverage"] >= 0.92, gate.details
+    assert gate.details["placeholders"] == [{"layout": "pause__v1", "box": [float(v) for v in AD_BOX], "kind": "ad"}]
+
+    # the user reads the plan page: the slot is shown as NOT exported; nothing new is generated
+    action, code = next_(kit)
+    assert (code, action["action"], action["stage"]) == (3, "ask_review", "plan_review"), action
+    assert "user_notes" not in action                        # the component the note was about is gone
+    spec, _ = review_in_process(kit, "plan_review", inputs={"Tổng quan": {"retry_reserve": 5}})
+    overview, pause = spec["items"][0]["text"], next(i for i in spec["items"] if "pause" in i["title"])
+    assert "Vùng giữ chỗ KHÔNG xuất: 1" in overview and "cần gen thêm: 0 ảnh" in overview
+    assert "Vùng giữ chỗ quảng cáo — KHÔNG xuất" in pause["text"] and "[90, 40, 900, 750]" in pause["text"]
+    assert "CẢNH BÁO" not in pause["text"] and AD not in pause["text"]
+    assert any("KHÔNG xuất" in i["label"] for i in pause["images"])
+
+    # production goes on with the images the kit has: no sprite is built again, the ad sprite is gone
+    action, code = next_(kit)
+    assert (action["action"], action["stage"]) == ("run", "sprites"), action
+    payload, code = run(*_argv(action["run"]), *k)
+    assert code == 0, {x: payload.get(x) for x in ("code", "codes", "problems", "blocked", "plan_fix")}
+    assert payload["built"] == [] and len(payload["passed"]) == 20
+    manifest = kit.read_json(paths.MANIFEST)["elements"]
+    assert f"backgrounds/{AD}" not in manifest and not kit.path(f"elements/backgrounds/{AD}.png").exists()
+    assert {key: e["pixel_sha256"] for key, e in manifest.items()} == {
+        key: sha for key, sha in sprites_before.items() if key != f"backgrounds/{AD}"}
+    run_ = kit.read_json(paths.STATE)["runs"]["export"]
+    assert M.counted(run_) == 12 and M.budget(kit, run_) == M.budget(kit, before)
+    assert sorted(run_["image_gen"]["requests"]) == sorted(before["image_gen"]["requests"])
+    assert M.open_requests(kit.read_json(paths.PLAN), run_["units"]) == []
+    for name in store.FLOW_GATES:
+        r = run_gate(name, {"kind": "kit", "path": kit.root})
+        assert r.ok, (name, r.codes, r.details)
+
+    # the 9-slice answers the user already gave stand: the run goes on to assemble, where the layout
+    # lists the slot and holds no item for it (measured on a small kit in test_placeholder.py; on this
+    # fixture `export assemble` blocks other components with or without the slot: masters scaled down)
+    action, code = next_(kit)
+    assert (code, action["action"], action["stage"]) == (0, "run", "assemble"), action
+    from gui.layout import model as LM
+
+    layout = LM.build(kit.read_json(paths.PLAN), "pause__v1", kit.read_json(paths.MANIFEST), {"kind": "flat"}, "r")
+    assert layout["placeholders"] == [{"name": "placeholder_1", "kind": "ad", "box": [float(v) for v in AD_BOX],
+                                       "note": "MREC 300 x 250 dp"}]
+    assert AD not in {i["component"] for i in layout["items"]}
+    assert not [t for t in layout["texts"] if t["text"] in ("MREC AD", "300 x 250 dp")]

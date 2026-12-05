@@ -7,7 +7,9 @@ reads the answers back from the signed ledger, for the files as they are NOW
 (an answer about other bytes counts as no answer).
 
 plan_review       per screen, the components with a crop of the approved target
-                  each, and the number of images that will be generated (Q3).
+                  each, and the number of images that will be generated (Q3). The
+                  placeholders of the plan (S5: an ad slot drawn on the demo) are
+                  shown hatched and named "KHÔNG xuất"; the user signs the plan with them.
 nineslice_review  per stretchable sprite: the demo crop, the sprite and its 9-slice
                   at the smallest and the largest real placement (S1). "Không dùng
                   9-slice" makes the component a fixed sprite.
@@ -150,8 +152,16 @@ def _plan_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
     redraw = [f"  Màn {t['screen']} ({layout}): chế độ vẽ lại (ngưỡng so với demo được nới)"
               for layout, t in plan["targets"].items() if t.get("fidelity_mode") == "redraw"]
     made = _already_made(kit, run, plan)
+    from . import plan as PL
+
+    held = PL.placeholders(plan)
+    hints = PL.placeholder_hints(kit, plan)
+    warn_ratio = float(P.load().runner("plan.placeholder_area_warn_ratio"))
     overview = "\n".join(
         [f"Số ảnh sẽ gen: {total}", f"Số component: {len(comps)} (dùng chung: {len(base)})", ""]
+        + ([f"Vùng giữ chỗ KHÔNG xuất: {len(held)} ("
+            + ", ".join(f"{PL.KIND_LABEL.get(h['kind'], h['kind'])} trên màn {plan['targets'][h['layout']]['screen']}"
+                        for h in held) + "). Không gen, không có sprite, không vào gói giao.", ""] if held else [])
         + ([f"KẾ HOẠCH SỬA LẠI TRONG LÚC SẢN XUẤT: đã gen {made['used']} ảnh. {made['kept']} component dùng lại ảnh "
             f"đã có (chỉ cắt lại theo box / kiểu co giãn mới); cần gen thêm: {made['need']} ảnh.",
             "Component phải sửa trong kế hoạch: " + (", ".join(made["changed"]) or "không có"), ""] if made else [])
@@ -189,6 +199,27 @@ def _plan_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
             files[rel] = _png(demo.crop((x0, y0, max(x0 + 1, x1), max(y0 + 1, y1))))
             crops.append({"role": "build", "path": rel, "label": f"{cid} ({c['role']})"})
             rows.append(_line(cid, c, layout))
+        here_held = [h for h in held if h["layout"] == layout]
+        held_rows = []
+        for n, h in enumerate(here_held):
+            x, y, w, h_ = (int(round(v)) for v in h["box"])
+            gray, step = (110, 110, 110), max(16, demo.width // 40)
+            for k in range(step, w + h_, step):                        # hatched: plainly not a component
+                draw.line([x + min(k, w), y + max(0, k - w), x + max(0, k - h_), y + min(k, h_)], fill=gray, width=2)
+            draw.rectangle([x, y, x + w - 1, y + h_ - 1], outline=gray, width=max(3, demo.width // 270))
+            rel_ph = f"{work}/{layout}/_placeholder_{n + 1}.png"
+            files[rel_ph] = _png(demo.crop((max(0, x), max(0, y), min(demo.width, x + w), min(demo.height, y + h_))))
+            label = PL.KIND_LABEL.get(h["kind"], str(h["kind"]))
+            crops.append({"role": "demo", "path": rel_ph, "label": f"{label} — KHÔNG xuất"})
+            held_rows.append(f"  {label} — không xuất: box [{x}, {y}, {w}, {h_}]"
+                             + (f" — {h['note']}" if h["note"] else ""))
+        share = sum(h["box"][2] * h["box"][3] for h in here_held) / float(demo.width * demo.height)
+        warn = (f"CẢNH BÁO: vùng giữ chỗ chiếm {share:.0%} diện tích màn (trên {warn_ratio:.0%}). Phần này sẽ KHÔNG "
+                "được xuất; xem kỹ nó có đúng chỉ là ô quảng cáo không.") if share > warn_ratio else None
+        hint_rows = [f"  Máy đọc thấy chữ quảng cáo ({', '.join(x['words'])}) ở box {x['box'] or x['text_box']}"
+                     + (f", đang lập thành component {', '.join(x['components'])}" if x.get("components") else "")
+                     + ". Nếu đây là ô giữ chỗ quảng cáo và không cần xuất, bấm \"Yêu cầu sửa kế hoạch\" và ghi rõ."
+                     for x in hints if x["layout"] == layout]
         rel = f"{work}/{layout}/_overview.png"
         files[rel] = _png(marked)
         demo.close()
@@ -199,7 +230,13 @@ def _plan_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
                       **({"verdict": f"Màn {target['screen']}: chế độ vẽ lại (ngưỡng nới), bạn đã chọn trong form; "
                                      "bản ghép được so với demo bằng ngưỡng nới hơn."} if mode else {}),
                       "question": f"Danh sách component của màn {target['screen']} đã đúng và đủ chưa?",
-                      "text": "\n".join([header] + rows + (["", "Chữ tách riêng (live text):"] + texts if texts else [])),
+                      "text": "\n".join([header] + rows + (["", "Chữ tách riêng (live text):"] + texts if texts else [])
+                                        + (["", "Vùng giữ chỗ quảng cáo — KHÔNG xuất (gạch chéo trên ảnh; không gen, không "
+                                            "sprite, không vào gói giao):"] + held_rows if held_rows else [])
+                                        + ([warn] if warn else [])
+                                        + (["", "Gợi ý của máy (không tự quyết):"] + hint_rows if hint_rows else [])),
+                      **({"placeholders": here_held} if here_held else {}),
+                      **({"placeholder_warning": warn} if warn else {}),
                       "images": images + [{"role": "build", "path": rel, "label": "Vùng từng component"}] + crops,
                       "reject_label": "Yêu cầu sửa kế hoạch"})
     return {"schema": "gui.review_page/2", "kind": "production_plan", "title": "Duyệt kế hoạch sản xuất sprite",
@@ -450,7 +487,10 @@ def _sprite_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
                           "title": f"Màn {row['screen']} ({layout}) ghép lại từ sprite", "binds": s["binds"],
                           "question": f"Bản ghép của màn {row['screen']} có đúng với demo không?",
                           "verdict": f"Máy đo: {len(row['components']) - n_review} component đạt, {n_review} cần bạn xem. "
-                                     "Chữ là live text, có thể khác font của demo.",
+                                     "Chữ là live text, có thể khác font của demo."
+                                     + (f" {len(row['placeholders'])} vùng giữ chỗ quảng cáo trên demo không được ghép "
+                                        "(không xuất, theo kế hoạch bạn đã duyệt): chỗ đó để trống."
+                                        if row.get("placeholders") else ""),
                           "images": [{"role": "demo", "path": row["target"]["path"], "label": "Demo đã duyệt"},
                                      {"role": "build", "path": row["render"]["path"], "label": "Ghép từ sprite"}],
                           "reject_label": "Yêu cầu sửa"})
@@ -485,3 +525,41 @@ def _sprite_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
                      "thấy lệch nhẹ so với demo được đưa riêng để bạn xem. Lỗi nặng (cắt vuông, cắt không sạch, "
                      "thiếu nội dung) không được đưa lên đây: chúng đã bị trả về làm lại.",
             "blocks": {"command": "export", "stage": "sprite_review"}, "run_id": run["run_id"], "items": items}
+
+
+# ================================================================= user notes
+
+def user_notes(kit: paths.Kit, run: dict) -> list[dict]:
+    """What the user TYPED when refusing something on a review page of this run, for as long as the
+    model still has to act on it (real run AS94 05/12: "riêng các demo về ads không cần phải xuất",
+    typed next to "Không dùng 9-slice", never reached the model). Read from the signed ledger and the
+    units, never from a file the model writes:
+    - nineslice_review: a refusal with a note, while its component is still in the plan (a plan
+      handed in again without the component ends it);
+    - sprite_review: the note of a component sent back, until its new image is handed in.
+    The plan page's notes travel with the `fix` action of the plan stage (review_notes).
+    -> [{"page", "component", "answer", "note", "approval_id", "at", "text"}], `text` being the line
+    shown in `user_notes` of the action."""
+    from . import masters as M
+    from . import sprites as SP
+
+    plan = kit.read_json_opt(paths.PLAN)
+    comps = (plan.get("components") if isinstance(plan, dict) else None) or {}
+    out = []
+    for key, rec in sorted(SP.nineslice_records(kit, run).items()):
+        note = str(rec["answer"].get("note") or "").strip()
+        cid = key.rsplit("/", 1)[-1]
+        if rec["answer"]["value"] == "approve" or not note or cid not in comps:
+            continue
+        label = rec["answer"].get("label") or "Không dùng 9-slice"
+        out.append({"page": "nineslice_review", "component": cid, "answer": label, "note": note,
+                    "approval_id": rec["id"], "at": rec["at"],
+                    "text": f"{cid} (trang duyệt 9-slice, người dùng chọn \"{label}\"): {note}"})
+    for cid, unit in sorted(M.units_of(run).items()):
+        last = (unit.get("attempts") or [{}])[-1]
+        note = str(last.get("note") or "").strip()
+        if unit.get("status") == "retry" and last.get("stage") == "sprite_review" and note and cid in comps:
+            out.append({"page": "sprite_review", "component": cid, "answer": "Làm lại component này", "note": note,
+                        "approval_id": None, "at": last.get("at"),
+                        "text": f"{cid} (trang duyệt sprite, người dùng yêu cầu làm lại): {note}"})
+    return out

@@ -144,10 +144,11 @@ def _plan(kit: paths.Kit, run: dict) -> Action | None:
                             "Kế hoạch bị cổng data.component_plan chặn: sửa từng mục trong `problems`")
                            + f" trong {paths.PLAN_DRAFT}, rồi nộp lại bằng lệnh `then`."}, EXIT_GATE
     stale = st.get("stale_because")
+    hints = plan.placeholder_hints(kit)                   # S5: where OCR reads the caption of an ad slot (a hint)
     return {"action": "author", **common, "targets": targets, "requested_states": sources["requested_states"],
             "fields": plan.FIELDS, "rules": plan.RULES, "example": plan.EXAMPLE,
             "read": ["references/sprite.md#lap-ke-hoach"],
-            "stale_because": stale,
+            "stale_because": stale, **({"placeholder_hints": hints} if hints else {}),
             "message": ("Kế hoạch cũ không còn khớp đầu vào. " if stale else "")
                        + "Xem từng ảnh trong `targets`, viết kế hoạch component vào "
                        + f"{paths.PLAN_DRAFT} theo `fields` và `rules`, rồi nộp bằng lệnh `then`. "
@@ -712,6 +713,44 @@ def _stopped(kit: paths.Kit, run: dict) -> Action | None:
                           "(không tốn thêm ảnh); báo người dùng để cùng xem lại box / trục giãn." if plan_stuck else "")}, EXIT_USER
 
 
+_NOTE_STAGES = ("plan", "masters", "sprites")
+_NOTE_ACTIONS = ("run", "fix", "generate", "author")
+
+
+def _carry_user_notes(kit: paths.Kit, run: dict, out: dict) -> None:
+    """What the user typed when refusing on a review page goes with EVERY later action, word for
+    word (`user_notes`: lines; `user_notes_from`: page, component, answer, approval id), for as long
+    as it is in force (reviews.user_notes). While the production stage it sent the run back to is
+    open, the message says to follow the note BEFORE the automatic proposal of the action: a note
+    like "ads không cần xuất" next to "Không dùng 9-slice" means the plan must change, not that a
+    fixed sprite must be built (real run AS94, 05/12)."""
+    if out.get("action") in ("done", "stop_report"):
+        return
+    notes = reviews.user_notes(kit, run)
+    if not notes:
+        return
+    have = [n for n in out.get("user_notes") or [] if isinstance(n, str)]
+    out["user_notes"] = have + [n["text"] for n in notes if n["text"] not in have]
+    out["user_notes_from"] = [{k: n[k] for k in ("page", "component", "answer", "note", "approval_id", "at")}
+                              for n in notes]
+    loud = out.get("stage") in _NOTE_STAGES and out.get("action") in _NOTE_ACTIONS
+    if out.get("stage") == "plan_review" and out.get("action") == "ask_review":
+        # the plan waiting for the user's approval still holds a component the user wrote a note about
+        loud = True
+        out["message"] = ("Kế hoạch đang chờ duyệt vẫn còn component mà người dùng đã ghi chú: nếu ghi chú đòi đổi kế "
+                          "hoạch thì sửa và nộp lại TRƯỚC khi đưa trang duyệt (script tự đóng trang của kế hoạch cũ). "
+                          ) + out["message"]
+    if loud:
+        out.setdefault("plan_write", paths.PLAN_DRAFT)
+        out.setdefault("plan_then", cmd(kit, f"export plan --from {paths.PLAN_DRAFT}"))
+        out["message"] = ("NGƯỜI DÙNG ĐÃ GHI CHÚ khi từ chối trên trang duyệt (nguyên văn trong `user_notes`, kèm "
+                          "component). Làm theo ghi chú đó TRƯỚC, rồi mới tới đề xuất tự động của action này: ghi chú đòi "
+                          "đổi kế hoạch (bỏ component, khai vùng giữ chỗ không xuất ở `placeholders`, đổi box...) thì "
+                          f"sửa {paths.PLAN_DRAFT} và nộp bằng lệnh `plan_then` thay cho phần còn lại; ghi chú chỉ giải "
+                          "thích lựa chọn thì làm tiếp như dưới đây. Không rõ ý thì hỏi lại người dùng, không tự đoán. "
+                          ) + out["message"]
+
+
 def next_action(kit: paths.Kit) -> Action:
     state = store.load(kit)
     run = state["runs"].get("export")
@@ -754,6 +793,7 @@ def next_action(kit: paths.Kit) -> Action:
     run = store.load(kit)["runs"]["export"]
     out = {"ok": code != EXIT_GATE and out["action"] != "stop_report", **out, "run_id": run["run_id"],
            "stages": {n: _status(run, n) for n in S.EXPORT_STAGES if _status(run, n) != "pending"}}
+    _carry_user_notes(kit, run, out)
     if granted:
         out["delegation"] = [{k: d.get(k) for k in ("id", "scope", "limits", "expires_at")} for d in granted]
     if stale:

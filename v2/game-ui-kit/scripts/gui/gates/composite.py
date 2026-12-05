@@ -216,7 +216,9 @@ def _visible_masks(spec: dict, regions: dict, size: tuple[int, int], margin: int
     item drawn after it (a higher z, else a later item). A sprite is not judged on a live label
     drawn over it (in a substitute font when the kit has none: regenerating the sprite cannot change
     that). Each covering box is grown by `margin` px (the stroke, shadow or outline that spills past
-    it). Only for regions that come from the layout context."""
+    it). The boxes of the layout's `placeholders` (S5: regions of the approved image that are not
+    exported, an ad slot) are left out the same way, in every mode: nothing is assembled there, so
+    a panel that holds an ad slot is not judged on it. Only for regions that come from the layout context."""
     layout_path = context(spec, "layout")
     if layout_path is None:
         return {}
@@ -231,6 +233,10 @@ def _visible_masks(spec: dict, regions: dict, size: tuple[int, int], margin: int
     texts = []
     for t in (layout.get("texts") if isinstance(layout, dict) else None) or []:
         b = t.get("box") if isinstance(t, dict) else None
+        if isinstance(b, list) and len(b) == 4 and all(isinstance(v, (int, float)) for v in b):
+            texts.append([float(v) for v in b])
+    for ph in (layout.get("placeholders") if isinstance(layout, dict) else None) or []:
+        b = ph.get("box") if isinstance(ph, dict) else None
         if isinstance(b, list) and len(b) == 4 and all(isinstance(v, (int, float)) for v in b):
             texts.append([float(v) for v in b])
     out = {}
@@ -294,6 +300,11 @@ def region_fidelity(spec, params):
       left between boxes judge the spill of the item on top, and an item resized in the plan
       shows only through it). A region with less than `min_visible_share` (0.1) of its box left
       is not measured (details.occluded); CUT_EDGE still runs on it.
+    - placeholders left out (S5, user 05/12): the boxes of the layout's `placeholders` (an ad slot
+      drawn on the approved image, declared in the plan and not exported) are left out of every
+      region the same way as live texts. The assembled screen draws nothing there, so no
+      REGION_CONTENT_MISSING is raised for the ad slot, and CUT_EDGE (edges of the CANDIDATE only)
+      has nothing to find.
     - CUT_EDGE (blocks, whatever the score, every mode): a long pixel-straight edge
       in the candidate that the approved image does not have at that place (an
       opaque rectangular crop pasted over a shape; method and thresholds, chưa

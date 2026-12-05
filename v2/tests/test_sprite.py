@@ -212,6 +212,8 @@ def test_refusals_on_the_sprite_page_send_components_back(kit, tmp_path):
     action = next_(kit)[0]
     assert (action["action"], action["request"], action["expect"]["names"]) == ("generate", "icon_coin__a3", ["icon_coin"])
     assert action["method"] == "gen_single" and "coin phải vàng hơn" in action["prompt"]
+    assert action["user_notes"] == ["icon_coin (trang duyệt sprite, người dùng yêu cầu làm lại): coin phải vàng hơn"]
+    assert action["user_notes_from"][0]["page"] == "sprite_review" and action["message"].startswith("NGƯỜI DÙNG ĐÃ GHI CHÚ")
     tries = units_of(kit)["icon_coin"]["attempts"]
     assert tries[-1]["codes"] == ["REJECTED_BY_USER"] and tries[-1]["stage"] == "sprite_review"
     assert hand_in(kit, action, tmp_path)[1] == 0
