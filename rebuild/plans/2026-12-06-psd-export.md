@@ -76,6 +76,39 @@
 - `$export2` cho AS94 Pause với `screen_psd`. Bạn duyệt trang PSD.
 - Mở file trong Photoshop: shape sửa được, effect còn sống, chữ sửa được, Smart Object đủ độ phân giải, mask của khăn đúng.
 
+## Kết quả P0 (06/12)
+
+**Test hồi quy:** 667/667 ca đạt, 0 ca bỏ qua. Mọi PSD thật bên ngoài repo đều có trên máy: 20 file do v1 xuất, các file thử sửa, các file thử tấn công, và `D:/HONGLANH/AS94/Pause-screen.psd` do người dựng.
+
+**Chạy thử `PSD_JSX` của v1 trên Photoshop 2027:** chạy được (`ok: true`). Thao tác viết tay gồm:
+- popup là shape bo góc có stroke, bevel và đổ bóng;
+- title là shape gradient có chữ;
+- khăn là Smart Object;
+- icon Home là Smart Object clip vào một shape tròn.
+
+Script, PSD và ảnh render nằm ở thư mục tạm `p0_out/`. Đọc lại bằng psd-tools:
+
+| Cần có | Kết quả |
+|---|---|
+| shape native + layer effect | đạt (3 live shape; `DropShadow`, `Stroke`, `BevelEmboss` đều bật) |
+| shape có gradient fill | đạt |
+| Smart Object giữ ảnh gốc | đạt (`art_cloth.png` nhúng nguyên file) |
+| chữ là type layer | đạt, nhưng **font thiếu thì thành `ArialMT`**, chỉ ghi vào `missing_fonts` (SX-121 còn nguyên) |
+| ảnh clip vào shape | **không đạt**: `icon_home` có `clip=False`, vì `drawSmart` không đọc `op.clip` (SX-120 còn nguyên) |
+
+**5 cổng tĩnh `psd.*`:**
+
+| File | hidden_text | material_over_shape | effects_baked | smart_object_crop_only | truncated_by_mask |
+|---|---|---|---|---|---|
+| Chạy thử v1 (trên) | đạt | đạt | đạt | đạt | đạt |
+| Pause-screen (người dựng) | đạt | đạt | đạt | đạt | đạt |
+| `pause__production_v1.psd` (v1 xuất cho AS94) | đạt | **trượt** `RASTER_OVER_SHAPE` | **trượt** `EFFECTS_HIDDEN_BY_RASTER`, `EFFECTS_RATIO_LOW` | **trượt** `SO_OPAQUE_RECT_CROP` | đạt |
+
+**Kết luận:**
+- Các cổng phân biệt đúng file người dựng với file v1 cũ.
+- Hai lỗi Arial và clip **lọt qua mọi cổng**. Cần thêm hai cổng: `psd.font_fallback` (type layer dùng font không có trong kit hoặc ArialMT khi kit có font) và `psd.window_not_clipped` (Smart Object nằm trong shape khung mà không clip). Việc này đưa vào P1/P3.
+- Đã thêm marker pytest `photoshop`: chỉ chạy khi đặt `GUIKIT_PHOTOSHOP`.
+
 ## Cần bạn quyết trước khi làm
 
 1. **Phạm vi đợt đầu**: chỉ `screen_psd`, hay làm luôn `components_psd` (mỗi sprite một artboard)?

@@ -12,6 +12,31 @@ if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
 
+def pytest_configure(config):
+    config.addinivalue_line("markers", "photoshop: drives a real Photoshop; runs only when GUIKIT_PHOTOSHOP "
+                                       "names an existing Photoshop.exe (opt-in: the suite never drives one on its own)")
+
+
+def pytest_collection_modifyitems(config, items):
+    import os
+
+    exe = os.environ.get("GUIKIT_PHOTOSHOP", "")
+    if exe and Path(exe).is_file():
+        return
+    skip = pytest.mark.skip(reason="cần Photoshop: đặt GUIKIT_PHOTOSHOP=<đường dẫn Photoshop.exe> để chạy")
+    for item in items:
+        if "photoshop" in item.keywords:
+            item.add_marker(skip)
+
+
+@pytest.fixture
+def photoshop_exe():
+    """The Photoshop.exe a `photoshop` test drives (GUIKIT_PHOTOSHOP)."""
+    import os
+
+    return Path(os.environ["GUIKIT_PHOTOSHOP"])
+
+
 @pytest.fixture
 def home(tmp_path, monkeypatch):
     """An empty game-ui-kit home, so no test touches the real ~/.game-ui-kit."""
