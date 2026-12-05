@@ -150,12 +150,17 @@ def covering(plan: dict, cid: str, params: dict | None = None) -> list[dict]:
 
 # ---------------------------------------------------------------- measured on the demo
 
-def open_edge(rgb: np.ndarray, box: list[float], side: str, span: tuple[float, float], cfg: dict) -> dict:
+def open_edge(rgb: np.ndarray, box: list[float], side: str, span: tuple[float, float], cfg: dict,
+              hidden: list[list[float]] | None = None) -> dict:
     """Does the content of `box` run INTO its `side` without closing? Along the run `span` of that
     side (image coordinates along the edge), the mean colour of the 3 px right inside the edge is
     compared with the 4 px further in (7..10 px from the edge): an object that ends there has its
     own outline, rim or rounded end in between (a step); an object that goes on under what covers
-    it does not. -> {"share": share of the run with a step < layer_open_edge_step, "open": bool}."""
+    it does not. -> {"share": share of the run with a step < layer_open_edge_step, "open": bool}.
+    `hidden`: boxes of OTHER components that may cover that strip on the demo. Positions where either
+    strip falls inside one of them are left out: the demo shows that third component there, not the
+    lower layer (real run 05/12: the popup's top edge under the brush is covered by the title plaque,
+    whose flat cream read as "the popup goes on"). Fewer than 8 positions left: not measured."""
     h, w = rgb.shape[:2]
     x0, y0, x1, y1 = (int(round(v)) for v in (box[0], box[1], box[0] + box[2], box[1] + box[3]))
     a, b = int(round(span[0])), int(round(span[1]))
@@ -178,6 +183,22 @@ def open_edge(rgb: np.ndarray, box: list[float], side: str, span: tuple[float, f
     n, f = strip(*near), strip(*far)
     if n is None or f is None or len(n) < 4:
         return {"share": 0.0, "open": False, "measured": False}
+    keep = np.ones(len(n), bool)
+    across = (y0, y0 + far[1]) if side == "top" else (y1 - far[1], y1) if side == "bottom"         else (x0, x0 + far[1]) if side == "left" else (x1 - far[1], x1)
+    for hb in hidden or []:
+        if side in ("top", "bottom"):
+            if hb[1] < across[1] and hb[1] + hb[3] > across[0]:
+                lo_, hi_ = int(max(a, hb[0])) - a, int(min(b, hb[0] + hb[2])) - a
+                if hi_ > lo_:
+                    keep[max(0, lo_):max(0, hi_)] = False
+        else:
+            if hb[0] < across[1] and hb[0] + hb[2] > across[0]:
+                lo_, hi_ = int(max(a, hb[1])) - a, int(min(b, hb[1] + hb[3])) - a
+                if hi_ > lo_:
+                    keep[max(0, lo_):max(0, hi_)] = False
+    if keep.sum() < 8:
+        return {"share": 0.0, "open": False, "measured": False, "hidden_by_others": True}
+    n, f = n[keep], f[keep]
     step = np.abs(n - f).max(axis=-1)
     share = float((step < float(cfg["layer_open_edge_step"])).mean())
     return {"share": round(share, 3), "open": share >= float(cfg["layer_open_edge_share"]), "measured": True}
@@ -250,7 +271,9 @@ def problems(plan: dict, layout: str, rgb: np.ndarray | None, params: dict | Non
             lb = p["below_box"] if low == p["below"] else p["above_box"]
             c = p["covered"]
             span = (c[0], c[0] + c[2]) if side in ("top", "bottom") else (c[1], c[1] + c[3])
-            m = open_edge(rgb, lb, side, span, cfg)
+            others = [r["box"] for r in rows(plan, layout) if r["role"] not in GROUND_ROLES
+                      and r["component"] not in (low.split("#")[0], high.split("#")[0])]
+            m = open_edge(rgb, lb, side, span, cfg, hidden=others)
             if not m["open"]:
                 continue
             ub = p["above_box"] if low == p["below"] else p["below_box"]

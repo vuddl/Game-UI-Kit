@@ -259,9 +259,12 @@ def submit(kit: paths.Kit, source: str) -> dict:
         candidate.unlink(missing_ok=True)
     if not r.ok:
         problems = r.details.get("problems") or []
-        machine.set_stage(kit, "export", "plan", "blocked", reason="plan nháp bị cổng data.component_plan chặn",
-                          extra={"codes": r.codes, "problems": problems[:60]},
-                          step_text="plan nháp chưa đạt, đang sửa")
+        in_force = (run.get("stages") or {}).get("plan", {}).get("status") == "passed" and kit.sha(paths.PLAN) is not None
+        if not in_force:      # a plan in force stays in force: a rejected DRAFT changes no stage (real run 05/12:
+            machine.set_stage(kit, "export", "plan", "blocked",   # blocking `plan` under passed later stages broke
+                              reason="plan nháp bị cổng data.component_plan chặn",   # the stage order and the write
+                              extra={"codes": r.codes, "problems": problems[:60]},   # was undone, hiding the problems)
+                              step_text="plan nháp chưa đạt, đang sửa")
         raise GuiError("PLAN_BLOCKED", "Kế hoạch component chưa đạt: " + ", ".join(r.codes), EXIT_GATE,
                        codes=r.codes, problems=problems, gate=r.gate, policy_sha256=r.policy_sha256,
                        fix=f"Sửa {source} theo từng mục trong problems rồi nộp lại bằng `export plan --from {source}`.")

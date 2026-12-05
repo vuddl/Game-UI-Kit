@@ -1,0 +1,972 @@
+{
+  "components": {
+    "scene_kitchen": {
+      "role": "background_scene",
+      "layer": "screen",
+      "family": "backgrounds",
+      "parts": [
+        "background"
+      ],
+      "master": {
+        "kind": "crop_clean",
+        "layout": "kitchen__v1"
+      },
+      "stretchable": {
+        "axes": "",
+        "reason": ""
+      },
+      "construction": "smart_object_by_role",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        1080,
+        1920
+      ],
+      "placements": [
+        {
+          "layout": "kitchen__v1",
+          "box": [
+            0,
+            0,
+            1080,
+            1920
+          ]
+        }
+      ]
+    },
+    "backdrop_dim": {
+      "role": "backdrop",
+      "layer": "screen",
+      "family": "backgrounds",
+      "parts": [
+        "background"
+      ],
+      "master": {
+        "kind": "derived",
+        "parent_layout": "kitchen__v1"
+      },
+      "stretchable": {
+        "axes": "",
+        "reason": ""
+      },
+      "construction": "shape",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        1080,
+        1920
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            0,
+            0,
+            1080,
+            1920
+          ]
+        }
+      ]
+    },
+    "panel_popup": {
+      "role": "panel",
+      "layer": "screen",
+      "family": "panels",
+      "parts": [
+        "frame",
+        "surface"
+      ],
+      "master": {
+        "kind": "generate",
+        "sheet": "panels"
+      },
+      "stretchable": {
+        "axes": "",
+        "reason": "Whole fixed popup body, preserving the complete blue rounded rectangular outline."
+      },
+      "construction": "shape",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        912,
+        832
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            84,
+            1040,
+            912,
+            832
+          ]
+        }
+      ],
+      "shape_note": "A complete blue rounded rectangle with a continuous outer outline and solid blue material behind the title plaque; only the cream inner surface dips below the plaque."
+    },
+    "panel_title": {
+      "role": "panel",
+      "layer": "screen",
+      "family": "panels",
+      "parts": [
+        "frame",
+        "surface"
+      ],
+      "master": {
+        "kind": "generate",
+        "sheet": "panels"
+      },
+      "stretchable": {
+        "axes": "x",
+        "reason": "Preserve end caps and corners while the body adapts to content width or height."
+      },
+      "construction": "shape",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        256,
+        128
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            274,
+            1018,
+            536,
+            128
+          ],
+          "z": 2
+        }
+      ],
+      "nine_slice": {
+        "status": "proposed"
+      },
+      "shape_note": "Only the raised cream pill plaque with its cream bevel, without a separate blue border; the surrounding blue belongs to panel_popup."
+    },
+    "divider": {
+      "role": "bar",
+      "layer": "screen",
+      "family": "bars",
+      "parts": [
+        "track"
+      ],
+      "master": {
+        "kind": "generate",
+        "sheet": "bars"
+      },
+      "stretchable": {
+        "axes": "x",
+        "reason": "Preserve end caps and corners while the body adapts to content width or height."
+      },
+      "construction": "shape",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        32,
+        8
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            162,
+            1575,
+            756,
+            6
+          ]
+        }
+      ],
+      "nine_slice": {
+        "status": "proposed"
+      }
+    },
+    "btn_resume": {
+      "role": "button",
+      "layer": "screen",
+      "family": "buttons",
+      "parts": [
+        "frame",
+        "surface"
+      ],
+      "master": {
+        "kind": "generate",
+        "sheet": "buttons"
+      },
+      "stretchable": {
+        "axes": "x",
+        "reason": "Preserve end caps and corners while the body adapts to content width or height."
+      },
+      "construction": "shape",
+      "states": [
+        "normal"
+      ],
+      "text": "live",
+      "export_size": [
+        256,
+        216
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            387,
+            1604,
+            540,
+            216
+          ],
+          "label": "RESUME",
+          "label_box": [
+            480,
+            1656,
+            365,
+            88
+          ],
+          "label_style": {
+            "color": "#FFFFFF",
+            "size": 88,
+            "stroke": 2,
+            "stroke_color": "#B8E9D8",
+            "align": "center"
+          }
+        }
+      ],
+      "nine_slice": {
+        "status": "proposed"
+      }
+    },
+    "btn_home": {
+      "role": "button",
+      "layer": "screen",
+      "family": "buttons",
+      "parts": [
+        "frame",
+        "surface"
+      ],
+      "master": {
+        "kind": "generate",
+        "sheet": "buttons"
+      },
+      "stretchable": {
+        "axes": "",
+        "reason": ""
+      },
+      "construction": "shape",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        224,
+        212
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            155,
+            1607,
+            224,
+            212
+          ]
+        }
+      ]
+    },
+    "btn_close": {
+      "role": "button",
+      "layer": "screen",
+      "family": "buttons",
+      "parts": [
+        "frame",
+        "surface"
+      ],
+      "master": {
+        "kind": "generate",
+        "sheet": "buttons"
+      },
+      "stretchable": {
+        "axes": "",
+        "reason": ""
+      },
+      "construction": "shape",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        108,
+        112
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            849,
+            1074,
+            108,
+            112
+          ]
+        }
+      ]
+    },
+    "slider_track": {
+      "role": "bar",
+      "layer": "base",
+      "family": "bars",
+      "parts": [
+        "track"
+      ],
+      "master": {
+        "kind": "generate",
+        "sheet": "bars"
+      },
+      "stretchable": {
+        "axes": "x",
+        "reason": "Preserve end caps and corners while the body adapts to content width or height."
+      },
+      "construction": "shape",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        160,
+        80
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            345,
+            1208,
+            540,
+            80
+          ]
+        },
+        {
+          "layout": "pause__v1",
+          "box": [
+            345,
+            1325,
+            540,
+            80
+          ]
+        }
+      ],
+      "nine_slice": {
+        "status": "proposed"
+      }
+    },
+    "slider_fill": {
+      "role": "bar",
+      "layer": "base",
+      "family": "bars",
+      "parts": [
+        "fill"
+      ],
+      "master": {
+        "kind": "generate",
+        "sheet": "bars"
+      },
+      "stretchable": {
+        "axes": "x",
+        "reason": "Preserve end caps and corners while the body adapts to content width or height."
+      },
+      "construction": "shape",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        160,
+        80
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            345,
+            1208,
+            374,
+            80
+          ]
+        },
+        {
+          "layout": "pause__v1",
+          "box": [
+            345,
+            1325,
+            374,
+            80
+          ]
+        }
+      ],
+      "nine_slice": {
+        "status": "proposed"
+      }
+    },
+    "slider_thumb": {
+      "role": "bar",
+      "layer": "screen",
+      "family": "bars",
+      "parts": [
+        "thumb"
+      ],
+      "master": {
+        "kind": "generate",
+        "sheet": "bars"
+      },
+      "stretchable": {
+        "axes": "",
+        "reason": ""
+      },
+      "construction": "shape",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        120,
+        120
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            780,
+            1432,
+            120,
+            120
+          ],
+          "z": 5
+        }
+      ]
+    },
+    "toggle_track": {
+      "role": "bar",
+      "layer": "screen",
+      "family": "bars",
+      "parts": [
+        "track"
+      ],
+      "master": {
+        "kind": "generate",
+        "sheet": "bars"
+      },
+      "stretchable": {
+        "axes": "x",
+        "reason": "Preserve end caps and corners while the body adapts to content width or height."
+      },
+      "construction": "shape",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        160,
+        108
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            630,
+            1439,
+            264,
+            108
+          ]
+        }
+      ],
+      "nine_slice": {
+        "status": "proposed"
+      }
+    },
+    "icon_music": {
+      "role": "icon",
+      "layer": "screen",
+      "family": "icons",
+      "parts": [
+        "icon"
+      ],
+      "master": {
+        "kind": "generate",
+        "sheet": "icons"
+      },
+      "stretchable": {
+        "axes": "",
+        "reason": ""
+      },
+      "construction": "smart_object_by_role",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        100,
+        104
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            196,
+            1188,
+            100,
+            104
+          ]
+        }
+      ]
+    },
+    "icon_sound": {
+      "role": "icon",
+      "layer": "screen",
+      "family": "icons",
+      "parts": [
+        "icon"
+      ],
+      "master": {
+        "kind": "generate",
+        "sheet": "icons"
+      },
+      "stretchable": {
+        "axes": "",
+        "reason": ""
+      },
+      "construction": "smart_object_by_role",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        116,
+        100
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            188,
+            1312,
+            116,
+            100
+          ]
+        }
+      ]
+    },
+    "icon_haptics": {
+      "role": "icon",
+      "layer": "screen",
+      "family": "icons",
+      "parts": [
+        "icon"
+      ],
+      "master": {
+        "kind": "generate",
+        "sheet": "icons"
+      },
+      "stretchable": {
+        "axes": "",
+        "reason": ""
+      },
+      "construction": "smart_object_by_role",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        132,
+        108
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            185,
+            1434,
+            132,
+            108
+          ]
+        }
+      ]
+    },
+    "icon_home": {
+      "role": "icon",
+      "layer": "screen",
+      "family": "icons",
+      "parts": [
+        "icon"
+      ],
+      "master": {
+        "kind": "generate",
+        "sheet": "icons"
+      },
+      "stretchable": {
+        "axes": "",
+        "reason": ""
+      },
+      "construction": "smart_object_by_role",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        112,
+        108
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            210,
+            1649,
+            112,
+            108
+          ]
+        }
+      ]
+    },
+    "icon_close": {
+      "role": "icon",
+      "layer": "screen",
+      "family": "icons",
+      "parts": [
+        "icon"
+      ],
+      "master": {
+        "kind": "generate",
+        "sheet": "icons"
+      },
+      "stretchable": {
+        "axes": "",
+        "reason": ""
+      },
+      "construction": "smart_object_by_role",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        56,
+        60
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            875,
+            1096,
+            56,
+            60
+          ]
+        }
+      ]
+    },
+    "art_spray": {
+      "role": "art",
+      "layer": "screen",
+      "family": "art",
+      "parts": [
+        "art"
+      ],
+      "master": {
+        "kind": "generate",
+        "sheet": "cleaning_art"
+      },
+      "stretchable": {
+        "axes": "",
+        "reason": ""
+      },
+      "construction": "smart_object_by_role",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        196,
+        284
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            296,
+            831,
+            196,
+            283
+          ],
+          "z": 0
+        }
+      ]
+    },
+    "art_brush": {
+      "role": "art",
+      "layer": "screen",
+      "family": "art",
+      "parts": [
+        "art"
+      ],
+      "master": {
+        "kind": "generate",
+        "sheet": "cleaning_art"
+      },
+      "stretchable": {
+        "axes": "",
+        "reason": ""
+      },
+      "construction": "smart_object_by_role",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        176,
+        200
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            530,
+            842,
+            176,
+            200
+          ],
+          "z": 0
+        }
+      ]
+    },
+    "art_sponge": {
+      "role": "art",
+      "layer": "screen",
+      "family": "art",
+      "parts": [
+        "art"
+      ],
+      "master": {
+        "kind": "generate",
+        "sheet": "cleaning_art"
+      },
+      "stretchable": {
+        "axes": "",
+        "reason": ""
+      },
+      "construction": "smart_object_by_role",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        180,
+        156
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            409,
+            916,
+            180,
+            154
+          ],
+          "z": 1
+        }
+      ]
+    },
+    "art_cloth": {
+      "role": "art",
+      "layer": "screen",
+      "family": "art",
+      "parts": [
+        "art"
+      ],
+      "master": {
+        "kind": "generate",
+        "sheet": "cleaning_art"
+      },
+      "stretchable": {
+        "axes": "",
+        "reason": ""
+      },
+      "construction": "smart_object_by_role",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        228,
+        140
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            579,
+            933,
+            228,
+            140
+          ],
+          "z": 3
+        }
+      ]
+    },
+    "slider_knob": {
+      "role": "bar",
+      "layer": "base",
+      "family": "bars",
+      "parts": [
+        "thumb"
+      ],
+      "master": {
+        "kind": "derived",
+        "of": "slider_thumb"
+      },
+      "stretchable": {
+        "axes": "",
+        "reason": ""
+      },
+      "construction": "shape",
+      "states": [
+        "normal"
+      ],
+      "text": "none",
+      "export_size": [
+        108,
+        108
+      ],
+      "placements": [
+        {
+          "layout": "pause__v1",
+          "box": [
+            664,
+            1193,
+            108,
+            108
+          ],
+          "z": 5
+        },
+        {
+          "layout": "pause__v1",
+          "box": [
+            664,
+            1309,
+            108,
+            108
+          ],
+          "z": 5
+        }
+      ]
+    }
+  },
+  "texts": [
+    {
+      "layout": "pause__v1",
+      "box": [
+        405,
+        1045,
+        276,
+        76
+      ],
+      "text": "PAUSE",
+      "color": "#0064A5",
+      "size": 84,
+      "stroke": 1,
+      "stroke_color": "#FFFFFF"
+    },
+    {
+      "layout": "pause__v1",
+      "box": [
+        353,
+        1462,
+        224,
+        55
+      ],
+      "text": "HAPTICS",
+      "color": "#AE5F38",
+      "size": 52,
+      "stroke": 1,
+      "stroke_color": "#FFFFFF"
+    },
+    {
+      "layout": "pause__v1",
+      "box": [
+        670,
+        1461,
+        88,
+        59
+      ],
+      "text": "ON",
+      "color": "#008754",
+      "size": 56
+    }
+  ],
+  "sheets": {
+    "panels": {
+      "components": [
+        "panel_popup",
+        "panel_title"
+      ],
+      "image_gen": 2
+    },
+    "buttons": {
+      "components": [
+        "btn_resume",
+        "btn_home",
+        "btn_close"
+      ],
+      "image_gen": 1
+    },
+    "bars": {
+      "components": [
+        "divider",
+        "slider_track",
+        "slider_fill",
+        "slider_thumb",
+        "toggle_track"
+      ],
+      "image_gen": 1
+    },
+    "icons": {
+      "components": [
+        "icon_music",
+        "icon_sound",
+        "icon_haptics",
+        "icon_home",
+        "icon_close"
+      ],
+      "image_gen": 1
+    },
+    "cleaning_art": {
+      "components": [
+        "art_spray",
+        "art_brush",
+        "art_sponge",
+        "art_cloth"
+      ],
+      "image_gen": 1
+    }
+  },
+  "image_gen_total": 6,
+  "placeholders": [
+    {
+      "layout": "pause__v1",
+      "box": [
+        90,
+        40,
+        900,
+        750
+      ],
+      "kind": "ad",
+      "note": "MREC 300 x 250 dp — riêng các demo về ads không cần phải xuất"
+    }
+  ]
+}

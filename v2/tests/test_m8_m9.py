@@ -625,3 +625,35 @@ def test_a_component_the_old_version_blocked_at_assemble_is_measured_again_not_g
     assert units_of(kit)["icon_coin"]["status"] == "retry"
     # an attempt that was rechecked once is not rechecked again either
     assert M.recheck_assemble(kit) == []
+
+
+def test_m9_an_edge_hidden_by_a_third_layer_is_not_read_as_open():
+    """Real run 05/12, third plan fix: the whole popup box [84, 1040, 912, 832] touches the brush above
+    it, but the demo shows the title plaque there, not the popup. Its flat cream was read as "the popup
+    goes on under the brush" and the plan was refused with LAYER_NOT_WHOLE."""
+    demo = np.asarray(Image.open(TARGETS / "pause.png").convert("RGB"))
+    plan = json.loads((TRIAL / "plan_fix3.json").read_text(encoding="utf-8"))
+    assert PLY.problems(plan, "pause__v1", demo) == []
+
+
+def test_a_refused_draft_leaves_the_plan_in_force_and_the_stage_order_alone(kit):
+    """Real run 05/12: a draft refused by the plan gate while later stages had passed set `plan` to
+    blocked under them; the state gate undid the write and the model saw STAGE_ORDER_BROKEN instead of
+    the plan's problems."""
+    from gui.export import plan as PL
+    from gui.kit.errors import GuiError
+
+    to_plan_stage(kit)
+    assert run("export", "plan", "--from", write_draft(kit, good_plan()), *K(kit))[1] == 0
+
+    def later(tx):
+        tx.state["runs"]["export"]["stages"]["plan_review"] = {"status": "passed", "at": "x"}
+
+    store.update(kit, later, "test.later", "export", check=False)
+    bad = good_plan()
+    bad["components"] = {}
+    with pytest.raises(GuiError) as exc:
+        PL.submit(kit, write_draft(kit, bad))
+    assert exc.value.code == "PLAN_BLOCKED" and exc.value.extra.get("problems") is not None
+    stages = store.load(kit)["runs"]["export"]["stages"]
+    assert stages["plan"]["status"] == "passed" and stages["plan_review"]["status"] == "passed"
