@@ -208,8 +208,10 @@ def build(doc: dict, plan: dict, manifest: dict, masters: dict, images, fonts: d
     return out
 
 
-def build_for_kit(kit, layout: str) -> dict:
-    """build() with the kit's own files."""
+def build_for_kit(kit, layout: str, photoshop_fonts: set[str] | None = None) -> dict:
+    """build() with the kit's own files. `photoshop_fonts`: the PostScript names the selected Photoshop
+    knows; when given, a font is chosen only among them (a font the machine has but that Photoshop
+    does not list would stop the build at the first text)."""
     from ..kit import paths
 
     doc = kit.read_json(f"{paths.MOCKUPS_DIR}/{layout}.json")
@@ -234,7 +236,11 @@ def build_for_kit(kit, layout: str) -> dict:
             x, y, w, h = (int(round(float(v))) for v in t["box"])
             rows.append({"name": t["name"], "text": t["text"], "crop": demo[max(0, y):y + h, max(0, x):x + w],
                          "color": _rgb((t.get("style") or {}).get("color")) if (t.get("style") or {}).get("color") else None})
-        return F.choose(rows, F.installed(), postscript_name)
+        def known(p):
+            ps = postscript_name(p)
+            return ps if ps and (photoshop_fonts is None or ps in photoshop_fonts) else None
+
+        return F.choose(rows, F.installed(), known)
 
     from . import recipe as R
 

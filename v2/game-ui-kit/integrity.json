@@ -81,8 +81,12 @@
     "scripts/gui/policy/policy.py": "d70f9328e61aa279674b11ff9b1159431c00711f538c6f094b7d43c8b30ed480",
     "scripts/gui/policy/thresholds.json": "79b82331d8d5588dbf0f5bbb8621cef7a34d9ec0de109dfb888fbf7d81522066",
     "scripts/gui/psd/__init__.py": "0bd53e7f911014fd9f6453a4d21855d76fa0f333d8abdc656e4992ff6c3cc1ba",
+    "scripts/gui/psd/build.py": "ebf8dceb920e91ea764b7b720e7688aefd2d2b1fe15a1ceda375bbbd05487475",
     "scripts/gui/psd/fonts.py": "b1237d0220fc7ab6d2b811afc95aa77971415b122183d92c236c190fc0cfb076",
-    "scripts/gui/psd/ops.py": "11661992c4dfb10f397eb2dd9e2446738d20f2ee3b568a2c2abace974f020e9b",
+    "scripts/gui/psd/jsx/build.jsx": "aef5f0e324a9ae4502c0b69a5f85d87f8ffc467cf709339601629f0786656c10",
+    "scripts/gui/psd/jsx/fonts.jsx": "a785fa03fc22a9af528721e5b34b512d93406872b18429e3002383dd6be59352",
+    "scripts/gui/psd/ops.py": "d5a657f10ac56a6dd7c3c4457c75e6e1c5d4263dd0c67bf4dea02d5091784afb",
+    "scripts/gui/psd/photoshop.py": "0a42630fa9945144fdbfb104b9eca3273dc084003629f991d7ae26f3b9ced49e",
     "scripts/gui/psd/recipe.py": "a86e48fa863f6c997d32879c7abf1c98db7170650c2aec7b6715609fb202b98b",
     "scripts/gui/runner/__init__.py": "ceb22cd1cf162030a1519db1ce2b1caac27a48471b2f39d8835ae68168a49751",
     "scripts/gui/runner/approval.py": "efb628cd37b439dc43dfc5d32285b13768c06bd6349361d0ebdb64e099c87321",
@@ -108,5 +112,5 @@
     "forms/form.html": "c4aaa5b2af6ffde4fe1473a553e078593e8f66a55c4fdaa558ec320be44bfb89",
     "forms/review.html": "dc00bd3c0bb843b4cda5b0009dade9869a53d4c87b77317ec36f539c6dac6900"
   },
-  "tree_sha256": "3bbbdf45f5dde2b002b0935ad086bbd5536c405857ffeae2b927e7407f43def8"
+  "tree_sha256": "55e8d65bfc729a4b2866c47a5c89b4cc8283e96bc9e209d6e05b09fa5dce206b"
 }

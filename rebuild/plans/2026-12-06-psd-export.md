@@ -147,6 +147,28 @@ Script, PSD và ảnh render nằm ở thư mục tạm `p0_out/`. Đọc lại 
 
   Hình có nhãn: `rebuild/reviews/2026-12-06-psd-p2/ban-nhap-recipe-tu-dong.png`. Bản nháp chỉ là điểm bắt đầu; Codex viết thêm lớp rồi `check` lại. Cái gì sau vài lần vẫn không đạt thì để là Smart Object "chưa native" (K9).
 
+## Kết quả P3 phần 1: dựng thật trong Photoshop (06/12)
+
+- `gui/psd/photoshop.py`: chuyển từ v1. Cảnh báo script chỉ được **đọc**; muốn sửa `PSUserConfig.txt` thì phải có đồng ý cho đúng bản Photoshop đó (S6). Chưa đồng ý thì dừng với `PHOTOSHOP_SCRIPT_CONSENT_NEEDED` và không ghi gì.
+- `gui/psd/jsx/build.jsx`: `PSD_JSX` của v1, có ba sửa:
+  - font thiếu thì **dừng với `FONT_NOT_INSTALLED`**, không còn ArialMT (SX-121);
+  - Smart Object **clip vào shape** (SX-120);
+  - **layer mask theo đa giác** cho `front`.
+- `gui/psd/jsx/fonts.jsx`: hỏi Photoshop danh sách font nó thật sự có. Phát hiện quan trọng: bản Photoshop đang mở chỉ thấy **365 font**, không có Barlow hay Panton dù máy có. Bộ chọn font giờ chỉ chọn trong danh sách của Photoshop.
+- `gui/psd/build.py`:
+  - chạy theo thứ tự: ops → ghi ảnh nhúng → Photoshop lưu `.partial.psd` → chỉ đổi tên khi script báo ok;
+  - đọc lại cây layer bằng psd-tools rồi chạy 5 cổng tĩnh;
+  - cung cấp `instance_groups` cho `psd.truncated_by_mask` (mỗi component một họ).
+- **AS94 Pause dựng thật trong 41 giây:**
+  - đạt cả 5 cổng tĩnh;
+  - 4 chữ là live text (Tahoma Bold, font gần nhất trong số Photoshop có);
+  - lớp "art_cloth | phần trước panel_title" có layer mask đúng;
+  - render gần như trùng demo (`rebuild/reviews/2026-12-06-psd-p3/psd-vs-demo.png`).
+- **Chưa làm** (P3 phần 2):
+  - cổng `psd.render_matches_layers`;
+  - các cổng mới `psd.art_not_whole`, `psd.font_fallback`, `psd.window_not_clipped`;
+  - sửa các cổng báo sai S2, S4 và N7.
+
 ## Cần bạn quyết trước khi làm
 
 1. **Phạm vi đợt đầu**: chỉ `screen_psd`, hay làm luôn `components_psd` (mỗi sprite một artboard)?
