@@ -702,8 +702,8 @@ def test_there_is_one_question_module_one_file_one_journal(kit):
 def test_cli_has_no_command_that_sets_a_stage(kit):
     parser = cli.build_parser()
     groups = next(a for a in parser._actions if a.dest == "group").choices
-    assert sorted(groups) == ["ask", "export", "gate", "info", "kit", "mockup", "question", "reset", "review", "setup",
-                              "wireframe"]
+    assert sorted(groups) == ["ask", "export", "gate", "info", "kit", "mockup", "psd", "question", "reset", "review",
+                              "setup", "wireframe"]
 
     def commands(group):
         return sorted(next(a for a in groups[group]._actions if a.dest == "command").choices)
@@ -711,6 +711,7 @@ def test_cli_has_no_command_that_sets_a_stage(kit):
     assert commands("export") == ["add-image", "add-source", "assemble", "begin", "done", "next", "package", "plan",
                                   "prepare", "redo", "regen", "report", "sprites"]   # regen (05/12): like redo, sends a component back to generate; sets no stage
     assert commands("ask") == ["cancel", "open", "revoke-delegation", "wait"] and commands("review") == ["open"]   # Q4: revoke only narrows
+    assert commands("psd") == ["recipe"]                     # P2 (06/12): drafts and recipes only; sets no stage
     for name in ("setup", "wireframe", "mockup"):
         assert commands(name) == ["begin", "done"]
     run("export", "begin", *K(kit))

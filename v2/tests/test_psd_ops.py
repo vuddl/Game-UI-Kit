@@ -74,11 +74,17 @@ def test_each_role_takes_one_route_and_nothing_is_traced():
 
 
 def test_a_structural_component_with_a_recipe_is_native_shapes():
-    shapes = [{"op": "shape", "name": "face", "shape": "rect", "box": [20, 220, 44, 244], "fill": {"color": "#F07A2A"}}]
-    out = O.build(**fixture(recipes={"btn_home": shapes}))
+    rec = {"size": [24, 24], "layers": [{"name": "face", "shape": "ellipse", "box": [2, 2, 22, 22], "fill": "#F07A2A",
+                                         "effects": {"stroke": {"size": 2, "color": "#ffffff"}}}]}
+    out = O.build(**fixture(recipes={"btn_home": rec, "panel_popup": {
+        "size": [40, 60], "layers": [{"name": "face", "shape": "rect", "box": [0, 0, 40, 60], "radius": 8, "fill": "#FBEBD8"}]}}))
     assert out["construction"]["btn_home"] == "shape" and "btn_home" not in out["not_native"]
-    group = next(o for o in out["ops"] if o.get("name") == "btn_home")
-    assert group["children"][0] == shapes[0]
+    surface = next(o for o in out["ops"] if o.get("name") == "btn_home")["children"][0]
+    assert surface["op"] == "group" and surface["children"][0]["box"] == [22.0, 222.0, 42.0, 242.0]   # sprite px -> screen
+    assert surface["children"][0]["effects"]["stroke"]["size"] == 2.0
+    # a 9-slice keeps its corners: the 8 px radius stays 8 px on a 200 px tall panel, the face fills the box
+    face = next(o for o in out["ops"] if o.get("name") == "panel_popup")["children"][0]["children"][0]
+    assert face["box"] == [10.0, 50.0, 50.0, 250.0] and face["radius"] == [8.0] * 4
 
 
 def test_art_is_the_full_resolution_master_trimmed_and_a_nine_slice_is_drawn_at_its_box():

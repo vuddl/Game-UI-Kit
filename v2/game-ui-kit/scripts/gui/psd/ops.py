@@ -101,7 +101,7 @@ def build(doc: dict, plan: dict, manifest: dict, masters: dict, images, fonts: d
     masters   components/masters.json "components" ({cid: {"path", "size", ...}})
     images    callable(rel path) -> RGBA uint8 array
     fonts     {file name in fonts/: path}
-    recipes   {component: checked recipe ops} (slice P2); None or missing = no recipe
+    recipes   {component: checked recipe} (psd/recipe.load_recipe); None or missing = no recipe
     match_fonts  callable(texts without a font) -> {text name: {"file", "postscript", "score", "shared"}}:
               the installed fonts nearest the demo (psd/fonts.choose); None = no substitution
     """
@@ -132,7 +132,13 @@ def build(doc: dict, plan: dict, manifest: dict, masters: dict, images, fonts: d
         group = {"op": "group", "name": item["name"], "children": []}
         entry = manifest["elements"].get(item["element"]) or {}
         if role in SHAPE_ROLES and src in recipes:
-            group["children"] += recipes[src]
+            from . import recipe as R
+
+            rec = recipes[src]
+            native = (int(rec["size"][0]), int(rec["size"][1]))
+            ns = entry.get("nine_slice") if (entry.get("nine_slice") or {}).get("status") == "approved" else None
+            mapper = R.nine_mapper(ns, native, tuple(box)) if item.get("mode") == "nine" and ns                 else R.box_mapper(native, tuple(box))
+            group["children"].append(R.to_photoshop(rec, "surface", mapper, 100))
             out["construction"][cid] = "shape"
         elif role in SHAPE_ROLES:
             sprite = images(entry["file"])
@@ -230,4 +236,12 @@ def build_for_kit(kit, layout: str) -> dict:
                          "color": _rgb((t.get("style") or {}).get("color")) if (t.get("style") or {}).get("color") else None})
         return F.choose(rows, F.installed(), postscript_name)
 
-    return build(doc, plan, manifest, masters, images, fonts, match_fonts=match_fonts)
+    from . import recipe as R
+
+    recipes = {}
+    for cid, comp in plan["components"].items():
+        if comp.get("role") in SHAPE_ROLES:
+            rec = R.load_recipe(kit, cid)
+            if rec is not None:
+                recipes[cid] = rec
+    return build(doc, plan, manifest, masters, images, fonts, recipes=recipes, match_fonts=match_fonts)

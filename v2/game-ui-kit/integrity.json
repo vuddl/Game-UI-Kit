@@ -15,12 +15,13 @@
     "scripts/gui/ask/normalize/export.py": "d9a997083b8a6795fd5bd2cf7b1bf5c2f4b0baafc3417dbc0975a1a3fc3d4559",
     "scripts/gui/ask/review.py": "20bdc7f0079761fe0027383c2c7dbe249e9a2fc6e9763b7c2f8f3acaa205d34b",
     "scripts/gui/ask/server.py": "c5929e137fa9621a7aa31be44e74e109e33aabf34095f3805e5c19c77f1d45a8",
-    "scripts/gui/cli/__init__.py": "97d52843ad563631a76da4ff2685800902fc3b2a74738a076f0700094236f0b1",
+    "scripts/gui/cli/__init__.py": "f8196ff7e2c6bae5f7015ba78d4d5ee7370e3b5d8dcae222cb510134ca9594ac",
     "scripts/gui/cli/ask_cmd.py": "51824fc61ea385e08b0ee7c5b52526a4cf814d53c71a58b46433063f0b9be8b2",
     "scripts/gui/cli/export_cmd.py": "a248430c0e5f5337e369e6c719475e4c58b40468d3f2be4b0d9f753e97f4b50c",
     "scripts/gui/cli/gate_cmd.py": "427df8fa5b669cddd82412acc69874f337ea9d0bce8eca5c62a83a8dfb7ab4af",
     "scripts/gui/cli/info.py": "a1f69d9e4aad2f9f7331923a7f19a84b7f3f1c025ad9472cfb37bb530472cdfb",
     "scripts/gui/cli/kit_cmd.py": "88a1e16d5f1465ab8349f9d12a7882989130ce25cfe7c27b66900823d974ff86",
+    "scripts/gui/cli/psd_cmd.py": "c6e822dd98da27e873b37d9559a3168f758aef9beb40e808e699bc1fba8ce711",
     "scripts/gui/cli/question_cmd.py": "6770f85386877dac750185e0937700c88dea093aa0cfbb44de48ce5a64282171",
     "scripts/gui/cli/reset.py": "3f8ae5713606853bd5c183404a41d879d336a421724103820adb3ad17c13538e",
     "scripts/gui/cli/run_cmd.py": "1cf9321baa1055410b21156c98cc955bb1e14f08e96ed972a44a36b9abc0ef14",
@@ -81,7 +82,8 @@
     "scripts/gui/policy/thresholds.json": "79b82331d8d5588dbf0f5bbb8621cef7a34d9ec0de109dfb888fbf7d81522066",
     "scripts/gui/psd/__init__.py": "0bd53e7f911014fd9f6453a4d21855d76fa0f333d8abdc656e4992ff6c3cc1ba",
     "scripts/gui/psd/fonts.py": "b1237d0220fc7ab6d2b811afc95aa77971415b122183d92c236c190fc0cfb076",
-    "scripts/gui/psd/ops.py": "c7f865d11c704406a0b92bbd2a41d5fe10b79d41f9faecae661f4eb9b1c86a0b",
+    "scripts/gui/psd/ops.py": "11661992c4dfb10f397eb2dd9e2446738d20f2ee3b568a2c2abace974f020e9b",
+    "scripts/gui/psd/recipe.py": "a86e48fa863f6c997d32879c7abf1c98db7170650c2aec7b6715609fb202b98b",
     "scripts/gui/runner/__init__.py": "ceb22cd1cf162030a1519db1ce2b1caac27a48471b2f39d8835ae68168a49751",
     "scripts/gui/runner/approval.py": "efb628cd37b439dc43dfc5d32285b13768c06bd6349361d0ebdb64e099c87321",
     "scripts/gui/runner/retry.py": "20964f117d3ff67aab458915d257b651f35baace50b5ac4e9a494b91325c6eea",
@@ -106,5 +108,5 @@
     "forms/form.html": "c4aaa5b2af6ffde4fe1473a553e078593e8f66a55c4fdaa558ec320be44bfb89",
     "forms/review.html": "dc00bd3c0bb843b4cda5b0009dade9869a53d4c87b77317ec36f539c6dac6900"
   },
-  "tree_sha256": "52dc46d41b1305cfed91e26647805cc0e67771ab2ae0bde3d64e94adc5dfdc76"
+  "tree_sha256": "3bbbdf45f5dde2b002b0935ad086bbd5536c405857ffeae2b927e7407f43def8"
 }

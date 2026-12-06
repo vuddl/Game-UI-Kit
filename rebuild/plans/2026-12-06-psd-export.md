@@ -128,6 +128,25 @@ Script, PSD và ảnh render nằm ở thư mục tạm `p0_out/`. Đọc lại 
 - Hai lỗi Arial và clip **lọt qua mọi cổng**. Cần thêm hai cổng: `psd.font_fallback` (type layer dùng font không có trong kit hoặc ArialMT khi kit có font) và `psd.window_not_clipped` (Smart Object nằm trong shape khung mà không clip). Việc này đưa vào P1/P3.
 - Đã thêm marker pytest `photoshop`: chỉ chạy khi đặt `GUIKIT_PHOTOSHOP`.
 
+## Kết quả P2 (06/12)
+
+- `gui/psd/recipe.py`: `psd_recipe.py` của v1 chuyển sang gần như nguyên vẹn (định dạng recipe, bộ vẽ xấp xỉ, `auto_recipe`, `to_photoshop`). Thêm phần của v2:
+  - recipe nằm ở `recipes/<component>.json`;
+  - `nine_mapper` ánh xạ 9-slice giống `sprite/nineslice.render`;
+  - `check` đo recipe so với sprite bằng đúng `scores` / `judge` của M1, trên nền sáng và nền tối;
+  - recipe gắn sha của sprite: sprite đổi thì recipe mất hiệu lực.
+- Lệnh `gui.py psd recipe draft | check | add`:
+  - `check` ghi ảnh `drafts/recipes/<c>.check.png` (sprite | recipe | chỗ khác) để model nhìn;
+  - `add` từ chối recipe bị `block` (`RECIPE_BLOCKED`);
+  - icon và art không có recipe (`RECIPE_NOT_FOR_ROLE`).
+- `ops` dựng component có recipe bằng shape + effect, theo đúng ô và 9-slice của từng chỗ đặt.
+- **Độ phủ của bản nháp tự động trên AS94 Pause:** 5/9 đạt mức review (panel_title, slider_track, slider_fill, toggle_track, btn_home; SSIM 0,86–0,92). 4/9 bị block:
+  - btn_resume, btn_close: thiếu bevel và gờ đáy;
+  - panel_popup: thiếu lớp kem và chỗ lõm;
+  - divider: quá mảnh.
+
+  Hình có nhãn: `rebuild/reviews/2026-12-06-psd-p2/ban-nhap-recipe-tu-dong.png`. Bản nháp chỉ là điểm bắt đầu; Codex viết thêm lớp rồi `check` lại. Cái gì sau vài lần vẫn không đạt thì để là Smart Object "chưa native" (K9).
+
 ## Cần bạn quyết trước khi làm
 
 1. **Phạm vi đợt đầu**: chỉ `screen_psd`, hay làm luôn `components_psd` (mỗi sprite một artboard)?
