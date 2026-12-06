@@ -23,7 +23,8 @@ from . import ops as O
 JSX = Path(__file__).parent / "jsx" / "build.jsx"
 FONTS_JSX = Path(__file__).parent / "jsx" / "fonts.jsx"
 STATIC_GATES = ("psd.hidden_editable_text", "psd.material_over_shape", "psd.effects_baked",
-                "psd.smart_object_crop_only", "psd.truncated_by_mask")
+                "psd.smart_object_crop_only", "psd.truncated_by_mask",
+                "psd.art_source", "psd.font_fallback", "psd.window_not_clipped")
 BLOCKING = ("FONT_NOT_FOUND", "FONT_UNREADABLE", "FRONT_NOT_BELOW_OVER", "SO_SOURCE_EMPTY")
 
 
@@ -88,8 +89,36 @@ def instance_groups(res: dict) -> list[dict]:
     return [{"regex": "^" + re.escape(c) + r"(#\d+)?$", "measure": "group_bbox"} for c in comps]
 
 
+def _walk(ops):
+    for op in ops:
+        yield op
+        yield from _walk(op.get("children") or [])
+
+
+def builder_facts(res: dict) -> dict:
+    """What the builder meant, for the gates that check the saved file against it."""
+    from ..gates.psd_facts import pixel_sha
+
+    art, fonts, clipped = {}, {}, []
+    by_role = {c for c, how in res["construction"].items() if how == "smart_object_by_role"}
+    for op in _walk(res["ops"]):
+        if op.get("op") == "smart" and op.get("asset") in res["assets"]:
+            comp = op["name"].split(" | ")[0]
+            if comp in by_role or op.get("mask_polygon"):
+                art[op["name"]] = pixel_sha(res["assets"][op["asset"]])
+            if op.get("clip"):
+                clipped.append(op["name"])
+        elif op.get("op") == "text" and op.get("font"):
+            fonts[op["name"]] = op["font"]
+    return {"art_sources": art, "expected_fonts": fonts, "clipped_layers": clipped}
+
+
 def facts_for(gate: str, res: dict) -> dict | None:
-    return {"instance_groups": instance_groups(res)} if gate == "psd.truncated_by_mask" else None
+    f = builder_facts(res)
+    return {"psd.truncated_by_mask": {"instance_groups": instance_groups(res)},
+            "psd.art_source": {"art_sources": f["art_sources"]},
+            "psd.font_fallback": {"expected_fonts": f["expected_fonts"]},
+            "psd.window_not_clipped": {"clipped_layers": f["clipped_layers"]}}.get(gate)
 
 
 def build_layout(kit, layout: str, selected: dict, consent: bool = False, timeout: int = 900,

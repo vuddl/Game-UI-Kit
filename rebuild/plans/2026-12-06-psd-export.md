@@ -169,6 +169,24 @@ Script, PSD và ảnh render nằm ở thư mục tạm `p0_out/`. Đọc lại 
   - các cổng mới `psd.art_not_whole`, `psd.font_fallback`, `psd.window_not_clipped`;
   - sửa các cổng báo sai S2, S4 và N7.
 
+## Kết quả P3 phần 2: cổng trên PSD thật (06/12)
+
+- Ba cổng mới trong `gates/psd_facts.py`. Bộ dựng cung cấp dữ liệu (`fact`), thiếu dữ liệu thì chặn, không có ngưỡng số mới:
+  - `psd.art_source`: mỗi Smart Object art/icon phải đúng là ảnh gốc đã duyệt của **một** component, so theo pixel. Art bị gộp, bị cắt hay bị thay sau khi dựng đều không khớp.
+    - Đã thử đoán vết cắt từ hình của chính Smart Object (đoạn viền thẳng; viền trùng lớp phía trên). Cả hai đều không tách được vết cắt của file Pause-screen khỏi vật vẽ nguyên, và báo nhầm icon có nét thẳng. Vì vậy cổng dựa vào nguồn gốc ảnh.
+    - Việc cắt sai vẫn bị chặn sớm hơn, ở sprite (`OCCLUDER_BAKED_IN`, `sprite.layer_whole`).
+  - `psd.font_fallback`: chữ phải dùng đúng font đã chọn, đọc theo style run của từng ký tự; ArialMT không ai chọn sẽ bị chặn.
+  - `psd.window_not_clipped`: ảnh trong khung phải clip vào shape.
+- Ca test hồi quy `cases/psd_facts.json` (9 ca), dùng PSD Pause dựng thật lưu ở `fixtures-v2/as94_pause_v2_build`:
+  - mỗi cổng có ca đạt và ca bị chặn;
+  - ca PSDF-004: Smart Object `Microfiber_cloth` của file đồng nghiệp (4 món gộp, cắt phẳng) bị chặn khi so với khăn đã duyệt.
+- AS94 Pause dựng lại: **đạt cả 8 cổng**.
+- S2, S4, N7: đã được sửa ở các lát trước, kiểm lại 06/12 trên đúng các file của review:
+  - Album-screen đạt `material_over_shape`;
+  - 6 file AS98 đạt `effects_baked` (tỉ lệ 0,40–0,77);
+  - `window_requires_no_fx` là True ở mọi chỗ.
+- Cổng `psd.render_matches_layers` chuyển sang P4, vì nó cần Photoshop render lại file đã lưu (`render.jsx`).
+
 ## Cần bạn quyết trước khi làm
 
 1. **Phạm vi đợt đầu**: chỉ `screen_psd`, hay làm luôn `components_psd` (mỗi sprite một artboard)?

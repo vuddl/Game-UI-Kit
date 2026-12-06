@@ -1,0 +1,241 @@
+[
+ {
+  "id": "PSDF-001",
+  "title": "PSD v2 dựng thật: mọi Smart Object art/icon đúng là nguồn đã duyệt",
+  "rules": [
+   "SX-118",
+   "M9"
+  ],
+  "origin": "Photoshop 2027 thật, 06/12: AS94 Pause dựng bằng gui/psd/build.py trên bản sao kit as94_pause_trial (fixtures-v2/as94_pause_v2_build).",
+  "gate": "psd.art_source",
+  "input": {
+   "kind": "psd",
+   "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/as94_pause_v2_build/pause__v1.psd",
+   "sha256": "63ce23913d2018e8bf6298065b6f69015aab504516b58b78f982e111202749bd"
+  },
+  "params": {
+   "art_sources": {
+    "icon_haptics": "ca4555198b621c73b7904fb7c8f93890270e960c2b696f733cdf2a9dfa139fb4",
+    "icon_home": "21c475816b4d854638a56eb583d0951fceabe9f509483e712eb96549ce753409",
+    "icon_sound": "8018a36b0de6bb4d3e6554c1faf4bf088558f64ac88961a7034bd85d45f681e5",
+    "icon_music": "49c0554814093f4e338274ea23fe97c579212f53b8142c982ae367ca4a991fd7",
+    "icon_close": "08970ee944daeedf0055e0b34c1cb780dfe7caff72719a1648acc8862fed718f",
+    "art_spray": "1722d52ce9a2554b0339820977cbb17812b01d78d5e969418fc62fad32dfef0b",
+    "art_brush": "13f495fb75b6413cf316be41f6dd53ba1a6df42821034700e5e75f95c312d7a5",
+    "art_cloth": "06282369ee137203bfc189ec8220487d412d42b09de8c1ee3f48a2bd5e720172",
+    "art_sponge": "0196866df44d7a925c26af6cb3711856fa7a4adb7769b1c1553744c575eb2935",
+    "art_cloth | phần trước panel_title": "06282369ee137203bfc189ec8220487d412d42b09de8c1ee3f48a2bd5e720172"
+   }
+  },
+  "expect": "pass",
+  "required": true,
+  "evidence": "10 Smart Object art/icon (kể cả bản sao 'phần trước' của khăn) khớp pixel với ảnh ops đã ghi."
+ },
+ {
+  "id": "PSDF-002",
+  "title": "Đổi nguồn: khăn trong file không còn là ảnh đã duyệt",
+  "rules": [
+   "SX-118"
+  ],
+  "origin": "Photoshop 2027 thật, 06/12: AS94 Pause dựng bằng gui/psd/build.py trên bản sao kit as94_pause_trial (fixtures-v2/as94_pause_v2_build).",
+  "gate": "psd.art_source",
+  "input": {
+   "kind": "psd",
+   "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/as94_pause_v2_build/pause__v1.psd",
+   "sha256": "63ce23913d2018e8bf6298065b6f69015aab504516b58b78f982e111202749bd"
+  },
+  "params": {
+   "art_sources": {
+    "icon_haptics": "ca4555198b621c73b7904fb7c8f93890270e960c2b696f733cdf2a9dfa139fb4",
+    "icon_home": "21c475816b4d854638a56eb583d0951fceabe9f509483e712eb96549ce753409",
+    "icon_sound": "8018a36b0de6bb4d3e6554c1faf4bf088558f64ac88961a7034bd85d45f681e5",
+    "icon_music": "49c0554814093f4e338274ea23fe97c579212f53b8142c982ae367ca4a991fd7",
+    "icon_close": "08970ee944daeedf0055e0b34c1cb780dfe7caff72719a1648acc8862fed718f",
+    "art_spray": "1722d52ce9a2554b0339820977cbb17812b01d78d5e969418fc62fad32dfef0b",
+    "art_brush": "13f495fb75b6413cf316be41f6dd53ba1a6df42821034700e5e75f95c312d7a5",
+    "art_cloth": "13f495fb75b6413cf316be41f6dd53ba1a6df42821034700e5e75f95c312d7a5",
+    "art_sponge": "0196866df44d7a925c26af6cb3711856fa7a4adb7769b1c1553744c575eb2935",
+    "art_cloth | phần trước panel_title": "06282369ee137203bfc189ec8220487d412d42b09de8c1ee3f48a2bd5e720172"
+   }
+  },
+  "expect": "fail",
+  "expect_codes": [
+   "ART_SOURCE_CHANGED"
+  ],
+  "evidence": "art_cloth được khai là ảnh của art_brush: pixel khác nên chặn."
+ },
+ {
+  "id": "PSDF-003",
+  "title": "Thiếu layer art đã dựng",
+  "rules": [
+   "SX-118"
+  ],
+  "origin": "Photoshop 2027 thật, 06/12: AS94 Pause dựng bằng gui/psd/build.py trên bản sao kit as94_pause_trial (fixtures-v2/as94_pause_v2_build).",
+  "gate": "psd.art_source",
+  "input": {
+   "kind": "psd",
+   "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/as94_pause_v2_build/pause__v1.psd",
+   "sha256": "63ce23913d2018e8bf6298065b6f69015aab504516b58b78f982e111202749bd"
+  },
+  "params": {
+   "art_sources": {
+    "icon_haptics": "ca4555198b621c73b7904fb7c8f93890270e960c2b696f733cdf2a9dfa139fb4",
+    "icon_home": "21c475816b4d854638a56eb583d0951fceabe9f509483e712eb96549ce753409",
+    "icon_sound": "8018a36b0de6bb4d3e6554c1faf4bf088558f64ac88961a7034bd85d45f681e5",
+    "icon_music": "49c0554814093f4e338274ea23fe97c579212f53b8142c982ae367ca4a991fd7",
+    "icon_close": "08970ee944daeedf0055e0b34c1cb780dfe7caff72719a1648acc8862fed718f",
+    "art_spray": "1722d52ce9a2554b0339820977cbb17812b01d78d5e969418fc62fad32dfef0b",
+    "art_brush": "13f495fb75b6413cf316be41f6dd53ba1a6df42821034700e5e75f95c312d7a5",
+    "art_cloth": "06282369ee137203bfc189ec8220487d412d42b09de8c1ee3f48a2bd5e720172",
+    "art_sponge": "0196866df44d7a925c26af6cb3711856fa7a4adb7769b1c1553744c575eb2935",
+    "art_cloth | phần trước panel_title": "06282369ee137203bfc189ec8220487d412d42b09de8c1ee3f48a2bd5e720172",
+    "art_mop": "13f495fb75b6413cf316be41f6dd53ba1a6df42821034700e5e75f95c312d7a5"
+   }
+  },
+  "expect": "fail",
+  "expect_codes": [
+   "ART_SOURCE_MISSING"
+  ],
+  "evidence": "Không có Smart Object tên art_mop."
+ },
+ {
+  "id": "PSDF-004",
+  "title": "Pause-screen đồng nghiệp: 4 món art gộp làm một và cắt phẳng theo title, không phải khăn đã duyệt",
+  "rules": [
+   "M9",
+   "SX-118"
+  ],
+  "origin": "Người dùng chỉ ra 06/12: art phía sau title cắt ghép chưa đúng (rebuild/reviews/2026-12-06-psd-p0/).",
+  "gate": "psd.art_source",
+  "input": {
+   "kind": "psd",
+   "path": "abs:D:/HONGLANH/AS94/Pause-screen.psd",
+   "sha256": "1554df44e65c059860174da3db72aebd48d54d6974a669ac5657256aa00a50dd"
+  },
+  "params": {
+   "art_sources": {
+    "Microfiber_cloth": "06282369ee137203bfc189ec8220487d412d42b09de8c1ee3f48a2bd5e720172"
+   }
+  },
+  "expect": "fail",
+  "expect_codes": [
+   "ART_SOURCE_CHANGED"
+  ],
+  "evidence": "Smart Object Microfiber_cloth chứa bình xịt + bọt biển + bàn chải + khăn, đáy bị cắt thẳng y≈1031–1038 kèm dải kem của title; so với khăn đã duyệt (masters/art_cloth.png, cắt sạch) thì khác."
+ },
+ {
+  "id": "PSDF-005",
+  "title": "PSD v2: chữ dùng đúng font đã chọn",
+  "rules": [
+   "SX-121"
+  ],
+  "origin": "Photoshop 2027 thật, 06/12: AS94 Pause dựng bằng gui/psd/build.py trên bản sao kit as94_pause_trial (fixtures-v2/as94_pause_v2_build).",
+  "gate": "psd.font_fallback",
+  "input": {
+   "kind": "psd",
+   "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/as94_pause_v2_build/pause__v1.psd",
+   "sha256": "63ce23913d2018e8bf6298065b6f69015aab504516b58b78f982e111202749bd"
+  },
+  "params": {
+   "expected_fonts": {
+    "btn_resume.label": "Tahoma-Bold",
+    "text_1": "Tahoma-Bold",
+    "text_2": "Tahoma-Bold",
+    "text_3": "Tahoma-Bold"
+   }
+  },
+  "expect": "pass",
+  "required": true,
+  "evidence": "Cả 4 type layer dùng ['Tahoma-Bold']."
+ },
+ {
+  "id": "PSDF-006",
+  "title": "Chữ không dùng font đã chọn (giả lập rơi về font khác)",
+  "rules": [
+   "SX-121"
+  ],
+  "origin": "Photoshop 2027 thật, 06/12: AS94 Pause dựng bằng gui/psd/build.py trên bản sao kit as94_pause_trial (fixtures-v2/as94_pause_v2_build).",
+  "gate": "psd.font_fallback",
+  "input": {
+   "kind": "psd",
+   "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/as94_pause_v2_build/pause__v1.psd",
+   "sha256": "63ce23913d2018e8bf6298065b6f69015aab504516b58b78f982e111202749bd"
+  },
+  "params": {
+   "expected_fonts": {
+    "btn_resume.label": "Tahoma-Bold",
+    "text_1": "Barlow-Black",
+    "text_2": "Tahoma-Bold",
+    "text_3": "Tahoma-Bold"
+   }
+  },
+  "expect": "fail",
+  "expect_codes": [
+   "FONT_NOT_EXPECTED"
+  ],
+  "evidence": "text_1 được chọn Barlow-Black nhưng file dùng Tahoma-Bold."
+ },
+ {
+  "id": "PSDF-007",
+  "title": "Thiếu fact expected_fonts thì chặn",
+  "rules": [
+   "SX-121"
+  ],
+  "origin": "Photoshop 2027 thật, 06/12: AS94 Pause dựng bằng gui/psd/build.py trên bản sao kit as94_pause_trial (fixtures-v2/as94_pause_v2_build).",
+  "gate": "psd.font_fallback",
+  "input": {
+   "kind": "psd",
+   "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/as94_pause_v2_build/pause__v1.psd",
+   "sha256": "63ce23913d2018e8bf6298065b6f69015aab504516b58b78f982e111202749bd"
+  },
+  "params": {},
+  "expect": "fail",
+  "expect_codes": [
+   "FONTS_EXPECTED_MISSING"
+  ],
+  "evidence": "Fail-closed."
+ },
+ {
+  "id": "PSDF-008",
+  "title": "Không có ảnh nào cần clip: đạt",
+  "rules": [
+   "SX-120"
+  ],
+  "origin": "Photoshop 2027 thật, 06/12: AS94 Pause dựng bằng gui/psd/build.py trên bản sao kit as94_pause_trial (fixtures-v2/as94_pause_v2_build).",
+  "gate": "psd.window_not_clipped",
+  "input": {
+   "kind": "psd",
+   "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/as94_pause_v2_build/pause__v1.psd",
+   "sha256": "63ce23913d2018e8bf6298065b6f69015aab504516b58b78f982e111202749bd"
+  },
+  "params": {
+   "clipped_layers": []
+  },
+  "expect": "pass",
+  "evidence": "Danh sách rỗng."
+ },
+ {
+  "id": "PSDF-009",
+  "title": "Ảnh trong khung không clip vào shape",
+  "rules": [
+   "SX-120"
+  ],
+  "origin": "Photoshop 2027 thật, 06/12: AS94 Pause dựng bằng gui/psd/build.py trên bản sao kit as94_pause_trial (fixtures-v2/as94_pause_v2_build).",
+  "gate": "psd.window_not_clipped",
+  "input": {
+   "kind": "psd",
+   "path": "abs:C:/Users/lanhl/.codex/game-ui-kit/tests/fixtures-v2/as94_pause_v2_build/pause__v1.psd",
+   "sha256": "63ce23913d2018e8bf6298065b6f69015aab504516b58b78f982e111202749bd"
+  },
+  "params": {
+   "clipped_layers": [
+    "icon_home"
+   ]
+  },
+  "expect": "fail",
+  "expect_codes": [
+   "NOT_CLIPPED"
+  ],
+  "evidence": "icon_home không clip."
+ }
+]

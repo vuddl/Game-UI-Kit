@@ -80,6 +80,9 @@
   "psd.smart_object_crop_only": "",
   "psd.truncated_by_mask": "",
   "psd.fidelity_component": "",
+  "psd.art_source": "",
+  "psd.font_fallback": "",
+  "psd.window_not_clipped": "",
   "composite.popup_backdrop": "",
   "composite.region_fidelity": "",
   "layout.same_component_same_size": "",
@@ -795,6 +798,24 @@
    "id": "fact.sprite.optimal_size.element",
    "gate": "sprite.optimal_size",
    "param": "element",
+   "rule": "fact"
+  },
+  {
+   "id": "fact.psd.art_source.art_sources",
+   "gate": "psd.art_source",
+   "param": "art_sources",
+   "rule": "fact"
+  },
+  {
+   "id": "fact.psd.font_fallback.expected_fonts",
+   "gate": "psd.font_fallback",
+   "param": "expected_fonts",
+   "rule": "fact"
+  },
+  {
+   "id": "fact.psd.window_not_clipped.clipped_layers",
+   "gate": "psd.window_not_clipped",
+   "param": "clipped_layers",
    "rule": "fact"
   },
   {
