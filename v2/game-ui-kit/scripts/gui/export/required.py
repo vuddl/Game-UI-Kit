@@ -11,6 +11,7 @@ data.approval_signed then looks for them in the signed book.
     plan_review       the plan as it is on disk now, and each of its layouts
     nineslice_review  every element the manifest holds a 9-slice for
     sprite_review     the sprite set, each assembled screen, each component to look at
+    psd_review        each screen PSD with components to look at, and each of them (export/psd_qa.json)
 
 Used by `export next` (a review stage the state calls passed is opened again
 when its records are not in force), by `export package` and by `export done`
@@ -25,7 +26,7 @@ from ..runner import approval as A
 from ..state import stages as S
 from . import reviews
 
-STAGES = ("brief", "plan_review", "nineslice_review", "sprite_review")
+STAGES = ("brief", "plan_review", "nineslice_review", "sprite_review", "psd_review")
 
 
 def of_stage(kit: paths.Kit, run: dict, stage: str) -> tuple[list[dict] | None, str | None]:
@@ -41,6 +42,8 @@ def of_stage(kit: paths.Kit, run: dict, stage: str) -> tuple[list[dict] | None, 
             return reviews._require(reviews.nine_subjects(kit, run)), None
         if stage == "sprite_review":
             return reviews._require(reviews.sprite_subjects(kit, run)), None
+        if stage == "psd_review":
+            return reviews._require(reviews.psd_subjects(kit, run)), None
     except (GuiError, ValueError, KeyError, TypeError) as exc:
         return None, f"{type(exc).__name__}: {exc}"
     return [], None
@@ -68,8 +71,8 @@ def for_delivery(kit: paths.Kit, run: dict) -> list[dict]:
     for stage in STAGES:
         row = check_stage(kit, run, stage)
         row["stage"] = stage
-        if stage == "nineslice_review" and row["ok"] and not row["require"]:
-            row["skipped"] = True                          # no stretchable sprite in the manifest
+        if stage in ("nineslice_review", "psd_review") and row["ok"] and not row["require"]:
+            row["skipped"] = True                          # no stretchable sprite / no PSD component to look at
         rows.append(row)
     return rows
 

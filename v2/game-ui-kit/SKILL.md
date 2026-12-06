@@ -97,4 +97,5 @@ The script trusts the signed approval book and the files, not its own state: a s
 Read these when an action points to them; they hold knowledge, not procedure:
 
 - [references/sprite.md](references/sprite.md): how to write the component plan, how to generate sheets, what each error code means.
+- [references/psd.md](references/psd.md): the screen PSD (form "PSD màn hình"): how each component is built in Photoshop, how to write shape recipes (`psd recipe draft`, `check`, `add`), its error codes.
 - [references/design-thinking.md](references/design-thinking.md): how to read a game UI screen (roles, hierarchy, states, text) before planning its components.

@@ -153,6 +153,10 @@ def _check_call(words: list[str], where: str) -> bool:
             return False                                    # `export` alone, or prose: not a command
         assert rest[0] in subs, f"{where}: `{' '.join(words[:2])}` is not a command of gui.py"
         parser, rest = subs[rest[0]], rest[1:]
+        deeper = _subcommands(parser)                       # three levels: `psd recipe draft` (P2, 06/12)
+        if deeper and rest and re.fullmatch(r"[a-z][a-z-]*", rest[0]):
+            assert rest[0] in deeper, f"{where}: `{' '.join(words[:3])}` is not a command of gui.py"
+            parser, rest = deeper[rest[0]], rest[1:]
     for w in rest:
         if w.startswith("--"):
             assert w.split("=")[0] in _options(parser), f"{where}: `{' '.join(words)}`: unknown option {w}"
@@ -176,7 +180,7 @@ def test_every_command_in_the_documents_exists_in_the_cli():
     assert need <= seen, sorted(need - seen)
     # commands of the design that this CLI does not have must not be taught
     for doc in DOCS:
-        for ghost in ("gui.py task", "gui.py sprite", "gui.py psd", "state.py", "uikit.py", "workflow.py"):
+        for ghost in ("gui.py task", "gui.py sprite", "state.py", "uikit.py", "workflow.py"):   # `psd` exists since P2
             assert ghost not in read(doc), f"{doc.name}: {ghost}"
 
 

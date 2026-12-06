@@ -250,9 +250,9 @@ def test_b3_form_does_not_offer_what_cannot_be_delivered(vkit):
 
     form = forms.load_form("export", vkit)
     ids = {q["id"]: q for q in form["questions"]}
-    assert [o["value"] for o in ids["format"]["options"]] == ["sprites_png", "ui_kit"]
+    assert [o["value"] for o in ids["format"]["options"]] == ["sprites_png", "ui_kit", "screen_psd"]   # screen PSD: P5
     assert "requested_states" not in ids
-    assert set(forms.NOT_YET["export"]["format"]) == {"screen_psd", "components_psd", "zip"}
+    assert set(forms.NOT_YET["export"]["format"]) == {"components_psd", "zip"}
 
 
 # ======================================================================= B4

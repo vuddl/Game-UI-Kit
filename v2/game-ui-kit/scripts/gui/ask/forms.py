@@ -35,7 +35,7 @@ MAX_TEXT = 5000
 # remove the value here. A question left without options is not asked at all.
 NOT_YET = {
     "export": {
-        "format": ["screen_psd", "components_psd", "zip"],     # PSD (slices 7-9) and the zip package
+        "format": ["components_psd", "zip"],                   # component PSD and the zip package (screen_psd: P5, 06/12)
         "requested_states": ["pressed", "disabled"],           # state sprites are not generated yet
     },
 }

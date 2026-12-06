@@ -299,7 +299,8 @@ class Ctx:
 
     def background_choice(self) -> str | None:
         b = self.brief or {}
-        choice = b.get("background")
+        choice = b.get("background") or ((b.get("psd") or {}).get("background") if isinstance(b.get("psd"), dict) else None)
+        # v2 briefs keep the form's answer under psd.background (ask/normalize/export.py)
         if not choice:
             v = ((b.get("answers") or {}).get("background") or {}).get("value")
             choice = v.get("choice") if isinstance(v, dict) else v
@@ -455,7 +456,9 @@ def approved_images(ctx: Ctx, layout: str) -> dict:
                 # sprite review page. Only the whole-screen record counts (subject id == the layout),
                 # never a component's crop.
                 screen = AP.approved_for(root, name, kinds=("sprite_review",), eff=eff)
-                recs = recs + [r for r in screen["approved"] if r["subject"].get("id") == name]
+                assembled = [r for r in screen["approved"] if r["subject"].get("id") == name]
+                recs = recs + assembled
+                out["assembled"] = sorted({a["sha256"] for r in assembled for a in r["approved"]})
             mine = sorted({a["sha256"] for r in recs for a in r["approved"]})
             out["screens"][name] = {"codes": got["codes"], "approved_sha256": mine,
                                     "approval_ids": [r["id"] for r in recs]}
@@ -540,7 +543,8 @@ def _measure_fidelity(ctx: Ctx, doc: D.Doc, layout: str, fid: Any, p: dict, th: 
     res["screen_m1"] = screen_m1
     same = [why for why, hit in (("target sha256 equals the render", "render" in refs and
                                   refs["render"].get("sha256") == t["sha256"]),
-                                 ("target equals the PSD composite", screen >= p["target_max_screen_ssim"]))
+                                 ("target equals the PSD composite", screen >= p["target_max_screen_ssim"]
+                                  and t["sha256"] not in (appr.get("assembled") or [])))
             if hit]
 
     # B3: an external render must be the composite of this PSD on every component.
@@ -564,8 +568,8 @@ def _measure_fidelity(ctx: Ctx, doc: D.Doc, layout: str, fid: Any, p: dict, th: 
             if r.get("sha256") != t["sha256"]:
                 rs = _MEASURE_CACHE.get_or(("rt", r["sha256"], t["sha256"]),
                                            lambda: E.screen_ssim(render, target) if render.shape == target.shape else 0.0)
-                if rs >= p["target_max_screen_ssim"]:
-                    same.append("target equals the render")
+                if rs >= p["target_max_screen_ssim"] and t["sha256"] not in (appr.get("assembled") or []):
+                    same.append("target equals the render")   # an approved assembled screen may look the same
     if same:
         res["target_is_render"] = same
     if not measured:
@@ -625,9 +629,10 @@ TRIAL_PROPERTIES = {
 }
 
 
-def trial_objects(doc: D.Doc) -> set[str]:
-    """The kinds of edit trial the PSD has something for (Đ3): "fill" when a visible shape layer has
-    a solid colour fill, "text" when a visible type layer exists."""
+def trial_objects(doc: D.Doc, max_ratio: float = 0.5) -> set[str]:
+    """The kinds of edit trial the PSD has something for (Đ3): "fill" when a visible shape layer with a
+    solid colour fill is smaller than `max_ratio` of the canvas (the trial rule: a component is one part,
+    never the background), "text" when a visible type layer exists."""
     from psd_tools.constants import Tag
 
     out = set()
@@ -636,7 +641,7 @@ def trial_objects(doc: D.Doc) -> set[str]:
             continue
         if x.kind == "type":
             out.add("text")
-        elif x.kind == "shape":
+        elif x.kind == "shape" and D.area(x.bbox) < max_ratio * doc.width * doc.height:
             try:
                 if x.layer.tagged_blocks.get_data(Tag.SOLID_COLOR_SHEET_SETTING) is not None:
                     out.add("fill")
@@ -1357,9 +1362,10 @@ def assess_psd(ctx: Ctx, params: dict) -> dict:
         required = set(REQUIRED_TRIAL_KINDS) | set(p.get("required_trial_kinds") or [])
         # Đ3 (user, 05/12): a kind of trial the PSD has nothing for (no visible solid-fill shape, no
         # visible type layer) is waived and said in the report. Read from the file, never from the caller.
-        rec["waived_trial_kinds"] = sorted(required - trial_objects(doc))
+        rec["waived_trial_kinds"] = sorted(required - trial_objects(doc, p["component_max_canvas_ratio"]))
         rec["missing_trial_kinds"] = sorted(required - valid_kinds - set(rec["waived_trial_kinds"]))
-        rec["editability_verified"] = rec["valid_trials"] >= p["min_trials"] and not rec["unverified_trials"] \
+        need = p["min_trials"] if required - set(rec["waived_trial_kinds"]) else 0   # Đ3: every kind waived
+        rec["editability_verified"] = rec["valid_trials"] >= need and not rec["unverified_trials"] \
             and not any(t["status"] == "invalid" for t in tr) and not rec["missing_trial_kinds"]
         rec["unbound"] = sorted(set(fr["unbound"] + [k for t in tr for k in t.get("unbound", [])]
                                     + (["psd"] if rec["hash"] == "unbound" else [])))

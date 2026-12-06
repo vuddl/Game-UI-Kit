@@ -192,7 +192,9 @@ def _fix_blocked(kit: paths.Kit, stage: str, st: dict, how: str, **more) -> Acti
 
 def _unsupported(kit: paths.Kit) -> list[str]:
     brief = kit.read_json(paths.BRIEF_EXPORT, "gui.brief.export/2")
-    return [f for f in brief["formats"] if f not in paths.SPRITE_FORMATS]
+    from . import psd_stages as PSDS
+
+    return [f for f in brief["formats"] if f not in paths.SPRITE_FORMATS + (PSDS.FORMAT,)]
 
 
 def _format_stop(kit: paths.Kit, stage: str) -> Action | None:
@@ -202,7 +204,7 @@ def _format_stop(kit: paths.Kit, stage: str) -> Action | None:
     if not other:
         return None
     return {"action": "stop_report", "stage": stage, "code": "FORMAT_NOT_IMPLEMENTED", "formats": other,
-            "message": "Bản skill này mới giao được \"Chỉ sprite PNG\" và \"Bộ UI kit\". Định dạng "
+            "message": "Bản skill này giao được \"Chỉ sprite PNG\", \"Bộ UI kit\" và \"PSD màn hình\". Định dạng "
                        + ", ".join(other) + " chưa làm được nên dừng trước khi lập kế hoạch hay gen ảnh: báo người "
                        "dùng; muốn xuất sprite thì chạy lại $export và chỉ chọn một trong hai định dạng đó."}, EXIT_USER
 
@@ -572,10 +574,12 @@ def _withdraw_budget_question(kit: paths.Kit, q: dict) -> bool:
     return True
 
 
-def _skip_psd(stage: str):
+def _psd(stage: str):
+    """Stages psd_build / psd_qa / psd_review (export/psd_stages.py): skipped when the form has no screen_psd."""
     def handler(kit: paths.Kit, run: dict) -> Action | None:
-        machine.set_stage(kit, "export", stage, "skipped", reason="form không chọn định dạng PSD")
-        return None
+        from . import psd_stages as PSDS
+
+        return {"psd_build": PSDS.next_build, "psd_qa": PSDS.next_qa, "psd_review": PSDS.next_review}[stage](kit, run, cmd)
     return handler
 
 
@@ -654,8 +658,8 @@ def _report(kit: paths.Kit, run: dict) -> Action | None:
 
 HANDLERS = {"intake": _intake, "brief": _brief, "prepare": _prepare, "plan": _plan, "plan_review": _plan_review,
             "masters": _masters, "sprites": _sprites, "nineslice_review": _nineslice_review, "assemble": _assemble,
-            "sprite_review": _sprite_review, "psd_build": _skip_psd("psd_build"), "psd_qa": _skip_psd("psd_qa"),
-            "psd_review": _skip_psd("psd_review"), "package": _package, "report": _report}
+            "sprite_review": _sprite_review, "psd_build": _psd("psd_build"), "psd_qa": _psd("psd_qa"),
+            "psd_review": _psd("psd_review"), "package": _package, "report": _report}
 _PRODUCTION = ("masters", "sprites", "nineslice_review", "assemble", "sprite_review", "package")
 
 

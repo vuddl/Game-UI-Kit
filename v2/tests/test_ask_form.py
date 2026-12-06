@@ -71,9 +71,9 @@ def test_submit_writes_brief_and_signed_ledger(form, vkit):
     ids = [q["id"] for q in spec["form"]["questions"]]
     assert "source" not in ids                      # nothing approved in the kit yet: not asked
     values = [o["value"] for q in spec["form"]["questions"] if q["id"] == "format" for o in q["options"]]
-    # Đ7: no unity. B3 (review 4): PSD and zip are not offered until their slices are done, nor the
-    # pressed / disabled states (the whole question is gone)
-    assert values == ["sprites_png", "ui_kit"] and "requested_states" not in ids
+    # Đ7: no unity. B3 (review 4): what is not delivered yet is not offered (component PSD, zip, the
+    # pressed / disabled states: the whole question is gone); the screen PSD is, since P5 (06/12)
+    assert values == ["sprites_png", "ui_kit", "screen_psd"] and "requested_states" not in ids
     f1 = attach(b, "Shop Main.png", (10, 120, 200))
     f2 = attach(b, "shop_alt.png", (200, 120, 10))
     answers = {"screens": [{"key": f1["key"], "fields": {"screen": "Shop", "note": "bản chính", "fidelity_redraw": True}},

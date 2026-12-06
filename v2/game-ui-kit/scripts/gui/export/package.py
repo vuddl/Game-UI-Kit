@@ -5,6 +5,7 @@
     export/delivery/UI/manifest.json                  every delivered sprite: file, size, role, 9-slice borders
     export/delivery/UI/<screen>/demo/<layout>.png     ui_kit only: the screen assembled from these sprites (Đ4)
     export/delivery/UI/<screen>/masks/<c>__front_<over>.png   the sprite mask of a placement with `front`
+    export/delivery/PSD/<layout>.psd                  screen_psd: the PSD built and QA'd in Photoshop (plan P5)
     export/delivery_report.json                       gui.delivery_report/2
 
 Only what the form asked for is written; no empty folder, no resource twice.
@@ -74,6 +75,9 @@ def _tree(kit: paths.Kit, plan: dict, manifest: dict, sprite_report: dict, assem
     if "ui_kit" in formats:
         for layout, row in assemble["layouts"].items():
             files[f"{ROOT}/UI/{row['screen']}/demo/{layout}.png"] = row["render"]["path"]
+    if "screen_psd" in formats:                     # plan P5: the PSD the QA measured, as it is
+        for layout in assemble["layouts"]:
+            files[f"{ROOT}/PSD/{layout}.psd"] = f"export/work/{layout}/psd/{layout}.psd"
     return files, resources, delivered
 
 
@@ -137,8 +141,19 @@ def gates(kit: paths.Kit, run: dict) -> tuple[list[dict], list[dict]]:
         if not r.ok:
             failed.append({"gate": r.gate, "codes": r.codes, **more, "details": _short(r.details)})
 
+    facts = specs.delivery_facts(sources)
+    if "screen_psd" in (brief.get("formats") or []):  # P5: the PSD's instance groups, as its builder named them
+        from ..psd import build as PB
+
+        groups = []
+        for layout in sorted(p.parent.parent.name for p in kit.path("export/work").glob("*/psd/ops.json")):
+            ops = kit.read_json_opt(f"export/work/{layout}/psd/ops.json")
+            if isinstance(ops, dict):
+                groups += [g for g in PB.instance_groups(ops) if g not in groups]
+        if groups:
+            facts["instance_groups"] = groups
     for name in FAMILY_GATES:
-        take(run_gate(name, {"kind": "kit", "path": kit.root}, facts=specs.delivery_facts(sources)))
+        take(run_gate(name, {"kind": "kit", "path": kit.root}, facts=facts))
     take(run_gate("sprite.visual_review_signed", {"kind": "kit", "path": kit.root}))
     take(run_gate("sprite.nineslice_approved", {"kind": "kit", "path": kit.root}))
     take(run_gate("sprite.unrequested_states", {"kind": "kit", "path": kit.root},
@@ -206,7 +221,7 @@ def package(kit: paths.Kit, force: bool = False) -> dict:
     A.require_brief(kit, run)                     # A2: the formats read below are the ones the user sent
     brief = kit.read_json(paths.BRIEF_EXPORT, "gui.brief.export/2")
     formats = list(brief["formats"])
-    other = [f for f in formats if f not in paths.SPRITE_FORMATS]
+    other = [f for f in formats if f not in paths.SPRITE_FORMATS + ("screen_psd",)]
     if other:
         raise GuiError("FORMAT_NOT_IMPLEMENTED", "Bản skill này chưa giao được định dạng: " + ", ".join(other), EXIT_ROLE)
     plan = kit.read_json(paths.PLAN, "gui.plan/2")
@@ -260,7 +275,7 @@ def package(kit: paths.Kit, force: bool = False) -> dict:
         for dst, src in sorted(files.items()):
             mask = isinstance(src, bytes)                   # made here from the approved plan (`front`)
             rec = tx.write_bytes(dst, src if mask else kit.path(src).read_bytes())
-            kind = "mask" if mask else "demo" if dst in layout_of else "sprite"
+            kind = "mask" if mask else "demo" if dst in layout_of else "psd" if dst.endswith(".psd") else "sprite"
             listing.append({"path": dst, "sha256": rec["after"], "kind": kind,
                             **({"layout": layout_of[dst]} if dst in layout_of else {})})
         rec = tx.write_json(manifest_rel, delivered)

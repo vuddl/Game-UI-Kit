@@ -35,10 +35,11 @@ from ..runner import specs
 from ..state import stages as S
 from ..state import store
 
-STAGES = ("plan_review", "nineslice_review", "sprite_review")
+STAGES = ("plan_review", "nineslice_review", "sprite_review", "psd_review")
 WORK = "export/work/plan_review"
 WORK_NINE = "export/work/nineslice_review"
 WORK_SPRITES = "export/work/sprite_review"
+WORK_REVIEW = "export/work/psd_review"
 _COLORS = [(230, 60, 60), (40, 140, 230), (40, 170, 90), (230, 150, 30), (150, 80, 220), (20, 170, 170)]
 _MASTER = {"generate": "gen mới", "reuse": "dùng lại", "crop_clean": "cắt từ demo", "derived": "suy ra"}
 
@@ -82,14 +83,15 @@ def _run(kit_root: Path, stage: str) -> tuple[paths.Kit, dict]:
 def build(kit_root: Path, stage: str) -> dict:
     kit, run = _run(Path(kit_root), stage)
     files: dict[str, bytes] = {}
-    spec = {"plan_review": _plan_page, "nineslice_review": _nine_page, "sprite_review": _sprite_page}[stage](kit, run, files)
+    spec = {"plan_review": _plan_page, "nineslice_review": _nine_page, "sprite_review": _sprite_page,
+            "psd_review": _psd_page}[stage](kit, run, files)
     _commit(kit, files)
     return spec
 
 
 def decision(kit: paths.Kit, run: dict, stage: str = "plan_review") -> dict:
     return {"plan_review": plan_decision, "nineslice_review": nine_decision,
-            "sprite_review": sprite_decision}[stage](kit, run)
+            "sprite_review": sprite_decision, "psd_review": psd_decision}[stage](kit, run)
 
 
 def _answers(kit: paths.Kit, subs: list[dict]) -> dict:
@@ -612,6 +614,100 @@ def _sprite_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
                      "chỉ khác demo ở nét vẽ hoặc lệch vị trí (có ghi lý do). Lỗi cấu trúc (cắt vuông, cắt không "
                      "sạch, nền đục, sprite trống) không được đưa lên đây: chúng đã bị trả về làm lại.",
             "blocks": {"command": "export", "stage": "sprite_review"}, "run_id": run["run_id"], "items": items}
+
+
+# ================================================================= psd_review
+
+def _psd_qa(kit: paths.Kit, run: dict) -> dict | None:
+    from . import psd_stages as PSDS
+
+    doc = kit.read_json_opt(PSDS.QA_FILE)
+    return doc if isinstance(doc, dict) and doc.get("run_id") == run["run_id"] else None
+
+
+def psd_subjects(kit: paths.Kit, run: dict) -> list[dict]:
+    """Per PSD layout with components to look at: the screen (bound to the PSD and its render) and
+    each of those components. Empty when nothing needs a person (the stage is then skipped)."""
+    qa = _psd_qa(kit, run)
+    out = []
+    for layout, row in sorted(((qa or {}).get("layouts") or {}).items()):
+        if not row.get("needs_review") or not row.get("render"):
+            continue
+        binds = {"run_id": run["run_id"], "psd_sha256": row["psd_sha256"], "render_sha256": kit.sha(row["render"])}
+        out.append({"kind": "psd_review", "type": "psd_layout", "subject": layout, "of_layout": layout, "binds": binds})
+        for cid in row["needs_review"]:
+            out.append({"kind": "psd_review", "type": "component", "subject": f"{layout}/{cid}", "of_layout": layout,
+                        "component": cid, "binds": binds})
+    return out
+
+
+def psd_decision(kit: paths.Kit, run: dict) -> dict:
+    subs = psd_subjects(kit, run)
+    got = _answers(kit, subs)
+    status = "rejected" if got["notes"] else "approved" if subs and len(got["found"]) == len(subs) else "none"
+    return {"status": status, "notes": got["notes"], "require": _require(subs), "ledger_ok": got["ledger_ok"]}
+
+
+def _psd_boxes(psd: Path) -> dict:
+    from psd_tools import PSDImage
+
+    return {layer.name: list(layer.bbox) for layer in PSDImage.open(psd) if layer.bbox != (0, 0, 0, 0)}
+
+
+def _psd_page(kit: paths.Kit, run: dict, files: dict[str, bytes]) -> dict:
+    from PIL import Image
+
+    qa = _psd_qa(kit, run) or {}
+    subs = psd_subjects(kit, run)
+    if not subs:
+        raise ValueError("QA PSD không có component nào cần người xem; gọi `export next`")
+    blocked = sorted(f"{l}/{c}" for l, r in qa["layouts"].items() for c in r.get("blocked") or [])
+    if blocked:
+        raise ValueError("còn component PSD bị chặn (" + ", ".join(blocked) + "); gọi `export next` để làm lại")
+    digest = io.sha256_json([s["binds"] for s in subs])[:12]
+    work = f"{WORK_REVIEW}/{digest}"
+    items = []
+    for s in subs:
+        layout = s["of_layout"]
+        row = qa["layouts"][layout]
+        if s["type"] == "psd_layout":
+            n = len(row["needs_review"])
+            items.append({"subject": {"type": s["type"], "id": layout}, "title": f"PSD màn {layout}",
+                          "binds": s["binds"], "question": "PSD dựng trong Photoshop có đúng với màn ghép bạn đã duyệt không?",
+                          "verdict": f"Máy đo: {len(row['verdicts']) - n} component đạt, {n} cần bạn xem; "
+                                     f"thử sửa trong Photoshop: {len(row.get('trials') or [])} lần, đều hợp lệ"
+                                     + (f" (miễn: {', '.join(row['waived_trial_kinds'])})" if row.get("waived_trial_kinds") else "")
+                                     + ". Chữ là live text bằng font script chọn, có thể khác nét.",
+                          "images": [{"role": "demo", "path": row["target"]["path"], "label": "Màn ghép đã duyệt"},
+                                     {"role": "build", "path": row["render"], "label": "PSD (Photoshop render)"}],
+                          "reject_label": "Yêu cầu sửa PSD"})
+            boxes = _psd_boxes(kit.path(f"export/work/{layout}/psd/{layout}.psd"))
+            continue
+        cid = s["component"]
+        b = boxes.get(cid)
+        if not b:
+            continue
+        pad = 12
+        pair = {}
+        for role, src in (("demo", row["target"]["path"]), ("build", row["render"])):
+            with Image.open(kit.path(src)) as im:
+                box = (max(0, b[0] - pad), max(0, b[1] - pad), min(im.width, b[2] + pad), min(im.height, b[3] + pad))
+                rel = f"{work}/{layout}/{cid.replace('#', '_').replace('/', '_')}__{role}.png"
+                files[rel] = _png(im.convert("RGB").crop(box))
+                pair[role] = rel
+        why = (row["verdicts"].get(cid) or {}).get("reasons") or []
+        items.append({"subject": {"type": "component", "id": s["subject"], "of_layout": layout, "component": cid},
+                      "title": f"{cid} trong PSD màn {layout}", "binds": s["binds"],
+                      "question": f"{cid} trong PSD có chấp nhận được so với màn ghép đã duyệt không?",
+                      "verdict": "Máy đo: " + "; ".join(why),
+                      "images": [{"role": "demo", "path": pair["demo"], "label": "Màn ghép đã duyệt"},
+                                 {"role": "build", "path": pair["build"], "label": "PSD (Photoshop render)"}],
+                      "reject_label": "Chưa đạt (ghi rõ muốn sửa gì)"})
+    return {"schema": "gui.review_page/2", "kind": "psd_review", "title": "Duyệt PSD",
+            "intro": "PSD được dựng trong Photoshop từ shape, layer effect, Smart Object và live text, rồi đo so với màn "
+                     "ghép bạn đã duyệt ở trang sprite. Các mục dưới đây là phần máy đo thấy khác một chút, cần bạn xem. "
+                     "Lỗi cấu trúc (cắt vuông, ảnh đè shape, chữ ẩn) không được đưa lên đây: chúng đã bị chặn.",
+            "blocks": {"command": "export", "stage": "psd_review"}, "run_id": run["run_id"], "items": items}
 
 
 # ================================================================= user notes

@@ -114,6 +114,11 @@ def build(doc: dict, plan: dict, manifest: dict, masters: dict, images, fonts: d
     groups: dict[str, dict] = {}
 
     bg = doc.get("background") or {}
+    if bg.get("kind") == "flat" and bg.get("color"):
+        # the ground of the approved assembled screen, as one editable solid layer: without it the PSD
+        # canvas is transparent and its PNG render shows the hidden colour of clear pixels (06/12)
+        ops.append({"op": "path", "name": "background", "color": _rgb(bg["color"]), "opacity": 100,
+                    "subpaths": [[[0, 0], [W, 0], [W, H], [0, H]]]})
     if bg.get("kind") == "backdrop":
         out["assets"]["backdrop"] = images(bg["file"])
         ops.append({"op": "smart", "name": "backdrop", "asset": "backdrop", "box": [0, 0, W, H], "opacity": 100})

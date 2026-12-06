@@ -208,6 +208,24 @@ Script, PSD và ảnh render nằm ở thư mục tạm `p0_out/`. Đọc lại 
   - 16 component đạt, 11 cần xem, 0 bị chặn.
 - Ghi nhận ở kit test nhỏ: sprite nhiễu cỡ rất nhỏ phóng theo tỉ lệ lẻ thì render lại lệch composite lưu trong file (SSIM 0,974 < 0,98). PSD thật không bị. Theo dõi tiếp khi chạy thật ở P6.
 
+## Kết quả P5: PSD trong luồng `$export2` (06/12)
+
+- **Form:** bật lựa chọn "PSD từng màn" (`screen_psd`). Bỏ nó khỏi `NOT_YET` trong `ask/forms.py`; PSD component và ZIP vẫn ẩn. Form đã có sẵn ô chọn Photoshop, ô đồng ý tắt cảnh báo script và lựa chọn nền.
+- `export/psd_stages.py` thay `_skip_psd`. Form không có `screen_psd` thì cả ba bước vẫn bỏ qua như cũ.
+  - **`psd_build`:** action `run` (`export psd-build`) kèm `recipes_missing` và các lệnh `psd recipe`. Viết recipe không bắt buộc; tối đa 3 lần `check`, không đạt thì để Smart Object "chưa native".
+  - **`psd_qa`:** `export psd-qa` ghi `export/psd_qa.json` (do script ghi). Có component bị chặn thì `fix`: sửa hoặc bỏ recipe, rồi `rebuild`.
+  - **`psd_review`:** trang "Duyệt PSD" (màn ghép đã duyệt | PSD render, cộng từng component cần xem). Không có gì cần xem thì bỏ qua và ghi lý do. Người dùng từ chối thì `fix` theo ghi chú.
+- **Đóng gói:** PSD đã QA vào `delivery/PSD/<layout>.psd` (loại `psd`). Cổng giao hàng nhận `instance_groups` của PSD; bản ghi `psd_review` là một bước duyệt mà bản giao cần có.
+- **Tài liệu:** `references/psd.md` dạy Codex cách chọn loại layer, cách viết recipe và bảng mã lỗi; SKILL.md có liên kết tới nó.
+- **Lỗi thật tìm ra khi chạy đầu-cuối:**
+  - đồng ý Photoshop (per install, Đ5) bị coi là "thuộc lượt khác" (`flow.state_consistent`);
+  - form lưu phiên bản Photoshop dạng năm, nên giờ đọc lại thông tin từ chính `Photoshop.exe`;
+  - màn nền phẳng cho PSD có canvas trong suốt, ảnh render hiện màu rác ở pixel trong suốt và trông như "vết cắt vuông". Đây chính là lỗi "render lệch" ở P4. Giờ PSD có layer nền màu đặc;
+  - Đ3: layer nền không được tính là đối tượng thử fill; khi miễn hết mọi loại thì không đòi số lần thử tối thiểu;
+  - target là màn ghép đã duyệt được phép trùng gần như tuyệt đối với PSD;
+  - lựa chọn nền đọc được từ `brief.psd.background`.
+- **Test đầu-cuối có Photoshop:** form → sprite → ghép → duyệt sprite → dựng PSD → QA → trang duyệt PSD → đóng gói. Bản giao có PSD và qua mọi cổng.
+
 ## Cần bạn quyết trước khi làm
 
 1. **Phạm vi đợt đầu**: chỉ `screen_psd`, hay làm luôn `components_psd` (mỗi sprite một artboard)?

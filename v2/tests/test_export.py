@@ -709,7 +709,7 @@ def test_cli_has_no_command_that_sets_a_stage(kit):
         return sorted(next(a for a in groups[group]._actions if a.dest == "command").choices)
 
     assert commands("export") == ["add-image", "add-source", "assemble", "begin", "done", "next", "package", "plan",
-                                  "prepare", "redo", "regen", "report", "sprites"]   # regen (05/12): like redo, sends a component back to generate; sets no stage
+                                  "prepare", "psd-build", "psd-qa", "redo", "regen", "report", "sprites"]   # P5 (06/12): psd-build / psd-qa run their stage like assemble   # regen (05/12): like redo, sends a component back to generate; sets no stage
     assert commands("ask") == ["cancel", "open", "revoke-delegation", "wait"] and commands("review") == ["open"]   # Q4: revoke only narrows
     assert commands("psd") == ["recipe"]                     # P2 (06/12): drafts and recipes only; sets no stage
     for name in ("setup", "wireframe", "mockup"):

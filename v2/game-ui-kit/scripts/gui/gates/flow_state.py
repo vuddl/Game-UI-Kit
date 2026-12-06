@@ -39,7 +39,8 @@ def _review_unsigned(kit, run: dict, st: dict, kinds: tuple) -> str | None:
             return f"{aid} is not an approval"
         sub, binds = rec.get("subject") or {}, rec.get("binds") or {}
         if run_id not in (sub.get("run_id"), binds.get("run_id"), sub.get("id")) \
-                and not str(sub.get("id", "")).startswith(f"{run_id}/") and rec["kind"] not in ("export_source", "demo"):
+                and not str(sub.get("id", "")).startswith(f"{run_id}/") \
+                and rec["kind"] not in ("export_source", "demo", "photoshop_script_consent"):   # Đ5: per install
             return f"{aid} belongs to another run"
         got.add(rec["kind"])
     missing = [k for k in kinds if k not in got]

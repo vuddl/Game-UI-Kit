@@ -95,7 +95,8 @@ class Remote:
         self.origin = url.rstrip("/")
 
 
-def user_sends_export_form(srv, images: dict[str, bytes], formats=("sprites_png",), states=(), fields: dict | None = None):
+def user_sends_export_form(srv, images: dict[str, bytes], formats=("sprites_png",), states=(), fields: dict | None = None,
+                           extra: dict | None = None):
     """The user: attaches the images, looks at them, picks the formats, presses Gửi."""
     b = Browser(srv).open()
     spec = b.spec()
@@ -107,7 +108,8 @@ def user_sends_export_form(srv, images: dict[str, bytes], formats=("sprites_png"
     for f in files:
         assert b.img(f["key"])[0] == 200
     answers = {"source": "provided", "format": list(formats), "requested_states": list(states),
-               "screens": [{"key": f["key"], "fields": (fields or {}).get(f["name"], {})} for f in files]}
+               "screens": [{"key": f["key"], "fields": (fields or {}).get(f["name"], {})} for f in files],
+               **(extra or {})}
     code, out = b.submit(answers=answers)
     assert code == 200, out
     return out
