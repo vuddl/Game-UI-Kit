@@ -160,6 +160,10 @@ def build_layout(kit, layout: str, selected: dict, consent: bool = False, timeou
         tx.write_json(f"{work}/ops.json", {k: v for k, v in res.items() if k != "assets"} | {"ops": plan["ops"]})
 
     store.update(kit, write_inputs, "psd.build.inputs", "export")
+    from ..kit import io as kio
+    from ..runner import evidence as EV
+
+    started = kio.now()
     result = runner(kit.path(jsx_rel), timeout, selected, consent)
     if not result.get("ok") or not kit.path(partial).is_file():
         return {"ok": False, "code": result.get("code") or "PSD_BUILD_FAILED", "error": result.get("error"),
@@ -170,7 +174,15 @@ def build_layout(kit, layout: str, selected: dict, consent: bool = False, timeou
         tx.delete(partial)
         if kit.path(check).is_file():
             tx.write_bytes(check, kit.path(check).read_bytes())
+        outs = [final] + ([check] if kit.path(check).is_file() else [])
+        rec = EV.append(kit, tx, "ps_build", layout,
+                        {"photoshop": selected.get("path"), "app_version": selected.get("version"),
+                         "jsx_sha256": kit.sha(jsx_rel)},
+                        [jsx_rel, f"{work}/ops.json"] + [f"{work}/assets/{n}.png" for n in sorted(res["assets"])],
+                        outs, {"layout": layout}, started)
+        built["evidence_id"] = rec["id"]
 
+    built: dict = {}
     store.update(kit, keep, "psd.build.saved", "export")
     psd = kit.path(final)
     gates = {}
@@ -178,4 +190,5 @@ def build_layout(kit, layout: str, selected: dict, consent: bool = False, timeou
         r = run_gate(name, {"kind": "psd", "path": psd}, facts=facts_for(name, res))
         gates[name] = {"ok": r.ok, "codes": r.codes}
     return {"ok": all(g["ok"] for g in gates.values()), "psd": final, "check": check, "photoshop": result,
+            "evidence_id": built.get("evidence_id"),
             "tree": tree(psd), "gates": gates, **summary}

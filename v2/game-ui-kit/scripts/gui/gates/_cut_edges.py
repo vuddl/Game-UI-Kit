@@ -327,6 +327,29 @@ def structural_split(doc, cuts: dict[str, list[dict]], cfg: dict | None = None) 
     return ok, unc
 
 
+def outside_live_text(cuts: dict[str, list[dict]], text_boxes: list[list[int]], pad: int = 4) -> tuple[dict, dict]:
+    """(cuts, dropped): runs lying inside the bbox of a visible type layer are not crops. A live
+    text's glyphs have straight stems (E, M, U) and a substitute font draws them where the approved
+    image has none (06/12, AS94 Pause PSD vs the approved assembled screen); a type layer cannot be
+    an opaque rectangular crop of anything."""
+    def inside(e):
+        if e["orientation"] == "horizontal":
+            x0, x1, y0, y1 = e["span"][0], e["span"][1], e["at"], e["at"]
+        else:
+            x0, x1, y0, y1 = e["at"], e["at"], e["span"][0], e["span"][1]
+        return any(b[0] - pad <= x0 and x1 <= b[2] + pad and b[1] - pad <= y0 and y1 <= b[3] + pad for b in text_boxes)
+
+    keep, dropped = {}, {}
+    for name, runs in cuts.items():
+        k = [e for e in runs if not inside(e)]
+        d = [e for e in runs if inside(e)]
+        if k:
+            keep[name] = k
+        if d:
+            dropped[name] = d
+    return keep, dropped
+
+
 def scan(cand: np.ndarray, ref: np.ndarray, boxes: dict, cfg: dict | None = None) -> dict[str, list[dict]]:
     """find_cut_edges on every box; only boxes with an edge are returned."""
     out = {}

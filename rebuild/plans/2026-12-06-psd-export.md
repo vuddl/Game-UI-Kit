@@ -187,6 +187,27 @@ Script, PSD và ảnh render nằm ở thư mục tạm `p0_out/`. Đọc lại 
   - `window_requires_no_fx` là True ở mọi chỗ.
 - Cổng `psd.render_matches_layers` chuyển sang P4, vì nó cần Photoshop render lại file đã lưu (`render.jsx`).
 
+## Kết quả P4: render, thử sửa, bằng chứng, QA (06/12)
+
+- **Bạn quyết 06/12:** PSD được đo so với **màn ghép đã duyệt ở trang sprite**, không phải demo gốc. Cổng nhận đúng bản ghi duyệt cả màn (`sprite_review`, subject là layout), không nhận ảnh cắt từng component.
+- `gui/psd/jsx/trial.jsx` (lấy từ `make_trial_kit.jsx`) và `gui/psd/qa.py`:
+  - Photoshop mở **bản sao** để render và để thử đổi fill / đổi chữ;
+  - đối tượng thử chọn từ chính file;
+  - `psd_report.json` ghi theo layout;
+  - `delivery.quality_gate` đo lại mọi thứ, với PSD được gắn vào chỗ giao.
+- `gui/runner/evidence.py`: sổ `export/evidence.jsonl`, mỗi lần chạy Photoshop (dựng, render, thử) là một dòng có chữ ký, nối chuỗi, có head chống cắt bớt.
+- **Đ3** cài vào cổng: loại thử nào PSD không có đối tượng thì được miễn. Cổng tự đọc điều này từ file (`waived_trial_kinds`).
+- **Sửa cổng, theo luật đã có của bước ghép sprite và quyết định font 06/12:**
+  - nét thẳng của chữ live không bị coi là vết cắt (`CE.outside_live_text`);
+  - component được đo trên vùng trừ khung các type layer (`live_text_masks`);
+  - component chủ yếu là chữ chỉ bị chặn khi OCR đọc sai nội dung; pixel khác do font chỉ đưa lên "cần xem".
+  - Báo cáo mẫu `synthetic_kit` đổi một số đo cho khớp cách đo mới ("Weapon Preview" 0,9628 → 0,9914); kỳ vọng các ca giữ nguyên.
+- `psd.render_matches_layers`: đã có sẵn trong `delivery.quality_gate` (B3, `RENDER_NOT_OF_PSD`), không cần cổng riêng.
+- **AS94 Pause** (có 5 recipe shape): dựng 43 giây, QA 38 giây, **đạt**:
+  - 2 lần thử hợp lệ (fill `toggle_track/surface/fill_pill`, chữ `btn_resume.label`);
+  - 16 component đạt, 11 cần xem, 0 bị chặn.
+- Ghi nhận ở kit test nhỏ: sprite nhiễu cỡ rất nhỏ phóng theo tỉ lệ lẻ thì render lại lệch composite lưu trong file (SSIM 0,974 < 0,98). PSD thật không bị. Theo dõi tiếp khi chạy thật ở P6.
+
 ## Cần bạn quyết trước khi làm
 
 1. **Phạm vi đợt đầu**: chỉ `screen_psd`, hay làm luôn `components_psd` (mỗi sprite một artboard)?

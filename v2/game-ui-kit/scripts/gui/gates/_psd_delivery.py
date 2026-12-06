@@ -450,6 +450,12 @@ def approved_images(ctx: Ctx, layout: str) -> dict:
             got = AP.approved_for(root, name, eff=eff)
             recs = [r for r in got["approved"]
                     if i == 0 or (r["subject"].get("layout") is None and r["subject"]["id"] == name)]
+            if i == 0:
+                # user 06/12: the PSD is measured against the assembled screen they approved on the
+                # sprite review page. Only the whole-screen record counts (subject id == the layout),
+                # never a component's crop.
+                screen = AP.approved_for(root, name, kinds=("sprite_review",), eff=eff)
+                recs = recs + [r for r in screen["approved"] if r["subject"].get("id") == name]
             mine = sorted({a["sha256"] for r in recs for a in r["approved"]})
             out["screens"][name] = {"codes": got["codes"], "approved_sha256": mine,
                                     "approval_ids": [r["id"] for r in recs]}
@@ -577,6 +583,8 @@ def _measure_fidelity(ctx: Ctx, doc: D.Doc, layout: str, fid: Any, p: dict, th: 
     cfg = dict(p.get("cut_edge") or CE.settings({}).items())
     ck = ("cut", doc.sha256, t["sha256"], p["container_canvas_ratio"], tuple(sorted(cfg.items())))
     res["cut_edges"] = _MEASURE_CACHE.get_or(ck, lambda: CE.scan(comp, target, boxes, cfg))
+    text_boxes = [list(x.bbox) for x in doc.layers if x.kind == "type" and x.visible and not x.is_group]
+    res["cut_edges"], res["cut_edges_in_live_text"] = CE.outside_live_text(res["cut_edges"], text_boxes)
     if th.get("mode") == "redraw":
         # redraw (M2): a redrawn screen has straight edges the demo lacks; only an
         # edge on a square-cut opaque raster side of this PSD is a cut (structural
@@ -615,6 +623,26 @@ TRIAL_PROPERTIES = {
     "size": ("size", "scale", "resize", "width", "height"),
     "position": ("position", "move", "offset", "translate"),
 }
+
+
+def trial_objects(doc: D.Doc) -> set[str]:
+    """The kinds of edit trial the PSD has something for (Đ3): "fill" when a visible shape layer has
+    a solid colour fill, "text" when a visible type layer exists."""
+    from psd_tools.constants import Tag
+
+    out = set()
+    for x in doc.layers:
+        if not x.visible or x.is_group:
+            continue
+        if x.kind == "type":
+            out.add("text")
+        elif x.kind == "shape":
+            try:
+                if x.layer.tagged_blocks.get_data(Tag.SOLID_COLOR_SHEET_SETTING) is not None:
+                    out.add("fill")
+            except (AttributeError, KeyError):
+                pass
+    return out
 
 
 def _property_kind(prop: Any) -> str | None:
@@ -1327,7 +1355,10 @@ def assess_psd(ctx: Ctx, params: dict) -> dict:
             rec[f"trial_{flag}" if not flag.startswith("trial_") else flag] = sum(bool(t.get(src)) for t in tr)
         valid_kinds = {_property_kind(t.get("property")) for t in tr if t["status"] == "valid"}
         required = set(REQUIRED_TRIAL_KINDS) | set(p.get("required_trial_kinds") or [])
-        rec["missing_trial_kinds"] = sorted(required - valid_kinds)
+        # Đ3 (user, 05/12): a kind of trial the PSD has nothing for (no visible solid-fill shape, no
+        # visible type layer) is waived and said in the report. Read from the file, never from the caller.
+        rec["waived_trial_kinds"] = sorted(required - trial_objects(doc))
+        rec["missing_trial_kinds"] = sorted(required - valid_kinds - set(rec["waived_trial_kinds"]))
         rec["editability_verified"] = rec["valid_trials"] >= p["min_trials"] and not rec["unverified_trials"] \
             and not any(t["status"] == "invalid" for t in tr) and not rec["missing_trial_kinds"]
         rec["unbound"] = sorted(set(fr["unbound"] + [k for t in tr for k in t.get("unbound", [])]

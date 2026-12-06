@@ -253,9 +253,10 @@ def clip_box(b, w: int, h: int) -> list[int]:
 
 
 def measure_components(demo: np.ndarray, cand: np.ndarray, boxes: dict,
-                       min_canvas_frac: float | None = None) -> tuple[dict, list]:
+                       min_canvas_frac: float | None = None, masks: dict | None = None) -> tuple[dict, list]:
     """M1 per component: {name: {ssim, delta_e, delta_e_p90, align, box}}, and the
-    names skipped (< min_canvas_frac of the canvas, or < 3 px)."""
+    names skipped (< min_canvas_frac of the canvas, or < 3 px). `masks` ({name: callable(box) ->
+    bool mask over the clipped box}): only those pixels count (live text left out, 06/12)."""
     pair = Pair(demo, cand)
     h, w = pair.C.shape[:2]
     frac = M1["min_canvas_frac"] if min_canvas_frac is None else min_canvas_frac
@@ -265,7 +266,8 @@ def measure_components(demo: np.ndarray, cand: np.ndarray, boxes: dict,
         if x1 - x0 < 3 or y1 - y0 < 3 or (x1 - x0) * (y1 - y0) < frac * w * h:
             skipped.append(name)
             continue
-        m = pair.measure((x0, y0, x1, y1))
+        mk = masks.get(name)((x0, y0, x1, y1)) if masks and masks.get(name) else None
+        m = pair.measure((x0, y0, x1, y1), mask=mk if mk is not None and mk.any() and not mk.all() else None)
         m.pop("_patch", None)
         m["box"] = [x0, y0, x1, y1]
         out[name] = m
@@ -380,18 +382,25 @@ def judge(m: dict | None, th: dict, text: dict | None = None) -> tuple[str, list
     s, de = m["ssim"], m["delta_e"]
     tag = f" [{th['mode']}]" if th.get("mode") == "redraw" else ""
     ocr = (text or {}).get("ocr") or {}
-    is_text = bool(text) and ocr.get("status") in ("match", "mismatch")
+    is_text = bool(text)
     block, review = [], []
-    if is_text and ocr["status"] == "mismatch":
+    if is_text and ocr.get("status") == "mismatch":
         block.append(f"OCR_TEXT_MISMATCH: demo reads {ocr.get('demo_read')!r}, PSD text {ocr.get('typed')!r}"
                      f" / reads {ocr.get('psd_read')!r}")
+    if is_text:
+        # A component that is mostly live text (user 06/12: the font is chosen by the script, not
+        # approved): its content decides (OCR); pixels that differ by the font are shown, never blocked.
+        if not block:
+            if s < th["review_below"] or de > th["delta_e_review"]:
+                review.append(f"text component (OCR {ocr.get('status')}): SSIM {s:.4f}, ΔE00 {de:.2f} "
+                              f"(font chosen by the script) does not block")
+            if ocr.get("status") != "match":
+                review.append(f"text component: OCR {ocr.get('status')} (read {ocr.get('psd_read')!r})")
+        return ("block", block, True) if block else (("review", review, False) if review else ("pass", [], False))
     if de > th["delta_e_block"]:
         block.append(f"ΔE00 {de:.2f} > {th['delta_e_block']}{tag}")
     if s < th["floor"]:
-        if is_text:
-            review.append(f"text component (OCR {ocr['status']}): SSIM {s:.4f} < {th['floor']} does not block")
-        else:
-            block.append(f"SSIM {s:.4f} < floor {th['floor']}{tag}")
+        block.append(f"SSIM {s:.4f} < floor {th['floor']}{tag}")
     if block:
         return "block", block, True
     if s < th["review_below"] and not review:
@@ -403,13 +412,40 @@ def judge(m: dict | None, th: dict, text: dict | None = None) -> tuple[str, list
     return "pass", [], False
 
 
+def live_text_masks(doc, boxes: dict, pad: int = 4) -> dict:
+    """{component: mask(box)}: the component's pixels outside every visible type layer (grown by
+    `pad` for stroke and shadow). Live text is drawn in a font the script chose (user 06/12): a
+    component is not judged on the text over it, as composite.region_fidelity does for sprites.
+    Components that are mostly text get no mask: OCR judges them."""
+    types = [tuple(int(v) for v in x.bbox) for x in doc.layers if x.kind == "type" and x.visible and x.opacity > 0]
+    if not types:
+        return {}
+    mostly = set(text_components(doc, boxes))
+
+    def make(name):
+        def mask(box):
+            x0, y0, x1, y1 = box
+            m = np.ones((y1 - y0, x1 - x0), bool)
+            for bx0, by0, bx1, by1 in types:
+                ax0, ay0, ax1, ay1 = max(x0, bx0 - pad), max(y0, by0 - pad), min(x1, bx1 + pad), min(y1, by1 + pad)
+                if ax1 > ax0 and ay1 > ay0:
+                    m[ay0 - y0:ay1 - y0, ax0 - x0:ax1 - x0] = False
+            return m
+        return mask
+
+    return {n: make(n) for n in boxes if n not in mostly}
+
+
 def evaluate(demo: np.ndarray, cand: np.ndarray, boxes: dict, doc=None) -> dict:
     """Everything M1 needs for a set of components, in one place:
     measures (measure_components), skipped (< 0.1% canvas), texts (components
     mostly text in `doc`, the built PSD whose canvas is the image, each with its
     OCR record). Without a doc of the image's size no component counts as text
     (the SSIM rule applies: fail-safe)."""
-    measures, skipped = measure_components(demo, cand, boxes)
+    masks = None
+    if doc is not None and (doc.height, doc.width) == tuple(cand.shape[:2]):
+        masks = live_text_masks(doc, boxes)
+    measures, skipped = measure_components(demo, cand, boxes, masks=masks)
     texts: dict = {}
     if doc is not None and (doc.height, doc.width) == tuple(cand.shape[:2]):
         texts = {n: t for n, t in text_components(doc, {n: m["box"] for n, m in measures.items()}).items()}
