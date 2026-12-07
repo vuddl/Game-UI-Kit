@@ -501,7 +501,12 @@ def serve(kit: Path, page, *, keep: float = 86400, browser: bool = True, page_id
                 break
             rec = question.read(srv.kit)
             if not rec or rec.get("page_id") != srv.page_id or rec.get("status") != "waiting":
-                break                       # cancelled or replaced from outside: stop, write nothing
+                # the page's own submit / close writes the record first, checks the write, then replies
+                # (seconds on a large kit): wait for it under the lock it holds, or the process ends
+                # under it and the page shows "cannot connect" (real run Shop 07/12)
+                with srv.lock:
+                    pass
+                break                       # answered here, or cancelled / replaced from outside
     except KeyboardInterrupt:
         pass
     if srv.done.is_set():

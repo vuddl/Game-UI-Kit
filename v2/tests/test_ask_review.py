@@ -338,3 +338,37 @@ def test_detached_process_end_to_end(vkit, tmp_path, monkeypatch):
     finally:
         if question.pending(vkit):
             server.cancel(vkit, "test cleanup")     # the child stops within 2 s when its record is no longer waiting
+
+
+def test_a_slow_answer_write_is_replied_before_the_server_stops(vkit, monkeypatch):
+    """Real run Shop 07/12: the answer is written to the question record, then the write is checked
+    (seconds on a large kit). The serve loop read "answered" meanwhile, stopped the server under the
+    submit, and the page said it could not connect although the answer was kept."""
+    import threading
+
+    started, real_start, real_close = {}, server.start, question.close_page
+
+    def capture(*a, **kw):
+        started["srv"] = srv = real_start(*a, **kw)
+        return srv
+
+    def slow_close(*a, **kw):
+        out = real_close(*a, **kw)
+        time.sleep(3)                       # the record says "answered" while the write is still checked
+        return out
+
+    monkeypatch.setattr(server, "start", capture)
+    monkeypatch.setattr(server.question, "close_page", slow_close)
+    result = {}
+    t = threading.Thread(target=lambda: result.update(server.serve(vkit, ReviewPage(vkit, pair_spec(vkit)),
+                                                                   keep=30, browser=False)))
+    t.start()
+    while "srv" not in started:
+        time.sleep(0.05)
+    b = Browser(started["srv"]).open()
+    b.view_all(b.spec())
+    code, data = b.submit(decisions={"item_0": {"value": "approve", "note": ""},
+                                     "item_1": {"value": "approve", "note": ""}})
+    t.join(10)
+    assert code == 200, data
+    assert result["status"] == "SUBMITTED" and question.read(vkit)["status"] == "answered"

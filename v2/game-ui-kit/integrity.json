@@ -14,7 +14,7 @@
     "scripts/gui/ask/normalize/delegate.py": "7d98bd2b0d404576942dca8331887d6d423601d95b89ecf6aa88cea6d2db7c43",
     "scripts/gui/ask/normalize/export.py": "d9a997083b8a6795fd5bd2cf7b1bf5c2f4b0baafc3417dbc0975a1a3fc3d4559",
     "scripts/gui/ask/review.py": "20bdc7f0079761fe0027383c2c7dbe249e9a2fc6e9763b7c2f8f3acaa205d34b",
-    "scripts/gui/ask/server.py": "c5929e137fa9621a7aa31be44e74e109e33aabf34095f3805e5c19c77f1d45a8",
+    "scripts/gui/ask/server.py": "35bb570aa14be4a81c773558999139d71b42c2f143fa56650d67d10349c6b9de",
     "scripts/gui/cli/__init__.py": "f8196ff7e2c6bae5f7015ba78d4d5ee7370e3b5d8dcae222cb510134ca9594ac",
     "scripts/gui/cli/ask_cmd.py": "51824fc61ea385e08b0ee7c5b52526a4cf814d53c71a58b46433063f0b9be8b2",
     "scripts/gui/cli/export_cmd.py": "7ff226341b50eadb193891d72649431052bd784a53befab7c388840b89eb9428",
@@ -114,8 +114,8 @@
     "scripts/gui.py": "47785d8fa5d51bf88aee7e83607b652caa1c6aef1787ffb409a0483de1970825",
     "forms/delegate.json": "62b63d6bf4f422e0455452ff927dad57c43078221cee787a6bdc14e839efac31",
     "forms/export.json": "9104bfbc3444849bd6184c74392cbef90e1030e1395f3b3cece9dfd17131db1c",
-    "forms/form.html": "c4aaa5b2af6ffde4fe1473a553e078593e8f66a55c4fdaa558ec320be44bfb89",
-    "forms/review.html": "dc00bd3c0bb843b4cda5b0009dade9869a53d4c87b77317ec36f539c6dac6900"
+    "forms/form.html": "c4ae550470ea5a27ae319bf5d2586adbd571995dc12eb26890d827a1199e7fc5",
+    "forms/review.html": "b2891e43574e5459dbcfb17dfca23d9edb61845a6d82f42e60e7b76aba5f57f3"
   },
-  "tree_sha256": "8a86dc5200d1f0bfea79b143e7c86d4af2584ebb73e25b806bf11bbd90769f7a"
+  "tree_sha256": "f79b144bff98004b7b0d2f419d699714080dc7e1cf1f6c9f24d1a82b54de347d"
 }

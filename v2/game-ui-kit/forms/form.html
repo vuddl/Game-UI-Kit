@@ -212,7 +212,7 @@ async function send(){
     Object.assign(ERR, data.fields || {});
     status.textContent = data.error || "Không gửi được.";
     render(); document.querySelector(".q.err")?.scrollIntoView({behavior: "smooth", block: "center"});
-  } catch (e) { status.textContent = "Không kết nối được với trang. Mở lại form từ Codex."; }
+  } catch (e) { status.textContent = "Mất kết nối khi gửi. Quyết định có thể đã được ghi: hỏi Codex trước, đừng mở lại form ngay."; }
   btn.disabled = false;
 }
 function finish(title, text){

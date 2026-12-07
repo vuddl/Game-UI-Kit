@@ -144,7 +144,7 @@ async function send(){
     if (r.ok) return finish("Đã gửi", "Quyết định của bạn đã được ghi nhận. Bạn có thể đóng tab này và quay lại Codex.");
     Object.assign(ERR, data.fields || {});
     render(); status.textContent = data.error || "Không gửi được.";
-  } catch (e) { status.textContent = "Không kết nối được với trang. Mở lại trang duyệt từ Codex."; }
+  } catch (e) { status.textContent = "Mất kết nối khi gửi. Quyết định có thể đã được ghi: hỏi Codex trước, đừng mở lại trang duyệt ngay."; }
   btn.disabled = false;
 }
 function finish(title, text){
