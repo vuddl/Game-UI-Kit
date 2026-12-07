@@ -87,8 +87,32 @@ def pad4(arr: np.ndarray) -> tuple[np.ndarray, tuple[int, int]]:
     return out, (left, top)
 
 
-def fixed(master: np.ndarray | None, max_placement: list[int]) -> tuple[np.ndarray | None, dict]:
-    """A component that does not stretch: its largest placement, scaled down only (S2).
+def cover(master: np.ndarray | None, placement: list[int], upscale_max: float) -> tuple[np.ndarray | None, dict]:
+    """A full-screen background scene (user 06/12): scaled to COVER its placement (at most
+    `upscale_max`), then cropped around the centre to the placement's proportions, the way a screen
+    shows a background (v1 photoshop.md: "the uniform cover crop"). Never stretched on one axis."""
+    if master is None or master.size == 0:
+        return None, {"error": "EMPTY_SPRITE"}
+    src = np.asarray(master[..., :4], dtype=np.uint8)
+    h, w = src.shape[:2]
+    mw, mh = ceil4(int(placement[0])), ceil4(int(placement[1]))   # a multiple of 4 by cropping, never a clear pad
+    need = max(mw / w, mh / h)
+    s = min(need, max(1.0, float(upscale_max)))
+    tw, th = max(1, round(w * s)), max(1, round(h * s))
+    big = resize(src, (tw, th))
+    cw, ch = min(tw, mw), min(th, mh)
+    x0, y0 = (tw - cw) // 2, (th - ch) // 2
+    out = np.ascontiguousarray(big[y0:y0 + ch, x0:x0 + cw])
+    out[..., 3] = 255
+    canvas, _ = pad4(out)                                         # only when the image fell short (upscale_needed)
+    return canvas, {"mode": "cover", "master_size": [w, h], "scale": round(s, 4), "content": [cw, ch],
+                    "cropped": [tw - cw, th - ch], "upscale_needed": bool(need > max(1.0, float(upscale_max)) + 1e-6),
+                    **({"upscaled": round(s, 4)} if s > 1 else {})}
+
+
+def fixed(master: np.ndarray | None, max_placement: list[int], upscale_max: float = 1.0) -> tuple[np.ndarray | None, dict]:
+    """A component that does not stretch: its largest placement, scaled down only (S2), or up to
+    `upscale_max` (a background scene larger than one generated image, user 06/12).
     A master whose aspect is within the policy snap ratio of the placement is fitted
     exactly; otherwise it keeps its aspect and the size gate judges the result."""
     snap = float(P.load().runner("normalize.aspect_snap_ratio"))
@@ -99,17 +123,19 @@ def fixed(master: np.ndarray | None, max_placement: list[int]) -> tuple[np.ndarr
         return None, {"error": "EMPTY_SPRITE"}
     h, w = src.shape[:2]
     mw, mh = int(max_placement[0]), int(max_placement[1])
-    s = min(mw / w, mh / h, 1.0)
+    s = min(mw / w, mh / h, max(1.0, float(upscale_max)))
     tw, th = max(1, round(w * s)), max(1, round(h * s))
     snapped = False
-    if w >= mw and h >= mh and abs(tw - mw) <= snap * mw and abs(th - mh) <= snap * mh:
+    up = max(1.0, float(upscale_max))
+    if w * up >= mw and h * up >= mh and abs(tw - mw) <= snap * mw and abs(th - mh) <= snap * mh:
         tw, th, snapped = mw, mh, (tw, th) != (mw, mh)
     out = trim(clean(resize(src, (tw, th))))
     if out is None:
         return None, {"error": "EMPTY_SPRITE"}
     canvas, _ = pad4(out)
     return canvas, {"mode": "fixed", "master_size": [w, h], "scale": round(s, 4), "content": [out.shape[1], out.shape[0]],
-                    "aspect_snapped": snapped, "upscale_needed": bool(w < mw or h < mh)}
+                    "aspect_snapped": snapped, "upscale_needed": bool(w * up < mw or h * up < mh),
+                    **({"upscaled": round(s, 4)} if s > 1 else {})}
 
 
 def _collapse(arr: np.ndarray, axis: int, band: tuple[int, int], keep: int, inset: int) -> tuple[np.ndarray, int, int]:

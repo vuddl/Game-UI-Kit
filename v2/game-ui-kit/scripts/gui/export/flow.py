@@ -490,7 +490,7 @@ def redo(kit: paths.Kit, components: list[str], note: str) -> dict:
     return {"components": names, "status": status, "user_notes": [n["note"] for n in d["notes"]]}
 
 
-def regen(kit: paths.Kit, components: list[str], note: str) -> dict:
+def regen(kit: paths.Kit, components: list[str], note: str, evidence: str | None = None) -> dict:
     """The model looked at the sprite and the demo and says the IMAGE is wrong after all (another
     shape, other proportions than the fully visible object): components that wait for a plan fix
     go back to `generate`. This uses one attempt (K8) and one image each, like any failed image."""
@@ -502,6 +502,26 @@ def regen(kit: paths.Kit, components: list[str], note: str) -> dict:
         raise GuiError("EVIDENCE_MISSING", "Cần --note: ảnh gen sai ở đâu so với demo.")
     waiting = {p["component"] for p in M.plan_fixes(kit, run)}
     names = list(dict.fromkeys(components))
+    stopped = {cid for cid, u in M.units_of(run).items() if u.get("status") == "stopped"}
+    if evidence is not None and str(evidence).strip():
+        # user 06/12: K8 stopped a component because of a skill fault that is fixed now; the user's own
+        # words open it again (the failed attempts stay, marked excused, and K8 starts over)
+        bad = [c for c in names if c not in stopped]
+        if bad:
+            raise GuiError("COMPONENT_NOT_STOPPED", "--evidence chỉ dùng để mở lại component K8 đã dừng: " + ", ".join(bad),
+                           components=sorted(stopped))
+
+        def reopen(tx: store.Tx) -> None:
+            r = tx.state["runs"]["export"]
+            for cid in names:
+                retry.excuse(M.units_of(r)[cid], str(evidence).strip(), str(note).strip())
+            machine.reopen(r, "export", "masters", "người dùng mở lại K8: " + ", ".join(names))
+            r["step"] = "gen lại component người dùng cho mở lại sau khi sửa skill"
+
+        store.update(kit, reopen, "export.regen.reopened", "export")
+        units = M.units_of(store.load(kit)["runs"]["export"])
+        return {"components": names, "status": {c: units[c]["status"] for c in names},
+                "attempts_left": {c: retry.left(units.get(c)) for c in names}, "excused_by": str(evidence).strip()}
     unknown = [c for c in names if c not in waiting]
     if unknown:
         raise GuiError("COMPONENT_UNKNOWN", "Component không ở trạng thái chờ sửa plan: " + ", ".join(unknown),

@@ -47,6 +47,7 @@ def extend(sub, common) -> None:
     common(p)
     p.add_argument("--component", required=True, action="append", help="id component (lặp lại được)")
     p.add_argument("--note", required=True, help="ảnh gen sai ở đâu so với demo")
+    p.add_argument("--evidence", help="nguyên văn lời người dùng cho mở lại component K8 đã dừng vì lỗi skill đã sửa")
     p.set_defaults(handler=regen)
     p = sub.add_parser("psd-build", help="dựng PSD từng màn trong bản Photoshop đã chọn (form có PSD màn hình)")
     common(p)
@@ -180,7 +181,7 @@ def regen(args):
     from ..export import flow
 
     kit = open_kit(args)
-    out = flow.regen(kit, args.component, args.note)
+    out = flow.regen(kit, args.component, args.note, getattr(args, "evidence", None))
     return {"ok": True, "stage": "masters", **out, "then": flow.cmd(kit, "export next"),
             "message": "Đã đưa " + ", ".join(out["components"]) + " về gen lại (mỗi component tốn một lượt thử và một "
                        "ảnh). Gọi `export next`."}, EXIT_OK

@@ -559,6 +559,26 @@
    "note": "B9: cạnh ngắn giả định của ảnh gen (tool không chọn được cỡ, ảnh thật ~1024-2172 px)"
   },
   {
+   "id": "user0612.data.component_plan.sheet_upscale_max_ratio",
+   "gate": "data.component_plan",
+   "param": "sheet_upscale_max_ratio",
+   "value": 1.05,
+   "rule": "max",
+   "status": "decided",
+   "decision": "user 06/12",
+   "note": "sheet nhiều món: khi có phần tử rộng hơn cạnh ngắn ảnh gen, xếp theo hàng trong ảnh 1536x1024 (ngang hoặc dọc), các phần tử được vẽ nhỏ đi tối đa bấy nhiêu lần rồi phóng lại"
+  },
+  {
+   "id": "user0612.data.component_plan.background_upscale_max_ratio",
+   "gate": "data.component_plan",
+   "param": "background_upscale_max_ratio",
+   "value": 1.25,
+   "rule": "max",
+   "status": "decided",
+   "decision": "user 06/12",
+   "note": "nền cảnh (background_scene) đứng riêng một sheet vừa một ảnh gen khi phóng tối đa bấy nhiêu lần là phủ chỗ đặt; nền vẽ tràn ảnh nên không tính khoảng trống"
+  },
+  {
    "id": "U.data.component_plan.sheet_long_side_px",
    "gate": "data.component_plan",
    "param": "sheet_long_side_px",
@@ -3494,6 +3514,18 @@
    "status": "unconfirmed",
    "decision": "M7",
    "note": "thử AS94 05/12: sheet có NHIỀU vùng hơn số phần tử yêu cầu thì ghép lần lượt hai vùng gần nhau nhất khi khoảng trống giữa chúng không quá số px này (một nửa request.cell_gap_px): icon loa + sóng âm, khung rung + hai ngoặc là một phần tử vẽ thành nhiều mảnh"
+  },
+  "normalize.sheet_upscale_max_ratio": {
+   "value": 1.05,
+   "status": "decided",
+   "decision": "user 06/12",
+   "note": "component cố định nằm trong sheet gen nhiều món được phóng lên chỗ đặt tối đa bấy nhiêu lần (người dùng chọn 06/12: gộp panel và header màn Shop vào 1 ảnh)"
+  },
+  "normalize.background_upscale_max_ratio": {
+   "value": 1.25,
+   "status": "decided",
+   "decision": "user 06/12",
+   "note": "chỉ vai background_scene: nền cảnh phủ kín màn to hơn một ảnh gen được gen một ảnh riêng rồi phóng lên cỡ màn, tối đa bấy nhiêu lần (người dùng chọn 06/12, màn Shop 1671x941)"
   },
   "normalize.aspect_snap_ratio": {
    "value": 0.02,

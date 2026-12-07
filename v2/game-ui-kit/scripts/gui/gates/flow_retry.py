@@ -44,7 +44,9 @@ def retry_budget(spec, params):
     RETRY_NOT_STOPPED         max_attempts attempts, the attempt in use blocked, and the unit is not `stopped`.
     UNIT_PASSED_WITH_CODES    status passed although the attempt in use was blocked.
     The attempt in use is the latest one, or attempt `use` of the unit (an earlier image taken again
-    because only the plan had blocked it; `use` must be the number of an attempt). `plan_codes` of an
+    because only the plan had blocked it; `use` must be the number of an attempt). An attempt with
+    `excused` {quote, at, why} (user 06/12: it failed because of the skill, fixed since, and the user
+    reopened it in their own words) is kept but not counted by K8. `plan_codes` of an
     attempt are the codes a wrong plan raised on its clean sprite: they are history, not a block of the
     image (export/triage.py).
     """
@@ -81,18 +83,26 @@ def retry_budget(spec, params):
             if bad_use or not all(isinstance(a.get("plan_codes", []), list) for a in attempts):
                 add("RETRY_RECORD_INVALID", **at)
                 continue
+            excused = [a for a in attempts if a.get("excused")]
+            if any(not isinstance(a["excused"], dict) or not str(a["excused"].get("quote") or "").strip()
+                   or not (a.get("codes") or a.get("plan_codes")) for a in excused):
+                add("RETRY_RECORD_INVALID", reason="an excused attempt needs the user's words and a failure", **at)
+                continue
+            all_attempts = attempts
+            attempts = [a for a in attempts if not a.get("excused")]       # K8 counts these (user 06/12)
             if len(attempts) > max_attempts:
                 add("RETRY_BUDGET_EXCEEDED", attempts=len(attempts), max_attempts=max_attempts, **at)
-            for i, a in enumerate(attempts[1:], 1):
-                if not attempts[i - 1].get("codes") and not attempts[i - 1].get("plan_codes"):
+            for i, a in enumerate(all_attempts[1:], 1):
+                if not all_attempts[i - 1].get("codes") and not all_attempts[i - 1].get("plan_codes"):
                     add("RETRY_WITHOUT_FAILURE", attempt=a["n"], **at)
+            for i, a in enumerate(attempts[1:], 1):
                 if i < same:
                     if a["method"] != attempts[0]["method"]:
                         add("RETRY_METHOD_CHANGED_EARLY", attempt=a["n"], method=a["method"],
                             first=attempts[0]["method"], **at)
                 elif a["method"] == attempts[i - 1]["method"]:
                     add("RETRY_METHOD_NOT_CHANGED", attempt=a["n"], method=a["method"], **at)
-            last = (attempts[use - 1] if use else attempts[-1]) if attempts else None
+            last = (all_attempts[use - 1] if use else all_attempts[-1]) if all_attempts else None
             if last and last.get("codes"):
                 if unit["status"] == "passed":
                     add("UNIT_PASSED_WITH_CODES", codes=last["codes"], **at)

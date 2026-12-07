@@ -497,11 +497,26 @@ def request_doc(kit: paths.Kit, run: dict, plan: dict, req: dict, units: dict) -
                            "note": "the elements to draw, numbered as in the prompt (crops of the approved screens)"}]
     else:
         refs = screens + crop_refs
-    key = _key_color(images, _avoid_keys(kit, req, units))
     single = req["method"] == "gen_single"
+    # one background scene alone, whatever the method (a sheet of one, or single): the whole image, no key
+    scene = len(req["names"]) == 1 and (plan["components"].get(req["names"][0]) or {}).get("role") == "background_scene"
+    key = None if scene else _key_color(images, _avoid_keys(kit, req, units))
     head = ("One game UI element for production, centred" if single else
             f"A game UI sprite sheet for production with exactly {len(req['names'])} separate elements")
-    prompt = "\n".join([
+    if scene:                               # user 06/12: a full-screen scene is the whole image, never cut from a key
+        from ..gates import data_export as G
+
+        w0, h0 = G.max_placement(plan["components"][req["names"][0]]) or [16, 9]
+        prompt = "\n".join([
+            f"A game background scene for production that fills the WHOLE image edge to edge, in a {w0}:{h0} "
+            "frame: no border, no frame, no flat background colour around it, no vignette.",
+            "The scene:", *lines,
+            "Match the place, colours, lighting and style of the approved screen (first reference); the crop shows "
+            "the scene. Draw ONLY the scenery: no UI, panels, buttons, icons, text or characters of the screen.",
+        ])
+    else:
+        prompt = ""
+    prompt = prompt or "\n".join([
         f"{head}, on a flat solid {key} background: exactly this one colour up to the image border, no gradient, "
         "no texture, no shadow or glow on the background.",
         ("The element:" if single else
@@ -518,7 +533,8 @@ def request_doc(kit: paths.Kit, run: dict, plan: dict, req: dict, units: dict) -
            "attempt": req["attempt"], "prompt": prompt, "references": refs, "crops": crop_refs,
            "screens_left_out": dropped, "transparent_background": False,
            "key_color": key, "plan_sha256": kit.sha(paths.PLAN),
-           "expect": {"kind": "single" if single else "sheet", "names": list(req["names"]), "cells": cells,
+           "expect": {"kind": "scene" if scene else "single" if single else "sheet", "names": list(req["names"]),
+                      "cells": cells,
                       "order": "reading order: left to right, then top to bottom"}}
     return doc, crops
 
@@ -566,7 +582,7 @@ def _extract(path: Path) -> dict:
 
 
 def _cut_sheet(path: Path, names: list[str], single: bool, cells: dict | None = None,
-               named: bool = False) -> tuple[dict[str, bytes], list[str], dict]:
+               named: bool = False, scene: bool = False) -> tuple[dict[str, bytes], list[str], dict]:
     """({component: master PNG}, codes, info). Codes block every name of the request.
     KEY_CONFLICT (A4): the art itself is drawn in the key's hue (more than the policy share of
     the visible pixels deep inside the art carry the key): its shadows cannot be told from
@@ -576,6 +592,14 @@ def _cut_sheet(path: Path, names: list[str], single: bool, cells: dict | None = 
     pairing does; the names must be given (`named`: --names was given, then it is trusted).
     info["preview_png"]: the sheet with numbered regions and the names they get."""
     pol = P.load()
+    if scene:                                # a full-screen scene: the whole image, no key to remove (user 06/12)
+        import numpy as np
+        from PIL import Image
+
+        with Image.open(path) as im:
+            arr = np.asarray(im.convert("RGBA")).copy()
+        arr[..., 3] = 255
+        return {names[0]: _png(arr)}, [], {"background": "scene", "key_color": None}
     got = _extract(path)
     info = {"background": got["source"], "flat_share": got["flat_share"], "soft_px": got.get("soft_px", 0),
             "key_color": _hex(got["key"]), "key_conflict_share": got.get("key_conflict_share", 0.0)}
@@ -681,7 +705,8 @@ def add_image(kit: paths.Kit, request_id: str, file: str | Path, names: list[str
                            expected=order)
         order = list(names)
     cells = (doc.get("expect") or {}).get("cells") if isinstance(doc, dict) else None
-    masters, codes, info = _cut_sheet(src, order, req["method"] == "gen_single", cells, bool(names))
+    masters, codes, info = _cut_sheet(src, order, req["method"] == "gen_single", cells, bool(names),
+                                      scene=isinstance(doc, dict) and (doc.get("expect") or {}).get("kind") == "scene")
     rel = f"{paths.GEN_DIR}/{request_id}.png"
     preview = info.pop("preview_png", None)
     preview_rel = f"{paths.GEN_DIR}/{request_id}__regions.png" if preview else None
@@ -824,7 +849,7 @@ def _recut(kit: paths.Kit, run: dict, cid: str, attempt: dict) -> tuple[bytes, d
         return None
     method = image.get("method") or attempt.get("method")
     masters, codes, info = _cut_sheet(kit.path(image["path"]), list(names), method == "gen_single", expect.get("cells"),
-                                      bool(image.get("named")))
+                                      bool(image.get("named")), scene=expect.get("kind") == "scene")
     if codes or cid not in masters:
         return None
     return masters[cid], {"method": method, "attempt": attempt["n"], "request": rid, "image_sha256": image["sha256"],

@@ -83,7 +83,17 @@ def _build(kit: paths.Kit, cid: str, comp: dict, axes: str, master: dict, master
     if axes:
         canvas, border, info = N.compact(arr, axes, largest, smallest)
     else:
-        (canvas, info), border = N.fixed(arr, largest), None
+        up = 1.0
+        if comp.get("role") == "background_scene":
+            up = float(P.load().runner("normalize.background_upscale_max_ratio"))
+        else:                                    # user 06/12: a sheet of several elements may be drawn a bit smaller
+            sheet = ((kit.read_json_opt(paths.PLAN) or {}).get("sheets") or {}).get((comp.get("master") or {}).get("sheet"))
+            if isinstance(sheet, dict) and len(sheet.get("components") or []) > 1:
+                up = float(P.load().runner("normalize.sheet_upscale_max_ratio"))
+        if comp.get("role") == "background_scene":    # user 06/12: cover the screen, cropped around the centre
+            (canvas, info), border = N.cover(arr, largest, up), None
+        else:
+            (canvas, info), border = N.fixed(arr, largest, up), None
     if canvas is None:
         return {"codes": [info["error"]], "info": info}
     out = {"png": _png(canvas), "nine": border, "info": info, "size": [canvas.shape[1], canvas.shape[0]],

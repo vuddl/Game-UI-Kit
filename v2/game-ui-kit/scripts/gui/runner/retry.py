@@ -39,6 +39,12 @@ def alternate(method: str) -> str:
     return table.get(method, "gen_single")
 
 
+def counted(unit: dict | None) -> list[dict]:
+    """The attempts K8 counts: not the ones the user excused (user 06/12: attempts that failed because
+    of the skill, fixed since, reopened with the user's own words: `excused` {quote, at, why})."""
+    return [a for a in (unit or {}).get("attempts") or [] if not a.get("excused")]
+
+
 def new_unit() -> dict:
     return {"status": "pending", "attempts": []}
 
@@ -46,19 +52,20 @@ def new_unit() -> dict:
 def next_attempt(unit: dict | None, base_method: str) -> dict | None:
     """{"n", "method"} of the attempt the unit needs now, or None when the budget is used up."""
     max_attempts, same = limits()
-    attempts = (unit or {}).get("attempts") or []
-    n = len(attempts) + 1
-    if n > max_attempts:
+    attempts = counted(unit)
+    k = len(attempts) + 1                              # the K8 count; the attempt number goes on after excused ones
+    n = len((unit or {}).get("attempts") or []) + 1
+    if k > max_attempts:
         return None
-    if n == 1:
-        return {"n": 1, "method": base_method}
-    if n <= same:
+    if k == 1:
+        return {"n": n, "method": base_method}
+    if k <= same:
         return {"n": n, "method": attempts[0]["method"]}
     return {"n": n, "method": alternate(attempts[-1]["method"])}
 
 
 def left(unit: dict | None) -> int:
-    return max(0, limits()[0] - len((unit or {}).get("attempts") or []))
+    return max(0, limits()[0] - len(counted(unit)))
 
 
 def start(unit: dict, method: str, **more) -> dict:
@@ -81,7 +88,7 @@ def fail(unit: dict, codes: list[str], stage: str, note: str = "") -> str:
     attempt["stage"] = stage
     if note:
         attempt["note"] = note
-    if len(unit["attempts"]) >= limits()[0]:
+    if len(counted(unit)) >= limits()[0]:
         return stop(unit, attempt["codes"])
     unit["status"] = "retry"
     return "retry"
@@ -98,7 +105,23 @@ def passed(unit: dict) -> None:
     unit["status"] = "passed"
 
 
+def excuse(unit: dict, quote: str, why: str) -> int:
+    """User 06/12: a stopped unit whose failed attempts were the skill's fault is opened again with the
+    user's own words. Every failed attempt is marked excused (kept, shown in the report); K8 starts again."""
+    n = 0
+    for a in unit.get("attempts") or []:
+        if (a.get("codes") or a.get("plan_codes")) and not a.get("excused"):
+            a["excused"] = {"quote": quote, "at": io.now(), "why": why}
+            n += 1
+    unit["status"] = "retry"
+    unit.pop("stopped_because", None)
+    unit.pop("reported", None)
+    unit.pop("use", None)
+    return n
+
+
 def history(unit: dict) -> list[dict]:
     return [{"n": a["n"], "method": a["method"], "stage": a.get("stage"), "codes": a.get("codes") or [],
+             **({"excused": a["excused"]} if a.get("excused") else {}),
              **({"plan_codes": a["plan_codes"]} if a.get("plan_codes") else {}),
              **({"note": a["note"]} if a.get("note") else {})} for a in unit.get("attempts") or []]

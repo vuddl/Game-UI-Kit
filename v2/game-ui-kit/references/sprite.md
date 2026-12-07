@@ -245,6 +245,8 @@ Change only the components named, keep every other entry and every component id 
 
 Only when you compare the sprite with the demo and the IMAGE drew the wrong thing (another shape, squashed, a pattern the demo does not have) use the `regen` command of the action: `export regen --component <id> --note "<what is wrong>"`. That is a normal failed attempt: it costs one attempt and one image.
 
+A component K8 stopped (three failed attempts) is opened again only by the user, and only when its failures came from the skill and the skill was fixed since (user 06/12): `export regen --component <id> --note "<what was wrong in the skill>" --evidence "<the user's own words>"`. The failed attempts stay in the record, marked excused with those words, and K8 counts again from zero. Never pass words the user did not write.
+
 <a id="ma-loi"></a>
 ## 3. Error codes: cause and repair
 

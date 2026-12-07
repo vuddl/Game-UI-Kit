@@ -315,7 +315,10 @@ def _sheet_over_capacity(members: list, n: int, comps: dict, params: dict) -> di
     as export/masters.sheet_parts does; a run fits when every element (+ the gap) fits an image of
     `sheet_side_px` x `sheet_long_side_px` (either way round: the tool draws landscape and
     portrait images) and the summed areas fill at most `sheet_pack_ratio` of the square of the
-    short side.
+    short side. A background_scene alone in its sheet fits when, scaled down by
+    `background_upscale_max_ratio` (user 06/12), it fits the image without a gap. A run with an element
+    wider than the short side fits when the elements, drawn up to `sheet_upscale_max_ratio` smaller,
+    fit in rows in the landscape or portrait image (user 06/12).
     An element that does not fit even alone cannot be helped by more images: its part is reported
     in "too_large" ([component, w, h]) and need_images is None.
     -> None, or {"side_px", "long_side_px", "parts", "need_images", "too_large"}."""
@@ -323,17 +326,44 @@ def _sheet_over_capacity(members: list, n: int, comps: dict, params: dict) -> di
     long_side = max(side, float(params.get("sheet_long_side_px", side)))
     ratio = float(params.get("sheet_pack_ratio", 0.5))
     gap = float(params.get("sheet_gap_px", 48))
+    bg_up = float(params.get("background_upscale_max_ratio", 1.25))
     sizes = [max_placement(comps[m]) or [0, 0] for m in members]
+    # user 06/12: a full-screen background scene alone in its sheet is drawn edge to edge (no gap) and
+    # may be scaled up to `background_upscale_max_ratio` to cover its placement
+    scene = len(members) == 1 and comps[members[0]].get("role") == "background_scene"
 
     def alone(w: float, h: float) -> bool:
+        if scene:
+            a, b = sorted((w / bg_up, h / bg_up))
+            return a <= side and b <= long_side
         a, b = sorted((w + 2 * gap, h + 2 * gap))
         return a <= side and b <= long_side
+
+    sheet_up = float(params.get("sheet_upscale_max_ratio", 1.05))
+
+    def shelf(chunk: list, W: float, H: float) -> bool:
+        """Rows of elements (tallest first), drawn up to `sheet_upscale_max_ratio` smaller, in a W x H image."""
+        k = 1.0 / max(1.0, sheet_up)
+        row = 0.0
+        x, y = gap, gap
+        for w, h in sorted(((w * k, h * k) for w, h in chunk), key=lambda t: -t[1]):
+            if w + 2 * gap > W:
+                return False
+            if x + w + gap > W:
+                x, y, row = gap, y + row + gap, 0.0
+            x, row = x + w + gap, max(row, h)
+        return y + row + gap <= H          # geometry with the gaps: the area rule is for many small loose elements
 
     def fits(chunk: list) -> bool:
         if len(chunk) == 1:
             return alone(*chunk[0])
         area = sum((w + gap) * (h + gap) for w, h in chunk)
-        return all(max(w, h) + 2 * gap <= side for w, h in chunk) and area <= ratio * side * side
+        if all(max(w, h) + 2 * gap <= side for w, h in chunk) and area <= ratio * side * side:
+            return True
+        # user 06/12: an element wider than the short side may share an image with others, laid out in rows
+        # in the landscape or portrait image, drawn at most `sheet_upscale_max_ratio` smaller
+        return any(max(w, h) + 2 * gap > side for w, h in chunk) and (shelf(chunk, long_side, side)
+                                                                       or shelf(chunk, side, long_side))
 
     def runs(k: int) -> list:
         k = max(1, min(k, len(sizes)))

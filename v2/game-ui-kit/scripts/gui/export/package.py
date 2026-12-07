@@ -43,7 +43,8 @@ def _tree(kit: paths.Kit, plan: dict, manifest: dict, sprite_report: dict, assem
     delivered = {"schema": "gui.manifest/2", "note": "Sprite đã giao. file tính từ thư mục này; nine_slice là border (px) "
                  "đã được duyệt, dùng cho Image Type Sliced.", "elements": {}}
     seen: dict[str, str] = {}
-    for key, rep in sprite_report["elements"].items():
+    sprites = any(f in paths.SPRITE_FORMATS for f in formats)      # P6 (06/12): a PSD-only form delivers no PNG
+    for key, rep in (sprite_report["elements"].items() if sprites else ()):
         e = manifest["elements"][key]
         cid = e["component"]
         comp = plan["components"][cid]
@@ -154,10 +155,11 @@ def gates(kit: paths.Kit, run: dict) -> tuple[list[dict], list[dict]]:
             facts["instance_groups"] = groups
     for name in FAMILY_GATES:
         take(run_gate(name, {"kind": "kit", "path": kit.root}, facts=facts))
-    take(run_gate("sprite.visual_review_signed", {"kind": "kit", "path": kit.root}))
-    take(run_gate("sprite.nineslice_approved", {"kind": "kit", "path": kit.root}))
-    take(run_gate("sprite.unrequested_states", {"kind": "kit", "path": kit.root},
-                  facts=specs.set_facts(sources)["sprite.unrequested_states"]))
+    if any(f in paths.SPRITE_FORMATS for f in brief.get("formats") or []):   # PNGs are delivered (P6: not for PSD only)
+        take(run_gate("sprite.visual_review_signed", {"kind": "kit", "path": kit.root}))
+        take(run_gate("sprite.nineslice_approved", {"kind": "kit", "path": kit.root}))
+        take(run_gate("sprite.unrequested_states", {"kind": "kit", "path": kit.root},
+                      facts=specs.set_facts(sources)["sprite.unrequested_states"]))
     if any(f in PSD_FORMATS for f in brief.get("formats") or []):      # S4: only when a PSD is delivered
         take(run_gate("delivery.background_scope", {"kind": "kit", "path": kit.root},
                       facts={"formats": list(brief.get("formats") or [])}))
@@ -278,8 +280,9 @@ def package(kit: paths.Kit, force: bool = False) -> dict:
             kind = "mask" if mask else "demo" if dst in layout_of else "psd" if dst.endswith(".psd") else "sprite"
             listing.append({"path": dst, "sha256": rec["after"], "kind": kind,
                             **({"layout": layout_of[dst]} if dst in layout_of else {})})
-        rec = tx.write_json(manifest_rel, delivered)
-        listing.append({"path": manifest_rel, "sha256": rec["after"], "kind": "manifest"})
+        if delivered["elements"]:
+            rec = tx.write_json(manifest_rel, delivered)
+            listing.append({"path": manifest_rel, "sha256": rec["after"], "kind": "manifest"})
         report["files"] = listing
         tx.write_json(paths.DELIVERY_REPORT, report)
         results, failed = gates(kit, tx.state["runs"]["export"])
