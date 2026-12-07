@@ -223,6 +223,22 @@ def ceil4(v: float) -> int:
     return n + (-n) % 4
 
 
+def _built_in_ok(value: Any, role: Any, box: list[float], tol: float = 2.0) -> bool:
+    """`built_in` of a container placement: regions of its inside drawn by its own sprite (a title band
+    merged in, user 07/12). Each a box inside the placement box (± tol px) and a note string."""
+    from ._plan_coverage import CONTAINERS
+
+    if role not in CONTAINERS or not isinstance(value, list) or not value or len(value) > 8:
+        return False
+    for m in value:
+        b = _box(m.get("box")) if isinstance(m, dict) else None
+        if b is None or not isinstance(m.get("note", ""), str):
+            return False
+        if b[0] < box[0] - tol or b[1] < box[1] - tol or b[0] + b[2] > box[0] + box[2] + tol                 or b[1] + b[3] > box[1] + box[3] + tol:
+            return False
+    return True
+
+
 def _front_ok(front: Any, cid: str, layout: str, box: list[float], comps: dict, placement_z: Any = None) -> bool:
     """A placement's `front`: the polygon part of it shows in front of `over` (a sprite mask)."""
     if not isinstance(front, dict) or not isinstance(front.get("over"), str) or front["over"] == cid:
@@ -411,6 +427,9 @@ def component_plan(spec, params):
                                the screen was left out of the plan (gates/_plan_coverage.py). A popup's
                                parent screen planned as one full-canvas background_scene is covered
                                by it when OCR reads no text on it (scene_only_parent).
+    BUILT_IN_INVALID           `built_in` on a placement that is not a container's, or not a list of
+                               {"box" inside the placement box, "note"}: regions of the container's
+                               inside drawn by its own sprite (user 07/12), claimed by it for coverage.
     Masks (user 07/12)
     MASK_INVALID               `masks` is not a list of {"layout", "name", "box"} inside the canvas, or
                                names one mask twice on a layout.
@@ -623,6 +642,11 @@ def component_plan(spec, params):
             if p.get("state", "normal") not in states:
                 P.add("PLACEMENT_BOX_INVALID", f"placement dùng state {p.get('state')!r} không có trong states",
                       component=cid, placement=n)
+                continue
+            if "built_in" in p and not _built_in_ok(p["built_in"], role, box):
+                P.add("BUILT_IN_INVALID", "built_in chỉ dùng cho panel/frame/tab/background_ui: danh sách "
+                      "[{\"box\": [x, y, w, h], \"note\": \"<phần vẽ chung sprite>\"}] nằm trong box của placement",
+                      component=cid, placement=n, layout=layout)
                 continue
             if "front" in p and not _front_ok(p["front"], cid, layout, box, comps, p.get("z")):
                 P.add("PLACEMENT_FRONT_INVALID",
@@ -927,7 +951,9 @@ def component_plan(spec, params):
         if m["ui_px"] and m["coverage"] < cov_min:
             P.add("PLAN_COVERAGE_LOW", f"màn {layout}: chỉ {m['coverage']:.0%} phần UI nhìn thấy nằm trong box của "
                   f"component/chữ; vùng bỏ sót lớn nhất quanh box {m['largest_gap']}. Thêm component hoặc mục texts "
-                  "cho phần còn thiếu (icon, thanh, chữ... nằm trong panel cũng cần component riêng).",
+                  "cho phần còn thiếu (icon, thanh, chữ... nằm trong panel cũng cần component riêng). Phần người dùng "
+                  "muốn vẽ CHUNG một sprite với panel (dải tiêu đề gộp vào panel) thì khai `built_in` trên placement "
+                  "của panel.",
                   layout=layout, coverage=m["coverage"], minimum=cov_min, largest_gap=m["largest_gap"])
 
     # ---- sheets and the image count (Q3)

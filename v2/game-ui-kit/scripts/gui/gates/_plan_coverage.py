@@ -10,6 +10,8 @@ What counts as UI, measured on the approved target:
   box, and by the BORDER RING of a container (panel, frame, background_ui, tab: its outline and
   corners). The interior of a container is not claimed by the container: an icon, a bar or a line
   of text drawn inside a popup needs its own component or `texts` entry;
+- a region of a container's inside that its placement declares `built_in` (user 07/12, Shop: the purple
+  title band drawn in ONE sprite with the panel) is claimed by the container, like a label box;
 - full-canvas backgrounds (backdrop, background_scene) claim nothing: they are what UI sits on.
 - a texture spread EVENLY over the whole free inside of a container (stripes, a pattern) is the
   container's own surface and is claimed by it. Evenly: the cells of the inside hold about the same
@@ -62,6 +64,11 @@ def _boxes(plan: dict, layout: str) -> tuple[list[list[float]], list[list[float]
             if role in BACKGROUNDS:
                 continue
             (rings if role in CONTAINERS else full).append([float(v) for v in b])
+            if role in CONTAINERS:                          # user 07/12: a part merged into the container's own
+                for m in p.get("built_in") or []:           # sprite (a title band) is claimed by it
+                    mb = m.get("box") if isinstance(m, dict) else None
+                    if isinstance(mb, list) and len(mb) == 4 and all(isinstance(v, (int, float)) for v in mb):
+                        full.append([float(v) for v in mb])
             lb = p.get("label_box")
             if isinstance(lb, list) and len(lb) == 4 and all(isinstance(v, (int, float)) for v in lb):
                 full.append([float(v) for v in lb])

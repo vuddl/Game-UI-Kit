@@ -42,7 +42,9 @@ FIELDS = {
                   '"state": "<STATE>", "clip": "<MASK>" (tên một mục của `masks` cùng layout: chỉ phần trong box '
                   'của mask hiện ra; box vượt mép màn mà không có mask thì mép màn là mask), "z": <số> (tùy chọn), '
                   '"front": {"over": "<COMPONENT>", "polygon": [[x, y], ...]} (tùy chọn: nằm dưới `over` nhưng phần '
-                  'trong polygon hiện ra trước nó, như sprite mask)}] — '
+                  'trong polygon hiện ra trước nó, như sprite mask), "built_in": [{"box": [x, y, w, h], "note": '
+                  '"<phần>"}] (tùy chọn, chỉ panel/frame/tab/background_ui: vùng bên trong được vẽ CHUNG một sprite, '
+                  'ví dụ dải tiêu đề người dùng muốn gộp vào panel)}] — '
                   'box là hình ĐẦY ĐỦ của asset, không phải phần bị che',
     "shape_note": '(tùy chọn) một câu tiếng Anh tả HÌNH NGUYÊN của component bị component khác đè, đưa thẳng vào '
                   'prompt gen: ví dụ "a complete blue rounded rectangle frame; the area behind the title plaque is '
