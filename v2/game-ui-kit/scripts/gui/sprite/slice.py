@@ -51,6 +51,16 @@ def key_share(rgb: np.ndarray, key) -> np.ndarray:
     return (chroma @ kc) / max(norm, 1e-6)
 
 
+def _key_cos(rgb: np.ndarray, key) -> np.ndarray:
+    """Cosine between each pixel's chroma and the key's: 1 for the key's own hue, near 0 or below for
+    a colour that only shares one channel with it. A grey pixel (no chroma) gives 0."""
+    kc = np.asarray(key, dtype=float) - float(np.mean(key))
+    rgb = np.asarray(rgb, dtype=float)
+    chroma = rgb - rgb.mean(axis=-1, keepdims=True)
+    norm = np.linalg.norm(chroma, axis=-1) * max(float(np.linalg.norm(kc)), 1e-6)
+    return np.where(norm > 1e-6, (chroma @ kc) / np.maximum(norm, 1e-6), 0.0)
+
+
 def _touching(mask: np.ndarray, seed: np.ndarray) -> np.ndarray:
     """Pixels of `mask` 8-connected (through `mask | seed`) to a `seed` pixel."""
     from scipy import ndimage
@@ -87,7 +97,8 @@ def _absorb(body: np.ndarray, soft: np.ndarray, colour: np.ndarray, tol: float, 
 
 
 def extract_alpha(rgba: np.ndarray, tolerance: int = 24, ramp: int = 0, min_flat_share: float = 0.9,
-                  soft_min: float = 0.1, soft_max_px: int = 24, absorb_tol: float = 16) -> dict:
+                  soft_min: float = 0.1, soft_max_px: int = 24, absorb_tol: float = 16,
+                  conflict_min_cos: float = 0.5) -> dict:
     """{"rgba" (float), "key" (colour or None), "source": "alpha" | "key" | "opaque", "flat_share",
     "soft_px"}.
 
@@ -107,6 +118,9 @@ def extract_alpha(rgba: np.ndarray, tolerance: int = 24, ramp: int = 0, min_flat
       kept opaque, the body grows from it through pixels of the same colour
       (`absorb_tol`), and `key_conflict_px` counts such pixels: the caller blocks the image
       when the key was too close to the art (the background must then be another colour).
+      Only a pixel whose colour leans the key's way (cosine of its chroma with the key's at least
+      `conflict_min_cos`) is counted: a dark navy carries a little of cyan's blue by projection but
+      is no cyan art (AS94 Shop panel_catalog 07/12: its navy header line blocked a clean image).
     No transparency and no flat border -> the image stays opaque. `ramp` is kept for callers
     of the old signature and ignored.
     """
@@ -143,8 +157,9 @@ def extract_alpha(rgba: np.ndarray, tolerance: int = 24, ramp: int = 0, min_flat
     rgba[..., 3] = alpha * 255
     rgba[alpha <= 0.03] = 0
     visible = int((~background).sum())
+    conflict = int((deep & (_key_cos(source, key) >= conflict_min_cos)).sum())
     return {"rgba": rgba, "key": key, "source": "key", "flat_share": round(share, 4), "soft_px": int(soft.sum()),
-            "key_conflict_px": int(deep.sum()), "key_conflict_share": round(int(deep.sum()) / max(visible, 1), 4)}
+            "key_conflict_px": conflict, "key_conflict_share": round(conflict / max(visible, 1), 4)}
 
 
 def clean_edges(source: np.ndarray, rgb: np.ndarray, alpha: np.ndarray, dist: np.ndarray,

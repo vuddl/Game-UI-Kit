@@ -269,7 +269,13 @@ def check_budget(kit: paths.Kit, need: int | None = None) -> dict | None:
     q = pending.current(kit)
     asked = ig.get("question") or {}
 
-    if q and q.get("id") == asked.get("id") and q.get("status") == "answered":
+    # the answer, kept by the run when it was given (pending._remember): another question (the plan review
+    # page of a corrected plan) may have taken the record's place before it was applied (real run Shop 07/12)
+    kept = next((a for a in reversed(run.get("answers") or []) if asked.get("id") and a.get("question_id") == asked["id"]),
+                None)
+    if q and q.get("id") == asked.get("id") and q.get("status") == "answered" or kept is not None:
+        if not (q and q.get("id") == asked.get("id")):
+            q = {"id": asked["id"], "answer": {"value": kept.get("value")}, "evidence": kept.get("quote")}
         value = (q.get("answer") or {}).get("value")
 
         def apply(tx: store.Tx) -> str:
@@ -592,7 +598,8 @@ def _extract(path: Path) -> dict:
     pol = P.load()
     return SL.extract_alpha(SL.load(path), int(pol.runner("slice.key_tolerance")), 0,
                             float(pol.runner("slice.min_flat_share")), float(pol.runner("slice.soft_min_share")),
-                            int(pol.runner("slice.soft_max_px")), float(pol.runner("slice.absorb_tolerance")))
+                            int(pol.runner("slice.soft_max_px")), float(pol.runner("slice.absorb_tolerance")),
+                            float(pol.runner("slice.key_conflict_min_cos")))
 
 
 def _cut_sheet(path: Path, names: list[str], single: bool, cells: dict | None = None,

@@ -150,3 +150,27 @@ def test_the_nineslice_gate_reads_only_the_layouts_of_the_run(tmp_path):
     assert run_gate("sprite.nineslice_approved", spec).codes == ["NINESLICE_USED_UNAPPROVED"]   # no fact: every mockup
     assert run_gate("sprite.nineslice_approved", spec, facts={"layouts": ["shop__v1"]}).ok
     assert run_gate("sprite.nineslice_approved", spec, facts={"layouts": ["pause__v1"]}).codes == ["NINESLICE_USED_UNAPPROVED"]
+
+
+# ---- KEY_CONFLICT counts only art in the key's hue (AS94 Shop panel_catalog, 07/12)
+
+def test_a_navy_line_deep_in_a_panel_on_cyan_is_no_key_conflict():
+    """The merged panel's dark navy header line (47, 3, 146) carries 11 % of cyan by projection
+    (its blue) and lies deep inside the panel: it was counted as cyan art and blocked a clean image."""
+    img = np.zeros((300, 400, 4))
+    img[..., :3] = (0, 255, 255)
+    img[..., 3] = 255
+    img[40:260, 40:360, :3] = (252, 236, 218)                                  # cream face
+    img[40:260, 40:44, :3] = img[40:260, 356:360, :3] = (30, 10, 70)         # navy outline
+    img[40:44, 40:360, :3] = img[256:260, 40:360, :3] = (30, 10, 70)
+    img[40:100, 44:356, :3] = (140, 40, 230)                                  # purple header
+    img[100:106, 44:356, :3] = (47, 3, 146)                                   # navy line under it
+    got = SL.extract_alpha(img)
+    assert got["key_conflict_share"] == 0, got["key_conflict_share"]
+    assert (got["rgba"][100:106, 44:356, 3] > 250).all()
+
+
+def test_key_hue_cosine():
+    cos = SL._key_cos(np.array([[47, 3, 146], [170, 60, 200], [128, 128, 128]], float), (0, 255, 255))
+    assert cos[0] < 0.5 and cos[2] == 0
+    assert SL._key_cos(np.array([[170, 60, 200]], float), (255, 0, 255))[0] > 0.9

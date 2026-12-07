@@ -44,3 +44,19 @@ def test_a_kit_font_wins_over_the_nearest_one(tmp_path):
     doc = {"texts": [{"name": "t", "text": "OK", "box": [0, 0, 40, 20], "style": {"font": "mine.ttf"}}]}
     (tmp_path / "fonts" / "mine.ttf").write_bytes(b"")
     assert LR.nearest_fonts(_Kit(tmp_path), doc, Image.new("RGB", (40, 20))) == {}
+
+
+def test_a_trial_font_is_left_out_while_another_font_is_installed(monkeypatch):
+    """AS94 Shop 07/12: Panton-Trial drew "$" as a small "TRIAL FONT" stamp and still scored best for
+    "$0.49": the price on the first button read "|0.49"."""
+    import numpy as np
+
+    from gui.psd import fonts as F
+
+    monkeypatch.setattr(F, "demo_ink", lambda crop, color: np.ones((10, 10), bool))
+    monkeypatch.setattr(F, "score", lambda ink, p, text: 0.9 if "Trial" in str(p) else 0.5)
+    texts = [{"name": "t", "text": "$0.49", "crop": None, "color": None}]
+    trial, plain = Path("Panton-Trial-ExtraBold.ttf"), Path("Kanit-SemiBold.ttf")
+    got = F.choose(texts, [trial, plain], lambda p: p.stem)
+    assert got["t"]["file"] == str(plain)
+    assert F.choose(texts, [trial], lambda p: p.stem)["t"]["file"] == str(trial)        # nothing else: still drawn

@@ -799,3 +799,37 @@ def test_the_users_words_reopen_a_component_blocked_at_assemble_with_the_master_
     assert run_gate("flow.retry_budget", {"kind": "kit", "path": kit.root}).ok
     assert run_action(kit, action)[1] == 0                                          # the real run 07/12 stopped here
     assert run_action(kit, next_(kit)[0])[1] == 0                                   # assembled again: shown, not blocked
+
+
+def test_the_users_words_reopen_a_component_the_cutter_blocked_from_the_image_it_has(kit, tmp_path):
+    """User 07/12 (real run Shop, panel_catalog): the cutter blocked a clean image as KEY_CONFLICT (a
+    navy line read as cyan), a fault fixed since; K8 had stopped it with the budget spent. The user's
+    words reopen it and the same image is cut again: no new image."""
+    from gui.runner import retry
+
+    action = start(kit, {"Delta.png": tiny_png(("icon_coin", "icon_close"))},
+                   lambda names: tiny_plan({names[0]: ["icon_coin", "icon_close"]}), reserve=0)
+    assert hand_in(kit, action, tmp_path)[1] == 0
+    used = store.load(kit)["runs"]["export"]["image_gen"]["used"]
+
+    def cutter_block(tx: store.Tx) -> None:
+        r = tx.state["runs"]["export"]
+        unit = M.units_of(r)["icon_coin"]
+        unit["attempts"][-1].update(codes=["KEY_CONFLICT"], stage="masters")
+        unit["status"], unit["stopped_because"], unit["reported"] = "stopped", ["KEY_CONFLICT"], True
+
+    store.update(kit, cutter_block, "test.cutter_block", "export")
+    (kit.root / "components" / "masters" / "icon_coin.png").unlink()
+    payload, code = run("export", "regen", "--component", "icon_coin", "--note", "lỗi đo màu khóa đã sửa",
+                        "--evidence", "Cho mở lại", *K(kit))
+    assert code == 0 and payload["reassembled_from_master"] == ["icon_coin"] and payload["images_needed"] == [], payload
+    unit = units_of(kit)["icon_coin"]
+    assert unit["status"] == "cut" and len(unit["attempts"]) == 1 and "stopped_because" not in unit
+    att = unit["attempts"][0]
+    assert att["recheck"]["codes"] == ["KEY_CONFLICT"] and att["codes"] == [] and "excused" not in att
+    assert retry.left(unit) == retry.limits()[0] - 1
+    index = json.loads((kit.root / paths.MASTERS).read_text(encoding="utf-8"))["components"]["icon_coin"]
+    assert (kit.root / index["path"]).is_file() and index["attempt"] == 1
+    action, code = next_(kit)
+    assert (code, action["action"], action["stage"]) == (0, "run", "sprites"), action          # no image asked for
+    assert store.load(kit)["runs"]["export"]["image_gen"]["used"] == used

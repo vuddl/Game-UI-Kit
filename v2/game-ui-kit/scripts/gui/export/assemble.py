@@ -221,8 +221,12 @@ def run(kit: paths.Kit) -> dict:
     if not layouts:
         raise blocked("NOTHING_DELIVERABLE", "Không còn màn nào đủ sprite để ghép và giao.", ["NOTHING_DELIVERABLE"],
                       not_delivered=not_delivered)
-    r = run_gate("sprite.nineslice_approved", {"kind": "kit", "path": kit.root},
-                 facts={"layouts": specs.run_layouts(kit.read_json_opt(paths.PLAN))})
+    def nine_ok(layouts_now: list[str]):
+        return run_gate("sprite.nineslice_approved", {"kind": "kit", "path": kit.root}, facts={"layouts": layouts_now})
+
+    # The approvals first; the layouts that use a 9-slice once they are this run's (AS94 Shop 07/12: the last
+    # run's layout drew panel_catalog as a 9-slice, which the panel merged with its title no longer is).
+    r = nine_ok([])
     if not r.ok:
         raise blocked("NINESLICE_NOT_APPROVED", "Có 9-slice chưa được người dùng duyệt nên chưa được dùng (S1).",
                       r.codes, problems=[{"gate": r.gate, "elements": r.details.get("elements"),
@@ -282,6 +286,12 @@ def run(kit: paths.Kit) -> dict:
                 tx.write_bytes(rel, data)
 
     store.update(kit, write, "export.assemble.render", "export")
+    r = nine_ok(specs.run_layouts(kit.read_json_opt(paths.PLAN)))
+    if not r.ok:
+        raise blocked("NINESLICE_NOT_APPROVED", "Có 9-slice chưa được người dùng duyệt nên chưa được dùng (S1).",
+                      r.codes, problems=[{"gate": r.gate, "elements": r.details.get("elements"),
+                                          "used_in_layouts": r.details.get("used_in_layouts")}],
+                      fix="Gọi `export next`: trang duyệt 9-slice phải được người dùng trả lời trước.")
 
     problems: list[dict] = []                 # layout-level: the plan or a derived file is wrong, a retry cannot fix it
     comp_codes: dict[str, list[str]] = {}

@@ -137,6 +137,8 @@ def score(ink: np.ndarray, path: str | Path, text: str) -> float:
 
 
 TRIAL_PENALTY = 0.03      # a trial/demo font often lacks glyphs and cannot ship: only when clearly better
+# AS94 Shop 07/12: Panton-Trial drew "$" as a small "TRIAL FONT" stamp and still scored best for "$0.49";
+# a trial/demo font is taken only when no other font is installed.
 OWN_FONT_MARGIN = 0.08    # a text leaves the screen's shared font only when its own best is this much better
 
 
@@ -152,7 +154,8 @@ def choose(texts: list[dict], candidates: list[Path], postscript) -> dict[str, d
     texts: [{"name", "text", "crop" (RGB array of the demo inside the text box), "color"}]
     One font is shared by the screen: the one with the best mean score over its texts (a screen's
     texts are almost always one family). A text keeps its own best font only when that is
-    OWN_FONT_MARGIN better than the shared one. Trial/demo fonts lose TRIAL_PENALTY. A font whose
+    OWN_FONT_MARGIN better than the shared one. Trial/demo fonts are left out while any other font
+    is installed (and lose TRIAL_PENALTY when only they are). A font whose
     PostScript name cannot be read is never chosen."""
     inks = {}
     for t in texts:
@@ -162,6 +165,7 @@ def choose(texts: list[dict], candidates: list[Path], postscript) -> dict[str, d
     if not inks:
         return {}
     usable = [p for p in candidates if postscript(p)]
+    usable = [p for p in usable if not _usable(p)] or usable
     table = {p: {n: score(ink, p, words) - _usable(p) for n, (ink, words) in inks.items()} for p in usable}
     if not table:
         return {}

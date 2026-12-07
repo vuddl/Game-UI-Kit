@@ -286,3 +286,23 @@ def test_budget_question_skipped_while_delegated_and_back_after_expiry(kit, tmp_
     with monkeypatch.context() as m:
         m.setattr(D, "_now", lambda at=None: at if isinstance(at, datetime) else later)
         assert M.budget(kit, store.load(kit)["runs"]["export"])["extra_granted"] == 2
+
+
+def test_a_budget_answer_counts_after_another_question_took_the_record(kit, tmp_path):
+    """Real run Shop 07/12: the user allowed one more image, then the corrected plan's review page opened
+    before the answer was applied; the page's question took the record's place, and after the review the
+    user was asked the same thing again. The answer the run kept is applied."""
+    from gui.export import masters as M
+    from gui.state import pending
+
+    _short_of_one_image(kit, tmp_path)
+    action, code = next_(kit)
+    assert (code, action["action"]) == (3, "ask_question"), action
+    qid = action["question"]["id"]
+    assert EH.run("question", "answer", "--id", qid, "--value", "allow", "--evidence", "Cho gen thêm 1 ảnh",
+                  *K(kit))[1] == 0
+    pending.ask(kit, "question", "Một câu hỏi khác", ["a=A", "b=B"], command="export", stage="sprites")
+    assert M.check_budget(kit) is None
+    grants = store.load(kit)["runs"]["export"]["image_gen"]["grants"]
+    assert [(g["extra"], g["question_id"], g["evidence"]) for g in grants] == [(1, qid, "Cho gen thêm 1 ảnh")]
+    assert "question" not in store.load(kit)["runs"]["export"]["image_gen"]

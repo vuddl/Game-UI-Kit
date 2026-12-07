@@ -110,6 +110,11 @@ def test_sprites_png_from_form_to_done(kit, tmp_path):
             e["nine_slice"]["status"] = "approved"
     kit.write_json(paths.MANIFEST, forged)
     assert next_(kit)[0]["action"] == "ask_review" and run("export", "assemble", *k)[1] == 5
+    # an earlier run's layout still draws bar_fill as a 9-slice (AS94 Shop 07/12: panel_catalog merged with
+    # its title is no 9-slice now): only assemble writes the layouts, so neither this step nor assemble may
+    # judge the old file (it sent the model to `export sprites` for ever)
+    kit.write_json(f"{paths.MOCKUPS_DIR}/{PAUSE}.json", {"items": [
+        {"name": "bar_fill", "component": "bar_fill", "element": "bars/bar_fill", "mode": "nine"}]})
     spec, _ = review_in_process(kit, "nineslice_review", only={"bar_fill": ("reject", "thanh này không co giãn")})
     # demo, compact sprite, min, max + (B14) the corner of the max size enlarged
     assert len(spec["items"]) == 4 and [i["role"] for i in spec["items"][0]["images"]] == ["demo"] + ["build"] * 4
@@ -129,7 +134,7 @@ def test_sprites_png_from_form_to_done(kit, tmp_path):
     manifest = kit.read_json(paths.MANIFEST)["elements"]
     assert manifest["buttons/btn_green"]["nine_slice"]["status"] == "approved"
     assert manifest["buttons/btn_green"]["nine_slice"]["approval_id"] in st["approvals"]
-    assert gate(kit, "sprite.nineslice_approved").ok
+    assert gate(kit, "sprite.nineslice_approved", layouts=[]).ok                # the approvals; the old layout is not
 
     # ---- E9 assemble: the popup over parent x 0.2, measured per component against the demo
     payload, code = run("export", "assemble", *k)

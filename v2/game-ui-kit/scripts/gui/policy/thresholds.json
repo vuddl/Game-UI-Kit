@@ -3495,6 +3495,12 @@
    "decision": "M7",
    "note": "A4: quá tỷ lệ này pixel hiển thị là nét vẽ cùng sắc màu khóa thì ảnh bị chặn KEY_CONFLICT; yêu cầu sau đổi màu khóa"
   },
+  "slice.key_conflict_min_cos": {
+   "value": 0.5,
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "A4: pixel sâu trong hình chỉ tính là nét vẽ màu khóa khi sắc của nó nghiêng về màu khóa (cos sắc ≥ mức này); viền navy trên nền cyan (cos 0.23) không phải KEY_CONFLICT, ngọc tím trên magenta (0.98) vẫn là"
+  },
   "slice.order_margin": {
    "value": 0.4,
    "status": "unconfirmed",

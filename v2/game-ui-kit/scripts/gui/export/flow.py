@@ -346,8 +346,12 @@ def _nineslice_review(kit: paths.Kit, run: dict) -> Action | None:
         tx.write_json(paths.NINESLICE_REVIEW, doc)
 
     store.update(kit, mutate, "export.nineslice_review", "export")
-    r = run_gate("sprite.nineslice_approved", {"kind": "kit", "path": kit.root},
-                 facts={"layouts": specs.run_layouts(kit.read_json_opt(paths.PLAN))})
+    # The layout files are written by assemble, which comes after this step: while assemble is not current
+    # they are the last run's (AS94 Shop 07/12: panel_catalog merged with its title is no 9-slice now, the old
+    # layout still drew it as one and this step sent the model to `export sprites` for ever). Assemble and
+    # package check the layouts they write; here only the approvals themselves.
+    layouts = specs.run_layouts(kit.read_json_opt(paths.PLAN)) if _status(run, "assemble") == "passed" else []
+    r = run_gate("sprite.nineslice_approved", {"kind": "kit", "path": kit.root}, facts={"layouts": layouts})
     if not r.ok:
         machine.set_stage(kit, "export", "nineslice_review", "blocked", reason="9-slice chưa đạt cổng S1",
                           extra={"codes": r.codes, "problems": [r.details.get("elements")]})
@@ -519,6 +523,16 @@ def regen(kit: paths.Kit, components: list[str], note: str, evidence: str | None
                            "ở bước ghép: " + ", ".join(bad), components=sorted(stopped | at_assemble))
         index = (kit.read_json_opt(paths.MASTERS) or {}).get("components") or {}
         kept: list[str] = []
+        # user 07/12: an image the cutter blocked by a fault fixed since (AS94 Shop panel_catalog: its navy
+        # header line read as cyan, KEY_CONFLICT) is cut again from the image handed in: no new image
+        run0 = store.load(kit)["runs"]["export"]
+        recut = {}
+        for cid in names:
+            last = (units_now[cid].get("attempts") or [{}])[-1]
+            if last.get("stage") == "masters":
+                got = M._recut(kit, run0, cid, last)
+                if got is not None:
+                    recut[cid] = got
 
         def reopen(tx: store.Tx) -> None:
             r = tx.state["runs"]["export"]
@@ -527,7 +541,18 @@ def regen(kit: paths.Kit, components: list[str], note: str, evidence: str | None
                 last = unit["attempts"][-1] if unit.get("attempts") else {}
                 retry.excuse(unit, str(evidence).strip(), str(note).strip())
                 master = index.get(cid)
-                if last.get("stage") == "assemble" and master and kit.sha(master["path"]) == master.get("sha256"):
+                if cid in recut:
+                    att = unit["attempts"][-1]
+                    att.pop("excused", None)
+                    att["recheck"] = {"rule": "user", "quote": str(evidence).strip(),
+                                      "codes": list(att.get("codes") or []), "at": io.now()}
+                    att["codes"], att["stage"] = [], None
+                    M._write_masters(tx, kit, r, {cid: recut[cid][0]}, recut[cid][1])
+                    unit.pop("use", None)
+                    unit.pop("stopped_because", None)
+                    unit["status"] = "cut"
+                    kept.append(cid)
+                elif last.get("stage") == "assemble" and master and kit.sha(master["path"]) == master.get("sha256"):
                     # its sprite passed every sprite gate: assembled again from the master it has, no new image.
                     # The attempt in use is measured again (like M.recheck_assemble), not excused: it still counts
                     att = unit["attempts"][-1]
@@ -541,7 +566,7 @@ def regen(kit: paths.Kit, components: list[str], note: str, evidence: str | None
                     unit["status"] = "cut"
                     kept.append(cid)
             machine.reopen(r, "export", "masters", "người dùng mở lại K8: " + ", ".join(names))
-            r["step"] = ("ghép lại bằng master sẵn có: " + ", ".join(kept)) if kept and len(kept) == len(names)                 else "gen lại component người dùng cho mở lại sau khi sửa skill"
+            r["step"] = ("dùng lại ảnh / master sẵn có: " + ", ".join(kept)) if kept and len(kept) == len(names)                 else "gen lại component người dùng cho mở lại sau khi sửa skill"
 
         store.update(kit, reopen, "export.regen.reopened", "export")
         units = M.units_of(store.load(kit)["runs"]["export"])
