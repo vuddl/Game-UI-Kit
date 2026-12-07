@@ -157,7 +157,8 @@ def gates(kit: paths.Kit, run: dict) -> tuple[list[dict], list[dict]]:
         take(run_gate(name, {"kind": "kit", "path": kit.root}, facts=facts))
     if any(f in paths.SPRITE_FORMATS for f in brief.get("formats") or []):   # PNGs are delivered (P6: not for PSD only)
         take(run_gate("sprite.visual_review_signed", {"kind": "kit", "path": kit.root}))
-        take(run_gate("sprite.nineslice_approved", {"kind": "kit", "path": kit.root}))
+        take(run_gate("sprite.nineslice_approved", {"kind": "kit", "path": kit.root},
+                 facts={"layouts": specs.run_layouts(kit.read_json_opt(paths.PLAN))}))
         take(run_gate("sprite.unrequested_states", {"kind": "kit", "path": kit.root},
                       facts=specs.set_facts(sources)["sprite.unrequested_states"]))
     if any(f in PSD_FORMATS for f in brief.get("formats") or []):      # S4: only when a PSD is delivered

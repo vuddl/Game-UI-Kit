@@ -96,6 +96,11 @@ def file_facts(comp: dict, axes: str) -> dict[str, dict]:
     return facts
 
 
+def run_layouts(plan: dict | None) -> list[str]:
+    """The layouts the export run works on: the plan's targets (gate fact `layouts`)."""
+    return sorted(((plan or {}).get("targets") or {}).keys())
+
+
 def screens(sources: dict) -> list[str]:
     return sorted(sources.get("screens") or {})
 

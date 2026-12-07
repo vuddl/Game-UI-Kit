@@ -155,6 +155,27 @@ def shown_reasons(regs: dict, measures: dict) -> list[str]:
     return out
 
 
+def undeclared_clips(plan: dict, layouts) -> list[dict]:
+    """Placements of the run's layouts whose `clip` names no mask of their layout while their box lies
+    inside the screen (plans approved before `masks` existed: real run Shop 07/12)."""
+    out = []
+    for cid, comp in plan["components"].items():
+        for n, p in enumerate(comp.get("placements") or []):
+            if not p.get("clip") or p.get("layout") not in layouts:
+                continue
+            names = {m.get("name") for m in plan.get("masks") or [] if isinstance(m, dict) and m.get("layout") == p["layout"]}
+            W, H = plan["targets"][p["layout"]]["size"]
+            x, y, w, h = p["box"]
+            if p["clip"] not in names and x >= 0 and y >= 0 and x + w <= W and y + h <= H:
+                out.append({"layout": p["layout"], "component": cid, "placement": n, "clip": p["clip"],
+                            "codes": ["CLIP_MASK_UNDECLARED"],
+                            "fix": f"Khai vùng nhìn thấy {p['clip']!r} ở `masks` của plan: "
+                                   f'{{"layout": "{p["layout"]}", "name": "{p["clip"]}", "box": [x, y, w, h]}} '
+                                   "(đo trên demo chỗ item cuối bị cắt), giữ box đầy đủ của item; nộp lại bằng "
+                                   "`export plan`. Không gen lại ảnh."})
+    return out
+
+
 def empty_sprites(kit: paths.Kit, manifest: dict, keys: list[str]) -> dict[str, float]:
     """{element key: share of visible pixels} of the sprites that show (almost) nothing: a component
     that is absent from the assembled screen is a hard block, never "please look" (M8)."""
@@ -200,12 +221,20 @@ def run(kit: paths.Kit) -> dict:
     if not layouts:
         raise blocked("NOTHING_DELIVERABLE", "Không còn màn nào đủ sprite để ghép và giao.", ["NOTHING_DELIVERABLE"],
                       not_delivered=not_delivered)
-    r = run_gate("sprite.nineslice_approved", {"kind": "kit", "path": kit.root})
+    r = run_gate("sprite.nineslice_approved", {"kind": "kit", "path": kit.root},
+                 facts={"layouts": specs.run_layouts(kit.read_json_opt(paths.PLAN))})
     if not r.ok:
         raise blocked("NINESLICE_NOT_APPROVED", "Có 9-slice chưa được người dùng duyệt nên chưa được dùng (S1).",
                       r.codes, problems=[{"gate": r.gate, "elements": r.details.get("elements"),
                                           "used_in_layouts": r.details.get("used_in_layouts")}],
                       fix="Gọi `export next`: trang duyệt 9-slice phải được người dùng trả lời trước.")
+
+    unmasked = undeclared_clips(plan, layouts)
+    if unmasked:
+        # user 07/12: a clip inside the screen needs the visible area it names (`masks`), or the full item is
+        # drawn over its neighbours and judged against the demo there. A plan fix: no image, no attempt.
+        raise blocked("ASSEMBLE_BLOCKED", "Plan có clip chưa khai vùng mask: " + ", ".join(
+                          sorted({p["clip"] for p in unmasked})), ["CLIP_MASK_UNDECLARED"], problems=unmasked)
 
     report = {"schema": "gui.assemble/2", "run_id": run_["run_id"], "layouts": {}, "components": {},
               "not_delivered": not_delivered, "policy_sha256": P.load().sha256}
@@ -277,7 +306,8 @@ def run(kit: paths.Kit) -> dict:
                                  "fix": "Backdrop phải là đúng ảnh parent đã duyệt, cùng kích thước với màn popup."})
         g = run_gate("composite.region_fidelity",
                      {"kind": "pair", "path": [kit.path(ren_rel), kit.path(target["image"])], "layout": layout,
-                      "context": {"layout": kit.path(lay_rel), "brief": kit.path(paths.BRIEF_EXPORT)}})
+                      "context": {"layout": kit.path(lay_rel), "brief": kit.path(paths.BRIEF_EXPORT)}},
+                     facts={"sprite_square_sides": infos[layout]["square_sides"]})
         row["gates"].append(g.summary())
         verdicts = g.details.get("region_verdicts")
         if verdicts is None:

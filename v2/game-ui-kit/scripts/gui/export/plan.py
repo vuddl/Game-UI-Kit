@@ -39,7 +39,8 @@ FIELDS = {
     "placements": '[{"layout": "<LAYOUT>", "box": [x, y, w, h], "label": "<TEXT>" (chữ live trên nút), '
                   '"label_style": {"color": "#RRGGBB", "size": <px>, "stroke": <px>, "stroke_color": "#RRGGBB", '
                   '"font": "<file trong fonts/>", "align": "center"} (tùy chọn), "label_box": [x, y, w, h] (tùy chọn), '
-                  '"state": "<STATE>", "clip": "<MASK>" (box vượt vùng nhìn thấy), "z": <số> (tùy chọn), '
+                  '"state": "<STATE>", "clip": "<MASK>" (tên một mục của `masks` cùng layout: chỉ phần trong box '
+                  'của mask hiện ra; box vượt mép màn mà không có mask thì mép màn là mask), "z": <số> (tùy chọn), '
                   '"front": {"over": "<COMPONENT>", "polygon": [[x, y], ...]} (tùy chọn: nằm dưới `over` nhưng phần '
                   'trong polygon hiện ra trước nó, như sprite mask)}] — '
                   'box là hình ĐẦY ĐỦ của asset, không phải phần bị che',
@@ -54,6 +55,9 @@ FIELDS = {
     "placeholders": '(cấp ngoài, tùy chọn) [{"layout": "<LAYOUT>", "box": [x, y, w, h], "kind": "ad", "note": "<mô tả>"}] '
                     '— vùng GIỮ CHỖ vẽ trên demo mà KHÔNG xuất (S5): ô giữ chỗ quảng cáo (MREC, banner...). Không '
                     'component, không sprite, không gen; chữ bên trong không khai `texts`. kind chỉ có "ad"',
+    "masks": '(cấp ngoài, tùy chọn) [{"layout": "<LAYOUT>", "name": "<MASK>", "box": [x, y, w, h]}] — vùng nhìn '
+             'thấy của một khung cuộn/viewport đo trên demo (chỗ thẻ cuối bị cắt). Placement có "clip": "<MASK>" giữ box '
+             'ĐẦY ĐỦ của asset; ảnh ghép, PSD và việc so với demo chỉ lấy phần trong box của mask',
     "sheets": '{"<tên>": {"components": ["<id>"...], "image_gen": 1}} — mỗi sheet là một lần gen ảnh',
     "image_gen_total": "tổng image_gen của các sheet; đây là số ảnh người dùng sẽ duyệt (Q3)",
 }
@@ -150,7 +154,9 @@ def normalize(kit: paths.Kit, run: dict, draft) -> dict:
             "sheets": sheets, "image_gen_total": total if isinstance(total, int) and not isinstance(total, bool) else -1,
             "reuse": reuse,
             # S5: regions drawn on the demo that are not exported; absent when the draft has none (the gate checks them)
-            **({"placeholders": draft["placeholders"]} if draft.get("placeholders") not in (None, []) else {})}
+            **({"placeholders": draft["placeholders"]} if draft.get("placeholders") not in (None, []) else {}),
+            # the visible area of a scroll view: a placement's `clip` names one; absent when the draft has none
+            **({"masks": draft["masks"]} if draft.get("masks") not in (None, []) else {})}
 
 
 def summary(plan: dict) -> dict:
@@ -166,6 +172,14 @@ def summary(plan: dict) -> dict:
             "reuse": len(plan.get("reuse") or []), "sheets": len(plan.get("sheets") or {}),
             "image_gen_total": plan.get("image_gen_total"), "per_layout": per_layout,
             "placeholders": len(placeholders(plan))}
+
+
+def masks(plan: dict, layout: str) -> dict[str, list[float]]:
+    """{mask name: [x, y, w, h]} declared for one layout: the visible area a placement's `clip` names.
+    Read from a plan the gate has passed."""
+    return {m["name"]: [float(v) for v in m["box"]] for m in plan.get("masks") or []
+            if isinstance(m, dict) and m.get("layout") == layout and isinstance(m.get("name"), str)
+            and isinstance(m.get("box"), list) and len(m["box"]) == 4}
 
 
 def placeholders(plan: dict, layout: str | None = None) -> list[dict]:

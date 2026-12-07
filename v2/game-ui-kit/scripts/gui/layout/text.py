@@ -2,8 +2,9 @@
 
 Ordinary text is never part of a sprite (N10): it is drawn here from the
 plan's `label` / `texts`, centred in its box and shrunk to fit. The font is a
-file of the kit (`fonts/`) when the style names one; otherwise (review, NHỎ) the
-nearest system font for the role (bold for buttons, titles and tabs, regular for the
+file of the kit (`fonts/`) when the style names one; otherwise the installed font whose drawing
+of the same words is nearest the demo (psd/fonts.choose, the one the PSD uses: user 07/12), and
+when none can be chosen the common system font for the role (bold for buttons, titles and tabs, regular for the
 rest), reported as a substitute font, and Pillow's built-in font only when no system
 font is found.
 """
@@ -73,13 +74,18 @@ def auto_color(demo_crop: Image.Image) -> str:
 
 
 def draw(canvas_size: tuple[int, int], text: str, box: list[float], style: dict | None = None,
-         font_path: str | Path | None = None, role: str | None = None) -> tuple[Image.Image, dict]:
+         font_path: str | Path | None = None, role: str | None = None,
+         nearest: str | Path | None = None) -> tuple[Image.Image, dict]:
     """(RGBA layer of the canvas size with the text centred in `box`, info). info["font"] names
-    the font drawn with and info["font_source"] says whether it is the kit's, a substitute
-    system font (`font_substitute`: the report must say so) or Pillow's built-in one."""
+    the font drawn with and info["font_source"] says whether it is the kit's, the installed font
+    nearest the demo (`nearest`, the one the PSD uses: user 07/12), a substitute system font
+    (`font_substitute`: the report must say so) or Pillow's built-in one."""
     pol = P.load()
     wanted = font_path
-    font_path, source = pick_font(font_path, role)
+    if not (font_path and Path(font_path).is_file()) and nearest and Path(nearest).is_file():
+        font_path, source = str(nearest), "nearest"
+    else:
+        font_path, source = pick_font(font_path, role)
     style = style or {}
     x, y, w, h = (float(v) for v in box)
     color = ImageColor.getrgb(str(style.get("color") or "#FFFFFF"))[:3]

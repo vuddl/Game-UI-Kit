@@ -277,20 +277,55 @@ def find_cut_edges(cand: np.ndarray, ref: np.ndarray, box, cfg: dict | None = No
     return out
 
 
-def _square_sides(doc, x, s: dict) -> list[tuple[str, int, int, int]]:
-    """Sides of raster leaf x that are square cuts: (orientation, at, from, to)
-    in canvas coordinates, `at` as in find_cut_edges (boundary after pixel at)."""
-    a = doc.alpha(x)
+def square_sides_of(a: np.ndarray, bbox, s: dict) -> list[tuple[str, int, int, int]]:
+    """Sides of an alpha array placed at bbox [x0, y0, x1, y1] (canvas coordinates) that are square
+    cuts: (orientation, at, from, to), `at` as in find_cut_edges (boundary after pixel at)."""
     if a is None or a.ndim != 2 or min(a.shape) < 2:
         return []
     op = a >= s["redraw_opaque_alpha"]
-    x0, y0, x1, y1 = x.bbox
+    x0, y0, x1, y1 = bbox
     out = []
     for orient, line, at, lo, hi in (("horizontal", op[0], y0 - 1, x0, x1), ("horizontal", op[-1], y1 - 1, x0, x1),
                                      ("vertical", op[:, 0], x0 - 1, y0, y1), ("vertical", op[:, -1], x1 - 1, y0, y1)):
         if line[0] and line[-1] and float(line.mean()) >= s["redraw_side_cover"]:
             out.append((orient, at, lo, hi))
     return out
+
+
+def _square_sides(doc, x, s: dict) -> list[tuple[str, int, int, int]]:
+    """Sides of raster leaf x that are square cuts."""
+    return square_sides_of(doc.alpha(x), x.bbox, s)
+
+
+def placed_square_sides(alpha: np.ndarray, x: int, y: int, cfg: dict | None = None) -> list[tuple[str, int, int, int]]:
+    """Square-cut sides of a sprite drawn at (x, y) (its alpha as drawn, after scaling, 9-slicing and
+    its mask), measured on its visible content (the transparent pad around it is not a side)."""
+    s = {k: type(v)((cfg or {}).get(k, v)) for k, v in CUT_EDGE_DEFAULTS.items()}
+    ys, xs = np.nonzero(alpha > 0)
+    if not len(xs):
+        return []
+    t, b, l, r = int(ys.min()), int(ys.max()) + 1, int(xs.min()), int(xs.max()) + 1
+    return square_sides_of(alpha[t:b, l:r], (x + l, y + t, x + r, y + b), s)
+
+
+def confirm_by_sides(cuts: dict[str, list[dict]], sides: list[tuple], cfg: dict | None = None) -> tuple[dict, dict]:
+    """(confirmed, unconfirmed) cut edges: confirmed when one of `sides` ((source, orientation, at,
+    from, to)) lies on the edge line within ±redraw_side_px and shares >= redraw_span_share of its
+    span. Confirmed edges get `layer` (the source of that side)."""
+    s = {k: type(v)((cfg or {}).get(k, v)) for k, v in CUT_EDGE_DEFAULTS.items()}
+    tol, share = s["redraw_side_px"], s["redraw_span_share"]
+    ok: dict[str, list[dict]] = {}
+    unc: dict[str, list[dict]] = {}
+    for name, es in cuts.items():
+        for e in es:
+            f, t = e["span"]
+            hit = next((p for p, o, at, lo, hi in sides if o == e["orientation"] and abs(at - e["at"]) <= tol
+                        and min(t, hi) - max(f, lo) >= share * max(1, t - f)), None)
+            if hit is not None:
+                ok.setdefault(name, []).append({**e, "layer": hit})
+            else:
+                unc.setdefault(name, []).append(e)
+    return ok, unc
 
 
 def structural_split(doc, cuts: dict[str, list[dict]], cfg: dict | None = None) -> tuple[dict, dict]:
@@ -312,19 +347,7 @@ def structural_split(doc, cuts: dict[str, list[dict]], cfg: dict | None = None) 
                 continue
             sides += [(x.path,) + sd for sd in _square_sides(doc, x, s)]
         doc.memo[key] = sides
-    tol, share = s["redraw_side_px"], s["redraw_span_share"]
-    ok: dict[str, list[dict]] = {}
-    unc: dict[str, list[dict]] = {}
-    for name, es in cuts.items():
-        for e in es:
-            f, t = e["span"]
-            hit = next((p for p, o, at, lo, hi in sides if o == e["orientation"] and abs(at - e["at"]) <= tol
-                        and min(t, hi) - max(f, lo) >= share * max(1, t - f)), None)
-            if hit is not None:
-                ok.setdefault(name, []).append({**e, "layer": hit})
-            else:
-                unc.setdefault(name, []).append(e)
-    return ok, unc
+    return confirm_by_sides(cuts, sides, s)
 
 
 def outside_live_text(cuts: dict[str, list[dict]], text_boxes: list[list[int]], pad: int = 4) -> tuple[dict, dict]:

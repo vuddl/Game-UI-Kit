@@ -431,6 +431,28 @@
    "rule": "fact"
   },
   {
+   "id": "fact.sprite.nineslice_approved.layouts",
+   "gate": "sprite.nineslice_approved",
+   "param": "layouts",
+   "rule": "fact",
+   "note": "các layout của lượt export đang kiểm (targets của plan); mockup của lượt trước trong cùng kit không đọc (AS94 Shop 07/12)"
+  },
+  {
+   "id": "fact.composite.region_fidelity.sprite_square_sides",
+   "gate": "composite.region_fidelity",
+   "param": "sprite_square_sides",
+   "rule": "fact",
+   "note": "các cạnh vuông bị cắt (đục, thẳng, đủ hai góc) của từng sprite như đã vẽ lên màn ghép: [tên item, hướng, at, từ, đến]. CUT_EDGE trên vùng gen lại chỉ chặn khi một cạnh như vậy nằm trên nó; còn lại là nét vẽ, đưa người dùng xem (user 07/12)"
+  },
+  {
+   "id": "fact.sprite.composite_parts.reference_hue_bins",
+   "gate": "sprite.composite_parts",
+   "param": "reference_hue_bins",
+   "rule": "fact",
+   "decision": "user 07/12",
+   "note": "họ màu demo đã duyệt cho thấy ở chính component (đã xóa các lớp nằm trên): màu có trong demo là của nó, không phải món dính vào (AS94 Shop bar_category đầu vàng tan vào thanh tím)"
+  },
+  {
    "id": "U.sprite.truncated_by_mask.forbidden_name_regex",
    "gate": "sprite.truncated_by_mask",
    "param": "forbidden_name_regex",

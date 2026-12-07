@@ -133,7 +133,10 @@ def test_the_stopped_run_goes_on_with_a_plan_fix_and_only_the_cut_out_popup_is_d
     # the second spray sheet was blocked for bubbles read as digits; the first one only by the box: it is cut again
     assert units["art_spray"]["use"] == 1 and units["art_spray"]["recovered"]["recut"] is True
     assert kit.read_json(paths.MASTERS)["components"]["art_spray"]["request"] == "cleaning_art_1__a1"
-    assert problems["panel_popup"]["codes"] == [T.STRETCH_CODE] and problems["panel_popup"]["suggest"]["axes"] == ""
+    # x cannot be made compact (the tab in the top side); the plain body collapses on y once the resize keeps the
+    # colour of the faint edge (07/12: LANCZOS ringing had split it into two plain zones, user 07/12: "y")
+    assert problems["panel_popup"]["codes"] == [T.STRETCH_CODE] and problems["panel_popup"]["suggest"]["axes"] == "y"
+    assert sorted(problems["panel_popup"]["not_compact"]) == ["x"]
     assert problems["slider_thumb"]["suggest"]["fit"]["boxes"][0]["box"] == [664, 1193, 108, 108]
     assert problems["slider_thumb"]["measured"]["needed_snap"] == pytest.approx(0.0357, abs=1e-4)
     assert next_(kit)[0]["problems"] == action["problems"]                  # asked again: the same, nothing spent
@@ -157,10 +160,8 @@ def test_the_stopped_run_goes_on_with_a_plan_fix_and_only_the_cut_out_popup_is_d
         p["box"] = b["box"]
     comps["slider_thumb"]["export_size"] = fit["export_size"]
     popup = problems["panel_popup"]["suggest"]
-    comps["panel_popup"]["stretchable"] = {"axes": popup["axes"], "reason": ""}
-    comps["panel_popup"].pop("nine_slice", None)
-    comps["panel_popup"]["placements"][0]["box"] = popup["fit"]["boxes"][0]["box"]
-    comps["panel_popup"]["export_size"] = popup["fit"]["export_size"]
+    comps["panel_popup"]["stretchable"] = {"axes": popup["axes"], "reason": "co theo nội dung"}
+    comps["panel_popup"]["export_size"] = [912, comps["panel_popup"]["export_size"][1]]   # x no longer stretches
     payload, code = run(*_argv(action["then"])[:-1], write_draft(kit, draft), *k)
     assert code == 0, payload
 

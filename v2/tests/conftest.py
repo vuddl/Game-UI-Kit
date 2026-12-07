@@ -12,7 +12,30 @@ if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
 
+_TEST_FONTS = ("arial.ttf", "arialbd.ttf", "tahomabd.ttf", "DejaVuSans.ttf", "DejaVuSans-Bold.ttf")
+
+
+def _few_fonts() -> None:
+    """The nearest-font choice (psd/fonts.choose) scores every installed font: ~35 s for a screen on
+    a machine with 500 fonts. The tests choose among a few common ones (GUI_FONT_DIRS)."""
+    import os
+    import shutil
+    import tempfile
+
+    if os.environ.get("GUI_FONT_DIRS"):
+        return
+    here = Path(tempfile.gettempdir()) / "gui_test_fonts"
+    here.mkdir(exist_ok=True)
+    roots = [Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts", Path("/usr/share/fonts/truetype/dejavu")]
+    for name in _TEST_FONTS:
+        src = next((r / name for r in roots if (r / name).is_file()), None)
+        if src is not None and not (here / name).is_file():
+            shutil.copyfile(src, here / name)
+    os.environ["GUI_FONT_DIRS"] = str(here)
+
+
 def pytest_configure(config):
+    _few_fonts()
     config.addinivalue_line("markers", "photoshop: drives a real Photoshop; runs only when GUIKIT_PHOTOSHOP "
                                        "names an existing Photoshop.exe (opt-in: the suite never drives one on its own)")
 

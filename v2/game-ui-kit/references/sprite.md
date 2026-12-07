@@ -76,7 +76,7 @@ Plan stretchable bodies with a plain middle: labels, icons and ornaments that wo
 
 ### Items cut by a mask (SX-055)
 
-A card or item partly hidden by a scroll area or a screen edge is planned as the full shape, at the size of its fully visible siblings. Give the full box (it may extend past the visible area) and name the mask in `clip`. Never plan a half card, and never use `_partial` in a name.
+A card or item partly hidden by a scroll area or a screen edge is planned as the full shape, at the size of its fully visible siblings. Give the full box (it may extend past the visible area) and name the mask in `clip`. Never plan a half card, and never use `_partial` in a name. Declare the visible area of the scroll view once, in the top-level `masks` of the draft: `"masks": [{"layout": "shop__v1", "name": "product_viewport", "box": [287, 330, 1165, 505]}]`, measured on the demo where the last card is cut. The assembled screen, the PSD (a layer mask on the item's group) and the comparison with the demo keep only the part inside that box. An item that leaves the screen edge may use `clip` without a mask: the screen edge is the mask.
 
 ### Objects that cover each other (z-order)
 
@@ -266,6 +266,7 @@ A component K8 stopped (three failed attempts) is opened again only by the user,
 | `MASTER_INVALID`, `SHEET_INVALID`, `IMAGE_GEN_TOTAL_MISMATCH` | unknown master kind, reuse of a missing or changed file, a generated component without a sheet, a sheet naming a wrong component, a total that is not the sum | correct `master`, `sheets`, `image_gen_total` |
 | `SHEET_OVER_CAPACITY` | a sheet asks for more elements than its images can hold at their placed size (the image tool does not choose the size); with `too_large`, one element is bigger than a whole image | raise `image_gen` of that sheet or split it, and update `image_gen_total`; for `too_large` re-measure the box or split the element by role (more images cannot help) |
 | `BACKDROP_PARENT_INVALID` | a popup backdrop that is not derived from the approved parent screen | `master: {"kind": "derived", "parent_layout": "<parent layout>"}`, full-canvas box. If the parent screen is not among the targets, tell the user: it has to be sent in the form. A parent that is only a scene (gameplay behind the popup, no text on it) is planned as one full-canvas `background_scene` with `master: {"kind": "crop_clean", "layout": "<parent layout>"}` |
+| `MASK_INVALID`, `CLIP_MASK_UNDECLARED` | a `masks` entry without a known layout, a name (a-z, 0-9, _) or a box inside the canvas, or a name used twice; a `clip` inside the screen that names no mask of its layout, or a box that does not touch its mask | declare the visible area in `masks` and name it in `clip`; drop `clip` from an item the view does not cut |
 | `ITEM_CUT_BY_MASK`, `INSTANCE_SIZE_MISMATCH` | an item planned at its cut size; instances of one component with different proportions | plan the full shape with `clip`; re-measure, or split into two components |
 | `STRETCH_ROLE_INVALID`, `NINE_SLICE_WITHOUT_STRETCH`, `NINE_SLICE_STATUS_INVALID` | stretch on a role that never stretches; 9-slice without stretch; a status other than `proposed` | fix `stretchable` / `nine_slice` |
 | `EXPORT_SIZE_NOT_MULTIPLE_OF_4`, `EXPORT_SIZE_OVERSIZED`, `EXPORT_SIZE_NOT_OPTIMAL`, `MAX_PLACEMENT_MISMATCH` | file size not a multiple of 4, larger or smaller than the rule in "Size" | recompute `export_size` from the largest placement (fixed axes) and the compact rule (stretch axes) |
@@ -295,7 +296,7 @@ A component K8 stopped (three failed attempts) is opened again only by the user,
 | Code | Cause | What to ask for in the next image |
 |---|---|---|
 | `OPAQUE_BACKGROUND`, `CUT_EDGE` | the element still carries a rectangle of background, or a side is cut straight | the whole shape with its own outline on every side, nothing but key colour around it |
-| `COMPOSITE_SPRITE`, `FOREIGN_PART_IN_SPRITE`, `LETTERING_WITHOUT_LABEL` | several parts in one sprite (an icon on a plate, a fill inside its track); shapes read as letters on a sprite that has no label | only this one part; nothing that looks like letters or digits |
+| `COMPOSITE_SPRITE`, `FOREIGN_PART_IN_SPRITE`, `LETTERING_WITHOUT_LABEL` | several parts in one sprite (an icon on a plate, a fill inside its track); shapes read as letters on a sprite that has no label. Colours the approved screen shows for this very component (the components above it left out) are its own, never parts: a yellow end that dissolves into a purple bar is one sprite (user 07/12) | only this one part; nothing that looks like letters or digits |
 | `BAKED_TEXT`, `TEXT_EXPORTED_AS_SPRITE` | text found on a sprite that must have none | no letters or numbers |
 | `ALPHA_SPECKS` | detached dust, sparkles or faint glow | nothing detached from the element |
 | `UPSCALED`, `UPSCALED_IN_PLACEMENT`, `OVERSIZED`, `UNTRIMMED_MARGIN` | the element came out too small for its placement, or with other proportions than its crop | larger, same proportions as the reference crop; fewer elements in the image |
@@ -313,7 +314,7 @@ A component K8 stopped (three failed attempts) is opened again only by the user,
 
 | Code | Cause | Repair |
 |---|---|---|
-| `CUT_EDGE`, `SPRITE_EMPTY` | on the assembled screen the sprite shows a straight cut the demo does not have, or shows (almost) nothing | hard block: the component goes back to `generate` |
+| `CUT_EDGE`, `SPRITE_EMPTY` | on the assembled screen the sprite shows a straight cut the demo does not have (a square, opaque side of a sprite lies on it), or shows (almost) nothing | hard block: the component goes back to `generate`. A straight stroke drawn inside a regenerated sprite (a pixel-art step, no square side on it) is not a cut: it is shown on the sprite review page (`CUT_EDGE_UNCONFIRMED`) |
 | `REGION_CONTENT_MISSING`, `REGION_CONTENT_ADDED`, `REGION_MISALIGNED`, `REGION_BLOCKED` | a sprite that was NOT generated (cut from the demo, reused) differs clearly from the approved screen at its place | the component goes back to `generate`: match the crop, same proportions, nothing missing, nothing extra |
 | `REGION_SHOWN_TO_USER` | a GENERATED sprite is clean but differs from the demo in its drawing or sits a little off (the same three codes, listed in `shown`) | nothing: not blocked, not generated again; the user sees it on the sprite review page, see [shown to the user](sprite.md#dua-ban-xem) |
 | `REGION_SIZE_MISMATCH`, `SPRITE_MISSING` | the screen cannot be assembled as planned (`fix` with `write`) | correct the plan entries named in `problems` and hand the plan in again |

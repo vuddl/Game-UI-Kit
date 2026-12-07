@@ -23,6 +23,7 @@ import numpy as np
 from . import GateResult, gate
 from ._params import typed
 from ._sprite_util import (
+    N_HUE_BINS,
     alpha_bbox,
     as_paths,
     components,
@@ -293,7 +294,8 @@ def _large_components(rgba: np.ndarray, min_fraction: float) -> list[float]:
 
 
 @gate("sprite.composite_parts")
-@typed(free_form_roles="str_list", text_roles="str_list", expected_parts="list", single_char_skip_roles="str_list", declared_role="str")
+@typed(free_form_roles="str_list", text_roles="str_list", expected_parts="list", single_char_skip_roles="str_list", declared_role="str",
+       reference_hue_bins="list")
 def composite_parts(spec, params):
     """SX-051: one resource, one role (track, fill, thumb, icon, text... are separate).
 
@@ -310,6 +312,13 @@ def composite_parts(spec, params):
       (0.8) of the sprite, so text plus a body.
     For roles in `free_form_roles` (icons, art, lettering...) colours and blobs
     belong to one drawing and only text counts. Every role is measured.
+    `reference_hue_bins` (user 07/12, AS94 Shop bar_category: a yellow end dissolving into a
+    purple bar): the hue families the approved screen shows for this very component, with the
+    components drawn above it cleared (export/sprites.own_hues). A family of the sprite whose bins
+    are, or touch, those of a reference family is the component's own colour, not a separate
+    part: "2 hue families" counts only when at least one family is not on the demo. Not given:
+    every family counts, as before. A part above in the SAME colour as the component is then not
+    seen by colour; the sprite review shows it to the user.
     - COMPOSITE_SPRITE: >= 2 separate parts measured on a known role.
     - COMPOSITE_UNVERIFIED: >= 2 parts measured but the role is unknown (not
       declared, not in the kit), so colour/blobs may be one drawing.
@@ -329,8 +338,13 @@ def composite_parts(spec, params):
     blobs = _large_components(rgba, min_part)
     shape_parts = role not in free_form  # None (unknown) is measured strictly
     evidence = []
-    if shape_parts and len(clusters) >= 2:
-        evidence.append(f"{len(clusters)} hue families")
+    ref = params.get("reference_hue_bins")
+    own = []
+    if isinstance(ref, list):
+        near = {(int(b) + d) % N_HUE_BINS for fam in ref for b in fam for d in (-1, 0, 1)}
+        own = [c for c in clusters if set(c["bins"]) & near]
+    if shape_parts and len(clusters) >= 2 and len(own) < len(clusters):
+        evidence.append(f"{len(clusters)} hue families" + (f" ({len(clusters) - len(own)} not on the demo)" if own else ""))
     if shape_parts and len(blobs) >= 2:
         evidence.append(f"{len(blobs)} large blobs")
     text = []
@@ -347,6 +361,7 @@ def composite_parts(spec, params):
             if coverage < cover_max:
                 evidence.append(f"text {text} on a {role or 'unknown'} body (coverage {coverage:.2f})")
     details = {"role": role, "role_source": role_src, "hue_families": clusters, "large_blobs": blobs,
+               **({"reference_hue_bins": ref, "own_hue_families": len(own)} if isinstance(ref, list) else {}),
                "text": text, "evidence": evidence, "expected_parts_hint": params.get("expected_parts") or []}
     codes = []
     if evidence:
@@ -716,6 +731,7 @@ def baked_text(spec, params):
 
 
 @gate("sprite.nineslice_approved")
+@typed(layouts="str_list")
 def nineslice_approved(spec, params):
     """SX-067/SX-068/SX-143, S1: only approved 9-slice borders may be used.
 
@@ -766,8 +782,9 @@ def nineslice_approved(spec, params):
                     add(key, f"no {kind} preview")
 
     used = []
+    only = params.get("layouts")
     for f, item in _layout_items(kit):
-        if item.get("mode") != "nine":
+        if item.get("mode") != "nine" or (only is not None and f.stem not in only):
             continue
         el = elements.get(item["element"])
         if not el or not el.get("nine_slice"):

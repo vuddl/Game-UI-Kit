@@ -23,12 +23,25 @@ def ceil4(v: int, multiple: int = 4) -> int:
 
 
 def resize(arr: np.ndarray, size: tuple[int, int]) -> np.ndarray:
-    """LANCZOS resize of uint8 RGBA with premultiplied alpha (no dark fringe)."""
+    """LANCZOS resize of uint8 RGBA with premultiplied alpha (no dark fringe).
+
+    The colour of a partly transparent pixel is taken from a BILINEAR resize (a kernel without
+    negative lobes), weighted by how transparent it is: LANCZOS rings at a sharp alpha edge,
+    and un-premultiplying a faint pixel divides that ringing by a small alpha. A pale outline over a cyan key came out as
+    (188, 255, 230) at alpha 41 instead of (219, 239, 227), and sprite.key_spill blocked a
+    clean image (AS94 Shop bar_category, 06/12). Opaque pixels keep the LANCZOS result."""
     w, h = max(1, int(size[0])), max(1, int(size[1]))
     if (arr.shape[1], arr.shape[0]) == (w, h):
         return arr
-    im = Image.fromarray(arr, "RGBA").convert("RGBa").resize((w, h), Image.LANCZOS).convert("RGBA")
-    return np.asarray(im).copy()
+    src = Image.fromarray(arr, "RGBA").convert("RGBa")
+    sharp = np.asarray(src.resize((w, h), Image.LANCZOS).convert("RGBA")).astype(np.float32)
+    if sharp[..., 3].min() >= 255:
+        return sharp.astype(np.uint8)
+    soft = np.asarray(src.resize((w, h), Image.BILINEAR).convert("RGBA")).astype(np.float32)
+    k = np.where(soft[..., 3:4] > 0, sharp[..., 3:4] / 255.0, 1.0)     # no colour there: keep LANCZOS
+    out = sharp.copy()
+    out[..., :3] = k * sharp[..., :3] + (1 - k) * soft[..., :3]
+    return np.clip(np.rint(out), 0, 255).astype(np.uint8)
 
 
 def clean(arr: np.ndarray) -> np.ndarray:

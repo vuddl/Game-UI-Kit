@@ -352,6 +352,7 @@ function buildOps(ops, parent) {
       doc.activeLayer = g;
       buildOps(op.children, g);
       current = parent;
+      if (op.mask_polygon) { maskPolygon(g, op.mask_polygon); kinds.masked = (kinds.masked || 0) + 1; }
       if (op.effects) { doc.activeLayer = g; setEffects(op.effects); }
       if (op.opacity !== undefined && op.opacity < 100) g.opacity = op.opacity;
       if (op.blend && op.blend !== "normal") g.blendMode = BlendMode[DOM_BLEND[op.blend]];

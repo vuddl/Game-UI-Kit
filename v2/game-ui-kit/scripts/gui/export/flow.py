@@ -19,6 +19,7 @@ from pathlib import Path
 
 from ..kit import io, paths
 from ..kit.errors import EXIT_GATE, EXIT_MODEL, EXIT_OK, EXIT_ROLE, EXIT_USER, GuiError
+from ..runner import specs
 from ..runner.run_gate import run_gate
 from ..state import machine, pending, store
 from ..state import stages as S
@@ -345,7 +346,8 @@ def _nineslice_review(kit: paths.Kit, run: dict) -> Action | None:
         tx.write_json(paths.NINESLICE_REVIEW, doc)
 
     store.update(kit, mutate, "export.nineslice_review", "export")
-    r = run_gate("sprite.nineslice_approved", {"kind": "kit", "path": kit.root})
+    r = run_gate("sprite.nineslice_approved", {"kind": "kit", "path": kit.root},
+                 facts={"layouts": specs.run_layouts(kit.read_json_opt(paths.PLAN))})
     if not r.ok:
         machine.set_stage(kit, "export", "nineslice_review", "blocked", reason="9-slice chưa đạt cổng S1",
                           extra={"codes": r.codes, "problems": [r.details.get("elements")]})
@@ -502,25 +504,49 @@ def regen(kit: paths.Kit, components: list[str], note: str, evidence: str | None
         raise GuiError("EVIDENCE_MISSING", "Cần --note: ảnh gen sai ở đâu so với demo.")
     waiting = {p["component"] for p in M.plan_fixes(kit, run)}
     names = list(dict.fromkeys(components))
-    stopped = {cid for cid, u in M.units_of(run).items() if u.get("status") == "stopped"}
+    units_now = M.units_of(run)
+    stopped = {cid for cid, u in units_now.items() if u.get("status") == "stopped"}
+    # user 07/12: blocked at assemble by a skill fault fixed since (masks, font, drawn edges): opened again
+    # with the user's words even before K8 stopped them, and measured again with the master they have
+    at_assemble = {cid for cid, u in units_now.items() if u.get("status") == "retry" and u.get("attempts")
+                   and u["attempts"][-1].get("stage") == "assemble"}
     if evidence is not None and str(evidence).strip():
         # user 06/12: K8 stopped a component because of a skill fault that is fixed now; the user's own
         # words open it again (the failed attempts stay, marked excused, and K8 starts over)
-        bad = [c for c in names if c not in stopped]
+        bad = [c for c in names if c not in stopped | at_assemble]
         if bad:
-            raise GuiError("COMPONENT_NOT_STOPPED", "--evidence chỉ dùng để mở lại component K8 đã dừng: " + ", ".join(bad),
-                           components=sorted(stopped))
+            raise GuiError("COMPONENT_NOT_STOPPED", "--evidence chỉ dùng để mở lại component K8 đã dừng hoặc bị chặn "
+                           "ở bước ghép: " + ", ".join(bad), components=sorted(stopped | at_assemble))
+        index = (kit.read_json_opt(paths.MASTERS) or {}).get("components") or {}
+        kept: list[str] = []
 
         def reopen(tx: store.Tx) -> None:
             r = tx.state["runs"]["export"]
             for cid in names:
-                retry.excuse(M.units_of(r)[cid], str(evidence).strip(), str(note).strip())
+                unit = M.units_of(r)[cid]
+                last = unit["attempts"][-1] if unit.get("attempts") else {}
+                retry.excuse(unit, str(evidence).strip(), str(note).strip())
+                master = index.get(cid)
+                if last.get("stage") == "assemble" and master and kit.sha(master["path"]) == master.get("sha256"):
+                    # its sprite passed every sprite gate: assembled again from the master it has, no new image.
+                    # The attempt in use is measured again (like M.recheck_assemble), not excused: it still counts
+                    att = unit["attempts"][-1]
+                    att.pop("excused", None)
+                    att["recheck"] = {"rule": "user", "quote": str(evidence).strip(),
+                                      "codes": list(att.get("codes") or []), "at": io.now()}
+                    att["codes"], att["stage"] = [], None
+                    n = master.get("attempt")
+                    if isinstance(n, int) and n != len(unit["attempts"]):
+                        unit["use"] = n
+                    unit["status"] = "cut"
+                    kept.append(cid)
             machine.reopen(r, "export", "masters", "người dùng mở lại K8: " + ", ".join(names))
-            r["step"] = "gen lại component người dùng cho mở lại sau khi sửa skill"
+            r["step"] = ("ghép lại bằng master sẵn có: " + ", ".join(kept)) if kept and len(kept) == len(names)                 else "gen lại component người dùng cho mở lại sau khi sửa skill"
 
         store.update(kit, reopen, "export.regen.reopened", "export")
         units = M.units_of(store.load(kit)["runs"]["export"])
         return {"components": names, "status": {c: units[c]["status"] for c in names},
+                "reassembled_from_master": kept, "images_needed": [c for c in names if c not in kept],
                 "attempts_left": {c: retry.left(units.get(c)) for c in names}, "excused_by": str(evidence).strip()}
     unknown = [c for c in names if c not in waiting]
     if unknown:

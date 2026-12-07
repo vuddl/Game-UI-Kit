@@ -177,6 +177,18 @@ def popup_backdrop(spec, params):
 
 # ----------------------------------------------------------- region fidelity
 
+def _seen_box(item: dict) -> tuple[float, float, float, float] | None:
+    """item_box, cut to the item's `clip_box` (its mask in a scroll view) when it has one: the part of
+    the item the screen shows. None when nothing of it shows."""
+    box = item_box(item)
+    cb = item.get("clip_box")
+    if box is None or not (isinstance(cb, list) and len(cb) == 4 and all(isinstance(v, (int, float)) for v in cb)):
+        return box
+    x0, y0 = max(box[0], float(cb[0])), max(box[1], float(cb[1]))
+    x1, y1 = min(box[0] + box[2], float(cb[0] + cb[2])), min(box[1] + box[3], float(cb[1] + cb[3]))
+    return (x0, y0, x1 - x0, y1 - y0) if x1 > x0 and y1 > y0 else None
+
+
 def _regions(spec: dict, params: dict, size: tuple[int, int]) -> dict[str, tuple[int, int, int, int]]:
     """Regions as [x0, y0, x1, y1] clipped to the image.
 
@@ -194,7 +206,7 @@ def _regions(spec: dict, params: dict, size: tuple[int, int]) -> dict[str, tuple
             group = str(item.get("group", "")).lower()
             if element.startswith(skip_families) or "placeholder" in group or item.get("role") == "guide":
                 continue  # ad/guide placeholders are not UI content
-            box = item_box(item)
+            box = _seen_box(item)                     # an item under a mask is measured where it shows
             if box is None:
                 continue
             x, y, bw, bh = box
@@ -226,7 +238,7 @@ def _visible_masks(spec: dict, regions: dict, size: tuple[int, int], margin: int
     items = layout_items(layout)
     order = []
     for i, item in enumerate(items):
-        box = item_box(item)
+        box = _seen_box(item)
         z = item.get("z")
         order.append((item_name(item, i), (float(z) if isinstance(z, (int, float)) and not isinstance(z, bool) else float(i)),
                       i, box))
@@ -273,6 +285,30 @@ def _layout_extras(spec: dict, kinds: list[str]) -> tuple[list[list[float]], set
     return texts, names
 
 
+def _edge_owners(spec: dict):
+    """f(cut edge) -> names of the layout items whose visible box the edge runs through (the sprites
+    whose pixels make it)."""
+    layout_path = context(spec, "layout")
+    boxes = []
+    if layout_path is not None:
+        for i, item in enumerate(layout_items(load_json(layout_path))):
+            b = _seen_box(item)
+            if b is not None:
+                boxes.append((item_name(item, i), b))
+
+    def owners(e: dict) -> set[str]:
+        f, t = e["span"]
+        line = e["at"] + 0.5
+        out = set()
+        for name, (x, y, w, h) in boxes:
+            (a0, a1), (b0, b1) = ((x, x + w), (y, y + h)) if e["orientation"] == "horizontal" else ((y, y + h), (x, x + w))
+            if b0 - 1 <= line <= b1 + 1 and min(t, a1) > max(f, a0):
+                out.add(name)
+        return out
+
+    return owners
+
+
 def _in_text(e: dict, texts: list[list[float]], margin: int) -> float:
     """Largest share of the span of cut edge `e` that lies inside one live text box (grown by margin)."""
     f, t = e["span"]
@@ -293,7 +329,7 @@ def _sobel_map(g: np.ndarray) -> np.ndarray:
 
 @gate("composite.region_fidelity")
 @typed(exclude_families="str_list", extra_text_regions="dict", edge_ratio_range="number_pair", cut_edge="dict",
-       shown_master_kinds="str_list")
+       shown_master_kinds="str_list", sprite_square_sides="list")
 def region_fidelity(spec, params):
     """Assembled screen vs approved image, measured per region, never globally (K2, N6).
 
@@ -351,6 +387,15 @@ def region_fidelity(spec, params):
       with reason REGION_SHOWN_TO_USER and the codes it would have had (details.shown_to_user);
       the gate does not fail for it. CUT_EDGE on such a region still blocks. Regions without
       that field (a master cut from the demo, a reused file, every other caller) are as before.
+    - drawn edges (user 07/12, "Hình vẽ lại → đưa bạn xem"): with fact `sprite_square_sides`
+      ([item, orientation, at, from, to]: the square-cut sides of each sprite as the assembly drew
+      it, _cut_edges.placed_square_sides), a CUT_EDGE is kept only when such a side lies on it
+      (_cut_edges.confirm_by_sides, the redraw-mode thresholds). An unconfirmed edge in a region
+      shown to the user (M8), or whose items under it are all such, is a stroke drawn inside a
+      regenerated sprite (a pixel-art step): details.cut_edges_drawn, verdict review with reason
+      REGION_SHOWN_TO_USER + CUT_EDGE_UNCONFIRMED. Without the fact every edge blocks, as before.
+    - masks (user 07/12): an item with `clip_box` (layout/model) is measured, and covers the items
+      under it, only inside that box: the part a scroll view shows.
     params ssim_floor / ssim_review are floor / review_below; max_shift_px 0 turns
     the alignment off. details.region_verdicts: one final verdict per region
     (pass / review / block) with its reasons.
@@ -448,6 +493,23 @@ def region_fidelity(spec, params):
             text_edges[name] = mine
         if e:
             cuts[name] = e
+    # user 07/12 ("Hình vẽ lại → đưa bạn xem"): with the sides of the sprites as drawn at hand, an edge
+    # no square-cut side lies on is a stroke drawn inside a sprite (a pixel-art step), not a crop.
+    # Where every sprite under it was drawn again by image_gen it is shown to the user, not blocked.
+    drawn_edges: dict[str, list[dict]] = {}
+    sides = params.get("sprite_square_sides")
+    if isinstance(sides, list) and cuts:
+        rows = [tuple(r) for r in sides if isinstance(r, (list, tuple)) and len(r) == 5]
+        confirmed, unconfirmed = CE.confirm_by_sides(cuts, rows, cfg)
+        owners = _edge_owners(spec)
+        cuts = confirmed
+        for name, es in unconfirmed.items():
+            for e in es:
+                under = owners(e)
+                if name in soft or (under and under <= soft):
+                    drawn_edges.setdefault(name, []).append(e)
+                else:
+                    cuts.setdefault(name, []).append(e)
     verdicts, shown = {}, {}
     for name in regions:
         reasons = [f"CUT_EDGE: straight {e['orientation']} edge at {e['at'] + 1} "
@@ -459,17 +521,20 @@ def region_fidelity(spec, params):
                 metric = (measures.get(name) or {}).get("metric") or {}
                 metric_reasons.append(why + (": " + "; ".join(metric["reasons"]) if metric.get("verdict") == "block" else
                                              f": edge ratio {measures[name]['edge_ratio']}" if name in measures else ""))
-        if name in soft and metric_reasons and not reasons:
+        drawn = [f"CUT_EDGE_UNCONFIRMED: straight {e['orientation']} edge at {e['at'] + 1} ({e['length']} px), "
+                 "no square-cut side of a sprite on it (a drawn stroke)" for e in drawn_edges.get(name, [])]
+        if not reasons and (metric_reasons or drawn) and (name in soft or not metric_reasons):
             # M8 (user, 05/12): a component drawn again by image_gen, cleanly cut, that differs from the
-            # demo in its drawing or sits a little off is SHOWN to the user, not blocked. A cut edge
-            # (above) still blocks.
-            shown[name] = [r.split(":", 1)[0] for r in metric_reasons]
+            # demo in its drawing or sits a little off is SHOWN to the user, not blocked. A confirmed cut
+            # edge (above) still blocks; an unconfirmed one over regenerated sprites is shown (07/12).
+            shown[name] = [r.split(":", 1)[0] for r in metric_reasons + drawn]
             for lst in (missing, added, misaligned_fail):
                 if name in lst:
                     lst.remove(name)
-            verdicts[name] = {"verdict": "review", "reasons": ["REGION_SHOWN_TO_USER"] + metric_reasons}
+            verdicts[name] = {"verdict": "review", "reasons": ["REGION_SHOWN_TO_USER"] + metric_reasons + drawn}
             needs_review.append(name)
             continue
+        reasons += drawn
         reasons += metric_reasons
         if reasons:
             verdicts[name] = {"verdict": "block", "reasons": reasons}
@@ -493,7 +558,8 @@ def region_fidelity(spec, params):
                "occluded": occluded,
                "missing": missing, "added": added, "misaligned_below_floor": misaligned_fail,
                "misaligned": misaligned, "needs_review": needs_review,
-               "cut_edges": cuts, "cut_edges_in_live_text": text_edges, "shown_to_user": shown,
+               "cut_edges": cuts, "cut_edges_in_live_text": text_edges, "cut_edges_drawn": drawn_edges,
+               "shown_to_user": shown,
                "region_verdicts": verdicts,
                "blocked": sorted(n for n, v in verdicts.items() if v["verdict"] == "block"),
                "cut_edge_thresholds": {**cfg, "status": CE.THRESHOLD_STATUS}}

@@ -15,6 +15,10 @@ there is no free `stretch` mode. Items keep the field names the gates read
      "texts": [{"name": "btn_buy#1.label", "text": "BUY", "box": [...], "style": {...}, "of": "btn_buy#1"}],
      "placeholders": [{"name": "placeholder_1", "kind": "ad", "box": [...], "note": "..."}]}
 
+`masks` (only when the plan has some): [{"name", "box"}], the visible area of a scroll view. An item
+with `clip` carries `clip_box` (its mask, else the canvas): the assembled screen, its label and the
+fidelity gate keep only what lies inside it, as the game's mask does.
+
 `placeholders` (S5, only when the plan has some): regions drawn on the approved image that are NOT
 exported (an ad slot). Nothing is drawn there (the ground or the panel under it shows) and the
 fidelity gate leaves these boxes out of every region it measures.
@@ -64,6 +68,7 @@ def build(plan: dict, layout: str, manifest: dict, background: dict, run_id: str
                 item["state"] = p["state"]
             if p.get("clip"):
                 item["clip"] = p["clip"]
+                item["clip_box"] = _clip_box(plan, layout, p["clip"])   # only this part is drawn and measured
             if isinstance(p.get("front"), dict):          # drawn below `over`, the polygon part again above it
                 item["front"] = {"over": p["front"].get("over"),
                                  "polygon": [[float(a), float(b)] for a, b in p["front"].get("polygon") or []]}
@@ -90,10 +95,22 @@ def build(plan: dict, layout: str, manifest: dict, background: dict, run_id: str
             for n, ph in enumerate(ph for ph in plan.get("placeholders") or []
                                    if isinstance(ph, dict) and ph.get("layout") == layout
                                    and isinstance(ph.get("box"), list) and len(ph["box"]) == 4)]
+    masks = [{"name": m["name"], "box": [float(v) for v in m["box"]]} for m in plan.get("masks") or []
+             if isinstance(m, dict) and m.get("layout") == layout and isinstance(m.get("box"), list)]
     return {"schema": SCHEMA, "layout": layout, "screen": target["screen"], "size": list(target["size"]),
             "run_id": run_id, "target": {"path": target["image"], "sha256": target["sha256"]},
             "fidelity_mode": target.get("fidelity_mode", "standard"), "background": background,
-            "items": items, "texts": texts, **({"placeholders": held} if held else {})}
+            "items": items, "texts": texts, **({"placeholders": held} if held else {}),
+            **({"masks": masks} if masks else {})}
+
+
+def _clip_box(plan: dict, layout: str, clip) -> list[float]:
+    """The declared mask of that name, else the canvas (an item past the edge of the screen)."""
+    for m in plan.get("masks") or []:
+        if isinstance(m, dict) and m.get("layout") == layout and m.get("name") == clip:
+            return [float(v) for v in m["box"]]
+    w, h = plan["targets"][layout]["size"]
+    return [0.0, 0.0, float(w), float(h)]
 
 
 def backdrop_of(plan: dict, layout: str) -> tuple[str, dict] | None:

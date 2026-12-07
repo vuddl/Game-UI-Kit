@@ -25,10 +25,14 @@ DRAW_PX = 96
 
 
 def installed() -> list[Path]:
-    """The machine's fonts that Photoshop sees: the Windows and the user's font folders."""
-    dirs = [Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"]
-    if os.environ.get("LOCALAPPDATA"):
-        dirs.append(Path(os.environ["LOCALAPPDATA"]) / "Microsoft" / "Windows" / "Fonts")
+    """The machine's fonts that Photoshop sees: the Windows and the user's font folders, or the
+    folders listed in GUI_FONT_DIRS (os.pathsep-separated) when it is set (the tests keep a few)."""
+    if os.environ.get("GUI_FONT_DIRS"):
+        dirs = [Path(d) for d in os.environ["GUI_FONT_DIRS"].split(os.pathsep) if d]
+    else:
+        dirs = [Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"]
+        if os.environ.get("LOCALAPPDATA"):
+            dirs.append(Path(os.environ["LOCALAPPDATA"]) / "Microsoft" / "Windows" / "Fonts")
     out = []
     for d in dirs:
         if d.is_dir():

@@ -182,9 +182,15 @@ def regen(args):
 
     kit = open_kit(args)
     out = flow.regen(kit, args.component, args.note, getattr(args, "evidence", None))
-    return {"ok": True, "stage": "masters", **out, "then": flow.cmd(kit, "export next"),
-            "message": "Đã đưa " + ", ".join(out["components"]) + " về gen lại (mỗi component tốn một lượt thử và một "
-                       "ảnh). Gọi `export next`."}, EXIT_OK
+    if "excused_by" in out:                 # reopened with the user's words: the excused attempts do not count
+        kept, fresh = out.get("reassembled_from_master") or [], out.get("images_needed") or []
+        text = "Người dùng cho mở lại " + ", ".join(out["components"]) + "; các lượt hỏng cũ được miễn. " + (
+            ("Ghép lại bằng master sẵn có, không gen ảnh mới: " + ", ".join(kept) + ". ") if kept else "") + (
+            ("Gen lại (mỗi component một ảnh): " + ", ".join(fresh) + ". ") if fresh else "") + "Gọi `export next`."
+    else:
+        text = ("Đã đưa " + ", ".join(out["components"]) + " về gen lại (mỗi component tốn một lượt thử và một "
+                "ảnh). Gọi `export next`.")
+    return {"ok": True, "stage": "masters", **out, "then": flow.cmd(kit, "export next"), "message": text}, EXIT_OK
 
 
 def package(args):

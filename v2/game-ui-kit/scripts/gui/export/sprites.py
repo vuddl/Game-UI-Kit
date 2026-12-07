@@ -119,14 +119,48 @@ KEY_GATE = "sprite.key_spill"
 _MEASURED = ("size", "max_placement", "content_size", "sprite_over_placement", "aspect", "uniform_run_x", "uniform_run_y")
 
 
+def own_hues(kit: paths.Kit, cid: str) -> list[list[int]] | None:
+    """The hue families (bins) the approved screen shows for `cid` itself (user 07/12): the crop of its
+    largest placement with the boxes of the components the plan draws above it cleared, measured the
+    way sprite.composite_parts measures the sprite. None when the plan or the screen cannot be read."""
+    import numpy as np
+    from PIL import Image
+
+    from ..gates import _plan_layers as PLY
+    from ..gates._sprite_util import hue_clusters
+
+    plan = kit.read_json_opt(paths.PLAN) or {}
+    comp = (plan.get("components") or {}).get(cid)
+    if not isinstance(comp, dict) or not comp.get("placements"):
+        return None
+    place = max(comp["placements"], key=lambda p: p["box"][2] * p["box"][3])
+    target = (plan.get("targets") or {}).get(place["layout"]) or {}
+    if not target.get("image") or not kit.path(target["image"]).is_file():
+        return None
+    x, y, w, h = (int(round(v)) for v in place["box"])
+    with Image.open(kit.path(target["image"])) as im:
+        arr = np.asarray(im.convert("RGBA").crop((x, y, x + w, y + h))).copy()
+    box = [float(v) for v in place["box"]]
+    for p in PLY.covering(plan, cid, P.load().effective_params("data.component_plan").params):
+        if p["layout"] != place["layout"] or [float(v) for v in p["below_box"]] != box:
+            continue
+        ax, ay, aw, ah = p["above_box"]
+        arr[max(0, int(ay - y)):max(0, int(round(ay + ah - y))), max(0, int(ax - x)):max(0, int(round(ax + aw - x))), 3] = 0
+    level = float(P.load().effective_params("sprite.composite_parts").params.get("min_part_fraction", 0.10))
+    return [list(map(int, c["bins"])) for c in hue_clusters(arr, min_mass=level)]
+
+
 def _file_gates(kit: paths.Kit, rel, comp: dict, axes: str, nine: dict | None = None,
-                key: str | None = None) -> tuple[dict, list[str]]:
+                key: str | None = None, cid: str | None = None) -> tuple[dict, list[str]]:
     """The per-file sprite gates; for a 9-slice also sprite.nineslice_roundtrip (A3) on
     the sprite and its master; for a master cut from a key background sprite.key_spill (A4).
     `rel`: the sprite, a kit path or a file (a trial build outside the kit); `nine`: {"border",
     "scale", "sizes", "master"} of the sprite; `key`: the key colour removed.
     What sprite.optimal_size measured is kept (`measured`): triage reads it."""
     facts = specs.file_facts(comp, axes)
+    ref = own_hues(kit, cid) if cid else None
+    if ref is not None:
+        facts["sprite.composite_parts"]["reference_hue_bins"] = ref
     results, codes = {}, []
     file = kit.path(rel) if isinstance(rel, str) else rel
     for name in specs.FILE_GATES:
@@ -168,7 +202,7 @@ def probe(kit: paths.Kit, cid: str, comp: dict, axes: str, master: dict, master_
         nine = ({"border": dict(got["nine"]), "scale": info["scale_exact"], "sizes": got["check_sizes"],
                  "master": master_file or kit.path(master["path"]), "content": info.get("content")}
                 if got["nine"] else None)
-        gates_, codes = _file_gates(kit, file, comp, real, nine, master.get("key_color"))
+        gates_, codes = _file_gates(kit, file, comp, real, nine, master.get("key_color"), cid)
     return {"codes": codes, "info": info, "measured": gates_[T.SIZE_GATE].get("measured") or {}}
 
 
@@ -349,7 +383,7 @@ def run(kit: paths.Kit) -> dict:
                  "sizes": ns["check_sizes"], "master": index[cid]["path"],
                  "content": norm.get("content")}
                 if ns else None)
-        gates_, codes = _file_gates(kit, rel, comp, real, nine, index[cid].get("key_color"))
+        gates_, codes = _file_gates(kit, rel, comp, real, nine, index[cid].get("key_color"), cid)
         seen[cid]["measured"] = gates_[T.SIZE_GATE].get("measured") or {}
         qa["components"][cid] = {"element": specs.element_key(cid, comp), "file": rel, "sha256": kit.sha(rel),
                                  "axes": effective_axes(cid, comp, records), "stretch_axes": real,

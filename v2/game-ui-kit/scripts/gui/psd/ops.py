@@ -15,6 +15,7 @@ SX-117..121):
   live text (layout `texts`)                        -> a type layer in the font of the kit (fonts/);
                                                        no kit font -> the installed font nearest the
                                                        demo, chosen without asking (user 06/12)
+  a placement with `clip` naming a mask           -> its group gets a layer mask of the mask's box
   a placement with `front` {over, polygon}          -> the same Smart Object again, just above `over`,
                                                        with a layer mask of the polygon
   placeholders (an ad slot)                         -> nothing (S5)
@@ -169,6 +170,10 @@ def build(doc: dict, plan: dict, manifest: dict, masters: dict, images, fonts: d
             out["construction"][cid] = "smart_object_by_role"
             if img.shape[1] < w or img.shape[0] < h:                      # N5: recorded, not an error
                 out["upscaled"].append({"component": cid, "source": [img.shape[1], img.shape[0]], "box": [w, h]})
+        cb = item.get("clip_box")
+        if cb and [round(float(v)) for v in cb] != [0, 0, W, H]:      # a scroll view's mask: the group shows
+            cx, cy, cw, ch = (float(v) for v in cb)                    # only what lies inside it
+            group["mask_polygon"] = [[cx, cy], [cx + cw, cy], [cx + cw, cy + ch], [cx, cy + ch]]
         ops.append(group)
         groups[item["name"]] = group
         if last_of.get(cid) == item["name"]:

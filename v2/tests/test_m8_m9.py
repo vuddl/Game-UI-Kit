@@ -762,3 +762,40 @@ def test_front_is_delivered_as_a_mask_of_the_sprites_size():
     assert a.shape == (80, 100) and a[:, :48].max() == 0 and a[:, 52:].min() == 255    # box scaled x2 to the sprite
     assert "Sprite Mask" in masks[0]["note"]
     assert not _is_sprite_file("export/delivery/UI/pause/masks/art_cloth__front_panel_title.png")
+
+
+def test_the_users_words_reopen_a_component_blocked_at_assemble_with_the_master_it_has(kit, tmp_path):
+    """User 07/12 ("Cho mở lại", real run Shop): components blocked at assemble by skill faults fixed
+    since (no masks, Arial labels, pixel-art strokes read as cuts) are opened again with the user's own
+    words, the failed attempts excused, and assembled again from the master they have: no image."""
+    from gui.runner import retry
+    from gui.state import machine
+
+    action = start(kit, {"Delta.png": tiny_png(("icon_coin", "icon_close"))},
+                   lambda names: tiny_plan({names[0]: ["icon_coin", "icon_close"]}), reserve=0)
+    assert hand_in(kit, action, tmp_path, variants={"icon_coin": "redrawn"})[1] == 0
+    assert run_action(kit, next_(kit)[0])[1] == 0                                   # sprites
+
+    def judged_block(tx: store.Tx) -> None:
+        r = tx.state["runs"]["export"]
+        unit = M.units_of(r)["icon_coin"]
+        retry.fail(unit, ["CUT_EDGE"], "assemble")
+        unit["attempts"][-1]["judged"] = M.JUDGED
+        machine.reopen(r, "export", "masters", "component bị chặn khi ghép: icon_coin")
+
+    store.update(kit, judged_block, "test.assemble_block", "export")
+    payload, code = run("export", "regen", "--component", "icon_close", "--note", "x", "--evidence", "Cho mở lại", *K(kit))
+    assert code != 0 and payload["code"] == "COMPONENT_NOT_STOPPED", payload        # passed: nothing to reopen
+    payload, code = run("export", "regen", "--component", "icon_coin", "--note", "lỗi skill khi ghép đã sửa",
+                        "--evidence", "Cho mở lại", *K(kit))
+    assert code == 0 and payload["reassembled_from_master"] == ["icon_coin"] and payload["images_needed"] == [], payload
+    unit = units_of(kit)["icon_coin"]
+    assert unit["status"] == "cut" and len(unit["attempts"]) == 1
+    att = unit["attempts"][0]                    # the attempt in use is measured again: it still counts
+    assert att["recheck"]["quote"] == "Cho mở lại" and att["recheck"]["codes"] == ["CUT_EDGE"] and att["codes"] == []
+    assert "excused" not in att and retry.left(unit) == retry.limits()[0] - 1
+    action, code = next_(kit)
+    assert (code, action["action"], action["stage"]) == (0, "run", "sprites"), action       # no image asked for
+    assert run_gate("flow.retry_budget", {"kind": "kit", "path": kit.root}).ok
+    assert run_action(kit, action)[1] == 0                                          # the real run 07/12 stopped here
+    assert run_action(kit, next_(kit)[0])[1] == 0                                   # assembled again: shown, not blocked

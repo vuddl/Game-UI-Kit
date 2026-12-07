@@ -226,6 +226,26 @@ Script, PSD và ảnh render nằm ở thư mục tạm `p0_out/`. Đọc lại 
   - lựa chọn nền đọc được từ `brief.psd.background`.
 - **Test đầu-cuối có Photoshop:** form → sprite → ghép → duyệt sprite → dựng PSD → QA → trang duyệt PSD → đóng gói. Bản giao có PSD và qua mọi cổng.
 
+## Chạy thật màn Shop: bar_category dừng K8 vì lỗi skill (07/12)
+
+Ảnh minh họa: `rebuild/reviews/2026-12-07-bar-category/` (`bar-category-vi-sao-dung-k8.png`, `panel-popup-truoc-sau.png`).
+
+- **Resize gây vệt màu giả ở viền mờ:** LANCZOS "rung" ở mép trong suốt, nên một viền nhạt trên nền cyan hóa thành (188,255,230) ở alpha 41. Cổng `KEY_SPILL` chặn 232 pixel trong khi ảnh sạch. Sửa: màu của pixel trong suốt một phần lấy từ BILINEAR (nhân không âm), trọng số theo độ trong suốt. Sau sửa: 0 pixel.
+  - **Bạn quyết 07/12:** test hồi quy AS94 Pause đổi `panel_popup` từ "sprite cố định" sang "9-slice theo `y`", vì thân phẳng giờ co hết.
+- **Chọn màu key:** `KEY_SPILL` không còn cấm hẳn màu key; chỉ bỏ nó khi có key khác xa màu art ít nhất bằng nó. `KEY_CONFLICT` vẫn cấm hẳn. Thanh tím trước đó bị đổi từ cyan sang magenta.
+- **`COMPOSITE_SPRITE` (bạn quyết 07/12):** họ màu có trên demo của chính component (đã xóa các lớp nằm trên) là màu của nó. Builder đo (`export/sprites.own_hues`) và đưa cho cổng (`reference_hue_bins`). Rủi ro đã nói: một món nằm trên cùng màu, nếu bị vẽ dính vào, thì cổng màu không bắt; bạn vẫn thấy ở trang duyệt sprite.
+- **Bạn cho mở lại `bar_category`** (K8, 3 lượt do lỗi skill), lời của bạn: "Cho mở lại".
+- **Cổng 9-slice** chỉ đọc mockup của các layout trong lượt đang chạy (mockup `pause__v1` cũ trong cùng kit làm chặn nhầm `NINESLICE_USED_UNAPPROVED`).
+
+## Chạy thật màn Shop: bước ghép chặn 5 component vì lỗi skill (07/12)
+
+Ảnh: `rebuild/reviews/2026-12-07-bar-category/shop-ghep-bi-chan.png`. Bạn chọn sửa cả ba lỗi:
+
+- **Khai vùng mask cho clip:** plan có mục `masks` [{layout, name, box}]. Placement có `clip` phải gọi tên một mask của layout đó (`CLIP_MASK_UNDECLARED`); box vượt mép màn thì mép màn là mask. Màn ghép, nhãn chữ của item và PSD (mask trên group) chỉ giữ phần trong mask. Cổng so demo chỉ đo phần nhìn thấy. Plan đã duyệt mà thiếu mask thì bước ghép dừng với yêu cầu sửa plan (không tốn ảnh hay lượt thử), và bạn duyệt lại kế hoạch.
+- **Font gần demo khi ghép:** chữ không có font trong kit được vẽ bằng font cài sẵn giống demo nhất, cùng bộ chọn với PSD (`psd/fonts.choose`), thay cho Arial thường. Màn Shop mất khoảng 35 giây vì máy có 527 font.
+- **Hình vẽ lại → đưa bạn xem:** một cạnh thẳng (`CUT_EDGE`) chỉ chặn khi có một sprite, như đã vẽ lên màn, có cạnh vuông bị cắt (đục, đủ hai góc) nằm trên đó. Nếu không có, đó là nét vẽ (bậc pixel art); vùng nào mà mọi sprite bên dưới đều được gen lại thì đưa bạn xem (`CUT_EDGE_UNCONFIRMED`). Đo lại trên màn Shop: không còn cạnh nào bị chặn, và mảnh cắt vuông thật vẫn chặn (có test).
+- **Bạn cho mở lại** `card_product` (dừng K8) và miễn các lượt hỏng ở bước ghép của `background_world`, `header_catalog`, `tab_category`, `button_purchase`, với lời của bạn: "Cho mở lại". Các component này được ghép lại bằng master đang có, không gen ảnh mới (`export regen --evidence` giờ nhận cả component bị chặn ở bước ghép).
+
 ## Cần bạn quyết trước khi làm
 
 1. **Phạm vi đợt đầu**: chỉ `screen_psd`, hay làm luôn `components_psd` (mỗi sprite một artboard)?

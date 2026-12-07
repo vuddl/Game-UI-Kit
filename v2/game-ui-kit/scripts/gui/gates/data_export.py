@@ -411,6 +411,12 @@ def component_plan(spec, params):
                                the screen was left out of the plan (gates/_plan_coverage.py). A popup's
                                parent screen planned as one full-canvas background_scene is covered
                                by it when OCR reads no text on it (scene_only_parent).
+    Masks (user 07/12)
+    MASK_INVALID               `masks` is not a list of {"layout", "name", "box"} inside the canvas, or
+                               names one mask twice on a layout.
+    CLIP_MASK_UNDECLARED       a placement's `clip` names no mask of its layout (allowed without one only
+                               when the box leaves the canvas: the screen edge is the mask), or its box
+                               does not touch that mask.
     Placeholders (S5, user 05/12)
     PLACEHOLDER_INVALID        `placeholders` is not a list of {"layout", "box", "kind", "note"}: an unknown
                                layout, a box that is not [x, y, w, h] > 0 inside the canvas, a kind outside
@@ -533,6 +539,27 @@ def component_plan(spec, params):
     canvas = {layout: s.get("size") for layout, s in by_layout.items() if _size(s.get("size"))}
     screen_tokens = sorted({str(s.get("screen")) for s in sources if s.get("screen")} | {str(l) for l in by_layout})
 
+    # ---- masks: the visible area of a scroll view, named by a placement's `clip`
+    raw_masks = plan.get("masks")
+    declared_masks: dict[str, dict[str, list[float]]] = {}
+    if raw_masks is not None and not isinstance(raw_masks, list):
+        P.add("MASK_INVALID", "masks phải là danh sách [{layout, name, box}]")
+        raw_masks = []
+    for n, mk in enumerate(raw_masks or []):
+        box = _box(mk.get("box")) if isinstance(mk, dict) else None
+        size = canvas.get(mk.get("layout")) if isinstance(mk, dict) else None
+        name = mk.get("name") if isinstance(mk, dict) else None
+        if box is None or size is None or not isinstance(name, str) or not _NAME.match(name):
+            P.add("MASK_INVALID", "mask cần layout có trong brief, name (a-z, 0-9, _) và box [x, y, w, h] > 0", mask=n)
+            continue
+        if box[0] < 0 or box[1] < 0 or box[0] + box[2] > size[0] or box[1] + box[3] > size[1]:
+            P.add("MASK_INVALID", "box của mask vượt canvas", mask=n, layout=mk["layout"])
+            continue
+        if name in declared_masks.setdefault(mk["layout"], {}):
+            P.add("MASK_INVALID", f"mask {name!r} khai hai lần trên {mk['layout']}", mask=n, layout=mk["layout"])
+            continue
+        declared_masks[mk["layout"]][name] = box
+
     sheets = plan.get("sheets") if isinstance(plan.get("sheets"), dict) else {}
     used_layouts: set[str] = set()
     regions: dict[str, list[tuple[str, list[float], str, tuple]]] = {}
@@ -580,6 +607,19 @@ def component_plan(spec, params):
                 P.add("PLACEMENT_BOX_INVALID", "box vượt canvas mà không khai clip (mask che phần còn lại)",
                       component=cid, placement=n, layout=layout)
                 continue
+            clip = p.get("clip")
+            if clip is not None:
+                mbox = declared_masks.get(layout, {}).get(clip) if isinstance(clip, str) else None
+                if mbox is None and not (outside and isinstance(clip, str) and clip.strip()):
+                    P.add("CLIP_MASK_UNDECLARED", f"clip {clip!r} không là mask nào khai ở `masks` của {layout}: "
+                          "khai mask (tên + box vùng nhìn thấy) hoặc bỏ clip", component=cid, placement=n,
+                          layout=layout, masks=sorted(declared_masks.get(layout, {})))
+                    continue
+                if mbox is not None and not (box[0] < mbox[0] + mbox[2] and box[0] + box[2] > mbox[0]
+                                             and box[1] < mbox[1] + mbox[3] and box[1] + box[3] > mbox[1]):
+                    P.add("CLIP_MASK_UNDECLARED", f"box không chạm mask {clip!r}: phần nhìn thấy rỗng",
+                          component=cid, placement=n, layout=layout)
+                    continue
             if p.get("state", "normal") not in states:
                 P.add("PLACEMENT_BOX_INVALID", f"placement dùng state {p.get('state')!r} không có trong states",
                       component=cid, placement=n)

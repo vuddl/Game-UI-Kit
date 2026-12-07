@@ -318,39 +318,53 @@ def check_budget(kit: paths.Kit, need: int | None = None) -> dict | None:
 
 # -------------------------------------------------------------------- requests
 
-def _avoid_keys(kit: paths.Kit, req: dict, units: dict) -> set[str]:
-    """Key colours of earlier attempts of these components that were blocked because the
-    key was in the art (KEY_CONFLICT) or stayed on it (KEY_SPILL): not used again."""
-    out = set()
+def _avoid_keys(kit: paths.Kit, req: dict, units: dict) -> tuple[set[str], set[str]]:
+    """(conflict, spilled): key colours of earlier attempts of these components that were blocked
+    because the key was in the art (KEY_CONFLICT: never used again) or stayed on its edge
+    (KEY_SPILL: left only when another key is as far from the art, see _key_color)."""
+    conflict, spilled = set(), set()
     for cid in req["names"]:
         for att in (units.get(cid) or {}).get("attempts") or []:
-            if {"KEY_CONFLICT", "KEY_SPILL"} & set(att.get("codes") or []) and att.get("request"):
+            codes = set(att.get("codes") or [])
+            if {"KEY_CONFLICT", "KEY_SPILL"} & codes and att.get("request"):
                 doc = kit.read_json_opt(f"{paths.REQUESTS_DIR}/{att['request']}.json") or {}
                 if isinstance(doc, dict) and doc.get("key_color"):
-                    out.add(str(doc["key_color"]).upper())
-    return out
+                    (conflict if "KEY_CONFLICT" in codes else spilled).add(str(doc["key_color"]).upper())
+    return conflict, spilled - conflict
 
 
-def _key_color(crops: list, avoid: set[str] | None = None) -> str:
+def _key_color(crops: list, avoid: set[str] | None = None, spilled: set[str] | None = None) -> str:
     """The key colour furthest in hue from what must be drawn (review A4).
 
     A pixel of the art that carries part of a key's colour (SL.key_share above the
     policy level) would be read as a mix with the background and lose opacity when the
     key is removed: green on a mint button, magenta on a purple gem. The key whose hue
-    the fewest pixels of the reference crops carry is chosen; ties keep the list order."""
+    the fewest pixels of the reference crops carry is chosen; ties keep the list order.
+    `avoid` (KEY_CONFLICT) is never chosen. A `spilled` key (KEY_SPILL: a glow stayed on the
+    edge, which another key does not cure) is left only for a key at least as far from the
+    art: AS94 Shop bar_category (06/12) lost cyan, the one key its purple and yellow do not
+    carry, and magenta on the purple bar was blocked as KEY_CONFLICT."""
     import numpy as np
 
+    avoid = {k.upper() for k in avoid or ()}
+    spilled = {k.upper() for k in spilled or ()} - avoid
     if not crops:
-        return next((k for k in KEY_COLORS if k.upper() not in (avoid or set())), KEY_COLORS[0])
+        return next((k for k in KEY_COLORS if k.upper() not in avoid | spilled), KEY_COLORS[0])
     level = float(P.load().runner("slice.key_choice_share"))
     pixels = np.concatenate([np.asarray(c.convert("RGB").resize((48, 48))).reshape(-1, 3) for c in crops]).astype(float)
-    keys = [k for k in KEY_COLORS if k.upper() not in (avoid or set())] or list(KEY_COLORS)
+    shares = {}
+    for key in KEY_COLORS:
+        rgb = np.array([int(key[i:i + 2], 16) for i in (1, 3, 5)], dtype=float)
+        shares[key] = float((SL.key_share(pixels, rgb) > level).mean())
+    keys = [k for k in KEY_COLORS if k.upper() not in avoid] or list(KEY_COLORS)
+    fresh = [k for k in keys if k.upper() not in spilled]
+    best_spilled = min((shares[k] for k in keys if k.upper() in spilled), default=None)
+    if fresh and (best_spilled is None or min(shares[k] for k in fresh) <= best_spilled + 1e-9):
+        keys = fresh
     best, best_share = keys[0], 2.0
     for key in keys:
-        rgb = np.array([int(key[i:i + 2], 16) for i in (1, 3, 5)], dtype=float)
-        share = float((SL.key_share(pixels, rgb) > level).mean())
-        if share < best_share - 1e-9:
-            best, best_share = key, share
+        if shares[key] < best_share - 1e-9:
+            best, best_share = key, shares[key]
     return best
 
 
@@ -500,7 +514,7 @@ def request_doc(kit: paths.Kit, run: dict, plan: dict, req: dict, units: dict) -
     single = req["method"] == "gen_single"
     # one background scene alone, whatever the method (a sheet of one, or single): the whole image, no key
     scene = len(req["names"]) == 1 and (plan["components"].get(req["names"][0]) or {}).get("role") == "background_scene"
-    key = None if scene else _key_color(images, _avoid_keys(kit, req, units))
+    key = None if scene else _key_color(images, *_avoid_keys(kit, req, units))
     head = ("One game UI element for production, centred" if single else
             f"A game UI sprite sheet for production with exactly {len(req['names'])} separate elements")
     if scene:                               # user 06/12: a full-screen scene is the whole image, never cut from a key
