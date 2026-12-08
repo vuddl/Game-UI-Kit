@@ -118,7 +118,7 @@ The `mockup` command warns about small tap targets, items too near the edge or o
 
 ## Components and variants
 
-Each demo, before it is approved, gets its components named, with the colour variants of each one. The table `briefs/mockup/components.json` covers the whole kit, since one component may appear on several screens. Sprite production and export use it to keep one structure per family. A variant is its base's drawing in its own colours, and the field names match the export plan's `variant` master (`of`, `colors`).
+Each demo, once it is approved (Chốt demo), gets its components named, with the colour variants of each one. Never during revisions: drafts get no table and no board. The table `briefs/mockup/components.json` covers the whole kit, since one component may appear on several screens. Sprite production and export use it to keep one structure per family. A variant is its base's drawing in its own colours, and the field names match the export plan's `variant` master (`of`, `colors`).
 
 ```json
 {"components": {
@@ -141,12 +141,12 @@ Each demo, before it is approved, gets its components named, with the colour var
 Write the screen's draft as `{"components": {...}}`, holding only that screen's placements, then run:
 
 ```text
-py -3 <skill>/scripts/workflow.py components <kit> --screen <screen> --file <draft.json> --image <current demo image>
+py -3 <skill>/scripts/workflow.py components <kit> --screen <screen> --file <draft.json>
 ```
 
-The command merges the draft into the table. Placements on other screens are kept, and a base already listed is reused by its id. It rejects a broken table: an unknown base, a variant of a variant, a role mismatch, wrong colour pairs, or a box outside the image. It draws `preview/components/<screen>.png`: each family in one colour, labelled `(gốc)` or `= biến thể của <base>`. Without `--file` it only redraws, and without `--image` it uses the approved demo.
+The command works only on the approved demo `style/concepts/<screen>__approved.png`. Measure every box on that exact image; never copy boxes from an earlier draft's table. It merges the draft into the table. Placements on other screens are kept, and a base already listed is reused by its id. It rejects a broken table: an unknown base, a variant of a variant, a role mismatch, wrong colour pairs, or a box outside the image. It records the image's sha256 under `measured_on.<screen>` and draws `preview/components/<screen>.png`: each family in one colour, labelled `(gốc)` or `= biến thể của <base>`.
 
-When a revision changes the demo, run the command again against the new image.
+Without `--file` it only redraws. It refuses with `STALE_BOARD` when the screen's boxes were measured on another image, for example after a design change was approved again: measure the boxes again on the new approved demo and run it with `--file`.
 
 ## Notes
 

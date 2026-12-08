@@ -427,18 +427,29 @@ def check_families(components, sizes):
 def families(kit, screen, draft=None, image=None):
     """Merge one screen's components into briefs/mockup/components.json and draw its labelled board.
 
-    The draft holds {"components": {id: {...}}} with this screen's placements only; placements of
-    other screens already in the table are kept. Boxes are measured on `image` (default: the
-    screen's approved demo), and the board preview/components/<screen>.png draws them on it.
+    Runs only on the screen's approved demo: the board is made once, after Chốt demo, never on a
+    draft under revision. The draft holds {"components": {id: {...}}} with this screen's
+    placements only, measured on that exact image; placements of other screens are kept. The
+    table records the image's sha256 per screen, and a board whose boxes were measured on another
+    image is refused (STALE_BOARD) until the boxes are measured again.
     """
     identifier(screen)
-    source = Path(image).resolve() if image else kit / "style/concepts" / f"{screen}__approved.png"
+    if image is not None:
+        raise ValueError("Bảng component chỉ làm trên demo đã chốt (style/concepts/<screen>__approved.png), "
+                         "sau Chốt demo; không làm trên bản nháp.")
+    source = kit / "style/concepts" / f"{screen}__approved.png"
     if not source.exists():
-        raise ValueError(f"Không có ảnh demo của màn {screen}: {source}")
+        raise ValueError(f"Màn {screen} chưa chốt demo: chưa có {source.relative_to(kit).as_posix()}.")
+    sha = digest(source)
     path = kit / FAMILIES
     table = read(path, {"components": {}}) or {"components": {}}
     components = table.setdefault("components", {})
+    measured = table.setdefault("measured_on", {})
+    if draft is None and measured.get(screen, {}).get("sha256") != sha:
+        raise ValueError(f"STALE_BOARD: các khung của màn {screen} không được đo trên demo đã chốt hiện tại; "
+                         "đo lại trên ảnh đã chốt và chạy lại với --file.")
     if draft is not None:
+        measured[screen] = {"image": source.relative_to(kit).as_posix(), "sha256": sha}
         incoming = (read(Path(draft)) or {}).get("components")
         if not isinstance(incoming, dict):
             raise ValueError("File nháp cần {\"components\": {...}}.")
@@ -470,32 +481,45 @@ def families(kit, screen, draft=None, image=None):
                 pass
         return ImageFont.load_default(size=size)
 
-    draw = ImageDraw.Draw(board)
-    line = max(3, board.width // 300)
+    # The board shows the approved demo untouched beside the labelled copy, so labels never hide
+    # what the demo shows. Labels are small tags inside each box's top-left corner.
+    clean = board.copy()
+    overlay = Image.new("RGBA", board.size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+    line = max(2, board.width // 480)
     bases = [c for c, comp in components.items() if comp.get("variant_of") is None]
     shown = []
     for cid, comp in components.items():
         base = comp.get("variant_of") or cid
         colour = BOARD_COLOURS[bases.index(base) % len(BOARD_COLOURS)]
-        label = f"{cid}\nbiến thể của {base}" if comp.get("variant_of") else f"{cid}\n(gốc)"
+        rgb = tuple(int(colour[i:i + 2], 16) for i in (1, 3, 5))
+        label = f"{cid} = biến thể của {base}" if comp.get("variant_of") else f"{cid} (gốc)"
         for p in comp["placements"]:
             if p["screen"] != screen:
                 continue
             x, y, w, h = p["box"]
-            draw.rectangle([x, y, x + w - 1, y + h - 1], outline=colour, width=line)
-            # The label fits the box width, sits above the box when there is room, else inside it.
-            size = max(11, board.width // 45)
-            while size > 11 and draw.multiline_textbbox((0, 0), label, font=font(size))[2] > w - 6:
+            draw.rectangle([x, y, x + w - 1, y + h - 1], outline=rgb + (255,), width=line)
+            size = max(10, board.width // 80)
+            while size > 10 and draw.textbbox((0, 0), label, font=font(size))[2] > w - 8:
                 size -= 1
             face = font(size)
-            tw, th = draw.multiline_textbbox((0, 0), label, font=face)[2:]
-            top = y - th - 8 if y - th - 8 >= 0 else y + line + 2
-            draw.rectangle([x, top, x + tw + 6, top + th + 6], fill=colour)
-            draw.multiline_text((x + 3, top + 2), label, fill="white", font=face)
+            tw, th = draw.textbbox((0, 0), label, font=face)[2:]
+            draw.rectangle([x + line, y + line, x + line + tw + 6, y + line + th + 6], fill=rgb + (200,))
+            draw.text((x + line + 3, y + line + 2), label, fill=(255, 255, 255, 255), font=face)
             shown.append(cid)
+    labelled = Image.alpha_composite(board.convert("RGBA"), overlay).convert("RGB")
+    head = max(28, board.width // 40)
+    gap = max(12, board.width // 100)
+    canvas = Image.new("RGB", (board.width * 2 + gap, board.height + head), "white")
+    canvas.paste(clean, (0, head))
+    canvas.paste(labelled, (board.width + gap, head))
+    caption = ImageDraw.Draw(canvas)
+    title = font(max(14, head * 2 // 3))
+    caption.text((8, head // 6), f"Demo đã chốt: {source.name}", fill="black", font=title)
+    caption.text((board.width + gap + 8, head // 6), "Component và biến thể", fill="black", font=title)
     out = kit / "preview/components" / f"{screen}.png"
     out.parent.mkdir(parents=True, exist_ok=True)
-    board.save(out)
+    canvas.save(out)
     groups = {b: [c for c, comp in components.items() if comp.get("variant_of") == b] for b in bases}
     return {"board": out.relative_to(kit).as_posix(), "table": FAMILIES, "on_screen": sorted(set(shown)),
             "families": {b: v for b, v in groups.items() if v}}
