@@ -374,6 +374,133 @@ def component(kit, name, source, box=None, replace=False):
     return records["components"][name]
 
 
+FAMILIES = "briefs/mockup/components.json"
+HEX = re.compile(r"#[0-9a-fA-F]{6}")
+BOARD_COLOURS = ["#E6194B", "#3CB44B", "#4363D8", "#F58231", "#911EB4", "#42D4F4", "#F032E6", "#9A6324",
+                 "#000075", "#808000"]
+
+
+def check_families(components, sizes):
+    """Errors of a components table: a variant is the same drawing as its base in other colours."""
+    errors = []
+    for cid, comp in components.items():
+        if not re.fullmatch(r"[a-z0-9][a-z0-9_]*", cid):
+            errors.append(f"{cid}: id chỉ gồm a-z, 0-9 và _")
+        if not isinstance(comp, dict) or not isinstance(comp.get("role"), str) or not comp.get("role"):
+            errors.append(f"{cid}: thiếu role")
+            continue
+        base_id = comp.get("variant_of")
+        if base_id is None:
+            if "colors" in comp:
+                errors.append(f"{cid}: colors chỉ ghi ở biến thể (có variant_of)")
+        else:
+            base = components.get(base_id)
+            if base_id == cid or not isinstance(base, dict):
+                errors.append(f"{cid}: variant_of '{base_id}' không có trong bảng")
+            elif base.get("variant_of") is not None:
+                errors.append(f"{cid}: gốc '{base_id}' lại là biến thể; chỉ một cấp")
+            elif base.get("role") != comp["role"]:
+                errors.append(f"{cid}: role '{comp['role']}' khác role của gốc '{base_id}'")
+            pairs = comp.get("colors")
+            if (not isinstance(pairs, list) or not 1 <= len(pairs) <= 6
+                    or not all(isinstance(p, list) and len(p) == 2 and all(isinstance(c, str) and HEX.fullmatch(c)
+                                                                           for c in p) for p in pairs)):
+                errors.append(f"{cid}: colors là 1–6 cặp [\"#rrggbb\", \"#rrggbb\"] (màu gốc → màu biến thể)")
+        if "state" in comp and not (isinstance(comp["state"], str) and comp["state"]):
+            errors.append(f"{cid}: state là một chuỗi")
+        placements = comp.get("placements")
+        if not isinstance(placements, list) or not placements:
+            errors.append(f"{cid}: cần ít nhất một placement")
+            continue
+        for p in placements:
+            box = p.get("box") if isinstance(p, dict) else None
+            if (not isinstance(p, dict) or not isinstance(p.get("screen"), str) or not isinstance(box, list)
+                    or len(box) != 4 or not all(isinstance(v, int) for v in box) or box[2] <= 0 or box[3] <= 0):
+                errors.append(f"{cid}: placement là {{\"screen\": ..., \"box\": [x, y, w, h]}} số nguyên")
+                continue
+            size = sizes.get(p["screen"])
+            if size and (box[0] < 0 or box[1] < 0 or box[0] + box[2] > size[0] or box[1] + box[3] > size[1]):
+                errors.append(f"{cid}: box {box} vượt ảnh {p['screen']} {list(size)}")
+    return errors
+
+
+def families(kit, screen, draft=None, image=None):
+    """Merge one screen's components into briefs/mockup/components.json and draw its labelled board.
+
+    The draft holds {"components": {id: {...}}} with this screen's placements only; placements of
+    other screens already in the table are kept. Boxes are measured on `image` (default: the
+    screen's approved demo), and the board preview/components/<screen>.png draws them on it.
+    """
+    identifier(screen)
+    source = Path(image).resolve() if image else kit / "style/concepts" / f"{screen}__approved.png"
+    if not source.exists():
+        raise ValueError(f"Không có ảnh demo của màn {screen}: {source}")
+    path = kit / FAMILIES
+    table = read(path, {"components": {}}) or {"components": {}}
+    components = table.setdefault("components", {})
+    if draft is not None:
+        incoming = (read(Path(draft)) or {}).get("components")
+        if not isinstance(incoming, dict):
+            raise ValueError("File nháp cần {\"components\": {...}}.")
+        for comp in components.values():
+            comp["placements"] = [p for p in comp.get("placements", []) if p.get("screen") != screen]
+        for cid, comp in incoming.items():
+            if not isinstance(comp, dict):
+                raise ValueError(f"{cid}: mỗi component là một object")
+            mine = [{**p, "screen": screen} for p in comp.get("placements", []) if isinstance(p, dict)]
+            kept = components.get(cid, {}).get("placements", [])
+            components[cid] = {**{k: v for k, v in comp.items() if k != "placements"}, "placements": kept + mine}
+        for cid in [c for c, comp in components.items() if not comp.get("placements")]:
+            del components[cid]
+    with Image.open(source) as img:
+        board = img.convert("RGB")
+    errors = check_families(components, {screen: board.size})
+    if errors:
+        raise ValueError("Bảng component sai: " + "; ".join(errors))
+    if draft is not None:
+        write(path, table)
+
+    from PIL import ImageDraw, ImageFont
+
+    def font(size):
+        for name in ("arial.ttf", "Arial.ttf", "segoeui.ttf", "DejaVuSans.ttf"):
+            try:
+                return ImageFont.truetype(name, size)
+            except OSError:
+                pass
+        return ImageFont.load_default(size=size)
+
+    draw = ImageDraw.Draw(board)
+    line = max(3, board.width // 300)
+    bases = [c for c, comp in components.items() if comp.get("variant_of") is None]
+    shown = []
+    for cid, comp in components.items():
+        base = comp.get("variant_of") or cid
+        colour = BOARD_COLOURS[bases.index(base) % len(BOARD_COLOURS)]
+        label = f"{cid}\nbiến thể của {base}" if comp.get("variant_of") else f"{cid}\n(gốc)"
+        for p in comp["placements"]:
+            if p["screen"] != screen:
+                continue
+            x, y, w, h = p["box"]
+            draw.rectangle([x, y, x + w - 1, y + h - 1], outline=colour, width=line)
+            # The label fits the box width, sits above the box when there is room, else inside it.
+            size = max(11, board.width // 45)
+            while size > 11 and draw.multiline_textbbox((0, 0), label, font=font(size))[2] > w - 6:
+                size -= 1
+            face = font(size)
+            tw, th = draw.multiline_textbbox((0, 0), label, font=face)[2:]
+            top = y - th - 8 if y - th - 8 >= 0 else y + line + 2
+            draw.rectangle([x, top, x + tw + 6, top + th + 6], fill=colour)
+            draw.multiline_text((x + 3, top + 2), label, fill="white", font=face)
+            shown.append(cid)
+    out = kit / "preview/components" / f"{screen}.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    board.save(out)
+    groups = {b: [c for c, comp in components.items() if comp.get("variant_of") == b] for b in bases}
+    return {"board": out.relative_to(kit).as_posix(), "table": FAMILIES, "on_screen": sorted(set(shown)),
+            "families": {b: v for b, v in groups.items() if v}}
+
+
 def compose(kit, layout, output):
     spec = read(layout)
     records = read(kit / "style/reusable_components.json", {}).get("components", {})
@@ -456,7 +583,7 @@ def checkpoint(kit):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["resolve", "catalog", "approve", "sync-plan", "mark-synced",
-                                            "component", "compose", "checkpoint", "question", "answer", "cancel-question"])
+                                            "component", "components", "compose", "checkpoint", "question", "answer", "cancel-question"])
     parser.add_argument("kit", type=Path, help="Kit path; resolve takes the project path instead")
     parser.add_argument("--file", type=Path)
     parser.add_argument("--image", type=Path)
@@ -489,6 +616,7 @@ def main():
         elif args.command == "sync-plan": result = sync_plan(kit, args.namespace)
         elif args.command == "mark-synced": result = mark_synced(kit, args.namespace, args.key, args.sha256, args.node_id, args.url)
         elif args.command == "component": result = component(kit, args.id, args.source, args.box, args.replace)
+        elif args.command == "components": result = families(kit, args.screen, args.file, args.image)
         elif args.command == "compose": result = compose(kit, args.file, args.output)
         elif args.command == "checkpoint": result = checkpoint(kit)
         elif args.command == "question": result = question(kit, args.text, args.options)

@@ -116,6 +116,38 @@ Use this to judge your own work, and adapt it to the game's genre and the user's
 
 The `mockup` command warns about small tap targets, items too near the edge or off screen, and edges that almost align. It cannot judge beauty, so always view the result.
 
+## Components and variants
+
+Each demo, before it is approved, gets its components named, with the colour variants of each one. The table `briefs/mockup/components.json` covers the whole kit, since one component may appear on several screens. Sprite production and export use it to keep one structure per family. A variant is its base's drawing in its own colours, and the field names match the export plan's `variant` master (`of`, `colors`).
+
+```json
+{"components": {
+  "btn_claim": {"role": "button", "placements": [{"screen": "shop", "box": [96, 1610, 400, 120]}]},
+  "btn_buy": {"role": "button", "variant_of": "btn_claim", "colors": [["#f5a623", "#3fae3a"], ["#ffd84a", "#7be05a"]],
+              "placements": [{"screen": "shop", "box": [584, 1610, 400, 120]}]},
+  "tab": {"role": "tab", "placements": [{"screen": "shop", "box": [40, 260, 240, 90]}]},
+  "tab_selected": {"role": "tab", "variant_of": "tab", "state": "selected", "colors": [["#7b4fd6", "#f2b632"]],
+                   "placements": [{"screen": "shop", "box": [290, 260, 240, 90]}]}
+}}
+```
+
+- **Component:** a reusable piece of the screen's structure, such as a button, card, tab, panel, frame, bar, badge or slot. Name it by function in lowercase `a-z0-9_`, without the screen name. Icons, items, characters and text are not listed.
+- **Variant (`variant_of`):** the same drawing as its base, with only colours changed. It must have the same silhouette, corners, outline, bevels, ornaments and proportions, and the same `role`. A size difference alone is still the same component, so give it another placement. A different shape or different decoration is a separate base component.
+- **`colors`:** 1–6 pairs `["#base colour", "#variant colour"]`, for the main colours that change: face, gradient ends, rim light, shadow band. Pick each from the demo. A colour that stays the same, such as a black outline or a white highlight, is not listed. Only variants have `colors`.
+- **One level:** a variant's base is never itself a variant. Choose the base as the most common or most neutral member of the family.
+- **`state`:** optional. Use it for a variant that shows a state, such as `selected` for a chosen tab.
+- **`placements`:** each `box` is `[x, y, w, h]` in pixels of the demo image, covering the whole component. A partly covered component still gets its full box.
+
+Write the screen's draft as `{"components": {...}}`, holding only that screen's placements, then run:
+
+```text
+py -3 <skill>/scripts/workflow.py components <kit> --screen <screen> --file <draft.json> --image <current demo image>
+```
+
+The command merges the draft into the table. Placements on other screens are kept, and a base already listed is reused by its id. It rejects a broken table: an unknown base, a variant of a variant, a role mismatch, wrong colour pairs, or a box outside the image. It draws `preview/components/<screen>.png`: each family in one colour, labelled `(gốc)` or `= biến thể của <base>`. Without `--file` it only redraws, and without `--image` it uses the approved demo.
+
+When a revision changes the demo, run the command again against the new image.
+
 ## Notes
 
 - Show a progress bar with its track as one item and its fill on top with `fill`, sized slightly inside the track.

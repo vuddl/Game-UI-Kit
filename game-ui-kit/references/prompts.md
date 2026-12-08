@@ -29,6 +29,7 @@ Must include: <functions, states, meaningful details, identity and content requi
 UI copy: Render only these exact English strings: <primary button labels, navigation captions, offer/feature names in their intended groups, and essential text/values from the mockup copy rules>. Use illustrations, icons and numbers where they communicate clearly. Distinguish demo copy from verified dynamic data.
 Style/medium: <style guide summary>
 Preserve: <specific face/hair/clothes, silhouette/proportions, palette, border weight, material and lettering invariants from each relevant approved source>
+Component families: <each base component and its colour variants, from briefs/mockup/components.json when present>. A variant keeps its base's exact silhouette, corners, outline, bevels, ornaments and proportions; only its colours differ. Controls of the same rank use one family.
 Allowed changes: <requested content, layout, placement, uniform size, pose or design changes; keep any locked approved composition>
 Component resizing: default visual scale 1; uniform enlargement/reduction when needed. Slice only safe regions on the component's permitted horizontal/vertical axes, retaining corner shapes and border thickness at the chosen visual scale. Keep icons, labels and ornaments separate from stretchable surfaces.
 Composition/framing: full screen, front-on, following the approved scope of the supplied layout; retain exact geometry only where locked
