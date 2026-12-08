@@ -295,7 +295,9 @@ def cmd_summary(kit: Path) -> int:
                         "wireframe_links": sum(bool(s.get("url")) for s in wireframes),
                         "source": source, "background": background.get("label"),
                         "background_note": (answers.get("background") or {}).get("note"), "options": record.get("options"),
-                        "approved_concept": record.get("approved_concept")})
+                        "approved_concept": record.get("approved_concept") or {
+                            s.get("label") or s["screen"]: s["approved_concept"]
+                            for s in record.get("screens") or [] if s.get("approved_concept")} or None})
     full = read_json(kit / "briefs" / "mockup" / "full.json")
     demos = read_json(kit / "briefs" / "mockup" / "demos.json") or {}
     summary["mockup"] = {

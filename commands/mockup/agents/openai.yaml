@@ -1,5 +1,5 @@
 interface:
   display_name: "Mockup"
-  short_description: "Make visual mockups, then export PSD, PNG and Unity JSON"
+  short_description: "Make and approve screen demos; sprites and export only on request"
 policy:
   allow_implicit_invocation: false

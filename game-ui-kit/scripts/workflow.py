@@ -215,7 +215,11 @@ def approve(kit, screen, image, label, group, evidence, filename=None):
     write(register_path, demos)
     brief_path = kit / "briefs/mockup" / f"{screen}.json"
     brief = read(brief_path, {"screen": screen, "screen_label": label or screen})
-    brief.update(approved_concept=relative, approved_sha256=sha)
+    # A form record for several screens is saved under its first screen's name:
+    # the approval belongs to that screen's entry, not to the whole record.
+    entries = [s for s in brief.get("screens") or [] if s.get("screen") == screen]
+    for target in entries or [brief]:
+        target.update(approved_concept=relative, approved_sha256=sha)
     write(brief_path, brief)
     components_path = kit / "style/reusable_components.json"
     components = read(components_path, {"components": {}, "approved_sources": {}})

@@ -341,6 +341,9 @@ def defaults_for(source: str, kit: Path):
     if source == "kit:wireframes":
         folder = kit / "preview" / "wireframes"
         files = sorted(folder.glob("*.png")) if folder.exists() else []
+        # A screen whose wireframe variant was chosen offers only that variant.
+        chosen = read_json(kit / "mockups" / "chosen.json", {}) or {}
+        files = [p for p in files if screen_of(p.stem) not in chosen or chosen[screen_of(p.stem)] == p.stem]
         if files:
             return [{"path": p.relative_to(kit).as_posix(), "name": p.name,
                      "screen": screen_label(kit, screen_of(p.stem)), "note": "",

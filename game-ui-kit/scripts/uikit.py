@@ -3039,10 +3039,15 @@ def cmd_confirm(args) -> int:
     data = read_confirmed(kit)
     if args.target == "wireframe":
         picked = selected_layouts(kit, args.variant)
+        # Keep the confirmed wireframe layouts: sprite assembly later rewrites these files.
+        archive = kit / "mockups" / "wireframes"
+        archive.mkdir(parents=True, exist_ok=True)
         for screen, path in picked.items():
-            data["wireframe"][screen] = {"layout": path.stem, "hash": layout_hash(path)}
+            (archive / path.name).write_bytes(path.read_bytes())
+            data["wireframe"][screen] = {"layout": path.stem, "hash": layout_hash(path),
+                                         "copy": (archive / path.name).relative_to(kit).as_posix()}
         write_confirmed(kit, data)
-        print(f"Confirmed the wireframe of {len(picked)} screens: {sorted(picked)}")
+        print(f"Confirmed the wireframe of {len(picked)} screens: {sorted(picked)}; layouts kept in mockups/wireframes/")
         return 0
     screen = args.target
     if args.variant:
