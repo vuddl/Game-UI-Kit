@@ -9,6 +9,7 @@ import tempfile
 import threading
 import unittest
 import zipfile
+from PIL import Image
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'game-ui-kit' / 'scripts'))
@@ -262,9 +263,11 @@ FIELD_DRIVER = r"""
       const count = VALUES.wireframe.value.length;
       if (count) {
         const name = wireframe.querySelector('.file input[type=text]');
-        const note = wireframe.querySelector('.file textarea');
+        check(!wireframe.querySelector('.file textarea'), 'Screen description is not folded into Chi tiết');
         paste(name, 'screen.pdf');
         await waitFor(() => !UPLOADS);
+        if (!wireframe.querySelector('.file.row .row-details')) wireframe.querySelector('.file.row .more').click();
+        const note = wireframe.querySelector('.file.row .row-details textarea');
         paste(note, 'layout.txt');
         await waitFor(() => !UPLOADS);
       }
@@ -485,6 +488,69 @@ class ClipboardAttachmentTests(unittest.TestCase):
                 self.assertEqual(saved['options'], 1)
                 self.assertEqual(ask.clean_inputs(kit), 1 if with_upload else 2)
                 self.assertTrue(all((kit / ref['path']).is_file() for ref in refs))
+
+    @unittest.skipUnless(find_browser(), 'Requires Edge or Chrome')
+    def test_mockup_screen_sources_are_short_rows(self):
+        with tempfile.TemporaryDirectory() as folder:
+            kit = Path(folder)
+            (kit / 'briefs').mkdir()
+            (kit / 'briefs/setup.json').write_text(json.dumps({'project_workflow': {'input_mode': 'prototype'}}))
+            rows = []
+            for screen in ('splash', 'lobby', 'shop'):
+                path = kit / f'inputs/prototype/{screen}.png'
+                path.parent.mkdir(parents=True, exist_ok=True)
+                Image.new('RGB', (32, 18), 'blue').save(path)
+                rows.append({'screen': screen, 'label': screen.title(), 'cases': [{'path': f'inputs/prototype/{screen}.png'}]})
+            (kit / 'briefs/project_screens.json').write_text(json.dumps({'screens': rows}))
+            driver = r"""
+<script>
+(async () => {
+  const check = (ok, label) => { if (!ok) throw Error(label); };
+  try {
+    while (!document.querySelector('#q_prototype_screens')) await new Promise(r => setTimeout(r, 20));
+    document.querySelector('#q_prototype_screens input[type=checkbox]').click();
+    const wireframe = document.querySelector('#q_wireframe');
+    check(wireframe.querySelectorAll('.file.row').length === 3, 'Each screen is not one row');
+    check(!wireframe.querySelector('textarea'), 'Descriptions are shown before Chi tiết');
+    check(wireframe.querySelectorAll('.row-note').length === 0, 'The shared description repeats per row');
+    check(wireframe.querySelector('.shared-note').textContent.includes('tham chiếu chức năng'), 'Shared description not shown once');
+    const visible = [...wireframe.querySelectorAll('.file.row .drop, .file.row .folder-add')].filter(b => b.offsetParent);
+    check(!visible.length, 'Add buttons are shown in the closed rows');
+    const name = wireframe.querySelector('.file.row input[type=text]');
+    name.value = 'Splash / Loading';
+    name.dispatchEvent(new Event('input'));
+    wireframe.querySelector('.file.row .more').click();
+    const details = wireframe.querySelector('.file.row .row-details');
+    check(details.querySelectorAll('textarea').length === 1, 'Chi tiết lacks the description');
+    check([...details.querySelectorAll('.folder-add')].length === 1, 'Chi tiết has more than one folder button');
+    const note = details.querySelector('textarea');
+    note.value = 'Logo and loading bar';
+    note.dispatchEvent(new Event('input'));
+    rerender();
+    check(document.querySelector('#q_wireframe .file.row .row-details textarea')?.value === 'Logo and loading bar',
+      'An edited screen does not stay open');
+    document.querySelector('#q_theme input[type=radio]')?.click();
+    document.querySelector('#q_ui_style input[type=radio]')?.click();
+    await submit();
+    check(submitted, 'Submit failed: ' + document.querySelector('.invalid .qt')?.textContent);
+    app.append(el('pre', {text: 'ATTACHMENT_TEST_PASSED'}));
+  } catch (error) { app.append(el('pre', {text: String(error)})); }
+})();
+</script>
+"""
+            record = self.submit_in_browser(
+                kit, ask.load_form('mockup', kit), {
+                    'kit': {'value': {'choice': 'no'}}, 'start': {'value': {'choice': 'describe'}},
+                    'background': {'value': {'choice': 'generate'}},
+                    'wireframe': {'value': ask.defaults_for('kit:wireframes', kit)},
+                }, kit / 'briefs/mockup/splash.json', driver,
+            )
+            sources = record['answers']['wireframe']['value']
+            self.assertEqual([s['note'] for s in sources],
+                             ['Logo and loading bar'] + ['Screenshot prototype — tham chiếu chức năng'] * 2)
+            self.assertEqual(sources[0]['screen'], 'Splash / Loading')
+            self.assertEqual(set(sources[1]) - {'field_files', 'noteEdited'},
+                             {'path', 'name', 'screen', 'screen_id', 'note'})
 
     def test_artwork_upload_retains_zip_import_and_type_validation(self):
         with tempfile.TemporaryDirectory() as folder:

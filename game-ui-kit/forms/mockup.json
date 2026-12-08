@@ -11,6 +11,7 @@
       "required": true,
       "allow_links": true,
       "default_from": "kit:wireframes",
+      "compact_rows": true,
       "file_fields": [
         {"id": "screen", "label": "Tên màn", "placeholder": "Chọn hoặc gõ tên màn (để trống: Codex tự đoán)", "suggestions_from": "kit:screens+catalog:screens"},
         {"id": "note", "label": "Mô tả màn", "placeholder": "Màn này dùng để làm gì, cần có gì (không bắt buộc)", "multiline": true}

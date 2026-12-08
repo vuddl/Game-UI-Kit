@@ -34,6 +34,7 @@ h1{margin:0 0 6px;font-size:26px}
 .screen-source,.ad-settings{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-block:6px}
 .opt input[type=radio],.opt input[type=checkbox]{margin-top:4px;accent-color:var(--accent);width:17px;height:17px;flex:none}
 .opt .oh{color:var(--muted);font-size:13px}
+.opt .opt-image{margin-left:27px}
 .opt img.thumb{display:block;max-width:220px;max-height:140px;border-radius:6px;border:1px solid var(--line);margin-top:6px}
 .extra{margin:8px 0 6px 27px;display:flex;flex-direction:column;gap:8px}
 input[type=text],input[type=number],input[type=url],textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--text);font:inherit}
@@ -64,6 +65,17 @@ input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;b
 .file .ff .flabel{margin:4px 0 0}
 .file.big{grid-template-columns:120px 1fr auto;align-items:start}
 .file.big img,.file.big .ph{width:120px;height:120px}
+.files.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px;align-items:start}
+.file.row{grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:10px;padding:6px 8px}
+.file.row .image-thumb img,.file.row .ph{width:48px;height:48px}
+.file.row .ff{gap:2px}
+.file.row .nm{font-size:11px;color:var(--muted)}
+.file.row .row-note{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file.row .row-tools{display:flex;align-items:center;gap:2px}
+.file.row .more{border:1px solid var(--line);background:transparent;color:var(--accent);padding:3px 8px;font-size:12px}
+.file.row .row-name .flabel,.file.row .row-name :is(.drop,.folder-add),.file.row .row-name .hint:empty{display:none}
+.file.row .row-details{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}
+.shared-note{font-size:12px;color:var(--muted);margin:0 0 6px}
 .file.link-source{grid-template-columns:minmax(0,1fr) auto;align-items:start;padding:8px 10px}
 .link-source .ff{gap:8px}
 .description-box{min-width:0;gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
@@ -360,12 +372,33 @@ async function droppedFiles(transfer){
   return files;
 }
 
+/* One short row per screen: thumbnail, editable name, ×; the description and extra files sit behind
+   "Chi tiết", closed unless the screen already has its own notes or files. The answer is unchanged. */
+const OPEN_ROWS = new WeakSet();
+function compactRow(f, defs, {preview, name, screenToggle, ad, remove, sharedNote, redraw}){
+  const [first, ...rest] = defs;
+  const own = Object.values(f.field_files || {}).some(files => files.length);
+  if (own || f.noteEdited) OPEN_ROWS.add(f);
+  const open = OPEN_ROWS.has(f);
+  const notePreview = f.note && f.note !== sharedNote && !open ? el("div", {class: "row-note", title: f.note, text: f.note}) : null;
+  const more = el("button", {class: "more", type: "button", "aria-expanded": String(open),
+    "aria-label": (open ? "Ẩn chi tiết " : "Chi tiết ") + (f.screen || name),
+    onclick: () => { open ? OPEN_ROWS.delete(f) : OPEN_ROWS.add(f); redraw(); }}, open ? "Ẩn ▴" : "Chi tiết ▾");
+  const details = open ? el("div", {class: "row-details"}, fileFieldInputs(f, rest)) : null;
+  return el("div", {class: "file row"}, preview,
+    el("div", {class: "ff"}, screenToggle || el("div", {class: "nm", text: name}), first ? el("div", {class: "row-name"}, fileFieldInputs(f, [first])) : null,
+      notePreview, ad),
+    el("div", {class: "row-tools"}, more, remove), details);
+}
+
 /* Keep the existing picker, thumbnails and per-file fields; also accept RAR and folders. */
 function filesWidget(list, where, {hint, fieldDefs, label, target, assets, unpack, allowLinks, screenDetails,
-  compact = false, description = false, imagesOnly = false} = {}){
+  compact = false, description = false, imagesOnly = false, rows = false} = {}){
   const defs = fieldDefs || NOTE_FIELD;
+  rows = rows && Boolean(fieldDefs) && !description;
   const box = el("div", {class: description ? "files description-box" : "files"});
-  const listBox = el("div", {class: description ? "description-attachments" : "files"});
+  const listBox = el("div", {class: description ? "description-attachments" : (rows ? "files rows" : "files")});
+  const sharedBox = rows ? el("p", {class: "shared-note", hidden: true}) : null;
   const linksBox = allowLinks ? el("div", {class: "files"}) : null;
   const fonts = SPEC.id === "mockup" && where.split("/")[0] === "kit";
   const picker = el("input", {type: "file", multiple: true, class: "hidden",
@@ -389,6 +422,10 @@ function filesWidget(list, where, {hint, fieldDefs, label, target, assets, unpac
   function draw(){
     const files = [];
     const links = [];
+    // A description every file shares (such as the prototype's default) is shown once, not per row.
+    const notes = new Set(list.filter(f => !isLink(f)).map(f => f.note || ""));
+    const sharedNote = rows && list.length > 1 && notes.size === 1 ? [...notes][0] : "";
+    if (sharedBox){ sharedBox.hidden = !sharedNote; sharedBox.textContent = sharedNote ? "Mô tả chung: " + sharedNote : ""; }
     list.forEach((f, i) => {
       let screenToggle = null;
       if (screenDetails && f.screen_id){
@@ -421,6 +458,10 @@ function filesWidget(list, where, {hint, fieldDefs, label, target, assets, unpac
       }
       const preview = IMG.test(f.path) ? attachmentThumbnail(f.path, name)
         : el("div", {class: "ph", title: name}, ext?.toUpperCase() || "TỆP");
+      if (rows){
+        files.push(compactRow(f, defs, {preview, name, screenToggle, ad, remove, sharedNote, redraw: draw}));
+        return;
+      }
       files.push(el("div", {class: fieldDefs ? "file big" : "file"}, preview,
         el("div", {class: "ff"}, el("div", {class: "nm", text: name}), screenToggle, fileFieldInputs(f, defs), ad), remove));
     });
@@ -492,6 +533,7 @@ function filesWidget(list, where, {hint, fieldDefs, label, target, assets, unpac
   allowDrop(box);
   if (target && !description) allowDrop(target);
   draw();
+  if (sharedBox) box.append(sharedBox);
   box.append(listBox);
   if (description) box.append(target);
   box.append(drop, picker, folderButton, folderPicker, report);
@@ -667,23 +709,28 @@ function renderQuestion(q){
       const chosen = find(opt.value);
       const input = el("input", {type: multi ? "checkbox" : "radio", name: q.id, checked: !!chosen});
       input.addEventListener("change", () => {
+        // An unselected option keeps what was typed or attached for it: hidden and not sent, back on reselect.
+        const previous = unselectedScreens.get(state) || new Map();
+        unselectedScreens.set(state, previous);
         if (multi){
-          const previous = unselectedScreens.get(state) || new Map();
           if (input.checked) state.value.push(previous.get(opt.value) || {choice: opt.value, label: opt.label});
           else {
-            if (q.screen_details && chosen) {
-              previous.set(opt.value, chosen);
-              unselectedScreens.set(state, previous);
-            }
+            if (chosen) previous.set(opt.value, chosen);
             state.value = state.value.filter(e => e.choice !== opt.value);
           }
-        } else state.value = {choice: opt.value, label: opt.label};
+        } else {
+          if (state.value?.choice && state.value.choice !== "other") previous.set(state.value.choice, state.value);
+          state.value = previous.get(opt.value) || {choice: opt.value, label: opt.label};
+        }
         rerender();
         if (q.id === "input_mode") schedulePrototypePrefill();
       });
+      // The image sits outside the label: clicking it enlarges it and never toggles the option.
+      const image = opt.image ? attachmentThumbnail(opt.image, opt.label) : null;
+      image?.classList.add("opt-image");
+      image?.querySelector("img")?.classList.add("thumb");
       const row = el("div", {class: "opt"}, el("label", {}, input, el("div", {},
-        el("div", {text: opt.label}), opt.hint ? el("div", {class: "oh", text: opt.hint}) : null,
-        opt.image ? el("img", {class: "thumb", src: fileUrl(opt.image), alt: opt.label}) : null)));
+        el("div", {text: opt.label}), opt.hint ? el("div", {class: "oh", text: opt.hint}) : null)), image);
       if (chosen){ const extra = optionExtras(q, opt, chosen); if (extra) row.append(extra); }
       opts.append(row);
     }
@@ -742,7 +789,7 @@ function renderQuestion(q){
   } else if (q.type === "files"){
     if (!Array.isArray(state.value)) state.value = [];
     body.append(el("div", {class: "fields"}, filesWidget(state.value, q.id,
-      {hint: q.attach_hint, fieldDefs: q.file_fields, assets: true, allowLinks: q.allow_links, screenDetails: q.id === "wireframe" && CTX.input_mode !== "prototype"})));
+      {hint: q.attach_hint, fieldDefs: q.file_fields, assets: true, allowLinks: q.allow_links, screenDetails: q.id === "wireframe" && CTX.input_mode !== "prototype", rows: q.compact_rows})));
   }
   if (q.describe){
     const input = textInput(state.note, v => { state.note = v; }, {multiline: true});

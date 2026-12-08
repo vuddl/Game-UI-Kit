@@ -1019,6 +1019,39 @@ def serve(args, kit: Path) -> int:
     return 0
 
 
+def chat_answer(args, kit: Path) -> int:
+    """Save a one-demo revision given in chat as the revise form would: same file, same record."""
+    stems = PREVIEW["screens"]
+    if args.form != "revise" or args.kind != "concepts" or len(stems) != 1:
+        raise SystemExit("--chat is only for revise --kind concepts with one draft in --screens; open the form for more.")
+    change = (args.chat or "").strip()
+    if not change and not args.attach:
+        raise SystemExit("--chat needs the requested change, or at least one --attach image.")
+    option = kit_previews(kit, "concepts", stems)[0]
+    files = []
+    for attached in args.attach or []:
+        source = Path(attached)
+        if not source.is_file():
+            raise SystemExit(f"No file {attached}")
+        for stored in store_upload(kit, "revise", f"versions/{option['value']}", source.name, source.read_bytes(),
+                                   reference=True):
+            files.append({"path": stored["path"], "name": stored["name"], "note": ""})
+    entry = {"choice": option["value"], "label": option["label"], "note": change}
+    if files:
+        entry["files"] = files
+    answers = {"versions": {"value": [entry]}}
+    try:
+        record = apply_answers("revise", kit, answers)
+    except ValueError as error:
+        raise SystemExit(str(error))
+    record.update(source="chat", quote=args.chat)  # the user's own words, as given in chat
+    out = kit / args.out
+    workflow.write(out, record)
+    print(json.dumps({"status": "SUBMITTED", "out": args.out, "source": "chat", "record": record},
+                     ensure_ascii=False), flush=True)
+    return 0
+
+
 def start_detached(args, kit: Path) -> int:
     """Start the form server in the background and return once its URL is known."""
     state = wait_file(kit)
@@ -1135,6 +1168,9 @@ def main() -> int:
     parser.add_argument("--foreground", action="store_true", help="Serve in this process, for testing")
     parser.add_argument("--wait", action="store_true", help="Wait for the form started with --detach")
     parser.add_argument("--clean", action="store_true", help="Only delete unused files in inputs/")
+    parser.add_argument("--chat", help="revise --kind concepts with one draft: the change the user gave in chat; "
+                        "saved like a form answer without opening the form")
+    parser.add_argument("--attach", nargs="+", help="with --chat: images the user gave in chat")
     parser.add_argument("--child", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
     kit = Path(args.kit)
@@ -1154,6 +1190,8 @@ def main() -> int:
                                    or len(kit_previews(kit, args.kind, PREVIEW["screens"])) != len(set(PREVIEW["screens"]))):
         parser.error("--kind concepts requires the revise form and existing concept image stems in --screens")
     kit.mkdir(parents=True, exist_ok=True)
+    if args.chat is not None or args.attach:
+        return chat_answer(args, kit)
     if args.foreground or args.child:
         return serve(args, kit)
     started = start_detached(args, kit)
