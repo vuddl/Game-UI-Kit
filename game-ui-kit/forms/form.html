@@ -38,7 +38,7 @@ h1{margin:0 0 6px;font-size:26px}
 .opt img.thumb{display:block;max-width:220px;max-height:140px;border-radius:6px;border:1px solid var(--line);margin-top:6px}
 .extra{margin:8px 0 6px 27px;display:flex;flex-direction:column;gap:8px}
 input[type=text],input[type=number],input[type=url],textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--text);font:inherit}
-textarea{min-height:64px;resize:vertical}
+textarea{min-height:calc(4.5em + 18px);max-height:none;line-height:1.5;resize:vertical;overflow-y:hidden}
 input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;border-color:transparent}
 .suggestions{max-height:230px;overflow:auto;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
 .suggestion-toggle{margin-top:4px;padding:2px 6px;border:0;background:transparent;color:var(--accent);font-size:13px}
@@ -61,6 +61,7 @@ input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;b
 .file img,.file .ph{width:56px;height:56px;object-fit:contain;border-radius:6px;background:var(--field);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted)}
 .file .nm{font-size:13px;word-break:break-all}
 .file input,.file textarea{margin-top:4px;padding:6px 9px;font-size:13px}
+.file textarea{min-height:calc(4.5em + 12px)}
 .file .ff{display:flex;flex-direction:column;gap:4px;min-width:0}
 .file .ff .flabel{margin:4px 0 0}
 .file.big{grid-template-columns:120px 1fr auto;align-items:start}
@@ -80,7 +81,7 @@ input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:-1px;b
 .link-source .ff{gap:8px}
 .description-box{min-width:0;gap:6px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--field)}
 .description-box:focus-within{border-color:var(--accent)}
-.description-box textarea{display:block;margin:0;padding:0 4px;min-height:44px;border:0;background:transparent;outline:none}
+.description-box textarea{display:block;margin:0;padding:0 4px;min-height:4.5em;border:0;background:transparent;outline:none}
 .description-attachments{display:flex;flex-wrap:wrap;gap:8px}
 .description-attachments:empty{display:none}
 .description-attachment{position:relative}
@@ -1021,6 +1022,37 @@ async function submit(){
   draftReady = true;
   schedulePrototypePrefill();
 })();
+
+/* Text boxes grow with their text (typing, pasting, prefilled answers), from about 3 lines up to
+   55% of the window; past that they scroll. A height the user drags to is kept as the floor. */
+function fitText(t){
+  if (!t.isConnected || !t.offsetParent) return;
+  const user = Number(t.dataset.userHeight) || 0;
+  t.style.height = "auto";
+  const frame = t.offsetHeight - t.clientHeight;
+  const limit = Math.round(window.innerHeight * 0.55);
+  const want = Math.max(Math.min(t.scrollHeight + frame, limit), user);
+  t.style.height = want + "px";
+  t.dataset.fitHeight = String(want);
+  t.style.overflowY = t.scrollHeight > t.clientHeight + 1 ? "auto" : "hidden";
+}
+function fitAllText(root = document){
+  if (root.matches?.("textarea")) fitText(root);
+  root.querySelectorAll?.("textarea").forEach(fitText);
+}
+document.addEventListener("input", e => { if (e.target.matches?.("textarea")) fitText(e.target); });
+document.addEventListener("focusin", e => { if (e.target.matches?.("textarea")) fitText(e.target); });
+document.addEventListener("pointerup", e => {
+  const t = e.target.closest?.("textarea");
+  if (t && t.dataset.fitHeight && Math.abs(t.offsetHeight - Number(t.dataset.fitHeight)) > 2){
+    t.dataset.userHeight = String(t.offsetHeight);
+    t.style.overflowY = "auto";
+  }
+});
+new MutationObserver(changes => {
+  for (const change of changes) for (const node of change.addedNodes) if (node.nodeType === 1) fitAllText(node);
+}).observe(document.documentElement, {childList: true, subtree: true});
+window.addEventListener("resize", () => fitAllText());
 </script>
 </body>
 </html>
