@@ -15,13 +15,24 @@
     demo_check.py locks <kit> --screen <s> [--file <locks.json>]
         Save what the user locked on an approved screen (shadows, card material, fonts, margins),
         or, without --file, print every locked rule a new screen or state inherits.
+    demo_check.py layers <kit> --screen <s> --draft <image> --ui <png> --scene <png>
+        Check and save the two layers the user edits by hand: the UI alone on a transparent
+        canvas, and the background with its characters, both at the draft's size and position.
 
 elements.json:
     {"elements": [{"id": "play", "box": [x, y, w, h], "value": "12/30", "bleed": false,
                    "locked": "<component id>",          # shared part taken from an approved screen
                    "repeat": "<group>", "subject": [x, y, w, h],   # sibling cards and their portrait
-                   "art": true}],                       # character or icon art, zoomed for detail
-     "changed": [{"box": [x, y, w, h], "request": "the user's words this region answers"}],
+                   "art": true,                         # character or icon art, zoomed for detail
+                   "text": [x, y, w, h],                # its lettering, measured for contrast (any element with
+                                                        # a value is measured on its box without this)
+                   "like": "<component id>"}],          # or {"file": <sample>, "box": [...]}: copy it
+     "changed": [{"box": [x, y, w, h], "request": "the user's words this region answers",
+                  "result": "what is different now, measured", "restores": "<older draft stem>"}],
+     "asked": ["each thing the user asked this round, in their words"],
+     "provided": [{"file": "<file the user gave>", "box": [x, y, w, h], "use": "whole" | "part",
+                   "part": [x, y, w, h], "covered": [[x, y, w, h]], "quote": "their words"}],
+     "background_edges": [{"axis": "y", "at": 136, "why": "floor line in the background art"}],
      "not_on_screen": ["<shared component id>"],
      "visual": {"corners": {"pass": true, "note": "..."}, "borders": {...}, "seams": {...},
                 "font": {...}, "clean": {...}, "detail": {...}, "locks": {...}}}
@@ -59,6 +70,13 @@ MARGIN_TOLERANCE = 2
 DRIFT_LEVEL = 24        # a channel difference above this counts as a changed pixel
 DRIFT_SHARE = 0.005     # more than this share of untouched pixels changed fails the draft
 GROW = 6                # changed regions are widened by this much for blending
+EDGE_STEP = 5           # brightness step that counts along a straight edge
+EDGE_SHARE = 0.25       # a straight step along this share of the canvas, outside every element, is a seam
+PROVIDED_SHARE = 0.03   # share of a user's file allowed to differ where nothing covers it
+EVIDENCE_SHARE = 0.005  # a changed region must differ from the base on at least this share of its pixels
+LIKE_MATCH = (0.6, 0.4) # mean and weakest corner match with the sample an element copies
+LIKE_RIM = 45           # mean colour difference allowed between the rims of an element and its sample
+CONTRAST_FAIL, CONTRAST_NOTE = 2.0, 3.0  # WCAG contrast ratio of lettering against what is behind it
 
 
 def kit_path(kit, value):
@@ -207,6 +225,206 @@ def seam_scores(draft, changed):
     return found
 
 
+def straight_edges(gray, boxes):
+    """Long straight brightness steps outside every element: where two pictures were butted together.
+
+    A row (or column) counts when, along at least EDGE_SHARE of the canvas, the pixel just across
+    it differs sharply and the picture a few px further on both sides still differs the same way.
+    That is a step between two surfaces; a thin drawn line has the same picture on both sides.
+    """
+    height, width = gray.shape
+    free = np.ones((height, width), dtype=bool)
+    for x, y, w, h in boxes:
+        free[max(0, y - 4):y + h + 4, max(0, x - 4):x + w + 4] = False
+    band, gap, found = 4, 3, []
+    for axis, name in ((0, "y"), (1, "x")):
+        g, f = (gray, free) if axis == 0 else (gray.T, free.T)
+        n, m = g.shape
+        total = np.cumsum(np.vstack([np.zeros((1, m), dtype=np.float64), g]), axis=0)
+        rows = np.arange(band + gap, n - band - gap)
+        far = (total[rows + gap + band] - total[rows + gap] - total[rows - gap] + total[rows - gap - band]) / band
+        sharp = g[rows] - g[rows - 1]
+        hit = (np.abs(far) > EDGE_STEP) & (np.abs(sharp) > EDGE_STEP) & (np.sign(far) == np.sign(sharp)) \
+            & f[rows] & f[rows - 1]
+        share = hit.sum(axis=1) / m
+        for i in np.nonzero(share >= EDGE_SHARE)[0]:
+            at = int(rows[i])
+            if found and found[-1]["axis"] == name and at - found[-1]["at"] <= 3:
+                if share[i] > found[-1]["share"]:
+                    found[-1].update(at=at, share=float(share[i]))
+                continue
+            found.append({"axis": name, "at": at, "share": float(share[i])})
+    return found
+
+
+def placed(kit, item, size):
+    """A file the user gave, laid on a canvas of the draft's size where the draft says it sits.
+
+    Returns the canvas as an RGB array and the mask of pixels the file really covers.
+    """
+    path = kit_path(kit, item.get("file"))
+    box, use = item.get("box"), item.get("use")
+    if not box_ok(box) or use not in ("whole", "part"):
+        raise ValueError(f"provided {item.get('file')}: cần box [x, y, w, h] (có thể tràn ra ngoài canvas) và use whole/part.")
+    with Image.open(path) as img:
+        source = img.convert("RGBA")
+    if use == "part":
+        part = item.get("part")
+        if not box_ok(part) or part[0] < 0 or part[1] < 0 or part[0] + part[2] > source.width or part[1] + part[3] > source.height:
+            raise ValueError(f"provided {item['file']}: use part cần part [x, y, w, h] nằm trong file.")
+        source = source.crop((part[0], part[1], part[0] + part[2], part[1] + part[3]))
+    x, y, w, h = box
+    source = source.resize((w, h), Image.LANCZOS)
+    canvas = Image.new("RGBA", size, (0, 0, 0, 0))
+    canvas.paste(source, (x, y))
+    data = np.asarray(canvas, dtype=np.int16)
+    return data[..., :3], data[..., 3] >= 250
+
+
+def check_provided(kit, draft, item, elements):
+    """Is the user's file in the draft as it was given: every pixel nothing else covers?"""
+    pixels, mask = placed(kit, item, draft.size)
+    x, y, w, h = item["box"]
+    name = Path(item["file"]).name
+    a = np.asarray(draft, dtype=np.int16)
+    if item["use"] == "part":
+        # Only the named part of a screenshot is taken. Its own background must not come along:
+        # the rim of the pasted box may not still be the screenshot's rim while standing out from the screen.
+        x0, y0, x1, y1 = max(0, x), max(0, y), min(draft.width, x + w), min(draft.height, y + h)
+        if x1 - x0 < 8 or y1 - y0 < 8:
+            return None
+        rim = np.zeros(mask.shape, dtype=bool)
+        rim[y0:y1, x0:x1] = True
+        rim[y0 + 3:y1 - 3, x0 + 3:x1 - 3] = False
+        rim &= mask
+        if not rim.any():
+            return None
+        carried = float(np.abs(a[rim] - pixels[rim]).mean())
+        around = np.zeros(mask.shape, dtype=bool)
+        around[max(0, y0 - 4):y1 + 4, max(0, x0 - 4):x1 + 4] = True
+        around[y0:y1, x0:x1] = False
+        stands_out = float(np.abs(a[rim].mean(axis=0) - a[around].mean(axis=0)).max()) if around.any() else 0.0
+        if carried < 10 and stands_out > 18:
+            return {"check": "provided", "detail": f"{name}: dán cả nền của ảnh chụp vào {item['box']}; chỉ tách lấy đúng "
+                    "phần người dùng nhắc tới (icon, hoạ tiết), bỏ nền của ảnh chụp"}
+        return None
+    for e in elements:
+        if not e.get("bleed") or e.get("art"):  # UI and characters sit on top of the file
+            ex, ey, ew, eh = e["box"]
+            mask[max(0, ey - 4):ey + eh + 4, max(0, ex - 4):ex + ew + 4] = False
+    for cx, cy, cw, ch in item.get("covered") or []:
+        mask[max(0, cy):cy + ch, max(0, cx):cx + cw] = False
+    if mask.sum() < max(400, 0.02 * w * h):
+        return {"check": "provided", "detail": f"{name}: không còn đủ vùng trống để so với file gốc; kiểm lại box và covered"}
+    share = float((np.abs(a - pixels).max(axis=2) > DRIFT_LEVEL)[mask].mean())
+    if share > PROVIDED_SHARE:
+        return {"check": "provided", "detail": f"{name}: {share:.0%} vùng nhìn thấy khác file người dùng đưa; ghép đúng file "
+                "gốc vào, không để AI vẽ lại, chỉ đặt UI và nhân vật lên trên (vùng bị che ghi vào covered)"}
+    return None
+
+
+def corner_match(a_img, a_box, b_img, b_box):
+    """How alike two frames are at their four corners, as edge maps that ignore colour, and how far
+    the colours of their rims are apart. None when a box is too small or a corner is flat."""
+    def edge_map(img):
+        gray = np.asarray(img.convert("L"), dtype=np.float32)
+        gy, gx = np.zeros_like(gray), np.zeros_like(gray)
+        gy[1:-1], gx[:, 1:-1] = gray[2:] - gray[:-2], gray[:, 2:] - gray[:, :-2]
+        return np.hypot(gx, gy)
+
+    def ncc(p, q):
+        p, q = p - p.mean(), q - q.mean()
+        norm = float(np.linalg.norm(p) * np.linalg.norm(q))
+        return float((p * q).sum() / norm) if norm > 1e-3 else 0.0
+
+    c = min(28, a_box[2] // 3, a_box[3] // 3, b_box[2] // 3, b_box[3] // 3)
+    if c < 10:
+        return None
+    ea, eb, scores = edge_map(a_img), edge_map(b_img), []
+    for k in range(4):
+        ax, ay = a_box[0] + (a_box[2] - c) * (k % 2), a_box[1] + (a_box[3] - c) * (k // 2)
+        bx, by = b_box[0] + (b_box[2] - c) * (k % 2), b_box[1] + (b_box[3] - c) * (k // 2)
+        patch, best = eb[by:by + c, bx:bx + c], -1.0
+        if patch.shape != (c, c) or float(patch.std()) < 2:
+            return None
+        for dy in range(-4, 5):
+            for dx in range(-4, 5):
+                other = ea[max(0, ay + dy):ay + dy + c, max(0, ax + dx):ax + dx + c]
+                if other.shape == patch.shape:
+                    best = max(best, ncc(patch, other))
+        scores.append(best)
+
+    def rim(img, box):
+        x, y, w, h = box
+        data = np.asarray(img.convert("RGB").crop((x, y, x + w, y + h)), dtype=np.float32)
+        ring = np.zeros(data.shape[:2], dtype=bool)
+        ring[1:7], ring[-7:-1], ring[:, 1:7], ring[:, -7:-1] = True, True, True, True
+        return data[ring].mean(axis=0)
+
+    return float(np.mean(scores)), min(scores), float(np.abs(rim(a_img, a_box) - rim(b_img, b_box)).max())
+
+
+def luminance(rgb):
+    c = rgb / 255.0
+    c = np.where(c <= 0.03928, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    return 0.2126 * c[..., 0] + 0.7152 * c[..., 1] + 0.0722 * c[..., 2]
+
+
+def text_contrast(draft, box):
+    """WCAG contrast between lettering and what is right behind it.
+
+    The box is cut into narrow tiles, so a gradient behind the text does not count as contrast;
+    each tile's pixels are split in two by brightness, and the middle tile decides.
+    """
+    x, y, w, h = box
+    lum = luminance(np.asarray(draft.crop((x, y, x + w, y + h)), dtype=np.float32))
+    ratios, tile = [], max(12, min(32, h))
+    for start in range(0, max(1, w - tile // 2), tile):
+        values = np.sort(lum[:, start:start + tile].ravel())
+        if values.size < 16:
+            continue
+        sums = np.cumsum(values)
+        k = np.arange(1, values.size)
+        low, high = sums[k - 1] / k, (sums[-1] - sums[k - 1]) / (values.size - k)
+        split = int(np.argmax(k * (values.size - k) * (high - low) ** 2))
+        ratio = float((high[split] + 0.05) / (low[split] + 0.05))
+        if min(split + 1, values.size - split - 1) >= 0.08 * values.size and ratio >= 1.05:  # a flat tile has no lettering
+            ratios.append(ratio)
+    return float(np.median(ratios)) if ratios else None
+
+
+def changes_sheet(draft, base_img, items, out):
+    """Each changed region before and after, side by side at the same zoom, with the request it answers."""
+    pad, label_h, face, tiles = 10, 22, font(16), []
+    for request, box in items:
+        x0, y0, x1, y1 = grown(box, draft.size, 24)
+        scale = min(3.0, 620 / max(1, x1 - x0), 420 / max(1, y1 - y0))
+        size = (max(1, round((x1 - x0) * scale)), max(1, round((y1 - y0) * scale)))
+        tiles.append((request, [img.crop((x0, y0, x1, y1)).resize(size, Image.LANCZOS) for img in (base_img, draft)]))
+    width = max([2 * t[1][0].width + 3 * pad for t in tiles] + [400])
+    canvas = Image.new("RGB", (width, sum(t[1][0].height + label_h + pad for t in tiles) + pad), "white")
+    draw, oy = ImageDraw.Draw(canvas), pad
+    for request, (before, after) in tiles:
+        draw.text((pad, oy), ("trước | sau: " + " ".join(str(request).split()))[:110], fill="black", font=face)
+        canvas.paste(before, (pad, oy + label_h))
+        canvas.paste(after, (2 * pad + before.width, oy + label_h))
+        oy += before.height + label_h + pad
+    out.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(out)
+
+
+def older_drafts(kit, base_path, limit=6):
+    """The drafts this screen went through before the base, newest first, from the saved checks."""
+    found, path = [], base_path
+    for _ in range(limit):
+        record = read(kit / "briefs/mockup/checks" / f"{path.stem}.json") or {}
+        if not record.get("base") or not (kit / record["base"]).is_file():
+            break
+        path = kit / record["base"]
+        found.append(path)
+    return found
+
+
 def font(size):
     for name in ("arial.ttf", "Arial.ttf", "segoeui.ttf", "DejaVuSans.ttf"):
         try:
@@ -270,6 +488,50 @@ def changed_regions(data, need_request):
                            "người dùng nói, ghi lời họ vào request, còn lại trả về như bản trước"})
         regions.append(box)
     return regions, errors
+
+
+def evidence(kit, draft, base_img, base_path, data):
+    """After a revision: every ask has a region, every region really changed, and none slid back
+    to an older draft unasked. Nothing is reported as done without this."""
+    failures = []
+    items = [i for i in data.get("changed") or [] if isinstance(i, dict)]
+    asked = data.get("asked")
+    if not isinstance(asked, list) or not asked or not all(isinstance(a, str) and a.strip() for a in asked):
+        failures.append({"check": "evidence", "detail": "thiếu asked: liệt kê từng ý người dùng yêu cầu ở lượt này, đúng lời họ"})
+        asked = []
+    answered = {i.get("request") for i in items}
+    for ask in asked:
+        if ask not in answered:
+            failures.append({"check": "evidence", "detail": f"ý '{ask[:80]}' chưa có vùng sửa nào trong changed (request phải "
+                             "đúng bằng câu trong asked); chưa sửa thì sửa, không báo là xong"})
+    a = np.asarray(draft, dtype=np.int16)
+    b = np.asarray(base_img, dtype=np.int16)
+    older = []
+    for path in older_drafts(kit, base_path):
+        with Image.open(path) as img:
+            if img.size == draft.size:
+                older.append((path.stem, np.asarray(img.convert("RGB"), dtype=np.int16)))
+    for item in items:
+        x, y, w, h = item["box"]
+        now_px, before = a[y:y + h, x:x + w], b[y:y + h, x:x + w]
+        moved = float((np.abs(now_px - before).max(axis=2) > DRIFT_LEVEL).mean())
+        label = f"vùng {item['box']} ('{str(item.get('request', ''))[:60]}')"
+        if moved < EVIDENCE_SHARE:
+            failures.append({"check": "evidence", "detail": f"{label} gần như giống hệt bản trước ({moved:.1%} điểm ảnh đổi): "
+                             "chưa sửa thật, sửa rồi mới báo"})
+            continue
+        if not (isinstance(item.get("result"), str) and item["result"].strip()):
+            failures.append({"check": "evidence", "detail": f"{label} thiếu result: xem bảng trước/sau rồi ghi cái gì đã khác, "
+                             "kèm số đo"})
+        for stem, old in older:
+            if stem == item.get("restores"):
+                break
+            back = float((np.abs(now_px - old[y:y + h, x:x + w]).max(axis=2) > DRIFT_LEVEL).mean())
+            if back < EVIDENCE_SHARE:
+                failures.append({"check": "evidence", "detail": f"{label} quay về giống bản cũ {stem}; người dùng đã bỏ bản "
+                                 "đó. Nếu họ bảo quay lại thì ghi \"restores\": \"" + stem + "\", không thì sửa theo ý mới"})
+                break
+    return failures
 
 
 def approved_parts(kit):
@@ -360,7 +622,7 @@ def check(kit, screen, draft_value, file, base_value=None):
     elements = data.get("elements")
     if not isinstance(elements, list) or not elements:
         raise ValueError("File cần {\"elements\": [{\"id\", \"box\": [x, y, w, h]}...]}.")
-    failures, notes = [], []
+    failures, notes, changes_path = [], [], None
     with Image.open(draft_path) as img:
         draft = img.convert("RGB")
     size, margins = setup_facts(kit)
@@ -422,6 +684,65 @@ def check(kit, screen, draft_value, file, base_value=None):
         for seam in seam_scores(draft, changed):
             notes.append({"check": "seam", "detail": f"mép vùng ghép {seam['box']} sắc hơn xung quanh "
                           f"({seam['edge']} so với {seam['usual']}); xem trên bảng zoom"})
+        if base_img.size == draft.size:
+            failures += evidence(kit, draft, base_img, base_path, data)
+            pairs = [(i.get("request", ""), i["box"]) for i in data.get("changed") or [] if isinstance(i, dict)]
+            if pairs:
+                changes_path = kit / "preview/checks" / f"{draft_path.stem}__changes.png"
+                changes_sheet(draft, base_img, pairs, changes_path)
+
+    # Files the user gave are used as they are; a screenshot gives only the part they named.
+    provided = data.get("provided")
+    if not isinstance(provided, list):
+        failures.append({"check": "provided", "detail": "thiếu provided: ghi từng file người dùng đưa để dùng nguyên (nền, "
+                         "icon, ảnh họ tự sửa) kèm box đặt trên demo; không có file nào thì ghi []"})
+        provided = []
+    own_edges = []
+    for item in provided:
+        if not isinstance(item, dict):
+            raise ValueError("provided là danh sách {\"file\", \"box\", \"use\"}.")
+        problem = check_provided(kit, draft, item, elements)
+        if problem:
+            failures.append(problem)
+        if item["use"] == "whole":
+            pixels, _ = placed(kit, item, draft.size)
+            own_edges += straight_edges(pixels.astype(np.float32).mean(axis=2), [])
+
+    # A straight step across the background that no element explains is where two pictures meet.
+    plain = [e["box"] for e in elements if not e.get("bleed")]
+    sides = [(axis, at) for e in elements for axis, at in
+             (("x", e["box"][0]), ("x", e["box"][0] + e["box"][2]), ("y", e["box"][1]), ("y", e["box"][1] + e["box"][3]))]
+    known = [(k.get("axis"), k.get("at")) for k in data.get("background_edges") or []
+             if isinstance(k, dict) and str(k.get("why", "")).strip() and isinstance(k.get("at"), int)]
+    known += [(k["axis"], k["at"]) for k in own_edges] + sides
+    seam_lines = []
+    for line in straight_edges(np.asarray(draft.convert("L"), dtype=np.float32), plain):
+        if any(axis == line["axis"] and abs(at - line["at"]) <= 3 for axis, at in known):
+            continue
+        seam_lines.append(line)
+        failures.append({"check": "seam", "detail": f"có vệt thẳng trên nền tại {line['axis']}={line['at']} (dài "
+                         f"{line['share']:.0%} màn), không thuộc phần tử nào: mép nền ghép lộ ra. Làm lại nền liền một tấm. "
+                         "Nếu là tấm UI thật thì khai báo nó là phần tử; nếu là đường có sẵn trong ảnh nền thì ghi vào "
+                         "background_edges kèm why"})
+
+    # Lettering must read against what is behind it.
+    for e in elements:
+        boxes_ = e.get("text")
+        if boxes_ is None:
+            if not str(e.get("value", "")).strip():
+                continue
+            boxes_ = e["box"]  # a shown value is lettering: measured on its own box unless text says where
+        for tbox in (boxes_ if boxes_ and isinstance(boxes_[0], list) else [boxes_]):
+            if not box_ok(tbox):
+                raise ValueError(f"{e['id']}: text là [x, y, w, h] số nguyên.")
+            ratio = text_contrast(draft, tbox)
+            if ratio is None:
+                continue
+            if ratio < CONTRAST_FAIL:
+                failures.append({"check": "contrast", "detail": f"{e['id']}: chữ tương phản {ratio:.1f}:1 với nền phía sau, "
+                                 f"khó đọc (cần từ {CONTRAST_FAIL}:1); đổi màu chữ đậm/nhạt hơn hẳn nền"})
+            elif ratio < CONTRAST_NOTE:
+                notes.append({"check": "contrast", "detail": f"{e['id']}: chữ tương phản {ratio:.1f}:1, sát ngưỡng; xem ở cỡ thật"})
 
     parts = approved_parts(kit)
     for e in elements:
@@ -439,6 +760,29 @@ def check(kit, screen, draft_value, file, base_value=None):
         elif score[0] > LOCKED_DIFF and score[1] < LOCKED_EDGES:
             failures.append({"check": "locked", "detail": f"{e['id']}: khác '{cid}' của màn đã chốt (chênh {score[0]:.0f}, "
                              f"khớp nét {score[1]:.2f}); lấy đúng từ bản đã chốt, không vẽ lại"})
+    # A part made "like" a sample or an approved component copies it: same corners, same rim, nothing added.
+    for e in elements:
+        like = e.get("like")
+        if not like:
+            continue
+        if isinstance(like, str):
+            sources = [p for p in parts.get(like, []) if p[0] != screen] or parts.get(like, [])
+            if not sources:
+                failures.append({"check": "like", "detail": f"{e['id']}: '{like}' không có trên màn đã chốt nào"})
+                continue
+            sample_path, sample_box, sample_name = sources[0][1], sources[0][2], like
+        else:
+            if not isinstance(like, dict) or not box_ok(like.get("box")):
+                raise ValueError(f"{e['id']}: like là id component đã chốt hoặc {{\"file\", \"box\"}}.")
+            sample_path, sample_box, sample_name = kit_path(kit, like.get("file")), like["box"], Path(like["file"]).name
+        with Image.open(sample_path) as img:
+            score = corner_match(draft, e["box"], img.convert("RGB"), sample_box)
+        if score is None:
+            notes.append({"check": "like", "detail": f"{e['id']}: quá nhỏ hoặc góc phẳng, không so được với {sample_name}; tự so bằng mắt"})
+        elif score[0] < LIKE_MATCH[0] or score[1] < LIKE_MATCH[1] or score[2] > LIKE_RIM:
+            failures.append({"check": "like", "detail": f"{e['id']}: khác mẫu {sample_name} (khớp góc {score[0]:.2f}, góc yếu nhất "
+                             f"{score[1]:.2f}, viền lệch màu {score[2]:.0f}); chép đúng mẫu: cùng góc, cùng viền, không thêm "
+                             "viền, bóng hay hoạ tiết mẫu không có"})
     shared = sorted(cid for cid, ps in parts.items() if len({p[0] for p in ps if p[0] != screen}) >= 2)
     covered = {e.get("locked") for e in elements} | set(data.get("not_on_screen") or [])
     for cid in shared:
@@ -470,7 +814,9 @@ def check(kit, screen, draft_value, file, base_value=None):
     # "__zoom" keeps the name from ending in a state word such as _pressed, which export treats as a state sprite.
     sheet_path = kit / "preview/checks" / f"{draft_path.stem}__zoom.png"
     sheet(draft, [(e["id"], e["box"]) for e in elements if not e.get("bleed")]
-          + [(f"vùng sửa {i + 1}", b) for i, b in enumerate(changed)], sheet_path,
+          + [(f"vùng sửa {i + 1}", b) for i, b in enumerate(changed)]
+          + [(f"vệt {k['axis']}={k['at']}", [0, max(0, k["at"] - 72), draft.width, 144] if k["axis"] == "y"
+              else [max(0, k["at"] - 72), 0, 144, draft.height]) for k in seam_lines], sheet_path,
           [(e["id"], e["box"]) for e in elements if e.get("art")])
     visual = data.get("visual") or {}
     wanted = dict(VISUAL)
@@ -490,10 +836,63 @@ def check(kit, screen, draft_value, file, base_value=None):
               "base": rel(kit, kit_path(kit, base_value)) if base_value else None, "status": status,
               "failures": failures, "notes": notes, "margins": measured, "sheet": rel(kit, sheet_path),
               "inherits": inherited,
+              "changes": rel(kit, changes_path) if changes_path else None,
               "checked": now()}
     out = kit / "briefs/mockup/checks" / f"{draft_path.stem}.json"
     write(out, record)
     return {**record, "record": rel(kit, out)}
+
+
+def layers(kit, screen, draft_value, ui_value, scene_value):
+    """Check and save the two layers the user edits by hand, both on the draft's canvas and position:
+    the UI alone on transparent, and the background with its characters, without any dim layer."""
+    draft_path, ui_path, scene_path = (kit_path(kit, v) for v in (draft_value, ui_value, scene_value))
+    with Image.open(draft_path) as img:
+        draft = np.asarray(img.convert("RGB"), dtype=np.int16)
+    with Image.open(ui_path) as img:
+        ui_ok = img.format == "PNG"
+        ui = np.asarray(img.convert("RGBA"), dtype=np.int16)
+    with Image.open(scene_path) as img:
+        scene_ok = img.format == "PNG"
+        scene = np.asarray(img.convert("RGBA"), dtype=np.int16)
+    failures = []
+    if not (ui_ok and scene_ok):
+        failures.append("hai lớp phải là PNG")
+    for name, layer in (("UI", ui), ("nền + nhân vật", scene)):
+        if layer.shape[:2] != draft.shape[:2]:
+            failures.append(f"lớp {name} cỡ {layer.shape[1]}×{layer.shape[0]}, demo {draft.shape[1]}×{draft.shape[0]}: "
+                            "hai lớp phải cùng khung với demo, không cắt sát")
+    if failures:
+        return {"status": "FAIL", "failures": failures}
+    alpha = ui[..., 3]
+    solid = alpha >= 250
+    if float((alpha < 8).mean()) < 0.1 or float(solid.mean()) < 0.01:
+        failures.append("lớp UI phải có nền trong suốt và chỉ chứa UI (không nền, không nhân vật, không lớp dim)")
+    if float((scene[..., 3] < 250).mean()) > 0.001:
+        failures.append("lớp nền + nhân vật phải kín toàn khung, không có vùng trong suốt")
+    if solid.any():
+        off = float((np.abs(ui[..., :3] - draft).max(axis=2) > DRIFT_LEVEL)[solid].mean())
+        if off > 0.1:
+            failures.append(f"{off:.0%} phần UI không nằm đúng chỗ như trên demo; giữ nguyên vị trí và cỡ từng phần")
+    if failures:
+        return {"status": "FAIL", "failures": failures}
+    weight = (alpha[..., None] / 255.0)
+    merged = ui[..., :3] * weight + scene[..., :3] * (1 - weight)
+    differs = np.abs(merged - draft).max(axis=2) > DRIFT_LEVEL
+    where = None
+    if differs.any():
+        ys, xs = np.nonzero(differs)
+        where = [int(xs.min()), int(ys.min()), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)]
+    folder = kit / "style/edit_layers" / screen
+    folder.mkdir(parents=True, exist_ok=True)
+    out_ui, out_scene = folder / f"{draft_path.stem}__ui.png", folder / f"{draft_path.stem}__scene.png"
+    out_ui.write_bytes(ui_path.read_bytes())
+    out_scene.write_bytes(scene_path.read_bytes())
+    record = {"screen": screen, "draft": rel(kit, draft_path), "draft_sha256": digest(draft_path),
+              "ui": rel(kit, out_ui), "scene": rel(kit, out_scene),
+              "differs_from_draft": {"share": round(float(differs.mean()), 4), "box": where}, "saved": now()}
+    write(kit / "briefs/mockup/layers" / f"{draft_path.stem}.json", record)
+    return {"status": "SAVED", **record}
 
 
 def status(kit, draft_value):
@@ -508,7 +907,7 @@ def status(kit, draft_value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["functions", "base", "check", "status", "revert", "locks"])
+    parser.add_argument("command", choices=["functions", "base", "check", "status", "revert", "locks", "layers"])
     parser.add_argument("kit")
     parser.add_argument("--screen")
     parser.add_argument("--file")
@@ -516,6 +915,8 @@ def main():
     parser.add_argument("--base")
     parser.add_argument("--set")
     parser.add_argument("--reason")
+    parser.add_argument("--ui")
+    parser.add_argument("--scene")
     args = parser.parse_args()
     kit = Path(args.kit)
     try:
@@ -529,6 +930,8 @@ def main():
             result = revert(kit, args.draft, args.base, args.file)
         elif args.command == "locks":
             result = locks(kit, screen_id(args.screen), args.file)
+        elif args.command == "layers":
+            result = layers(kit, screen_id(args.screen), args.draft, args.ui, args.scene)
         else:
             result = status(kit, args.draft)
     except (ValueError, TypeError) as error:

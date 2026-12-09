@@ -145,8 +145,14 @@ The user sees only drafts that passed. Check every draft before showing it: each
               {"id": "card_spec_ops", "box": [1180, 300, 220, 300], "repeat": "roster", "subject": [1230, 330, 120, 110]},
               {"id": "card_scarlet", "box": [1420, 300, 220, 300], "repeat": "roster", "subject": [1470, 330, 120, 110]},
               {"id": "hero", "box": [300, 200, 600, 840], "art": true},
+              {"id": "buy", "box": [1512, 924, 368, 116], "value": "200,000", "text": [1642, 952, 172, 58],
+               "like": "btn_primary_striped"},
               {"id": "background", "box": [0, 0, 1920, 1080], "bleed": true}],
- "changed": [{"box": [1300, 800, 576, 80], "request": "thanh process reward làm theo kiểu này"}],
+ "asked": ["thanh process reward làm theo kiểu này"],
+ "changed": [{"box": [1300, 800, 576, 80], "request": "thanh process reward làm theo kiểu này",
+              "result": "thanh cao 40 px, nền tối, phần đầy màu vàng 12/30"}],
+ "provided": [{"file": "inputs/revise/versions/profile/showroom.png", "box": [0, 0, 2340, 1080], "use": "whole",
+               "quote": "lấy chính xác bg mà tôi đã cung cấp"}],
  "not_on_screen": ["mission_tag"],
  "visual": {"corners": {"pass": true, "note": "4 thẻ góc vuông như Lobby"},
             "borders": {"pass": true, "note": "viền 3 px đều, không cắt"},
@@ -170,9 +176,14 @@ It checks:
 - **Locked parts.** An element with `locked` is compared with that component on the approved screen, from `components.json`. It must have the same size (±2 px) and the same pixels or outline.
 - **Shared parts.** Every component placed on two or more approved screens, such as the top bar, BACK, currency and the + button, is either `locked` on an element or listed in `not_on_screen`.
 - **Repeats.** Elements of one `repeat` group have the same size. Their `subject` boxes, such as the portrait's head, have the same size ratio and position.
+- **Seams on the background.** A long straight step across the background that no element explains is where two pictures were butted together, such as an old top-bar band kept over a new background. It fails as `seam`. Rebuild the background as one continuous plate. A real panel is declared as an element (its edge then explains the line). A line that belongs to the background art itself is listed in `background_edges` with `axis`, `at` and a `why`; lines of a `provided` background are recognised on their own.
+- **Files the user gave.** `provided` lists every file the user gave to be used as it is: a background, an icon, an image they edited. `box` is where the whole file (or its `part`) lands on the demo, and may run past the canvas for a background that covers it. With `use: "whole"`, every pixel that no UI element, `art` element or `covered` box hides must equal the file. With `use: "part"`, only the part they named is taken from a screenshot, and its own background must not come along. The list is always there; write `[]` when they gave no such file.
+- **Evidence.** With `--base`, `asked` lists each thing the user asked this round in their words. Every ask is the `request` of at least one changed region. Every region really differs from the base and carries `result`: what is different now, with a measurement. A region that went back to an older draft of this screen fails, unless the user asked to go back and the region says `"restores": "<that draft's stem>"`.
+- **Like a sample.** An element with `like` copies an approved component (its id) or a sample image the user gave (`{"file", "box"}`): the corners and the rim must match. Nothing the sample lacks is added, such as a border, a shadow or a texture.
+- **Contrast.** Lettering must read against what is right behind it. Every element with a `value` is measured, on its `text` box when given, else on its own box. Below 2:1 it fails; change the text colour until it is clearly darker or lighter than its ground.
 - **Visual items.** Corners, borders, seams, font and clean each have `pass: true` and a note. So do `detail` when an element is `art`, and `locks` when a locked screen has rules.
 
-It writes `briefs/mockup/checks/<draft>.json` and a zoom sheet `preview/checks/<draft>__zoom.png`. The sheet shows every element's four corners at 3× and each `art` element whole at 2×. View the sheet and the draft at full size before filling in `visual`:
+It writes `briefs/mockup/checks/<draft>.json` and a zoom sheet `preview/checks/<draft>__zoom.png`. The sheet shows every element's four corners at 3×, each `art` element whole at 2× and a strip around every background seam. With `--base` it also writes `preview/checks/<draft>__changes.png`: each changed region before and after, side by side. Look at that sheet before writing `result`. View the zoom sheet and the draft at full size before filling in `visual`:
 - **Corners** keep the approved screen's shape; nothing becomes rounded on its own.
 - **Borders** are even on all four sides and not clipped by the composite.
 - **Seams:** no paste lines around changed regions. A `seam` note marks an edge to look at.
@@ -188,6 +199,10 @@ Then fix every failure and check again. A fix is made on the draft or base, neve
 ## What the user sends, and what was locked
 
 **A screenshot the user sends to show a style** is a reference, not a layer. Rebuild that part clean in the demo, with the demo's own background, font and edges. Never paste the screenshot, or crops of it, into the screen. This applies to a top bar, button, coin icon or label crop. Paste a user image only when they say to use that exact image. Even then, cut it cleanly: no leftover background, no ragged edges.
+
+**A file the user gives to use is used as it is.** A background, an icon or an image they edited goes into the demo from the file itself, scaled uniformly and placed; the image model never redraws it. List it in `provided`. When they say "lấy đúng file này" after a draft, the earlier draft was wrong: composite the file in, do not regenerate. From a screenshot, take only the part they named, such as the icon, cut out cleanly without the screenshot's ground.
+
+**"Like that one" means a copy.** When the user says to make a part like an approved one ("làm giống thẻ ở Lobby") or like a sample image, take the frame from that approved component or sample and mark the element `like`. Add nothing the sample does not have. When they send the sample again to correct you, compare with it before answering.
 
 **Shared parts are copied, not redrawn.** The top bar, BACK, currency and + button are taken from the locked screens, at the same pixels and size, and marked `locked`.
 
@@ -217,6 +232,8 @@ py -3 <skill>/scripts/demo_check.py base <kit> --screen <screen> --set <image> -
 
 A revision regenerates only the changed regions, from the base region plus the fixed references, and pastes them onto the base. Accepted earlier patches stay. Never regenerate the whole screen from the latest revision; each such round loses detail. Self-check with `--base` pointing to the image the patches went onto, and list the patched boxes in `changed`, each with the user's words in `request`.
 
+**Report only what the check proved.** After a revision, say for each ask what changed, from the `result` of a check that passed. Never write "đã sửa" for an ask without a changed region. When the user doubts a fix ("có thực sự sửa chưa?"), show the before/after from `preview/checks/<draft>__changes.png` for that ask and correct it if it is not what they asked.
+
 **Edit only what was asked.** A change named for some parts applies to those parts only. For example, "transparent frame for Search and ATTRIBUTES" does not touch the top bar or the character frames. When `drift` fails, put back everything nobody asked to change. This only writes the draft:
 
 ```text
@@ -228,6 +245,20 @@ Then check again.
 When the user says an earlier version looked better, set that version as the base, then re-apply the still-wanted changes as patches. Set a new base only for:
 - a full redo the user asked for;
 - a layout change that touches most of the screen. That revision is then the next base, after it passes.
+
+## Layers for hand editing
+
+When the user chooses **Tách lớp để tự sửa**, or asks for the UI and the background apart to edit themselves, export two PNGs of the current draft. Both are on the full demo canvas with every part at its place and size:
+- the UI alone on a transparent ground: no background, no characters, no dim layer;
+- the background with its characters, opaque, without UI and without any dim layer.
+
+Build them from the layers the draft was composited from, not by cutting the flat draft. Then check and save them:
+
+```text
+py -3 <skill>/scripts/demo_check.py layers <kit> --screen <screen> --draft <draft.png> --ui <ui.png> --scene <scene.png>
+```
+
+It refuses layers of another size, a UI layer that is not transparent or whose parts moved, and a background layer with holes. It saves them as `style/edit_layers/<screen>/<draft>__ui.png` and `<draft>__scene.png` and reports where they differ from the draft, which is the dim layer left out. Give the user both paths, record `waiting for edited layers <draft_stem>` with `state.py step` and wait. It is a step, not a recorded question: do not call `workflow.py question` for it, and never run `state.py done` while waiting. The image they send back is a file they gave: save it under `inputs/`, composite it as it is, list it in `provided` and continue the review on the new draft. If they send a finished screen and say to approve it, follow **Chốt ảnh tôi tự sửa**.
 
 ## Components and variants
 
