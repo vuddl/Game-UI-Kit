@@ -34,6 +34,10 @@ For excess references, retain the authoritative layout/edit target, fixed style/
 
 If the tool rejects arguments before generation starts, correct the saved request, rerun preflight and call generation immediately after `READY`, within the same turn and existing authorization. Make at most one automatic resubmission for that rejection; if it rejects again, report the exact blocker. For an uncertain timeout/disconnection, inspect returned status and existing outputs first; do not blindly repeat a possibly completed generation or charge. Success, quota, availability and output quality remain separate conditions.
 
+## Self-check and best base
+
+Every draft passes `demo_check.py check` before it is shown, and revisions are local patches on the screen's best base. See [self-check](mockup.md#self-check-before-showing-a-demo) and [best base](mockup.md#best-base-and-local-edits).
+
 ## Repeated components and constrained geometry
 
 When the brief fixes equal card dimensions, gaps, viewport bounds or a partially hidden row, establish one canonical component rectangle and deterministic layout/mask before asking for final artwork. A lower row's underlying component stays the same size even when its visible portion is clipped. Do not squeeze rows to show every card.

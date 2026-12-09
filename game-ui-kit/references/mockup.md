@@ -116,6 +116,119 @@ Use this to judge your own work, and adapt it to the game's genre and the user's
 
 The `mockup` command warns about small tap targets, items too near the edge or off screen, and edges that almost align. It cannot judge beauty, so always view the result.
 
+## Function list before drawing
+
+Before drawing a screen, read what it does in the project: its code (scripts, scenes, UI prefabs) and its current screenshots. Do not judge a control from its look in the old screen. Without a project, use the wireframe, brief and references as sources. Write one entry per element and save it:
+
+```json
+{"sources": ["Assets/Scripts/UI/MapSelection.cs", "captures/map_selection.png"],
+ "elements": [
+   {"id": "mode", "label": "Game mode", "function": "chọn một chế độ chơi cho trận: Team, Solo, Gun Game, Snipers", "control": "select-one"},
+   {"id": "reward_progress", "label": "Mode reward", "function": "tiến độ nhận thưởng của chế độ", "control": "progress"},
+   {"id": "currency_gold", "label": "Gold", "function": "số vàng, nút + mở Store", "control": "currency"}]}
+```
+
+```text
+py -3 <skill>/scripts/demo_check.py functions <kit> --screen <screen> --file <functions.json>
+```
+
+`control` is one of button, select-one, select-many, tab, toggle, slider, input, list, nav, display, progress, currency, counter, timer, badge or image. Draw each element as its control: a choice of game mode is a list of choices with one selected, not a row of big tabs; a tab changes the content below it. Every element is required unless it has `"required": false`. Keep every element of the source screen, such as both currencies. Do not use a top-level `states` key in this file.
+
+## Self-check before showing a demo
+
+The user sees only drafts that passed. Check every draft before showing it: each new option, revision and redo. For each one, write the boxes of what it shows, measured on the draft at full size:
+
+```json
+{"elements": [{"id": "mode", "box": [44, 160, 420, 700]},
+              {"id": "reward_progress", "box": [1300, 820, 560, 40], "value": "12/30"},
+              {"id": "back", "box": [44, 44, 66, 68], "locked": "back_control"},
+              {"id": "card_spec_ops", "box": [1180, 300, 220, 300], "repeat": "roster", "subject": [1230, 330, 120, 110]},
+              {"id": "card_scarlet", "box": [1420, 300, 220, 300], "repeat": "roster", "subject": [1470, 330, 120, 110]},
+              {"id": "hero", "box": [300, 200, 600, 840], "art": true},
+              {"id": "background", "box": [0, 0, 1920, 1080], "bleed": true}],
+ "changed": [{"box": [1300, 800, 576, 80], "request": "thanh process reward làm theo kiểu này"}],
+ "not_on_screen": ["mission_tag"],
+ "visual": {"corners": {"pass": true, "note": "4 thẻ góc vuông như Lobby"},
+            "borders": {"pass": true, "note": "viền 3 px đều, không cắt"},
+            "seams": {"pass": true, "note": "không có vệt quanh vùng ghép"},
+            "font": {"pass": true, "note": "cùng họ font Lobby, chỉ khác độ đậm"},
+            "clean": {"pass": true, "note": "top bar dựng lại, không còn nền ảnh chụp"},
+            "detail": {"pass": true, "note": "mặt, tay, icon hệ nét ở 200%"},
+            "locks": {"pass": true, "note": "có shadow thẻ, chất liệu xước, lề 44"}}}
+```
+
+```text
+py -3 <skill>/scripts/demo_check.py check <kit> --screen <screen> --draft <draft.png> --file <elements.json> [--base <best base>]
+```
+
+It checks:
+- **Size.** The image size equals the setup size.
+- **Margins.** The outermost elements sit exactly on the setup margins (±2 px). `bleed` marks a background or full-width layer.
+- **Missing elements.** Every required element of the function list has a box.
+- **Demo values.** A progress, currency, counter or timer value is filled in and not 0. Use believable numbers such as 12/30.
+- **Drift and scope.** With `--base`, nothing outside the `changed` regions differs from the base, and every changed region carries `request`: the user's words it answers.
+- **Locked parts.** An element with `locked` is compared with that component on the approved screen, from `components.json`. It must have the same size (±2 px) and the same pixels or outline.
+- **Shared parts.** Every component placed on two or more approved screens, such as the top bar, BACK, currency and the + button, is either `locked` on an element or listed in `not_on_screen`.
+- **Repeats.** Elements of one `repeat` group have the same size. Their `subject` boxes, such as the portrait's head, have the same size ratio and position.
+- **Visual items.** Corners, borders, seams, font and clean each have `pass: true` and a note. So do `detail` when an element is `art`, and `locks` when a locked screen has rules.
+
+It writes `briefs/mockup/checks/<draft>.json` and a zoom sheet `preview/checks/<draft>__zoom.png`. The sheet shows every element's four corners at 3× and each `art` element whole at 2×. View the sheet and the draft at full size before filling in `visual`:
+- **Corners** keep the approved screen's shape; nothing becomes rounded on its own.
+- **Borders** are even on all four sides and not clipped by the composite.
+- **Seams:** no paste lines around changed regions. A `seam` note marks an edge to look at.
+- **Font:** one family as the approved screen, varying only weight.
+- **Clean:** no pasted screenshot with its background, no ragged cut edges, no box of old background behind text or icons.
+- **Detail:** characters and icons are crisp at 100% and 200%, with no mushy, smeared or broken detail. Generate them at high quality; a soft result is regenerated, not shown.
+- **Locks:** everything the earlier locked screens fixed is here (the check lists the rules).
+
+Then fix every failure and check again. A fix is made on the draft or base, never by asking the user. Size: generate at the setup aspect ratio and scale the whole image uniformly to the canvas. Never shrink it with padding to "fit". Margins: move the UI groups onto the margin lines; do not scale the whole screen. If the approved anchor screen's own margins differ from the setup (the check prints `anchor_margin`), ask the user once which to use and record the answer in the setup; that is a real decision.
+
+`demo_check.py status <kit> --draft <draft.png>` prints PASS only when the latest check passed on those exact bytes. Show a draft only after PASS. If the same failure remains after two different fixes, show the draft and name the remaining defect in one line, as [mockup execution](mockup-execution.md) describes.
+
+## What the user sends, and what was locked
+
+**A screenshot the user sends to show a style** is a reference, not a layer. Rebuild that part clean in the demo, with the demo's own background, font and edges. Never paste the screenshot, or crops of it, into the screen. This applies to a top bar, button, coin icon or label crop. Paste a user image only when they say to use that exact image. Even then, cut it cleanly: no leftover background, no ragged edges.
+
+**Shared parts are copied, not redrawn.** The top bar, BACK, currency and + button are taken from the locked screens, at the same pixels and size, and marked `locked`.
+
+**Repeated items match.** Sibling cards share one portrait framing: the same head size and the same amount of body. Make the second and third portraits against the first and mark them with `repeat` and `subject`.
+
+**Each locked screen keeps a list of what was locked.** At approval, write down every rule the user fixed while revising it: shadows, card material and texture, fonts, margins, frame treatments. Use their words:
+
+```json
+{"rules": [{"topic": "shadow", "rule": "thẻ nhân vật và nút BUY đổ shadow nhẹ xuống dưới", "quote": "cho 3 thẻ nhân vật có shadow đổ 1 chút"},
+           {"topic": "card material", "rule": "thẻ character có texture xước cũ", "quote": "tôi vẫn muốn thẻ character có chất liệu kiểu như này"}]}
+```
+
+```text
+py -3 <skill>/scripts/demo_check.py locks <kit> --screen <screen> --file <locks.json>
+py -3 <skill>/scripts/demo_check.py locks <kit> --screen <new screen>
+```
+
+The second command prints the rules a new screen or state inherits from all locked screens. Put them into its generation prompt and check them under `locks`. A state of a screen, such as Owned after Operator, inherits them the same way.
+
+## Best base and local edits
+
+Each screen has one best base: the image revisions are made on. It starts as the draft the user chose to refine. Record it:
+
+```text
+py -3 <skill>/scripts/demo_check.py base <kit> --screen <screen> --set <image> --reason "<why>"
+```
+
+A revision regenerates only the changed regions, from the base region plus the fixed references, and pastes them onto the base. Accepted earlier patches stay. Never regenerate the whole screen from the latest revision; each such round loses detail. Self-check with `--base` pointing to the image the patches went onto, and list the patched boxes in `changed`, each with the user's words in `request`.
+
+**Edit only what was asked.** A change named for some parts applies to those parts only. For example, "transparent frame for Search and ATTRIBUTES" does not touch the top bar or the character frames. When `drift` fails, put back everything nobody asked to change. This only writes the draft:
+
+```text
+py -3 <skill>/scripts/demo_check.py revert <kit> --draft <draft.png> --base <previous revision> --file <elements.json>
+```
+
+Then check again.
+
+When the user says an earlier version looked better, set that version as the base, then re-apply the still-wanted changes as patches. Set a new base only for:
+- a full redo the user asked for;
+- a layout change that touches most of the screen. That revision is then the next base, after it passes.
+
 ## Components and variants
 
 Each demo, once it is approved (Chốt demo), gets its components named, with the colour variants of each one. Never during revisions: drafts get no table and no board. The table `briefs/mockup/components.json` covers the whole kit, since one component may appear on several screens. Sprite production and export use it to keep one structure per family. A variant is its base's drawing in its own colours, and the field names match the export plan's `variant` master (`of`, `colors`).
@@ -131,8 +244,15 @@ Each demo, once it is approved (Chốt demo), gets its components named, with th
 }}
 ```
 
-- **Component:** a reusable piece of the screen's structure, such as a button, card, tab, panel, frame, bar, badge or slot. Name it by function in lowercase `a-z0-9_`, without the screen name. Icons, items, characters and text are not listed.
-- **Variant (`variant_of`):** the same drawing as its base, with only colours changed. It must have the same silhouette, corners, outline, bevels, ornaments and proportions, and the same `role`. A size difference alone is still the same component, so give it another placement. A different shape or different decoration is a separate base component.
+- **Component:** one drawing with one job. Group in this order:
+  1. **By job:** panel frame, list row, top-bar plate, navigation button, call-to-action button, small control. Each job is its own group, with its own `role`.
+  2. **By build inside a job:** the same fill type (dark translucent face or solid filled face), border build, corner shape and effects. Parts of one job with one build are ONE component, whatever their size.
+  3. **Then sizes and variants** inside that component.
+  Do not split one build into a component per use, and do not merge different jobs or builds because their outline looks alike. A solid glossy button is never a variant of an outlined dark panel. Rows of a list are their own component, not variants of the big panel around them.
+- **Small repeated controls** are components too: the radio dot, checkbox, toggle and + button inside rows and plates. Box each one. Its states are variants, such as `radio` and `radio_selected`. They are not part of the row's frame.
+- **Names:** lowercase `a-z0-9_`, by job and look, such as `mode_row` or `panel_frame`, without the screen name. Icons, items, characters and text are not listed.
+- **Each use is a placement** of that component, with a `label` saying what it is there, such as `"label": "gold"`. The same drawing at another size is the same component stretched by 9-slice: give the base `"stretchable": {"axes": "x" | "y" | "xy"}` for the axes its sizes differ on. This matches the export plan, where one component has many placements and `stretchable.axes`. A part that cannot stretch on an axis, yet appears at two sizes on it, is two components.
+- **Variant (`variant_of`):** the same job and build as its base, with only colours or state changed. The same silhouette alone is not enough. It must have the same silhouette, corners, outline, bevels, ornaments and proportions, and the same `role`. A size difference alone is still the same component, so give it another placement. A variant has the same `stretchable` as its base. A different shape or different decoration is a separate base component.
 - **`colors`:** 1–6 pairs `["#base colour", "#variant colour"]`, for the main colours that change: face, gradient ends, rim light, shadow band. Pick each from the demo. A colour that stays the same, such as a black outline or a white highlight, is not listed. Only variants have `colors`.
 - **One level:** a variant's base is never itself a variant. Choose the base as the most common or most neutral member of the family.
 - **`state`:** optional. Use it for a variant that shows a state, such as `selected` for a chosen tab.
@@ -144,7 +264,15 @@ Write the screen's draft as `{"components": {...}}`, holding only that screen's 
 py -3 <skill>/scripts/workflow.py components <kit> --screen <screen> --file <draft.json>
 ```
 
-The command works only on the approved demo `style/concepts/<screen>__approved.png`. Measure every box on that exact image; never copy boxes from an earlier draft's table. It merges the draft into the table. Placements on other screens are kept, and a base already listed is reused by its id. It rejects a broken table: an unknown base, a variant of a variant, a role mismatch, wrong colour pairs, or a box outside the image. It records the image's sha256 under `measured_on.<screen>` and draws `preview/components/<screen>.png`: each family in one colour, labelled `(gốc)` or `= biến thể của <base>`.
+The command works only on the approved demo `style/concepts/<screen>__approved.png`. Measure every box on that exact image; never copy boxes from an earlier draft's table. It merges the draft into the table. Placements on other screens are kept, and a base already listed is reused by its id. It rejects a broken table: an unknown base, a variant of a variant, a role mismatch, wrong colour pairs, a box outside the image, or one component at several sizes without `stretchable` for that axis.
+
+It also refuses the table, without saving it, in four cases. Fix each and run it again:
+- **`SAME_SHAPE`:** two components of the same role have the same 9-slice corners and fill type. Same colours: merge them into one base with a placement per use. Other colours or state: `variant_of` and `colors`. Really different: `"not_same_as": {"<other id>": "what differs"}`.
+- **`UNSURE_SAME_SHAPE`:** two components of different roles look like one frame. Compare their build yourself. If it is clear, merge them or record `not_same_as` with the reason. If it is not clear, show the user `preview/components/<screen>__candidates.png`, which puts them side by side, and ask one short question: "Các khung này là cùng một component hay khác nhau?" Record the answer in the table. Never guess.
+- **`VARIANT_STRUCTURE`:** a colour variant's face is much brighter or darker than its base's, so it is another build. Make it its own base. A variant with `state` is exempt. `same_structure_as_base` with a reason is for the rare colour variant that really shares the build.
+- **`MISSING_CONTROL`:** the function list has a select-one, select-many or toggle element, but no component has the role `radio`, `checkbox` or `toggle`. Box the control and add it.
+
+The checks see corners and face brightness only. Also compare by eye what they cannot match, such as a bigger corner cut or a glow. It records the image's sha256 under `measured_on.<screen>` and draws `preview/components/<screen>.png`: each family in one colour. The base is labelled `(gốc)` once; its other uses show their size and label, and variants show `= biến thể của <base>`. Below the pictures, one line per base lists its uses, sizes, 9-slice axes and colour variants.
 
 Without `--file` it only redraws. It refuses with `STALE_BOARD` when the screen's boxes were measured on another image, for example after a design change was approved again: measure the boxes again on the new approved demo and run it with `--file`.
 

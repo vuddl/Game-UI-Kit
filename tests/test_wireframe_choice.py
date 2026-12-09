@@ -76,8 +76,10 @@ class SkillInstructionTests(unittest.TestCase):
         text = (SCRIPTS.parent / 'SKILL.md').read_text(encoding='utf-8')
         for phrase in ('uikit.py choose ui_art/<kit> <screen> <variant>', 'uikit.py confirm ui_art/<kit> wireframe',
                        'uikit.py confirm ui_art/<kit> <screen>', 'Never run `choose` or `confirm` to get past that',
-                       'Production assembles one layout per approved demo', 'Làm 1 màn · Chi tiết hơn** and'):
+                       'Production assembles one layout per approved demo', 'never ask whether to do one screen or several'):
             self.assertIn(phrase, text)
+        # the mockup step no longer asks one screen / several screens; the wireframe scope menu keeps its two forms
+        self.assertEqual(text.count('Làm 1 màn · Chi tiết hơn'), 1)
 
 
 class ApprovalBriefTests(unittest.TestCase):

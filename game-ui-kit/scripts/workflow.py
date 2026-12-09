@@ -133,8 +133,10 @@ def project_screens(kit):
             continue
         seen.add(screen)
         demo = by_demo.get(screen, {})
-        status = "đã chốt" if demo.get("approved_demo") else (
-            "đang sửa" if demo.get("drafts") or demo.get("current_draft") else "chưa làm")
+        # A draft image on disk counts as in progress even when the register has not listed it yet.
+        drafted = demo.get("drafts") or demo.get("current_draft") or any(
+            not path.stem.endswith("__approved") for path in (kit / "style/concepts").glob(f"{screen}__*.png"))
+        status = "đã chốt" if demo.get("approved_demo") else ("đang sửa" if drafted else "chưa làm")
         result.append({"value": screen, "label": row.get("label") or row.get("name") or screen,
                        "group": row.get("group") or row.get("flow") or "Màn của dự án",
                        "hint": f"{status} · {row.get('function') or row.get('note') or ''}".rstrip(" ·"),
@@ -408,6 +410,17 @@ def check_families(components, sizes):
                 errors.append(f"{cid}: colors là 1–6 cặp [\"#rrggbb\", \"#rrggbb\"] (màu gốc → màu biến thể)")
         if "state" in comp and not (isinstance(comp["state"], str) and comp["state"]):
             errors.append(f"{cid}: state là một chuỗi")
+        stretch = comp.get("stretchable")
+        if stretch is not None and not (isinstance(stretch, dict) and stretch.get("axes") in ("x", "y", "xy")):
+            errors.append(f"{cid}: stretchable là {{\"axes\": \"x\" | \"y\" | \"xy\"}}")
+            stretch = None
+        if base_id is not None and isinstance(components.get(base_id), dict) \
+                and (stretch or {}).get("axes") != (components[base_id].get("stretchable") or {}).get("axes"):
+            errors.append(f"{cid}: stretchable phải giống gốc '{base_id}'")
+        apart = comp.get("not_same_as")
+        if apart is not None and not (isinstance(apart, dict) and all(
+                isinstance(v, str) and v.strip() for v in apart.values())):
+            errors.append(f"{cid}: not_same_as là {{\"<id khác>\": \"lý do hình khác nhau\"}}")
         placements = comp.get("placements")
         if not isinstance(placements, list) or not placements:
             errors.append(f"{cid}: cần ít nhất một placement")
@@ -421,7 +434,221 @@ def check_families(components, sizes):
             size = sizes.get(p["screen"])
             if size and (box[0] < 0 or box[1] < 0 or box[0] + box[2] > size[0] or box[1] + box[3] > size[1]):
                 errors.append(f"{cid}: box {box} vượt ảnh {p['screen']} {list(size)}")
+            if "label" in p and not (isinstance(p["label"], str) and p["label"].strip()):
+                errors.append(f"{cid}: label của placement là một chuỗi")
+    # One drawing used at several sizes is one component stretched by 9-slice: it must say on which axes.
+    for cid, comp in components.items():
+        if not isinstance(comp, dict) or comp.get("variant_of") is not None:
+            continue
+        family = [c for i, c in components.items() if isinstance(c, dict) and (i == cid or c.get("variant_of") == cid)]
+        boxes = [p["box"] for c in family for p in c.get("placements") or []
+                 if isinstance(p, dict) and isinstance(p.get("box"), list) and len(p["box"]) == 4
+                 and all(isinstance(v, int) for v in p["box"])]
+        axes = (comp.get("stretchable") or {}).get("axes", "") if isinstance(comp.get("stretchable"), dict) else ""
+        for axis, index in (("x", 2), ("y", 3)):
+            seen = [b[index] for b in boxes]
+            if seen and max(seen) - min(seen) > SAME_SIZE and axis not in (axes or ""):
+                errors.append(f"{cid}: dùng ở nhiều cỡ theo trục {axis} ({min(seen)}–{max(seen)} px) nhưng "
+                              f"chưa ghi stretchable có trục {axis}; khác hình thì tách component")
     return errors
+
+
+FILL_GAP = 70          # brightness gap (0-255) between two fills that marks another build
+INDICATOR_CONTROLS = {"select-one": "radio", "select-many": "checkbox", "toggle": "toggle"}
+INDICATOR_ROLES = {"radio", "checkbox", "toggle", "switch", "indicator"}
+
+
+def fill_level(image, box):
+    """Median brightness of a component's face: dark translucent panel or solid bright fill."""
+    import numpy as np
+
+    x, y, w, h = box
+    inset_x, inset_y = max(2, w // 6), max(2, h // 6)
+    face = image.crop((x + inset_x, y + inset_y, x + w - inset_x, y + h - inset_y)).convert("HSV")
+    return float(np.median(np.asarray(face, dtype=np.float32)[..., 2]))
+
+
+SAME_SIZE = 6          # placements within this many px are the same size
+SHAPE_MATCH = (0.65, 0.5)  # mean and weakest corner match for "the same 9-slice frame"
+
+
+def same_shape(image, components, screen):
+    """Pairs of separate components on this screen that look like one 9-slice frame.
+
+    9-slice keeps the four corners at their pixel size and stretches only the middle, so the same
+    frame at two sizes has the same corners. Each corner patch of one box is compared, as an edge
+    map that ignores colour, with the same corner of the other, allowing a few px of offset.
+    Returns {"components": [a, b], "match": n, "colour": "same" | "different"}; a pair the table
+    already explains (one family, or not_same_as with a reason) is left out.
+    """
+    import numpy as np
+
+    gray = np.asarray(image.convert("L"), dtype=np.float32)
+    gy, gx = np.zeros_like(gray), np.zeros_like(gray)
+    gy[1:-1], gx[:, 1:-1] = gray[2:] - gray[:-2], gray[:, 2:] - gray[:, :-2]
+    edge = np.hypot(gx, gy)
+
+    def ncc(a, b):
+        a, b = a - a.mean(), b - b.mean()
+        norm = float(np.linalg.norm(a) * np.linalg.norm(b))
+        return float((a * b).sum() / norm) if norm > 1e-3 else 0.0
+
+    def match(a, b):
+        c = min(28, a[2] // 3, a[3] // 3, b[2] // 3, b[3] // 3)
+        if c < 10:
+            return None
+        scores = []
+        for k in range(4):
+            ax, ay = a[0] + (a[2] - c) * (k % 2), a[1] + (a[3] - c) * (k // 2)
+            bx, by = b[0] + (b[2] - c) * (k % 2), b[1] + (b[3] - c) * (k // 2)
+            patch, best = edge[ay:ay + c, ax:ax + c], -1.0
+            if float(patch.std()) < 2:
+                return None  # a flat corner says nothing
+            for dy in range(-4, 5):
+                for dx in range(-4, 5):
+                    other = edge[max(0, by + dy):by + dy + c, max(0, bx + dx):bx + dx + c]
+                    if other.shape == patch.shape:
+                        best = max(best, ncc(patch, other))
+            scores.append(best)
+        return float(np.mean(scores)), min(scores)
+
+    def hue(box):
+        x, y, w, h = box
+        hsv = np.asarray(image.crop((x, y, x + w, y + h)).convert("HSV"), dtype=np.float32)
+        inset = max(3, round(min(w, h) * 0.15))
+        ring = np.ones(hsv.shape[:2], dtype=bool)
+        ring[inset:h - inset, inset:w - inset] = False
+        hsv = hsv[ring]
+        weight = hsv[:, 1] * hsv[:, 2] / 255.0
+        if weight.mean() < 20:
+            return None
+        angle = hsv[:, 0] / 255.0 * 2 * np.pi
+        return float(np.degrees(np.arctan2((np.sin(angle) * weight).sum(), (np.cos(angle) * weight).sum())) % 360)
+
+    def root(cid):
+        return components[cid].get("variant_of") or cid
+
+    shown = {cid: next((p["box"] for p in comp["placements"] if p["screen"] == screen), None)
+             for cid, comp in components.items()}
+    # Small controls (a radio dot, a + button) have no 9-slice corners to compare.
+    ids = sorted(c for c, box in shown.items() if box and min(box[2], box[3]) >= 60)
+    found = []
+    for i, a in enumerate(ids):
+        for b in ids[i + 1:]:
+            if root(a) == root(b):
+                continue
+            if b in (components[a].get("not_same_as") or {}) or a in (components[b].get("not_same_as") or {}):
+                continue
+            score = match(shown[a], shown[b])
+            if not score or score[0] < SHAPE_MATCH[0] or score[1] < SHAPE_MATCH[1]:
+                continue
+            if abs(fill_level(image, shown[a]) - fill_level(image, shown[b])) > FILL_GAP:
+                continue  # a solid filled button and an outlined dark panel are different builds
+            ha, hb = hue(shown[a]), hue(shown[b])
+            differs = (ha is None) != (hb is None) or (ha is not None and abs((ha - hb + 180) % 360 - 180) >= 25)
+            found.append({"components": [a, b], "match": round(score[0], 2),
+                          "colour": "different" if differs else "same",
+                          "role": "same" if components[a].get("role") == components[b].get("role") else "different"})
+    return found
+
+
+def suggest_variants(image, components, screen):
+    """Pairs of bases on this screen drawn with the same frame in other colours.
+
+    A 9-slice variant keeps its frame (corners, borders, bottom bar) and only stretches the
+    middle, while the icon or text inside changes. So only the frame is compared: the outer
+    strips at the left and right ends, as profiles of where edges fall from top to bottom,
+    which ignore colour. The same profiles with a different hue in the frame ring suggest a
+    colour variant; the narrower box is proposed as the base.
+    """
+    import numpy as np
+
+    def caps(box):
+        x, y, w, h = box
+        if h < 16 or w < 16:
+            return None
+        strip = max(2, round(min(w, h) * 0.08))
+        out = []
+        for left in (x, x + w - strip):
+            a = np.asarray(image.crop((left, y, left + strip, y + h)).convert("RGB"), dtype=np.float32)
+            rows = a.mean(axis=1)                      # one colour per row
+            edge = np.abs(np.diff(rows, axis=0)).max(axis=1)
+            edge = np.interp(np.linspace(0, len(edge) - 1, 32), np.arange(len(edge)), edge)
+            edge -= edge.mean()
+            norm = float(np.linalg.norm(edge))
+            out.append(edge / norm if norm > 1e-3 else None)
+        return out if all(c is not None for c in out) else None
+
+    def hue(box):
+        x, y, w, h = box
+        hsv = np.asarray(image.crop((x, y, x + w, y + h)).convert("HSV"), dtype=np.float32)
+        inset = max(3, round(min(w, h) * 0.15))
+        ring = np.ones(hsv.shape[:2], dtype=bool)
+        ring[inset:h - inset, inset:w - inset] = False
+        hsv = hsv[ring]
+        weight = hsv[:, 1] * hsv[:, 2] / 255.0
+        if weight.mean() < 20:
+            return None  # grey frame: no main hue
+        angle = hsv[:, 0] / 255.0 * 2 * np.pi
+        return float(np.degrees(np.arctan2((np.sin(angle) * weight).sum(), (np.cos(angle) * weight).sum())) % 360)
+
+    shown = {}
+    for cid, comp in components.items():
+        if comp.get("variant_of") is None:
+            box = next((p["box"] for p in comp["placements"] if p["screen"] == screen), None)
+            if box:
+                shown[cid] = (box, caps(box), hue(box))
+    found = []
+    ids = sorted(shown)
+    for i, a in enumerate(ids):
+        for b in ids[i + 1:]:
+            (box_a, caps_a, hue_a), (box_b, caps_b, hue_b) = shown[a], shown[b]
+            if caps_a is None or caps_b is None or components[a].get("role") != components[b].get("role"):
+                continue
+            # Boxes are measured by eye: allow a few samples of offset and one weak side.
+            match = max(max(float(caps_a[k] @ np.roll(caps_b[k], shift)) for shift in range(-3, 4))
+                        for k in (0, 1))
+            if match < 0.6:  # a suggestion to look at, not a decision
+                continue
+            if hue_a is None or hue_b is None:
+                continue  # a grey frame: its picture, not its colour, tells them apart
+            if abs(fill_level(image, box_a) - fill_level(image, box_b)) > FILL_GAP:
+                continue  # another fill type is another build, not a colour variant
+            gap = abs((hue_a - hue_b + 180) % 360 - 180)
+            if gap < 25:
+                continue
+            base_id, variant = (a, b) if box_a[2] <= box_b[2] else (b, a)
+            found.append({"base": base_id, "variant": variant, "frame_match": round(match, 2),
+                          "hue_gap": round(gap)})
+    return found
+
+
+def candidates_sheet(kit, screen, board, components, pairs):
+    """The look-alike components side by side at one scale, for one short question to the user."""
+    from PIL import ImageDraw, ImageFont
+
+    ids = sorted({c for p in pairs for c in p["components"]})
+    crops = []
+    for cid in ids:
+        x, y, w, h = next(p["box"] for p in components[cid]["placements"] if p["screen"] == screen)
+        crops.append((cid, board.crop((x, y, x + w, y + h))))
+    pad, label_h = 16, 26
+    width = max(c.width for _, c in crops) + 2 * pad
+    sheet = Image.new("RGB", (width, sum(c.height + label_h + pad for _, c in crops) + pad), "white")
+    draw = ImageDraw.Draw(sheet)
+    try:
+        face = ImageFont.truetype("arial.ttf", 18)
+    except OSError:
+        face = ImageFont.load_default(size=18)
+    top = pad
+    for cid, crop in crops:
+        draw.text((pad, top), f"{cid} ({components[cid]['role']})", fill="black", font=face)
+        sheet.paste(crop, (pad, top + label_h))
+        top += crop.height + label_h + pad
+    out = kit / "preview/components" / f"{screen}__candidates.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    sheet.save(out)
+    return out.relative_to(kit).as_posix()
 
 
 def families(kit, screen, draft=None, image=None):
@@ -468,7 +695,59 @@ def families(kit, screen, draft=None, image=None):
     errors = check_families(components, {screen: board.size})
     if errors:
         raise ValueError("Bảng component sai: " + "; ".join(errors))
+    alike = same_shape(board, components, screen)
+    here = {c: next((p["box"] for p in comp["placements"] if p["screen"] == screen), None)
+            for c, comp in components.items()}
+    # A variant is its base's build in other colours or another state. Another fill type is another build.
+    unlike = []
+    for cid, comp in components.items():
+        base_id = comp.get("variant_of")
+        # A state variant (selected, disabled) may light or fill its face; a colour variant may not.
+        if base_id and here.get(cid) and here.get(base_id) and not comp.get("state")                 and not comp.get("same_structure_as_base"):
+            gap = abs(fill_level(board, here[cid]) - fill_level(board, here[base_id]))
+            if gap > FILL_GAP:
+                unlike.append((cid, base_id, round(gap)))
+    # Small repeated controls are components of their own, not part of the row they sit in.
+    spec = read(kit / "briefs/mockup/functions" / f"{screen}.json") or {}
+    roles_here = {comp.get("role") for c, comp in components.items() if here.get(c)}
+    controls = sorted({(e["id"], INDICATOR_CONTROLS[e["control"]]) for e in spec.get("elements", [])
+                       if e.get("control") in INDICATOR_CONTROLS and not e.get("no_indicator")})
+    missing = [] if roles_here & INDICATOR_ROLES else controls
     if draft is not None:
+        problems = []
+        must = [p for p in alike if p["role"] == "same"]
+        unsure = [p for p in alike if p["role"] == "different"]
+
+        def names(pairs):
+            return "; ".join(f"{p['components'][0]} ~ {p['components'][1]} "
+                             f"({'khác màu' if p['colour'] == 'different' else 'cùng màu'}, khớp {p['match']})"
+                             for p in pairs)
+        if must:
+            problems.append(
+                "SAME_SHAPE: cùng role, cùng kiểu nền và cùng góc 9-slice nhưng đang là component riêng: " + names(must)
+                + ". Cùng màu: gộp thành MỘT gốc, mỗi chỗ dùng một placement (kèm label) và ghi stretchable. Khác màu "
+                "hoặc trạng thái: variant_of + colors. Hình thật sự khác: not_same_as {\"<id kia>\": \"lý do\"}.")
+        if unsure:
+            sheet = candidates_sheet(kit, screen, board, components, unsure)
+            problems.append(
+                "UNSURE_SAME_SHAPE: khác role nhưng trông cùng một khung: " + names(unsure) + ". Đừng đoán: tự so cấu "
+                "trúc (kiểu nền, cách dựng viền, góc, hiệu ứng). Nếu rõ thì gộp hoặc ghi not_same_as kèm lý do; nếu "
+                f"không rõ, cho người dùng xem {sheet} và hỏi MỘT câu ngắn \"Các khung này là cùng một component hay "
+                "khác nhau?\", rồi ghi câu trả lời (gộp, hoặc not_same_as với lời họ).")
+        if unlike:
+            problems.append(
+                "VARIANT_STRUCTURE: biến thể có kiểu nền khác hẳn gốc: "
+                + "; ".join(f"{c} ~ {b} (chênh sáng {g})" for c, b, g in unlike)
+                + ". Nút đặc bóng không phải biến thể của khung tối viền mảnh: tách thành gốc riêng. Chỉ khi đúng là "
+                "cùng cấu trúc (ví dụ trạng thái chọn làm sáng nền) mới ghi same_structure_as_base kèm lý do.")
+        if missing:
+            problems.append(
+                "MISSING_CONTROL: màn có điều khiển " + ", ".join(f"{i} ({kind})" for i, kind in missing)
+                + " nhưng bảng chưa có component nào role radio/checkbox/toggle. Nút tròn chọn, ô tick, công tắc, nút + "
+                "lặp lại trong các hàng là component riêng với biến thể trạng thái (selected/normal), không gộp vào "
+                "khung hàng. Đo box từng cái và thêm vào bảng.")
+        if problems:
+            raise ValueError(" ".join(problems) + " Bảng chưa được lưu.")
         write(path, table)
 
     from PIL import ImageDraw, ImageFont
@@ -493,11 +772,19 @@ def families(kit, screen, draft=None, image=None):
         base = comp.get("variant_of") or cid
         colour = BOARD_COLOURS[bases.index(base) % len(BOARD_COLOURS)]
         rgb = tuple(int(colour[i:i + 2], 16) for i in (1, 3, 5))
-        label = f"{cid} = biến thể của {base}" if comp.get("variant_of") else f"{cid} (gốc)"
+        first = True
         for p in comp["placements"]:
             if p["screen"] != screen:
                 continue
             x, y, w, h = p["box"]
+            # The base is named once; its other uses are the same component at another size.
+            if comp.get("variant_of"):
+                label = f"{cid} = biến thể của {base}" if first else f"{cid} · {w}×{h}"
+            else:
+                label = f"{cid} (gốc)" if first else f"{cid} · {w}×{h}"
+            if p.get("label"):
+                label += f" · {p['label']}"
+            first = False
             draw.rectangle([x, y, x + w - 1, y + h - 1], outline=rgb + (255,), width=line)
             size = max(10, board.width // 80)
             while size > 10 and draw.textbbox((0, 0), label, font=font(size))[2] > w - 8:
@@ -510,11 +797,35 @@ def families(kit, screen, draft=None, image=None):
     labelled = Image.alpha_composite(board.convert("RGBA"), overlay).convert("RGB")
     head = max(28, board.width // 40)
     gap = max(12, board.width // 100)
-    canvas = Image.new("RGB", (board.width * 2 + gap, board.height + head), "white")
+    # Below the pictures: each base once, with its sizes and colour variants.
+    rows = []
+    for b in bases:
+        family = [(c, comp) for c, comp in components.items() if c == b or comp.get("variant_of") == b]
+        here = [p["box"] for _, comp in family for p in comp["placements"] if p["screen"] == screen]
+        if not here:
+            continue
+        sizes = sorted({(bx[2], bx[3]) for bx in here})
+        axes = (components[b].get("stretchable") or {}).get("axes")
+        text = f"{b} ({components[b]['role']}): {len(here)} chỗ dùng, {len(sizes)} cỡ"
+        text += f", 9-slice trục {axes}" if axes else ", không giãn"
+        variants = [c for c, comp in family if c != b]
+        if variants:
+            text += " · biến thể: " + ", ".join(variants)
+        rows.append((b, text))
+    title = font(max(14, head * 2 // 3))
+    row_h = max(22, head * 3 // 4)
+    legend = row_h * (len(rows) + 1) + gap
+    canvas = Image.new("RGB", (board.width * 2 + gap, board.height + head + legend), "white")
     canvas.paste(clean, (0, head))
     canvas.paste(labelled, (board.width + gap, head))
     caption = ImageDraw.Draw(canvas)
-    title = font(max(14, head * 2 // 3))
+    caption.text((8, board.height + head + gap // 2), f"{len(rows)} component gốc trên màn này:", fill="black",
+                 font=title)
+    for i, (b, text) in enumerate(rows):
+        colour = BOARD_COLOURS[bases.index(b) % len(BOARD_COLOURS)]
+        top = board.height + head + gap // 2 + row_h * (i + 1)
+        caption.rectangle([8, top + 4, 8 + row_h - 8, top + row_h - 4], fill=colour)
+        caption.text((8 + row_h, top), text, fill="black", font=font(max(12, row_h * 2 // 3)))
     caption.text((8, head // 6), f"Demo đã chốt: {source.name}", fill="black", font=title)
     caption.text((board.width + gap + 8, head // 6), "Component và biến thể", fill="black", font=title)
     out = kit / "preview/components" / f"{screen}.png"
@@ -522,7 +833,8 @@ def families(kit, screen, draft=None, image=None):
     canvas.save(out)
     groups = {b: [c for c, comp in components.items() if comp.get("variant_of") == b] for b in bases}
     return {"board": out.relative_to(kit).as_posix(), "table": FAMILIES, "on_screen": sorted(set(shown)),
-            "families": {b: v for b, v in groups.items() if v}}
+            "families": {b: v for b, v in groups.items() if v},
+            "suggested_variants": suggest_variants(board, components, screen), "same_shape": alike}
 
 
 def compose(kit, layout, output):

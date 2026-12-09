@@ -7,11 +7,11 @@
 <style>
 :root{
   --bg:#f1f0f6;--card:#ffffff;--text:#1d1c22;--muted:#6b6878;--line:#dcdae4;--accent:#5b4bd6;--accent-soft:#ece9fd;
-  --danger:#c62f3a;--ok:#1d8a4e;--field:#fafafc;
+  --danger:#c62f3a;--ok:#1d8a4e;--field:#fafafc;--done:#177a43;--doing:#7a3fd0;
 }
 @media (prefers-color-scheme: dark){
   :root{--bg:#15141a;--card:#1f1e26;--text:#ecebf2;--muted:#9e9bab;--line:#34323e;--accent:#9b8cff;--accent-soft:#2b2840;
-    --danger:#ff6b75;--ok:#4cc985;--field:#18171e}
+    --danger:#ff6b75;--ok:#4cc985;--field:#18171e;--done:#5fd38a;--doing:#c79bff}
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -34,6 +34,8 @@ h1{margin:0 0 6px;font-size:26px}
 .screen-source,.ad-settings{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-block:6px}
 .opt input[type=radio],.opt input[type=checkbox]{margin-top:4px;accent-color:var(--accent);width:17px;height:17px;flex:none}
 .opt .oh{color:var(--muted);font-size:13px}
+/* Screen names by progress: locked green, in progress purple, not started plain. */
+.opt .name.st-done{color:var(--done);font-weight:600}.opt .name.st-doing{color:var(--doing);font-weight:600}
 .opt .opt-image{margin-left:27px}
 .opt img.thumb{display:block;max-width:220px;max-height:140px;border-radius:6px;border:1px solid var(--line);margin-top:6px}
 .extra{margin:8px 0 6px 27px;display:flex;flex-direction:column;gap:8px}
@@ -731,7 +733,8 @@ function renderQuestion(q){
       image?.classList.add("opt-image");
       image?.querySelector("img")?.classList.add("thumb");
       const row = el("div", {class: "opt"}, el("label", {}, input, el("div", {},
-        el("div", {text: opt.label}), opt.hint ? el("div", {class: "oh", text: opt.hint}) : null)), image);
+        el("div", {class: "name" + ({"đã chốt": " st-done", "đang sửa": " st-doing"}[opt.status] || ""), text: opt.label}),
+        opt.hint ? el("div", {class: "oh", text: opt.hint}) : null)), image);
       if (chosen){ const extra = optionExtras(q, opt, chosen); if (extra) row.append(extra); }
       opts.append(row);
     }

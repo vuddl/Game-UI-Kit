@@ -102,7 +102,7 @@ Run `workflow.py sync-plan <kit> --namespace approved`, then actually update thr
 py -3 <skill>/scripts/workflow.py mark-synced <kit> --namespace approved --key <screen-id> --sha256 <current-hash> --node-id <image-node-id> --url "<verified-node-link>"
 ```
 
-This only records evidence of the connector operation. Never call it on assumed success. Preserve section/card IDs in each queue record as needed. Keep error/pending status if access, copy or verification fails; retry one transient failure after reading state, then report the concrete incomplete part. Do not keep retrying uncertain writes or duplicate a card. Approval alone enables internal reference preparation and optional sprite extraction; it does not order PSD, Unity or other external deliverables.
+This only records evidence of the connector operation. Never call it on assumed success. Preserve section/card IDs in each queue record as needed. Keep error/pending status if access, copy or verification fails; retry one transient failure after reading state, then report the concrete incomplete part. Do not keep retrying uncertain writes or duplicate a card. Uploading an image through the connector can leave a temporary "Uploaded Image" node (or one named after the file) on the canvas. After the image fill is verified, find and delete every such node that this sync created and that no card uses, then check that none remain before `mark-synced`. Never delete nodes the user made. Approval alone enables internal reference preparation and optional sprite extraction; it does not order PSD, Unity or other external deliverables.
 
 ## Final exported demos and folder imports
 

@@ -935,14 +935,26 @@ def wait_file(kit: Path) -> Path:
     return kit / ".gui" / "ask.json"
 
 
-def serve(args, kit: Path) -> int:
-    form = load_form(args.form, kit)
-    out = kit / args.out
+def starting_answers(form_name: str, kit: Path, out: Path) -> dict:
+    """What a form opens with: its earlier answers, or the newer unsent draft.
+
+    The mockup "next screens" form starts each round empty. Its record of the round before is a
+    finished request: its ticked screens, notes, references and ad choices must not come back.
+    """
     old = read_json(out, {}) or {}
     prefill = old.get("answers") or {}
+    if form_name == "full" and old.get("submitted") and build_context(kit)["command"] == "mockup":
+        prefill = {}
     draft = draft_path(kit, out)
     if draft.exists() and (not out.exists() or draft.stat().st_mtime >= out.stat().st_mtime):
         prefill = (read_json(draft, {}) or {}).get("answers") or prefill
+    return prefill
+
+
+def serve(args, kit: Path) -> int:
+    form = load_form(args.form, kit)
+    out = kit / args.out
+    prefill = starting_answers(args.form, kit, out)
     if args.form == "setup":
         config = workflow.configuration(kit)
         survey = read_json(kit / "briefs/prototype_facts.json", {}) or {}
@@ -1119,7 +1131,6 @@ def wait_answers(args, kit: Path) -> int:
         return 1
     out = kit / info["out"]
     deadline = time.monotonic() + args.timeout
-    next_note = time.monotonic() + 30
     signal_url = info.get("url", "")
     use_signal = urlparse(signal_url).hostname in ("127.0.0.1", "localhost", "::1")
     while not info.get("finished") and time.monotonic() < deadline:
@@ -1134,10 +1145,7 @@ def wait_answers(args, kit: Path) -> int:
                 use_signal = False  # old servers and interrupted connections still use durable state
         else:
             time.sleep(min(0.25, max(0, remaining)))
-        info = read_json(state, info) or info
-        if time.monotonic() >= next_note and not info.get("finished"):
-            print("still waiting for the form", flush=True)
-            next_note = time.monotonic() + 30
+        info = read_json(state, info) or info  # silent while waiting: nothing to report until it ends
     if not info.get("finished"):
         print(json.dumps({"status": "WAITING", "url": info.get("url"),
                           "message": "The form is still open. Run ask.py <kit> --wait again; do not end the turn."}))
