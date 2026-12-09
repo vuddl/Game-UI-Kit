@@ -124,7 +124,8 @@ def test_text_without_a_kit_font_gets_the_nearest_installed_font_and_stays_live(
     seen = []
     out = O.build(**fixture(match_fonts=lambda texts: seen.extend(t["name"] for t in texts) or picks))
     assert seen == ["text_1"]                                   # only texts without a font of their own
-    title = next(o for o in out["ops"] if o.get("name") == "text_1")
+    title = next(o for o in out["ops"] if o.get("text") == "PAUSE")
+    assert title["name"] == "PAUSE"                             # named by its words (user 08/12)
     assert title["op"] == "text" and title["font"] == "Nunito-Black"
     assert out["font_substituted"] == {"text_1": picks["text_1"]}
     assert {(p["code"], p["text"]) for p in out["problems"]} == {("FONT_UNREADABLE", "btn_home.label")}
@@ -179,3 +180,98 @@ def test_choose_finds_the_font_a_text_was_drawn_with_and_shares_one_per_screen()
     assert right > 5 * max(F.score(ink, p, "PAUSE") for p in cands if p.name != "ariblk.ttf")    # far apart
     assert F.choose([{"name": "x", "text": "  ", "crop": demo("A", "arial.ttf"), "color": None}], cands,
                     O.postscript_name) == {}
+
+
+# ------------------------------------------------------------------ structure (user 08/12, point 5 and 6)
+
+def _shop(**over):
+    """A panel with two cards in a scroll viewport (the second crosses its edge), a button and an icon in the
+    first card, texts on them, and an opaque scene over the whole canvas."""
+    images = {"elements/panels/panel.png": rgba(100, 80), "elements/frames/card.png": rgba(30, 50),
+              "elements/buttons/btn.png": rgba(20, 8), "elements/icons/coin.png": rgba(8, 8),
+              "elements/backgrounds/scene.png": np.full((120, 200, 4), 255, np.uint8),
+              "elements/items/ribbon.png": rgba(60, 10)}
+    plan = {"components": {"panel": {"role": "panel", "master": {"kind": "generate"}},
+                           "card": {"role": "frame", "master": {"kind": "generate"}},
+                           "btn": {"role": "button", "master": {"kind": "generate"}},
+                           "coin": {"role": "icon", "master": {"kind": "generate"}},
+                           "scene": {"role": "background_scene", "master": {"kind": "generate"}},
+                           "ribbon": {"role": "item", "master": {"kind": "generate"}}}}
+    manifest = {"elements": {e: {"file": f"elements/{e}.png"} for e in
+                             ("panels/panel", "frames/card", "buttons/btn", "icons/coin", "backgrounds/scene", "items/ribbon")}}
+    vp = [20, 20, 140, 80]
+
+    def item(name, comp, el, box, z, **kw):
+        return {"name": name, "component": comp, "element": el, "x": box[0], "y": box[1], "w": box[2], "h": box[3],
+                "mode": "fit", "z": z, **kw}
+    items = [item("scene", "scene", "backgrounds/scene", [0, 0, 200, 120], 0),
+             item("panel", "panel", "panels/panel", [10, 10, 160, 100], 1),
+             item("card#1", "card", "frames/card", [30, 25, 40, 70], 2),
+             item("card#2", "card", "frames/card", [120, 25, 40, 70], 3, clip_box=vp, clip="viewport"),
+             item("btn", "btn", "buttons/btn", [35, 75, 30, 12], 4),
+             item("coin", "coin", "icons/coin", [40, 30, 10, 10], 5)]
+    doc = {"layout": L, "size": [200, 120], "background": {"kind": "flat", "color": "#8f5126"}, "items": items,
+           "masks": [{"name": "viewport", "box": vp}],
+           "texts": [{"name": "text_1", "text": "Claim", "box": [37, 77, 26, 8], "style": {"size": 8}, "of": None},
+                     {"name": "text_2", "text": "Gold", "box": [32, 50, 30, 10], "style": {"size": 9}, "of": None}]}
+    args = dict(doc=doc, plan=plan, manifest=manifest, masters={}, images=lambda rel: images[rel].copy(), fonts={},
+                recipes=None)
+    args.update(over)
+    return args
+
+
+def _tree(ops):
+    out = []
+    for op in ops:
+        if op["op"] == "group":
+            out.append((op["name"], _tree(op["children"])))
+        else:
+            out.append(op["name"])
+    return out
+
+
+def test_components_texts_and_scrolled_cards_are_nested_as_the_user_builds():
+    """User 08/12: text and icons in their component's group, cards in the panel, the scrolled cards in ONE
+    group with one mask, text layers named by their words, no hidden background layer."""
+    res = O.build(**_shop())
+    assert _tree(res["ops"]) == [
+        ("scene", ["scene"]),                                                         # no `background` under it
+        ("panel", ["panel | chưa native",
+                   ("viewport" + O.WRAPPER_SUFFIX, [
+                       ("card#1", ["card | chưa native", ("btn", ["btn | chưa native", "Claim"]), ("coin", ["coin"]),
+                                   "Gold"]),
+                       ("card#2", ["card | chưa native"])])])]
+    panel = next(o for o in res["ops"] if o["name"] == "panel")
+    vp = next(c for c in panel["children"] if c["name"].startswith("viewport"))
+    assert vp["mask_polygon"] and not any(c.get("mask_polygon") for c in vp["children"])       # one mask
+
+
+def test_nesting_never_changes_what_is_drawn_on_top():
+    """An item drawn between a container and a would-be child, over the child and not part of the container,
+    keeps the flat order: the child is not moved under it."""
+    args = _shop()
+    args["doc"]["items"].append({"name": "ribbon", "component": "ribbon", "element": "items/ribbon",
+                                 "x": 20, "y": 72, "w": 120, "h": 10, "mode": "fit", "z": 3.5})
+    res = O.build(**args)
+    assert "btn" in [op["name"] for op in res["ops"]]          # the ribbon covers the button: it stays on top
+    assert "ribbon" not in [op["name"] for op in res["ops"]]     # the ribbon itself belongs inside the panel
+
+
+def test_texts_of_one_style_get_one_font(monkeypatch):
+    """User 08/12: two identical badges ("+25%", "+50%") came out in two fonts. Texts with one style are
+    chosen together: each would pick another font alone, together they get one."""
+    from pathlib import Path
+
+    from gui.psd import fonts as F
+
+    scores = {"a": {"A": 0.90, "B": 0.50}, "b": {"A": 0.50, "B": 0.95}}
+    monkeypatch.setattr(F, "demo_ink", lambda crop, color: crop)
+    monkeypatch.setattr(F, "score", lambda ink, p, words: scores[ink][p.stem])
+    monkeypatch.setattr(F, "_usable", lambda p: 0)
+    alone = F.choose([{"name": n, "text": "+25%", "crop": n, "color": None} for n in scores],
+                     [Path("A.ttf"), Path("B.ttf")], lambda p: p.stem)
+    assert alone["a"]["postscript"] != alone["b"]["postscript"]
+    style = ("#FFFFFF", 2, "#AF0005", 25)
+    got = F.choose([{"name": n, "text": "+25%", "crop": n, "color": None, "style": style} for n in scores],
+                   [Path("A.ttf"), Path("B.ttf")], lambda p: p.stem)
+    assert got["a"]["postscript"] == got["b"]["postscript"] and got["a"]["style_group"] == 2

@@ -21,6 +21,7 @@ from _sprite_helpers import K, gen_image, next_, start, tiny_plan, tiny_png
 from gui import gates
 from gui.export import masters as M
 from gui.export import triage as T
+from gui.ask import approvals as AP
 from gui.kit import paths
 from gui.policy import policy as P
 from gui.runner import retry
@@ -196,22 +197,24 @@ def test_a_clean_sprite_in_a_wrong_box_is_a_plan_fix_and_its_image_is_kept(kit, 
     payload, code = run("export", "add-image", "--request", "s1_1__a2__icon_close", "--file", tmp_path / "sheet.png", *k)
     assert code != 0 and payload["code"] in ("REQUEST_NOT_OPEN", "STAGE_NOT_CURRENT")       # no new image is wanted
 
-    # the model corrects the box as proposed and hands the plan in; the user approves the changed plan again
+    # the model corrects the box as proposed and hands the plan in. Luồng (09/12, approved by the user): only the
+    # box and the size changed, no image is needed, so the approval the user signed carries over: no page, one
+    # line for the user; the evidence is derived from the files, nothing new is written in the ledger
     fit = problem["suggest"]["fit"]
     draft["components"]["icon_close"]["placements"][0]["box"] = fit["boxes"][0]["box"]
     draft["components"]["icon_close"]["export_size"] = fit["export_size"]
+    lines = len(AP.verify_ledger(kit.root)["records"])
     payload, code = run("export", "plan", "--from", write_draft(kit, draft), *k)
     assert code == 0, payload
-    action, code = next_(kit)
-    assert (action["action"], action["stage"]) == ("ask_review", "plan_review") and action["stages"]["sprites"] == "stale"
-    spec, _ = review_in_process(kit, "plan_review")
-    assert "đã gen 1 ảnh" in spec["items"][0]["text"] and "cần gen thêm: 0 ảnh" in spec["items"][0]["text"]
-    assert "dùng lại" in spec["intro"]
-
-    # masters has nothing to ask for; the sprite is cut again from the SAME master, the other one is not touched
     before = kit.sha("elements/icons/icon_coin.png")
     action, code = next_(kit)
+    # masters has nothing to ask for; the sprite is cut again from the SAME master, the other one is not touched
     assert (action["action"], action["stage"]) == ("run", "sprites"), action
+    assert action["auto_passed"][0].startswith("Kế hoạch sửa giữa chừng: 1 component") and action["stages"]["plan_review"] == "passed"
+    assert len(AP.verify_ledger(kit.root)["records"]) == lines
+    doc = kit.read_json(paths.PLAN_REVIEW)
+    assert doc["auto"]["changed"] == {"icon_close": ["export_size", "max_placement", "placements"]} and doc["auto"]["images_needed"] == 0
+    assert M.plan_budget(kit, _state(kit))["plan"] == doc["image_gen_max"] > 0      # the signed budget holds
     payload, code = run("export", "sprites", *k)
     assert code == 0 and payload["built"] == ["icon_close"] and payload["passed"] == ["icon_close", "icon_coin"], payload
     assert kit.sha("elements/icons/icon_coin.png") == before
@@ -308,3 +311,157 @@ def test_what_the_sprite_set_needs_of_the_plan_comes_in_the_same_fix(kit, tmp_pa
     assert (action["action"], action["stage"], action["codes"]) == ("fix", "plan", ["NEAR_DUPLICATE_NO_MASTER", T.BOX_CODE])
     assert [p.get("component") or p["gate"] for p in action["problems"]] == ["icon_close", "sprite.near_duplicate_masters"]
     assert "cùng lần sửa" in action["message"] and M.counted(_state(kit)) == 1
+
+
+def test_a_colour_variant_is_its_base_master_recoloured_and_costs_no_image(kit, tmp_path):
+    """User 08/12: components with one structure that differ only in colour are a family. A `variant` gets
+    the base master recoloured by the script: no request, no image counted; the sprite review says so."""
+    import numpy as np
+    from PIL import Image
+
+    k = K(kit)
+    action, draft, layout = _to_plan_fix(kit, tmp_path)
+    fit = action["problems"][0]["suggest"]["fit"]
+    draft["components"]["icon_close"]["placements"][0]["box"] = fit["boxes"][0]["box"]
+    draft["components"]["icon_close"]["export_size"] = fit["export_size"]
+    bad = copy.deepcopy(draft)
+    bad["components"]["icon_coin"]["master"] = {"kind": "variant", "of": "icon_close", "colors": [["red", "#00ff00"]]}
+    bad["sheets"]["s1"]["components"] = ["icon_close"]
+    payload, code = run("export", "plan", "--from", write_draft(kit, bad, "drafts/bad.json"), *k)
+    assert code != 0 and "MASTER_INVALID" in json.dumps(payload, ensure_ascii=False)
+    base = Image.open(kit.path(kit.read_json(paths.MASTERS)["components"]["icon_close"]["path"])).convert("RGBA")
+    h, s_, v = np.asarray(base.convert("HSV")).reshape(-1, 3).astype(float).T
+    a = np.asarray(base)[..., 3].reshape(-1)
+    hue = np.median(h[(a > 128) & (s_ > 60)]) * 360 / 255           # the base's main colour, to swap
+    import colorsys
+    r, g, b = colorsys.hsv_to_rgb(hue / 360, 0.9, 0.9)
+    src = "#%02x%02x%02x" % (int(r * 255), int(g * 255), int(b * 255))
+    draft["components"]["icon_coin"]["master"] = {"kind": "variant", "of": "icon_close", "colors": [[src, "#2080ff"]]}
+    draft["sheets"]["s1"]["components"] = ["icon_close"]
+    payload, code = run("export", "plan", "--from", write_draft(kit, draft), *k)
+    assert code == 0, payload
+    assert next_(kit)[0]["action"] == "ask_review"              # a family declared: never carried, the user sees it
+    spec, _ = review_in_process(kit, "plan_review")
+    screen = spec["items"][1]
+    assert "Họ màu mới: icon_close → icon_coin" in screen["text"]
+    assert [i["label"] for i in screen["images"] if i["label"].startswith("Họ ")] == [
+        "Họ icon_close: hình gốc (gen)", "Họ icon_close: icon_coin (đổi màu, không gen)"]
+    action, code = next_(kit)
+    assert (action["action"], action["stage"]) == ("run", "sprites"), action
+    units = _state(kit)["units"]
+    assert [a["method"] for a in units["icon_coin"]["attempts"]] == ["variant"]
+    assert M.counted(_state(kit)) == 1                                # no image for the variant
+    rec = kit.read_json(paths.MASTERS)["components"]["icon_coin"]
+    assert rec["method"] == "variant"
+    got = np.asarray(Image.open(kit.path(rec["path"])).convert("RGBA"))
+    assert got.shape == np.asarray(base).shape and (got[..., 3] == np.asarray(base)[..., 3]).all()   # same drawing
+    assert not np.array_equal(got[..., :3], np.asarray(base)[..., :3])                              # other colours
+
+
+def test_one_shape_in_other_colours_must_be_a_declared_variant():
+    """User 08/12: the yellow claim button and the green purchase button are one family. Planned as two drawings
+    they are VARIANT_NOT_DECLARED; declared as a variant, or of another shape or size, they are not."""
+    from PIL import Image, ImageDraw
+
+    from gui.gates import data_export as DX
+
+    img = Image.new("RGB", (400, 120), (240, 140, 20))
+    d = ImageDraw.Draw(img)
+    for x0, face, dark in ((10, (253, 202, 1), (224, 98, 10)), (140, (46, 186, 28), (3, 102, 1))):
+        d.rectangle([x0, 20, x0 + 110, 80], fill=(30, 6, 4))
+        d.rectangle([x0 + 4, 24, x0 + 106, 76], fill=face)
+        d.rectangle([x0 + 4, 66, x0 + 106, 76], fill=dark)
+        d.rectangle([x0 + 4, 24, x0 + 106, 30], fill=(255, 255, 200))
+    d.ellipse([280, 20, 340, 80], fill=(220, 30, 40))                        # another shape
+    short = (355, 20, 395, 80)                                                # the claim button shortened (9-slice)
+    d.rectangle(short, fill=(30, 6, 4))
+    d.rectangle([short[0] + 4, 24, short[2] - 4, 76], fill=(230, 40, 50))
+    d.rectangle([short[0] + 4, 66, short[2] - 4, 76], fill=(140, 10, 20))
+    d.rectangle([short[0] + 4, 24, short[2] - 4, 30], fill=(255, 200, 200))
+    btn = lambda: {"role": "button", "parts": ["frame", "surface"], "master": {"kind": "generate"}}
+    comps = {"button_claim": {**btn(), "placements": [{}, {}]}, "button_buy": btn(), "button_round": btn(),
+             "button_close": btn()}
+    crops = {"button_claim": ("L", [10, 20, 111, 61]), "button_buy": ("L", [140, 20, 111, 61]),
+             "button_round": ("L", [280, 20, 61, 61]), "button_close": ("L", [355, 20, 41, 61])}
+
+    class Collect:
+        def __init__(self):
+            self.found = []
+
+        def add(self, code, msg, **kw):
+            self.found.append((code, kw))
+    P = Collect()
+    DX._variants_not_declared(P, comps, crops, {"L": img}, {})
+    got = {k["suggest"]["variant"]: k["suggest"] for c, k in P.found}
+    assert sorted(got) == ["button_buy", "button_close"]                     # one family, one base; the round one is not in it
+    assert got["button_buy"]["base"] == got["button_close"]["base"] == "button_claim"
+    assert got["button_close"]["stretch"] == "x" and got["button_buy"]["stretch"] == ""
+    comps["button_buy"]["master"] = {"kind": "variant", "of": "button_claim", "colors": [["#fdca01", "#2eba1c"]]}
+    comps["button_close"]["master"] = {"kind": "variant", "of": "button_claim", "colors": [["#fdca01", "#e62832"]]}
+    P = Collect()
+    DX._variants_not_declared(P, comps, crops, {"L": img}, {})
+    assert P.found == []
+
+
+def test_a_plan_reopened_for_review_with_an_undeclared_family_goes_back_to_the_plan(monkeypatch):
+    """Real Shop run 08/12: the plan approval was lost and the old plan (claim/close as their own drawings) was
+    shown for review again. A family not declared sends it to the plan first; the page is not opened."""
+    from gui.export import flow as F, psd_stages as PSDS, reviews as RV
+
+    monkeypatch.setattr(RV, "decision", lambda kit, run: {"status": "pending"})
+    fix = ({"action": "fix", "stage": "plan", "codes": ["VARIANT_NOT_DECLARED"]}, 2)
+    monkeypatch.setattr(PSDS, "family_fix", lambda kit, cmd: fix)
+    assert F._plan_review(object(), {"run_id": "r"}) is fix
+
+
+def test_a_recolour_follows_each_band_of_the_base():
+    """User 09/12: the green purchase button made yellow came out lemon with an olive lower band. Each colour
+    band of the base (face, dark lower band) takes its own pair; black outline and white shine stay."""
+    import numpy as np
+
+    from gui.sprite import recolor as RC
+
+    face, low, out, shine = (53, 168, 19), (0, 92, 25), (10, 10, 10), (250, 250, 250)
+    img = np.zeros((4, 4, 4), np.uint8)
+    img[..., 3] = 255
+    for row, c in enumerate((face, low, out, shine)):
+        img[row, :, :3] = c
+    pairs = [["#35A813", "#FECB01"], ["#005C19", "#F97003"]]
+    got = RC.recolor(img, pairs)[:, 0, :3].astype(int)
+    assert np.abs(got[0] - (254, 203, 1)).max() <= 6                  # the face: the face pair's colour
+    assert np.abs(got[1] - (249, 112, 3)).max() <= 6                  # the lower band: orange, not olive
+    assert (got[2] == out).all() and (got[3] == shine).all()
+
+
+def test_a_variant_has_one_attempt_and_never_falls_back_to_an_image():
+    """User 09/12: the same recolour gives the same pixels; a failed variant is shown or stopped, never redrawn
+    (the Shop run spent 6 images on two variants through the gen_single fallback)."""
+    from gui.runner import retry
+
+    unit = {"attempts": [{"method": "variant", "codes": ["REGION_MISALIGNED"]}]}
+    assert retry.next_attempt({"attempts": []}, "variant")["method"] == "variant"
+    assert retry.next_attempt(unit, "variant") is None
+    assert retry.next_attempt({"attempts": [{"method": "gen_sheet"}]}, "gen_sheet")["method"] == "gen_sheet"
+
+
+def test_a_clean_recolour_that_differs_from_its_demo_is_shown_not_blocked():
+    """User 09/12: composite M8 treats a variant like a drawing made again (shown with its demo)."""
+    from gui.policy.policy import load
+
+    kinds = load().value("composite.region_fidelity", "shown_master_kinds")
+    assert "variant" in kinds and "generate" in kinds
+
+
+def test_a_recipe_colour_takes_its_band_hue_and_black_stays_black():
+    """User 09/12 (Shop PSD): the claim button's bottom band #075600 came out red-orange and its dark outline
+    brown; a recipe colour takes the band's hue exactly and near-black is left as it is."""
+    import colorsys
+
+    from gui.sprite import recolor as RC
+
+    pairs = [["#35A813", "#FECB01"], ["#91F160", "#FDF173"], ["#005C19", "#F97003"]]
+    out = RC.recolor_hex("#075600", pairs)
+    h = colorsys.rgb_to_hsv(*(int(out[i:i + 2], 16) / 255 for i in (1, 3, 5)))[0] * 360
+    th = colorsys.rgb_to_hsv(0xF9 / 255, 0x70 / 255, 0x03 / 255)[0] * 360
+    assert abs(h - th) < 2
+    assert RC.recolor_hex("#071b00", pairs) == "#071b00"

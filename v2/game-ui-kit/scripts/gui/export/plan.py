@@ -28,6 +28,8 @@ FIELDS = {
     "master": '{"kind": "generate", "sheet": "<SHEET>"} (bình thường) | {"kind": "reuse", "from": "<KIT_FILE>", '
               '"sha256": "<SHA256>"} | {"kind": "crop_clean", "layout": "<LAYOUT>"} (khối chữ nhật đục, không gì đè lên) '
               '| {"kind": "derived", "of": "<COMPONENT>"} (suy ra từ component khác) '
+              '| {"kind": "variant", "of": "<COMPONENT gốc>", "colors": [["#màu_gốc", "#màu_mới"], ...]} '
+              '(cùng hình với gốc, chỉ khác màu: không gen ảnh, master là master gốc đổi màu) '
               '| backdrop của popup: role "backdrop", parts ["background"], {"kind": "derived", "parent_layout": '
               '"<LAYOUT màn cha>"}, một placement phủ cả canvas [0, 0, rộng, cao], export_size bằng canvas',
     "stretchable": '{"axes": "" | "x" | "y" | "xy", "reason": "..."}; chỉ khung/nút dài/thanh/panel mới giãn',
@@ -98,6 +100,12 @@ RULES = [
     "Hai component là CÙNG một hình ở hai cỡ khác nhau (núm thanh trượt và núm nút gạt): component có chỗ đặt lớn "
     "nhất giữ master (generate); component nhỏ hơn ghi master {\"kind\": \"derived\", \"of\": \"<id lớn hơn>\"} — một "
     "master, một sprite, mỗi component giữ một cỡ của nó; không liệt kê component derived trong sheet.",
+    "Họ component (người dùng 08/12): component CÙNG cấu trúc, CÙNG cỡ, chỉ KHÁC MÀU (nút Claim vàng và nút mua xanh, "
+    "thẻ cam và thẻ tím, tab vàng và tab tím) là một họ: component đẹp và rõ nhất trên demo giữ master (generate); "
+    "mỗi component khác màu ghi master {\"kind\": \"variant\", \"of\": \"<gốc>\", \"colors\": [[\"#màu_gốc\", "
+    "\"#màu_mới\"], ...]}: 1-6 cặp, mỗi mảng màu chính của gốc (mặt, dải sáng trên, dải dày dưới, viền màu) và màu tương "
+    "ứng đo trên demo của biến thể; màu đen/trắng/xám không cần cặp. Không liệt kê variant trong sheet, không tính ảnh. "
+    "Cùng màu và cùng hình là instance (một component, nhiều placement), không phải variant.",
     "Không thêm state pressed/disabled khi form không yêu cầu; state khóa/xám có trong demo thì giữ.",
     "Mọi phần UI nhìn thấy trên demo phải thuộc một component, một mục texts hoặc một vùng giữ chỗ "
     "(cổng đo phần bị bỏ sót).",
@@ -234,20 +242,29 @@ def _same_plate(box, plate) -> bool:
     return G._iou([float(v) for v in box], [float(v) for v in plate]) > 0.5
 
 
-def rejected_by_user(kit: paths.Kit, run: dict, plan_sha: str) -> list[str] | None:
-    """B5: the notes of the user when the newest answer about THIS plan (its sha) on the plan review
-    page asked for changes, else None. Read from the signed ledger, not from the state."""
+def rejected_by_user(kit: paths.Kit, run: dict, plan_sha: str, doc: dict | None = None) -> list[str] | None:
+    """B5: the notes of the user when the newest answer about THIS plan (its sha; a screen: its own part
+    of `doc`, reviews.layout_sha) on the plan review page asked for changes, else None. Read from the
+    signed ledger, not from the state."""
     from ..ask import approvals as AP
+    from . import reviews
 
     v = AP.verify_ledger(kit.root)
     if not v["ok"]:
         return None
     rid = str(run.get("run_id"))
+    parts: dict[str, str] = {}
+    for layout in (doc or {}).get("targets") or {}:
+        try:
+            parts[f"{rid}/{layout}"] = reviews.layout_sha(doc, layout)
+        except (KeyError, TypeError, AttributeError):
+            continue
     latest: dict[str, dict] = {}
     for rec in v["records"]:
-        sub = rec["subject"]
-        if rec["kind"] == "production_plan" and (rec.get("binds") or {}).get("plan_sha256") == plan_sha \
-                and (sub["id"] == rid or sub["id"].startswith(rid + "/")):
+        sub, binds = rec["subject"], rec.get("binds") or {}
+        if rec["kind"] == "production_plan" and (sub["id"] == rid or sub["id"].startswith(rid + "/")) and (
+                binds.get("plan_sha256") == plan_sha
+                or (binds.get("layout_sha256") and binds.get("layout_sha256") == parts.get(sub["id"]))):
             latest[sub["id"]] = rec
     notes = [f"{r['subject'].get('layout') or 'tổng quan'}: {r['answer'].get('note') or ''}"
              for r in latest.values() if r["answer"]["value"] != "approve"]
@@ -264,7 +281,7 @@ def submit(kit: paths.Kit, source: str) -> dict:
     A.require_brief(kit, run)                   # A2: targets carry the brief's fidelity_mode and states
     draft = io.read_json(_draft_path(kit, source))
     doc = normalize(kit, run, draft)
-    rejected = rejected_by_user(kit, run, io.sha256_bytes(io.json_bytes(doc)))
+    rejected = rejected_by_user(kit, run, io.sha256_bytes(io.json_bytes(doc)), doc)
     if rejected is not None:                    # B5: the very plan the user asked to change
         raise GuiError("PLAN_REJECTED_BY_USER", "Kế hoạch này giống hệt bản người dùng đã yêu cầu sửa; sửa theo lời "
                        "người dùng trước khi nộp lại.", EXIT_GATE, codes=["PLAN_REJECTED_BY_USER"],

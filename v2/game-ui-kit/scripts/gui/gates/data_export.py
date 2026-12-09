@@ -171,7 +171,8 @@ def brief_schema(spec, params):
 ROLES = ("button", "panel", "frame", "bar", "tab", "icon", "item", "art", "lettering",
          "background_ui", "background_scene", "backdrop")
 LAYERS = ("base", "screen")
-MASTER_KINDS = ("generate", "reuse", "crop_clean", "derived")
+MASTER_KINDS = ("generate", "reuse", "crop_clean", "derived", "variant")
+HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 CONSTRUCTIONS = ("shape", "smart_object_by_role", "smart_object_fallback")
 SMART_OBJECT_ROLES = ("icon", "item", "art", "lettering", "background_scene")
 STRETCH_ROLES = ("button", "panel", "frame", "bar", "tab", "background_ui", "backdrop")
@@ -396,6 +397,136 @@ def _sheet_over_capacity(members: list, n: int, comps: dict, params: dict) -> di
             "too_large": too_large}
 
 
+def _size_rules(P, cid, es, axes, boxes, compact, compact_floor, oversize) -> None:
+    """N4 / N1: the export size against the placements it is drawn at (a base: its own and its variants')."""
+    def ceil4(v):
+        return int(-(-float(v) // 4) * 4)
+    mw, mh = max(b[2] for _, b in boxes), max(b[3] for _, b in boxes)
+    mins = [min(b[2] for _, b in boxes), min(b[3] for _, b in boxes)]
+    for i, axis in enumerate("xy"):
+        biggest = (mw, mh)[i]
+        if axis in axes:
+            limit = compact * biggest if biggest > compact_floor else ceil4(biggest)
+            if es[i] > ceil4(mins[i]) or es[i] > limit:
+                P.add("EXPORT_SIZE_NOT_OPTIMAL",
+                      f"trục {axis} giãn được: xuất bản gọn (giữ hai đầu/góc), không lớn hơn chỗ đặt nhỏ nhất "
+                      f"và ≤ {compact:g} × chỗ đặt lớn nhất", component=cid, axis=axis, export=es[i],
+                      smallest=mins[i], largest=biggest)
+        elif es[i] > oversize * biggest and es[i] > ceil4(biggest):     # N1: the pad to 4 is not oversize
+            P.add("EXPORT_SIZE_OVERSIZED", f"trục {axis}: {es[i]} px lớn hơn {oversize:g} × chỗ đặt lớn nhất "
+                  f"({biggest:g} px)", component=cid, axis=axis, export=es[i], largest=biggest)
+        elif es[i] != ceil4(biggest):
+            P.add("EXPORT_SIZE_NOT_OPTIMAL", f"trục {axis} không giãn: export phải là {ceil4(biggest)} px "
+                  "(chỗ đặt lớn nhất, đệm cho chia hết 4)", component=cid, axis=axis, export=es[i], largest=biggest)
+
+
+FAMILY_ROLES = ("button", "tab", "frame", "panel", "bar", "background_ui")
+
+
+def _edges(im):
+    import numpy as np
+    from scipy.ndimage import gaussian_filter
+
+    g = np.asarray(im.convert("L")).astype(float)
+    gy, gx = np.gradient(g)
+    return gaussian_filter(np.hypot(gx, gy), 1.5)
+
+
+def _ssim(a, b) -> float:
+    """Correlation of two edge maps (zero mean): SSIM rated two mostly empty maps alike (a flat button and a
+    flat ellipse 0.49); correlation rates where the edges lie (0.27 for those, 0.92 for one button in two colours)."""
+    a = a - a.mean()
+    b = b - b.mean()
+    den = float(((a * a).sum() * (b * b).sum()) ** 0.5)
+    return float((a * b).sum() / den) if den > 1e-9 else 0.0
+
+
+def _shape_similarity(a, b) -> tuple[str, float]:
+    """How alike two crops are in SHAPE, colour left out, allowing a 9-slice stretch (user 08/12: the red close
+    button is the claim button shortened, its ends and corners unchanged). Luminance edges, normalised, at one
+    scale: the whole crop at one size, or along x the left and right end caps at one height, or along y the
+    top and bottom caps at one width. -> (best way: "" | "x" | "y", SSIM of it)."""
+    from PIL import Image
+
+    N, CAP = 96, 0.3
+    c = int(CAP * N)
+
+    def caps(A, B):
+        ea = _edges(A.resize((max(int(A.width * N / A.height), N), N), Image.LANCZOS))
+        eb = _edges(B.resize((max(int(B.width * N / B.height), N), N), Image.LANCZOS))
+        return min(_ssim(ea[:, :c], eb[:, :c]), _ssim(ea[:, -c:], eb[:, -c:]))
+    rot = Image.Transpose.ROTATE_90
+    opts = {"": _ssim(_edges(a.resize((N, N), Image.LANCZOS)), _edges(b.resize((N, N), Image.LANCZOS))),
+            "x": caps(a, b), "y": caps(a.transpose(rot), b.transpose(rot))}
+    way = max(opts, key=opts.get)
+    return way, opts[way]
+
+
+def _colour_difference(a, b) -> float:
+    import numpy as np
+    from skimage.color import rgb2lab
+
+    la = rgb2lab(np.asarray(a).astype(float) / 255).reshape(-1, 3).mean(0)
+    lb = rgb2lab(np.asarray(b).astype(float) / 255).reshape(-1, 3).mean(0)
+    return float(np.sqrt(((la - lb) ** 2).sum()))
+
+
+def _variants_not_declared(P, comps: dict, first_crop: dict, images: dict, params: dict) -> None:
+    """User 08/12: structural components with one shape in other colours (the yellow claim, green purchase and red
+    close buttons; the gold tab and the purple tabs) are ONE family, also when one is the other stretched or
+    shortened by its 9-slice: one base, the others `variant` of it. Families are the linked pairs; the base is the
+    member with the largest placement. A member planned as its own drawing is VARIANT_NOT_DECLARED."""
+    shape_min = float(params.get("variant_shape_min", 0.45))
+    colour_min = float(params.get("variant_colour_min", 15.0))
+
+    def family(cid):
+        m = comps[cid].get("master") or {}
+        return m.get("of") if m.get("kind") in ("variant", "derived") and m.get("of") in comps else cid
+    ids = sorted(c for c in first_crop if comps[c].get("role") in FAMILY_ROLES and images.get(first_crop[c][0]))
+    crops = {}
+    for cid in ids:
+        layout, (x, y, w, h) = first_crop[cid]
+        crops[cid] = images[layout].crop((int(x), int(y), int(x + w), int(y + h)))
+    parent = {c: c for c in ids}
+
+    def root(c):
+        while parent[c] != c:
+            c = parent[c]
+        return c
+    link: dict = {}
+    for i, a in enumerate(ids):
+        for b in ids[i + 1:]:
+            if comps[a]["role"] != comps[b]["role"] or sorted(comps[a].get("parts") or []) != sorted(comps[b].get("parts") or []):
+                continue                          # a variant is the same drawing: one role and the same parts
+            way, shape = _shape_similarity(crops[a], crops[b])
+            if shape >= shape_min and _colour_difference(crops[a], crops[b]) >= colour_min:
+                parent[root(a)] = root(b)
+                link[(a, b)] = link[(b, a)] = (way, round(shape, 3))
+    groups: dict = {}
+    for c in ids:
+        groups.setdefault(root(c), []).append(c)
+    for members in groups.values():
+        if len(members) < 2:
+            continue
+        area = {c: crops[c].width * crops[c].height for c in members}
+        base = max(members, key=lambda c: (area[c], len(comps[c].get("placements") or []), c))
+        for var in sorted(members):
+            if var == base or family(var) == family(base):
+                continue
+            way, shape = link.get((base, var)) or _shape_similarity(crops[base], crops[var])
+            bw, bh, vw, vh = crops[base].width, crops[base].height, crops[var].width, crops[var].height
+            # a few pixels of measuring are one size; a real difference along one side is the 9-slice stretch
+            stretch = way if max(bw / vw, vw / bw, bh / vh, vh / bh) > 1.06 else ""
+            P.add("VARIANT_NOT_DECLARED",
+                  f"{var} cùng hình với {base}, chỉ khác màu" + (f" (bản giãn/co theo {stretch} của nó bằng 9-slice)"
+                                                                 if stretch else "") + ": một họ component. Giữ master "
+                  f"của {base}, ghi {var} là master {{\"kind\": \"variant\", \"of\": \"{base}\", \"colors\": "
+                  "[[\"#màu_gốc\", \"#màu_mới\"], ...]} (đo màu trên demo), cùng export_size và stretchable với gốc, "
+                  "bỏ nó khỏi sheet",
+                  components=sorted(members), suggest={"base": base, "variant": var, "stretch": stretch},
+                  shape=shape)
+
+
 @gate("data.component_plan")
 @typed(forbid_name_regex="str", placeholder_kinds="str_list")
 def component_plan(spec, params):
@@ -479,6 +610,14 @@ def component_plan(spec, params):
                                element alone fits a `sheet_side_px` x `sheet_long_side_px` image
                                either way round; one that does not is reported in `too_large`
                                (more images cannot help it).
+    VARIANT_NOT_DECLARED       (user 08/12) structural components (button, tab, frame, panel, bar,
+                               background_ui) of one role whose target crops have one shape
+                               (variant_shape_min, colour left out; the whole crop, or the end caps when
+                               one is the other stretched by its 9-slice) and other colours
+                               (variant_colour_min) are a family planned as separate drawings: the member
+                               with the largest placement is the base, the others `master: {"kind":
+                               "variant", "of": <base>, "colors": [...]}` with the base's export_size and
+                               stretchable.
     DERIVED_LARGER_THAN_SOURCE a component `derived` of another one is placed larger than every
                                placement of its fixed source: a fixed sprite is never scaled up (S2).
                                Two components that are the same drawing at two sizes (N3: one master;
@@ -732,6 +871,26 @@ def component_plan(spec, params):
                     P.add("DERIVED_LARGER_THAN_SOURCE", f"{cid} dùng master của {master.get('of')} nhưng chỗ đặt của nó "
                           "lớn hơn: sprite cố định không được phóng to. Đổi vai: component có chỗ đặt LỚN NHẤT giữ master "
                           "(generate), component nhỏ hơn ghi derived của nó.", component=cid, source=master.get("of"))
+        elif kind == "variant":
+            # user 08/12: the same drawing as `of` in other colours (the green purchase button of the yellow claim
+            # button): its master is the base master recoloured, no image is generated for it
+            base = comps.get(master.get("of")) if isinstance(master.get("of"), str) else None
+            bkind = ((base or {}).get("master") or {}).get("kind") if isinstance(base, dict) else None
+            pairs = master.get("colors")
+            if base is None or master.get("of") == cid or bkind in ("variant", "derived"):
+                P.add("MASTER_INVALID", "master variant cần of = id component gốc (không phải variant hay derived)",
+                      component=cid)
+            elif base.get("role") != role:
+                P.add("MASTER_INVALID", f"variant cùng vai với gốc: {cid} là {role}, {master.get('of')} là "
+                      f"{base.get('role')}", component=cid)
+            elif (c.get("export_size") and base.get("export_size") and c["export_size"] != base["export_size"]) or                     ((c.get("stretchable") or {}).get("axes") or "") != ((base.get("stretchable") or {}).get("axes") or ""):
+                P.add("MASTER_INVALID", f"variant dùng chung sprite của gốc đổi màu: export_size và stretchable của {cid} "
+                      f"phải giống {master.get('of')} (khác cỡ thì là gốc giãn/co bằng 9-slice: placement theo trục "
+                      "stretchable)", component=cid)
+            elif not (isinstance(pairs, list) and 1 <= len(pairs) <= 6 and all(
+                    isinstance(x, list) and len(x) == 2 and all(isinstance(v, str) and HEX.match(v) for v in x)
+                    for x in pairs)):
+                P.add("MASTER_INVALID", 'variant cần colors: 1-6 cặp ["#màu_gốc", "#màu_mới"]', component=cid)
         elif kind == "crop_clean" and master.get("layout") not in by_layout:
             P.add("MASTER_INVALID", "master crop_clean cần layout nguồn", component=cid)
 
@@ -778,24 +937,19 @@ def component_plan(spec, params):
             continue
         if es[0] % 4 or es[1] % 4:
             P.add("EXPORT_SIZE_NOT_MULTIPLE_OF_4", "export_size phải chia hết cho 4", component=cid, export_size=list(es))
-        mins = [min(b[2] for _, b in boxes), min(b[3] for _, b in boxes)]
-        for i, axis in enumerate("xy"):
-            biggest = (mw, mh)[i]
-            if axis in axes:
-                limit = compact * biggest if biggest > compact_floor else ceil4(biggest)
-                if es[i] > ceil4(mins[i]) or es[i] > limit:
-                    P.add("EXPORT_SIZE_NOT_OPTIMAL",
-                          f"trục {axis} giãn được: xuất bản gọn (giữ hai đầu/góc), không lớn hơn chỗ đặt nhỏ nhất "
-                          f"và ≤ {compact:g} × chỗ đặt lớn nhất", component=cid, axis=axis, export=es[i],
-                          smallest=mins[i], largest=biggest)
-            elif es[i] > oversize * biggest and es[i] > ceil4(biggest):     # N1: the pad to 4 is not oversize
-                P.add("EXPORT_SIZE_OVERSIZED", f"trục {axis}: {es[i]} px lớn hơn {oversize:g} × chỗ đặt lớn nhất "
-                      f"({biggest:g} px)", component=cid, axis=axis, export=es[i], largest=biggest)
-            elif es[i] != ceil4(biggest):
-                P.add("EXPORT_SIZE_NOT_OPTIMAL", f"trục {axis} không giãn: export phải là {ceil4(biggest)} px "
-                      "(chỗ đặt lớn nhất, đệm cho chia hết 4)", component=cid, axis=axis, export=es[i], largest=biggest)
+        if kind == "variant":
+            pass                                  # its sprite is its base's, recoloured: the base answers for its size
+        else:
+            # a base draws its variants too (user 08/12): its size must fit their placements as well
+            fam = list(boxes) + [(p, b) for v, vc in comps.items()
+                                 if isinstance(vc, dict) and (vc.get("master") or {}).get("kind") == "variant"
+                                 and (vc.get("master") or {}).get("of") == cid
+                                 for p in (vc.get("placements") or []) if isinstance(p, dict)
+                                 for b in [_box(p.get("box"))] if b]
+            _size_rules(P, cid, es, axes, fam, compact, compact_floor, oversize)
         for p, b in boxes:
             regions.setdefault(p["layout"], []).append((cid, b, role, tuple(sorted(part_set or ()))))
+
 
     for layout in by_layout:
         if layout not in used_layouts:
@@ -826,6 +980,7 @@ def component_plan(spec, params):
                 h = _crop_hash(images[layout], box, min_side)
                 if h is not None:
                     hashes[cid] = h
+        _variants_not_declared(P, comps, first_crop, images, params)
     finally:
         for im in images.values():
             if im is not None:

@@ -318,3 +318,13 @@ def made_whole(im, fill_color=None):
     clear = arr[..., 3] == 0
     arr[clear, :3] = arr[iy[clear], ix[clear], :3]
     return Image.fromarray(arr, "RGBA")
+
+
+
+def before_families(monkeypatch) -> None:
+    """A replay of a run made before the family rule (user 08/12, VARIANT_NOT_DECLARED): its plan, written then,
+    plans the AS94 Pause buttons and tracks as separate drawings. The replay checks other behaviour, so it runs
+    without that one check; the rule itself is tested in test_plan_fix.py."""
+    from gui.gates import data_export as DX
+
+    monkeypatch.setattr(DX, "_variants_not_declared", lambda *a, **k: None)

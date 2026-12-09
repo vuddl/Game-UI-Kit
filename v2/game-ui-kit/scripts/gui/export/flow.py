@@ -38,6 +38,13 @@ def cmd(kit: paths.Kit, text: str) -> str:
     return f'py -3 "{GUI_PY.as_posix()}" {text} --kit "{kit.root.as_posix()}"'
 
 
+AUTO: list[str] = []        # Luồng (09/12): steps that passed with nothing for the user to decide, one line each
+
+
+def _auto(text: str) -> None:
+    AUTO.append(text)
+
+
 def _status(run: dict, stage: str) -> str:
     return ((run.get("stages") or {}).get(stage) or {}).get("status", "pending")
 
@@ -169,16 +176,29 @@ def _plan_review(kit: paths.Kit, run: dict) -> Action | None:
         # Q3: the budget is NOT copied into the state; masters reads it from the signed record every time
         doc = {"schema": "gui.plan_review/2", "run_id": run["run_id"], "plan_sha256": d["plan_sha256"],
                "image_gen_max": d["image_gen_max"], "retry_reserve": d["retry_reserve"], "approvals": d["require"]}
+        auto = d.get("auto")
+        if auto:
+            doc["auto"] = {k: v for k, v in auto.items() if k != "require"}
 
         def mutate(tx: store.Tx) -> None:
             tx.write_json(paths.PLAN_REVIEW, doc)
 
         store.update(kit, mutate, "export.plan_review", "export")
         machine.set_stage(kit, "export", "plan_review", "passed", inputs=[paths.PLAN], outputs=[paths.PLAN_REVIEW],
-                          approvals=d["require"],
-                          step_text=f"người dùng đã duyệt kế hoạch ({d['image_gen_max']} ảnh, "
-                                    f"dự phòng {d['retry_reserve']})")
+                          approvals=d["require"], **({"extra": {"auto": doc["auto"]}} if auto else {}),
+                          step_text=(f"tự duyệt kế hoạch sửa giữa chừng ({len(auto['changed'])} component đổi box / cỡ "
+                                     "/ co giãn, 0 ảnh gen thêm; giữ lần duyệt của người dùng)" if auto else
+                                     f"người dùng đã duyệt kế hoạch ({d['image_gen_max']} ảnh, "
+                                     f"dự phòng {d['retry_reserve']})"))
+        if auto:
+            _auto(f"Kế hoạch sửa giữa chừng: {len(auto['changed'])} component đổi box / cỡ / co giãn, không gen thêm ảnh, "
+                  "máy kiểm đạt. Tự duyệt, làm tiếp.")
         return None
+    from . import psd_stages as PSDS
+
+    fam = PSDS.family_fix(kit, cmd)          # a plan reopened for review is never shown with an undeclared family
+    if fam:
+        return fam
     plan_doc = kit.read_json(paths.PLAN)
     return {"action": "ask_review", "stage": "plan_review", "open": cmd(kit, "review open --stage plan_review"),
             "then": cmd(kit, "ask wait"), "summary": plan.summary(plan_doc),
@@ -311,11 +331,63 @@ def _sprites(kit: paths.Kit, run: dict) -> Action | None:
                        "Rồi gọi `export next`."}, EXIT_OK
 
 
+def _nine_doc(kit: paths.Kit, run: dict) -> dict:
+    """export/nineslice_review.json of this run, keeping the 9-slices approved by the machine (nine_auto)."""
+    old = kit.read_json_opt(paths.NINESLICE_REVIEW) or {}
+    keep = {k: v for k, v in (old.get("elements") or {}).items() if isinstance(v, dict) and v.get("by") == "auto"}         if old.get("run_id") == run["run_id"] else {}
+    return {"schema": "gui.nineslice_review/2", "run_id": run["run_id"], "elements": keep}
+
+
+def _nine_auto_write(kit: paths.Kit, run: dict) -> int:
+    """Luồng (09/12): the 9-slices nine_auto proves are written approved (approval_id "auto", with the
+    evidence in export/nineslice_review.json), so S1 (sprite.nineslice_approved) holds without a page."""
+    manifest = kit.read_json(paths.MANIFEST, "gui.manifest/2")
+    auto = reviews.nine_auto(kit, run, manifest)
+    todo = {k: ev for k, ev in auto.items()
+            if manifest["elements"][k]["nine_slice"].get("status") != "approved"
+            or manifest["elements"][k]["nine_slice"].get("approval_id") != "auto"}
+    if not todo:
+        return 0
+    doc = _nine_doc(kit, run)
+    for key, ev in auto.items():
+        ns = manifest["elements"][key]["nine_slice"]
+        ns["status"], ns["approval_id"] = "approved", "auto"
+        doc["elements"][key] = {**ev, "approval_id": "auto", "borders": [ns["left"], ns["right"], ns["top"], ns["bottom"]]}
+
+    def mutate(tx: store.Tx) -> None:
+        rec = tx.write_json(paths.MANIFEST, manifest)
+        tx.write_json(paths.NINESLICE_REVIEW, doc)
+        _refresh_recorded(tx.state["runs"]["export"], paths.MANIFEST, rec["after"])
+
+    store.update(kit, mutate, "export.nineslice_review.auto", "export")
+    _auto(f"9-slice: {len(todo)} component co giãn đúng như kế hoạch bạn duyệt, máy dựng lại ở mọi cỡ khớp ảnh gốc. "
+          "Tự duyệt.")
+    return len(todo)
+
+
 def _nineslice_review(kit: paths.Kit, run: dict) -> Action | None:
+    _nine_auto_write(kit, run)
+    run = store.load(kit)["runs"]["export"]
     d = reviews.decision(kit, run, "nineslice_review")
     if d["subjects"] == 0:
         machine.set_stage(kit, "export", "nineslice_review", "skipped",
-                          reason="không có sprite 9-slice nào cần duyệt", step_text="không có 9-slice cần duyệt")
+                          reason="không có 9-slice nào cần người dùng duyệt"
+                                 + (f" ({len(d['auto'])} 9-slice máy đã kiểm, tự duyệt)" if d["auto"] else ""),
+                          step_text=(f"{len(d['auto'])} 9-slice tự duyệt" if d["auto"] else "không có 9-slice cần duyệt"))
+        return None
+    from . import sprites as SP
+
+    if reviews.nine_merged(run) or not SP.nineslice_records(kit, run):
+        # Luồng (08/12): a run that has no 9-slice answer yet asks them on the sprite page, together with the
+        # sprites; assemble may use a proposed 9-slice for the preview, package still needs the signed answer
+        # (sprite.nineslice_approved). A run that already answered on this page goes on as before.
+        def merge(tx: store.Tx) -> None:
+            tx.state["runs"]["export"]["nine_merged"] = True
+
+        store.update(kit, merge, "export.nineslice_review.merged", "export")
+        machine.set_stage(kit, "export", "nineslice_review", "skipped",
+                          reason="9-slice được hỏi trên trang duyệt sprite", extra={"merged_into": "sprite_review"},
+                          step_text=f"{d['subjects']} 9-slice sẽ được hỏi trên trang duyệt sprite")
         return None
     if d["status"] == "rejected":                         # "Không dùng 9-slice": the component becomes a fixed sprite
         names = [n["subject"] for n in d["rejected"]]
@@ -334,7 +406,7 @@ def _nineslice_review(kit: paths.Kit, run: dict) -> Action | None:
                 "message": f"Mở trang duyệt 9-slice ({len(d['undecided'])} component), đưa link cho người dùng, rồi gọi "
                            "`ask wait` (trả `wait_again` thì gọi lại ngay, không kết thúc lượt). 9-slice chỉ được dùng sau khi người dùng duyệt preview nhỏ nhất/lớn nhất (S1)."}, EXIT_USER
     manifest = kit.read_json(paths.MANIFEST, "gui.manifest/2")
-    doc = {"schema": "gui.nineslice_review/2", "run_id": run["run_id"], "elements": {}}
+    doc = _nine_doc(kit, run)
     for key, approval_id in d["approved"].items():
         ns = manifest["elements"][key]["nine_slice"]
         ns["status"], ns["approval_id"] = "approved", approval_id
@@ -383,16 +455,86 @@ def _assemble(kit: paths.Kit, run: dict) -> Action | None:
                        "Rồi gọi `export next`."}, EXIT_OK
 
 
+def _refresh_recorded(run: dict, rel: str, sha: str) -> None:
+    """Inside a state write: a file the script itself rewrote without changing what a passed stage used
+    from it (the 9-slice status in the manifest) keeps that stage passed: its recorded sha follows."""
+    for st in (run.get("stages") or {}).values():
+        if not isinstance(st, dict) or st.get("status") != "passed":
+            continue
+        hit = False
+        for kind in ("inputs", "outputs"):
+            for item in st.get(kind) or []:
+                if isinstance(item, dict) and item.get("path") == rel:
+                    item["sha256"], hit = sha, True
+        if hit and isinstance(st.get("inputs"), list):
+            st["inputs_sha"] = S.inputs_sha(st["inputs"])
+
+
+def _nine_merged_answers(kit: paths.Kit, run: dict) -> tuple[bool, dict | None]:
+    """The 9-slice answers given on the sprite page (merged run): a "Không dùng 9-slice" sends the
+    component back to `sprites` as a fixed sprite; approved ones are written to the manifest."""
+    nine = reviews.decision(kit, run, "nineslice_review")
+    if nine["subjects"] == 0:
+        return False, None
+    if nine["status"] == "rejected":
+        names = [n["subject"] for n in nine["rejected"]]
+
+        def back(tx: store.Tx) -> None:
+            r = tx.state["runs"]["export"]
+            machine.reopen(r, "export", "sprites", "người dùng không dùng 9-slice cho " + ", ".join(names))
+            r["step"] = "xuất lại sprite cố định cho component không dùng 9-slice"
+
+        store.update(kit, back, "export.nineslice.rejected", "export")
+        return True, None
+    return False, nine
+
+
+def _nine_write(kit: paths.Kit, run: dict, nine: dict) -> Action | None:
+    """Merged run, every 9-slice approved: the manifest says so (S1), checked by the gate."""
+    manifest = kit.read_json(paths.MANIFEST, "gui.manifest/2")
+    doc = _nine_doc(kit, run)
+    for key, approval_id in nine["approved"].items():
+        ns = manifest["elements"][key]["nine_slice"]
+        ns["status"], ns["approval_id"] = "approved", approval_id
+        doc["elements"][key] = {"approval_id": approval_id, "canvas_sha256": ns["canvas_sha256"],
+                                "borders": [ns["left"], ns["right"], ns["top"], ns["bottom"]]}
+
+    def mutate(tx: store.Tx) -> None:
+        rec = tx.write_json(paths.MANIFEST, manifest)
+        tx.write_json(paths.NINESLICE_REVIEW, doc)
+        _refresh_recorded(tx.state["runs"]["export"], paths.MANIFEST, rec["after"])
+
+    store.update(kit, mutate, "export.nineslice_review", "export")
+    r = run_gate("sprite.nineslice_approved", {"kind": "kit", "path": kit.root},
+                 facts={"layouts": specs.run_layouts(kit.read_json_opt(paths.PLAN))})
+    if r.ok:
+        return None
+    return {"action": "fix", "stage": "sprite_review", "read": ["references/sprite.md#ma-loi"], "codes": r.codes,
+            "problems": r.details.get("elements"), "run": cmd(kit, "export sprites"),
+            "message": "9-slice đã duyệt không còn khớp sprite (" + ", ".join(r.codes) + "): chạy lại `export sprites`."}, EXIT_GATE
+
+
 def _sprite_review(kit: paths.Kit, run: dict) -> Action | None:
     from ..runner import retry
 
+    if _nine_auto_write(kit, run):                        # a sprite made again after the 9-slice step: proved again
+        run = store.load(kit)["runs"]["export"]
+    merged = reviews.nine_merged(run)
+    nine = None
+    if merged:
+        again, nine = _nine_merged_answers(kit, run)
+        if again:
+            return None
     d = reviews.decision(kit, run, "sprite_review")
-    if d["status"] == "none":
+    if d["status"] == "none" or (nine and nine["status"] == "none"):
+        n9 = len(nine["undecided"]) if nine else 0
         return {"action": "ask_review", "stage": "sprite_review", "open": cmd(kit, "review open --stage sprite_review"),
                 "then": cmd(kit, "ask wait"), "sprites": len(d["sprites"]),
                 "needs_review": {name: row.get("needs_review") or [] for name, row in d["report"]["layouts"].items()},
-                "message": "Mở trang duyệt sprite (bảng sprite, từng màn ghép lại, và các component máy đo thấy cần "
-                           "người xem), đưa link cho người dùng, rồi gọi `ask wait` (trả `wait_again` thì gọi lại ngay, không kết thúc lượt). Chỉ người dùng bấm duyệt."}, EXIT_USER
+                **({"nineslice": nine["undecided"]} if n9 else {}),
+                "message": "Mở trang duyệt sprite (bảng sprite, từng màn ghép lại, các component máy đo thấy cần người "
+                           "xem" + (f", và {n9} 9-slice" if n9 else "") + "), đưa link cho người dùng, rồi gọi `ask wait` "
+                           "(trả `wait_again` thì gọi lại ngay, không kết thúc lượt). Chỉ người dùng bấm duyệt."}, EXIT_USER
     if d["status"] == "rejected":
         general = [n for n in d["notes"] if n["type"] != "component"]
         shown = {f"{lay}/{c}" for lay, row in d["report"]["layouts"].items() for c in row.get("shown") or []}
@@ -442,6 +584,11 @@ def _sprite_review(kit: paths.Kit, run: dict) -> Action | None:
                 "then": cmd(kit, 'export redo --component <COMPONENT> --note "<USER_WORDS>"'),
                 "message": "Người dùng yêu cầu sửa (xem `user_notes`). Xác định component nào phải làm lại theo lời "
                            "người dùng rồi gọi lệnh `then` (lặp --component được); không tự duyệt thay."}, EXIT_GATE
+    if nine:                                              # merged run: the 9-slice answers, all approved here
+        bad = _nine_write(kit, run, nine)
+        if bad:
+            return bad
+        d = reviews.decision(kit, store.load(kit)["runs"]["export"], "sprite_review")
     rec = d["set_record"]
     preview = next((a for a in rec["approved"]), None)
     doc = {"schema": "gui.sprite_quality/2", "run_id": run["run_id"], "approval_id": rec["id"], "elements": {}}
@@ -458,7 +605,8 @@ def _sprite_review(kit: paths.Kit, run: dict) -> Action | None:
     renders = [row["render"]["path"] for row in d["report"]["layouts"].values()]
     machine.set_stage(kit, "export", "sprite_review", "passed",
                       inputs=[d["manifest"]["elements"][k]["file"] for k in d["sprites"]] + renders,
-                      outputs=[paths.SPRITE_REPORT], approvals=d["require"],
+                      outputs=[paths.SPRITE_REPORT] + ([paths.NINESLICE_REVIEW] if nine else []),
+                      approvals=d["require"] + (nine["require"] if nine else []),
                       step_text=f"người dùng đã duyệt {len(d['sprites'])} sprite")
     return None
 
@@ -654,51 +802,6 @@ def _psd(stage: str):
     return handler
 
 
-def _replace_delivery(kit: paths.Kit, run: dict) -> Action | str | None:
-    """Docs note (1): an old delivery of another run is in export/delivery. The user is asked ONCE
-    (Question) whether to replace it; `export package --force` is refused without that answer.
-    -> None (nothing to ask), "replace" (answered yes), or the action to return."""
-    from . import package as PK
-
-    if not PK.old_delivery(kit, run):
-        return None
-    decided = run.get("replace_delivery") or {}
-    if decided.get("value") == "replace":
-        return "replace"
-    q = pending.current(kit)
-    if decided.get("question_id") and q and q.get("id") == decided["question_id"] and q.get("status") == "answered":
-        value = q["answer"]["value"]
-
-        def keep(tx: store.Tx) -> None:
-            tx.state["runs"]["export"]["replace_delivery"] = {"question_id": q["id"], "value": value,
-                                                              "quote": q.get("evidence"), "at": io.now()}
-
-        store.update(kit, keep, "export.replace_delivery", "export")
-        if value == "replace":
-            return "replace"
-        return {"action": "stop_report", "stage": "package", "code": "DELIVERY_KEPT",
-                "message": "Người dùng giữ bản giao cũ trong export/delivery nên bản mới không được đóng gói. Báo người "
-                           "dùng: muốn giao bản mới thì chép bản cũ ra chỗ khác (hoặc đồng ý thay) rồi gọi lại "
-                           "`export next`."}, EXIT_USER
-    if decided.get("value") == "keep":
-        return {"action": "stop_report", "stage": "package", "code": "DELIVERY_KEPT",
-                "message": "Người dùng đã chọn giữ bản giao cũ; bản mới không được đóng gói."}, EXIT_USER
-    old = PK.old_delivery(kit, run)
-    q = pending.ask(kit, "question", f"Trong export/delivery đã có bản giao cũ ({old['files']} file, lượt "
-                    f"{old['run_id'] or 'không rõ'}). Thay bằng bản mới không?",
-                    ["replace=Thay bản giao cũ", "keep=Giữ bản cũ, không giao bản mới"], command="export",
-                    stage="package")
-
-    def remember(tx: store.Tx) -> None:
-        tx.state["runs"]["export"]["replace_delivery"] = {"question_id": q["id"]}
-
-    store.update(kit, remember, "export.replace_delivery", "export")
-    return {"action": "ask_question", "stage": "package", "question": pending.public(q),
-            "then": cmd(kit, f'question answer --id {q["id"]} --value <replace|keep> --evidence "<USER_WORDS>"'),
-            "message": "Đã có bản giao cũ. Hỏi người dùng đúng câu này bằng Question rồi ghi câu trả lời kèm nguyên "
-                       "lời người dùng; không tự chọn thay."}, EXIT_USER
-
-
 def _package(kit: paths.Kit, run: dict) -> Action | None:
     st = (run.get("stages") or {}).get("package") or {}
     from . import package as PK
@@ -709,15 +812,15 @@ def _package(kit: paths.Kit, run: dict) -> Action | None:
         return {"action": "stop_report", "stage": "package", "code": exc.code, "integrity": exc.extra.get("integrity"),
                 "message": exc.message + " Dừng và báo người dùng; không sửa file của skill, không chạy lại "
                            "`export package`."}, EXIT_GATE
-    asked = _replace_delivery(kit, run)
-    if isinstance(asked, tuple):
-        return asked
-    run_cmd = cmd(kit, "export package" + (" --force" if asked == "replace" else ""))
+    old = PK.old_delivery(kit, run)        # another run's delivery: moved to export/archive by `export package`, no question
+    run_cmd = cmd(kit, "export package")
     if st.get("status") == "blocked" and st.get("codes"):
         return _fix_blocked(kit, "package", st, "Gói giao bị cổng chặn (" + ", ".join(st["codes"]) + "); chưa có gì "
                             "được giao. Xem `problems`, sửa nguyên nhân rồi chạy lại lệnh `then`.", then=run_cmd)
+    moved = (f" Bản giao cũ của lượt {old['run_id'] or 'trước'} ({old['files']} file) sẽ được chuyển sang "
+             f"{PK.archive_dir(kit, old)}, không bị xóa; báo người dùng điều này." if old else "")
     return {"action": "run", "stage": "package", "run": run_cmd, "then": cmd(kit, "export next"),
-            "message": "Chạy lệnh `run`: script dựng gói giao và chạy các cổng delivery. Rồi gọi `export next`."}, EXIT_OK
+            "message": "Chạy lệnh `run`: script dựng gói giao và chạy các cổng delivery. Rồi gọi `export next`." + moved}, EXIT_OK
 
 
 def _report(kit: paths.Kit, run: dict) -> Action | None:
@@ -879,6 +982,7 @@ def next_action(kit: paths.Kit) -> Action:
         out, code = guard
     else:
         out, code = None, EXIT_OK
+        AUTO.clear()
         for _ in range(3 * len(S.EXPORT_STAGES)):
             run = store.load(kit)["runs"]["export"]
             stage = _first_open(run)
@@ -898,6 +1002,11 @@ def next_action(kit: paths.Kit) -> Action:
     out = {"ok": code != EXIT_GATE and out["action"] != "stop_report", **out, "run_id": run["run_id"],
            "stages": {n: _status(run, n) for n in S.EXPORT_STAGES if _status(run, n) != "pending"}}
     _carry_user_notes(kit, run, out)
+    if AUTO:
+        out["auto_passed"] = list(AUTO)
+        out["message"] = ("Báo người dùng MỘT dòng cho mỗi mục `auto_passed` (bước tự qua, không có gì để quyết; không "
+                          "mở trang). ") + out["message"]
+        AUTO.clear()
     if granted:
         out["delegation"] = [{k: d.get(k) for k in ("id", "scope", "limits", "expires_at")} for d in granted]
     if stale:

@@ -151,7 +151,8 @@ def choose(texts: list[dict], candidates: list[Path], postscript) -> dict[str, d
     """The fonts of one screen, chosen without asking (user 06/12): {text name: {"file", "postscript",
     "score", "shared"}}.
 
-    texts: [{"name", "text", "crop" (RGB array of the demo inside the text box), "color"}]
+    texts: [{"name", "text", "crop" (RGB array of the demo inside the text box), "color", "style"}]; texts with
+    the same `style` (colour, stroke, size band) get one font
     One font is shared by the screen: the one with the best mean score over its texts (a screen's
     texts are almost always one family). A text keeps its own best font only when that is
     OWN_FONT_MARGIN better than the shared one. Trial/demo fonts are left out while any other font
@@ -170,10 +171,19 @@ def choose(texts: list[dict], candidates: list[Path], postscript) -> dict[str, d
     if not table:
         return {}
     shared = max(table, key=lambda p: sum(table[p].values()) / len(inks))
-    out = {}
+    # one font per text STYLE (user 08/12: two identical badges "+25%" / "+50%" came out in Ebrima and Malgun
+    # Gothic): texts with the same `style` key are chosen together, on their mean score
+    style_of = {t["name"]: t.get("style") for t in texts}
+    members: dict = {}
     for n in inks:
-        own = max(table, key=lambda p: table[p][n])
-        pick = own if table[own][n] - table[shared][n] >= OWN_FONT_MARGIN else shared
-        out[n] = {"file": str(pick), "postscript": postscript(pick), "score": round(table[pick][n] + _usable(pick), 3),
-                  "shared": pick == shared}
+        members.setdefault(style_of.get(n) or ("_own", n), []).append(n)
+    out = {}
+    for names in members.values():
+        def mean(p):
+            return sum(table[p][n] for n in names) / len(names)
+        own = max(table, key=mean)
+        pick = own if mean(own) - mean(shared) >= OWN_FONT_MARGIN else shared
+        for n in names:
+            out[n] = {"file": str(pick), "postscript": postscript(pick), "score": round(table[pick][n] + _usable(pick), 3),
+                      "shared": pick == shared, **({"style_group": len(names)} if len(names) > 1 else {})}
     return out

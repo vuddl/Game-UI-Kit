@@ -89,6 +89,8 @@ def test_a_real_export_delivers_a_screen_psd_built_and_qad_in_photoshop(kit, tmp
     titles = [it["title"] for it in spec["items"]]
     assert titles == [f"PSD màn {layout}", f"icon_coin trong PSD màn {layout}"], titles
     assert [im["label"] for im in spec["items"][0]["images"]] == ["Màn ghép đã duyệt", "PSD (Photoshop render)"]
+    assert spec["items"][0]["files"][0]["name"] == f"{layout}.psd"           # the user opens the PSD itself
+    assert "icon_coin" in spec["items"][0]["text"]                            # and reads its layer tree
     action = next_(kit)[0]
     assert (action["action"], action["stage"]) == ("run", "package"), action
     payload, code = run_action(kit, action)
@@ -96,3 +98,19 @@ def test_a_real_export_delivers_a_screen_psd_built_and_qad_in_photoshop(kit, tmp
     assert kit.path(f"export/delivery/PSD/{layout}.psd").is_file()
     report = kit.read_json("export/delivery_report.json")
     assert any(f["path"].endswith(f"PSD/{layout}.psd") and f["kind"] == "psd" for f in report["files"])
+
+
+def test_a_psd_qa_failure_without_a_blocked_component_says_why():
+    """AS94 Shop 07/12: QA failed with `fidelity_measured: false` and no component blocked; the render
+    differed from the composite saved in the PSD. The model was only told to fix recipes."""
+    from gui.export import psd_stages as PST
+
+    why = PST._why_not_measured({"measured": True, "target_approved": True, "stale": [],
+                                 "render_not_of_psd": {"why": "render differs from the composite saved in the PSD",
+                                                       "components_below": {"counter_currency#1": 0.9187}}})
+    assert [w["code"] for w in why] == ["RENDER_NOT_OF_PSD"]
+    assert why[0]["components"] == {"counter_currency#1": 0.9187} and "không sửa recipe" in why[0]["detail"]
+    assert PST._why_not_measured({"measured": True, "target_approved": True, "stale": []}) == []
+    assert [w["code"] for w in PST._why_not_measured({"measured": True, "target_approved": False,
+                                                       "stale": ["render.png"]})] == ["PSD_EVIDENCE_STALE",
+                                                                                     "PSD_TARGET_NOT_APPROVED"]

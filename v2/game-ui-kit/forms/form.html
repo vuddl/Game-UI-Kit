@@ -17,12 +17,14 @@ h1{font-size:24px;margin:0 0 6px}
 .q h2{font-size:16px;margin:0 0 4px}
 .q h2 .req{color:var(--bad)}
 .hint{color:var(--mute);font-size:13px;margin:0 0 10px}
+details.more{margin:0 0 16px}
+details.more>summary{cursor:pointer;color:var(--mute);font-size:14px;margin:0 0 10px}
 .opt{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px;margin:6px 0;cursor:pointer}
 .opt:has(input:checked){border-color:var(--acc);background:#eef4ff}
 .opt input{margin-top:4px}
 .opt small{display:block;color:var(--mute)}
 input[type=text],textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
-textarea{min-height:70px;resize:vertical}
+textarea{min-height:calc(4.5em + 18px);line-height:1.5;resize:vertical;overflow-y:hidden}
 .msg{color:var(--bad);font-size:13px;margin-top:6px}
 .drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--mute)}
 .drop.over{border-color:var(--acc);background:#eef4ff}
@@ -51,6 +53,7 @@ footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px sol
 <script>
 "use strict";
 let SID = "", NONCE = "", SPEC = null;
+let MORE_OPEN = false;     // the folded "Tùy chọn thêm" box
 const V = {};            // answers by question id
 const FILES = {};        // files question id -> [{key, name, size, fields, loaded}]
 const ERR = {};
@@ -87,8 +90,11 @@ function render(){
   const y = window.scrollY;
   app.replaceChildren($("h1", {text: SPEC.form.title}), $("p", {class: "intro", text: SPEC.form.intro || ""}));
   const shown = shownMap();
+  const more = $("details", {class: "more", open: MORE_OPEN, ontoggle: ev => { MORE_OPEN = ev.target.open; }},
+    $("summary", {text: "Tùy chọn thêm (không bắt buộc)"}));
   for (const q of SPEC.form.questions){
     if (!shown[q.id]) continue;
+    if (q.more && ERR[q.id]) { MORE_OPEN = true; more.open = true; }
     const box = $("section", {class: "q" + (ERR[q.id] ? " err" : ""), "data-q": q.id},
       $("h2", {}, q.title, q.required ? $("span", {class: "req", text: " *"}) : null),
       q.hint ? $("p", {class: "hint", text: q.hint}) : null);
@@ -121,8 +127,9 @@ function render(){
       box.append(filesWidget(q));
     }
     if (ERR[q.id]) box.append($("div", {class: "msg", text: ERR[q.id]}));
-    app.append(box);
+    (q.more ? more : app).append(box);
   }
+  if (more.children.length > 1) app.append(more);
   window.scrollTo(0, y);
 }
 
@@ -233,7 +240,9 @@ async function open(token, kept){
   if (!sp.ok) return false;
   SPEC = await sp.json();
   for (const [qid, files] of Object.entries(SPEC.prefill || {})) FILES[qid] = files.map(f => ({...f, fields: f.fields || {}}));
+  for (const q of SPEC.form.questions) if (q.default !== undefined) V[q.id] = q.default;   // remembered from the last brief
   Object.assign(V, SPEC.prefill_answers || {}, SPEC.form.fixed || {});
+  MORE_OPEN = SPEC.form.questions.some(q => q.more && V[q.id] != null && V[q.id] !== "" && !(Array.isArray(V[q.id]) && !V[q.id].length));
   document.title = SPEC.form.title;
   document.getElementById("bar").hidden = false;
   document.getElementById("send").onclick = send;
@@ -254,6 +263,37 @@ async function open(token, kept){
   if (kept && await open(null, kept).catch(() => false)) return;
   finish("Cần link mới", "Link này thiếu mã mở trang hoặc mã đã dùng. Mở lại form từ Codex: chạy lại lệnh mở trang; trang đang chờ được dùng lại và có link mới.");
 })();
+/* Text boxes grow with their text (typing, pasting, prefilled answers), from about 3 lines up to
+   55% of the window; past that they scroll. A height the user drags to is kept as the floor.
+   (Same as the old skill's form, Mockup session 08/12: the user found the note boxes too small.) */
+function fitText(t){
+  if (!t.isConnected || !t.offsetParent) return;
+  const user = Number(t.dataset.userHeight) || 0;
+  t.style.height = "auto";
+  const frame = t.offsetHeight - t.clientHeight;
+  const limit = Math.round(window.innerHeight * 0.55);
+  const want = Math.max(Math.min(t.scrollHeight + frame, limit), user);
+  t.style.height = want + "px";
+  t.dataset.fitHeight = String(want);
+  t.style.overflowY = t.scrollHeight > t.clientHeight + 1 ? "auto" : "hidden";
+}
+function fitAllText(root = document){
+  if (root.matches?.("textarea")) fitText(root);
+  root.querySelectorAll?.("textarea").forEach(fitText);
+}
+document.addEventListener("input", e => { if (e.target.matches?.("textarea")) fitText(e.target); });
+document.addEventListener("focusin", e => { if (e.target.matches?.("textarea")) fitText(e.target); });
+document.addEventListener("pointerup", e => {
+  const t = e.target.closest?.("textarea");
+  if (t && t.dataset.fitHeight && Math.abs(t.offsetHeight - Number(t.dataset.fitHeight)) > 2){
+    t.dataset.userHeight = String(t.offsetHeight);
+    t.style.overflowY = "auto";
+  }
+});
+new MutationObserver(changes => {
+  for (const change of changes) for (const node of change.addedNodes) if (node.nodeType === 1) fitAllText(node);
+}).observe(document.documentElement, {childList: true, subtree: true});
+window.addEventListener("resize", () => fitAllText());
 </script>
 </body>
 </html>

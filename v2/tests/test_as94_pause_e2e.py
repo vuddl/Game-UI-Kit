@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from _export_helpers import review_in_process, run
-from _sprite_helpers import K, made_whole, next_, start
+from _sprite_helpers import before_families, K, made_whole, next_, start
 
 from gui.kit import paths
 from gui.runner.run_gate import run_gate
@@ -29,6 +29,11 @@ from gui.state import store
 
 FIX = Path(__file__).resolve().parent / "regression" / "fixtures" / "e2e" / "as94_pause"
 P, KIT = "pause__v1", "kitchen__v1"
+
+
+@pytest.fixture(autouse=True)
+def _before_families(monkeypatch):
+    before_families(monkeypatch)
 
 
 def fake_image_gen(request: dict, out: Path) -> None:

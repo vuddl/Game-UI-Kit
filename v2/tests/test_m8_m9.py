@@ -193,14 +193,17 @@ def test_m8_flow_shown_on_the_sprite_page_refusal_follows_the_note(kit, tmp_path
     action, code = next_(kit)
     assert (code, action["action"], action["stage"]) == (3, "ask_review", "sprite_review")
     assert action["needs_review"] == {L: ["icon_coin"]}
-    spec, _ = review_in_process(kit, "sprite_review", only={"icon_coin trên màn": ("reject", "dời sang phải 4 px")})
-    item = next(i for i in spec["items"] if i["title"].startswith("ĐƯA BẠN XEM — icon_coin"))
+    spec, _ = review_in_process(kit, "sprite_review", only={"icon_coin": ("reject", "dời sang phải 4 px")})
+    item = next(i for i in spec["items"] if i["title"].startswith("ĐƯA BẠN XEM · icon_coin"))
     assert [im["role"] for im in item["images"]] == ["demo", "build"]
     assert item["images"][0]["label"] == "Demo đã duyệt — vùng icon_coin"
-    assert item["images"][1]["label"] == "Bản ghép từ sprite gen lại — vùng icon_coin"
-    assert "cắt sạch" in item["verdict"] and "vẽ lại khác nét" in item["verdict"] and comp["shown"][0] in item["text"]
-    assert "dời / đổi cỡ" in item["text"] and "vẽ lại" in item["reject_label"]
-    assert "ĐƯA BẠN XEM" in spec["intro"] and "Lỗi cấu trúc" in spec["intro"]
+    assert item["images"][1]["label"] == "Ghép từ sprite gen lại — vùng icon_coin"
+    # Luồng 09/12: the shown ones sit in one open group of small cards; what to answer is said once, for all
+    assert item["group"] == "shown" and "vẽ lại khác nét" in item["verdict"] and comp["shown"][0] in item["verdict"]
+    shown_group = spec["groups"]["shown"]
+    assert "cắt sạch" in shown_group["title"] and "Bạn quyết" in shown_group["text"] and not shown_group.get("fold")
+    assert "dời / đổi cỡ" in shown_group["text"] and "vẽ lại" in item["reject_label"]
+    assert "Lỗi cắt" in spec["intro"]
 
     # refused with a note about its place: a `fix`, nothing is generated on the script's own initiative
     action, code = next_(kit)
@@ -215,15 +218,14 @@ def test_m8_flow_shown_on_the_sprite_page_refusal_follows_the_note(kit, tmp_path
     draft["components"]["icon_coin"]["placements"][0]["box"][0] += 4
     payload, code = run("export", "plan", "--from", write_draft(kit, draft), *k)
     assert code == 0, payload
-    assert next_(kit)[0]["action"] == "ask_review"
-    page, _ = review_in_process(kit, "plan_review", inputs={"Tổng quan": {"retry_reserve": 1}})
-    assert "cần gen thêm: 0 ảnh" in page["items"][0]["text"]
-    assert run_action(kit, next_(kit)[0])[1] == 0 and run_action(kit, next_(kit)[0])[1] == 0     # sprites, assemble
+    action = next_(kit)[0]                         # Luồng 09/12: only a box moved, no image: the approval carries
+    assert action["auto_passed"] and (action["action"], action["stage"]) == ("run", "sprites"), action
+    assert run_action(kit, action)[1] == 0 and run_action(kit, next_(kit)[0])[1] == 0     # sprites, assemble
     assert M.budget(kit, store.load(kit)["runs"]["export"]) == budget
 
     # shown again (the drawing is still another one); this time the user wants it drawn again: `redo`, one image
     assert next_(kit)[0]["action"] == "ask_review"
-    review_in_process(kit, "sprite_review", only={"icon_coin trên màn": ("reject", "vẽ lại cho giống demo")})
+    review_in_process(kit, "sprite_review", only={"icon_coin": ("reject", "vẽ lại cho giống demo")})
     action, code = next_(kit)
     assert action["codes"] == ["SHOWN_COMPONENT_REFUSED_BY_USER"] and action["user_notes"] == ["icon_coin: vẽ lại cho giống demo"]
     payload, code = run("export", "redo", "--component", "icon_coin", "--note", "vẽ lại cho giống demo", *k)
@@ -439,15 +441,14 @@ def test_m9_the_request_of_a_covered_component_says_draw_it_whole(kit, tmp_path)
     assert code == 0, payload
     assert next_(kit)[0]["action"] == "ask_review"
     page, _ = review_in_process(kit, "plan_review")
-    # tier 3: the plan page shows the layers that cover each other, with the whole outline of the lower one
+    # tier 3: the layers that cover each other are listed, folded under what the machine checked (Luồng 09/12:
+    # the user does not read coordinates; the sprite gates prove each lower layer whole), no picture of them
     item = next(i for i in page["items"] if i["title"].startswith("Màn"))
-    rows = item["text"].split("\n")
-    assert "Các lớp đè nhau" in item["text"] and any("DƯỚI panel_popup" in r and "TRÊN panel_title" in r and "theo z của plan" in r
-                                                      for r in rows)
-    assert any("nằm gọn bên trong" in r for r in rows)
-    picture = next(im for im in item["images"] if im["label"].startswith("Các lớp đè nhau"))
-    assert "hình nguyên của lớp dưới" in picture["label"]
-    assert len(list(kit.path("export/work/plan_review").rglob("_layers.png"))) == 1
+    rows = item["details"].split("\n")
+    assert "Lớp đè nhau" in item["details"] and any("DƯỚI panel_popup" in r and "TRÊN panel_title" in r
+                                                     and "theo z của plan" in r for r in rows)
+    assert any("nằm gọn bên trong" in r for r in rows) and "DƯỚI" not in item["text"]
+    assert not list(kit.path("export/work/plan_review").rglob("_layers.png"))
     action = next_(kit)[0]
     assert action["action"] == "generate", action
     run_ = store.load(kit)["runs"]["export"]
@@ -711,7 +712,7 @@ def test_a_screen_note_with_a_no_regenerate_note_is_a_plan_fix_and_front_draws_p
     budget = M.budget(kit, store.load(kit)["runs"]["export"])
     assert next_(kit)[0]["action"] == "ask_review"
     review_in_process(kit, "sprite_review", only={"Màn delta": ("reject", "nút đóng ghép lệch"),
-                                                   "icon_coin trên màn": ("reject", "ghép lại thôi không gen lại hình")})
+                                                   "icon_coin": ("reject", "ghép lại thôi không gen lại hình")})
     action, code = next_(kit)
     assert (code, action["action"], action["stage"], action["codes"]) == (
         2, "fix", "sprite_review", ["SPRITES_REJECTED_BY_USER"]), action

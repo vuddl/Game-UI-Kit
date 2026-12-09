@@ -30,11 +30,19 @@ from PIL import Image, ImageChops, ImageColor, ImageDraw, ImageFilter
 
 SHAPES = {"rect", "ellipse", "path"}
 EFFECTS = {"stroke", "bevel", "drop_shadow", "inner_shadow", "outer_glow", "inner_glow", "gradient_overlay", "color_overlay"}
+# Photoshop lets a layer carry several of these (the "+" in the Layer Style dialog): a recipe gives a list, the
+# first item on top as in that dialog. The user's own files stack 2-3 hard Inner Shadows on one shape (08/12).
+MULTI_EFFECTS = {"stroke", "drop_shadow", "inner_shadow", "gradient_overlay", "color_overlay"}
 BLENDS = {"normal", "multiply", "screen", "overlay", "soft_light", "hard_light", "color_dodge", "color_burn",
           "darken", "lighten", "linear_dodge", "linear_burn"}
 LAYER_KEYS = {"name", "shape", "box", "radius", "points", "subpaths", "fill", "fill_opacity", "opacity", "blend",
-              "clip", "effects", "hidden"}
-GROUP_KEYS = {"group", "layers", "effects", "opacity", "blend", "hidden"}
+              "clip", "effects", "hidden", "mask"}
+GROUP_KEYS = {"group", "layers", "effects", "opacity", "blend", "hidden", "mask"}
+# A pattern (checker, stripes, dots) drawn once as a Smart Object, then blended, clipped, masked and tinted: the
+# user's checker is one texture Smart Object in Overlay, clipped to the body, faded by a gradient mask, the SAME
+# texture reused on card and popup and tinted with a Color Overlay (08/12). Never dozens of tiny shapes.
+TEXTURES = {"checker", "stripes", "dots"}
+TEXTURE_KEYS = {"name", "texture", "box", "cell", "colors", "angle", "blend", "opacity", "clip", "mask", "tint", "hidden"}
 SS = 2  # supersampling for the preview render
 
 
@@ -53,12 +61,36 @@ def check_recipe(recipe: dict) -> list[str]:
     def walk(layers, where):
         for i, layer in enumerate(layers):
             at = f"{where}[{i}]"
+            problems.extend(check_mask(layer.get("mask"), at))
             if "group" in layer:
                 extra = set(layer) - GROUP_KEYS
                 if extra:
                     problems.append(f"{at}: unknown group keys {sorted(extra)}")
                 problems.extend(check_effects(layer.get("effects"), at))
                 walk(layer.get("layers") or [], f"{at}.{layer['group']}")
+                continue
+            if "texture" in layer:
+                extra = set(layer) - TEXTURE_KEYS
+                if extra:
+                    problems.append(f"{at}: unknown texture keys {sorted(extra)}")
+                if layer["texture"] not in TEXTURES:
+                    problems.append(f"{at}: texture must be one of {sorted(TEXTURES)}")
+                if not (isinstance(layer.get("box"), list) and len(layer["box"]) == 4):
+                    problems.append(f"{at}: texture needs box [x0, y0, x1, y1]")
+                if not (isinstance(layer.get("cell"), (int, float)) and layer["cell"] >= 2):
+                    problems.append(f"{at}: texture needs cell (pixels, at least 2)")
+                cols = layer.get("colors")
+                if not (isinstance(cols, list) and 1 <= len(cols) <= 2):
+                    problems.append(f'{at}: texture colors is ["#rrggbb"] or ["#rrggbb", "#rrggbb" | "transparent"]')
+                else:
+                    for c in cols:
+                        if c != "transparent":
+                            try:
+                                rgb(c)
+                            except ValueError:
+                                problems.append(f"{at}: texture color {c!r} is not a color")
+                if layer.get("blend", "normal") not in BLENDS:
+                    problems.append(f"{at}: blend must be one of {sorted(BLENDS)}")
                 continue
             extra = set(layer) - LAYER_KEYS
             if extra:
@@ -86,7 +118,78 @@ def check_effects(effects, where) -> list[str]:
     if not isinstance(effects, dict):
         return [f"{where}: effects must be an object"]
     unknown = set(effects) - EFFECTS
-    return [f"{where}: unknown effects {sorted(unknown)}, use {sorted(EFFECTS)}"] if unknown else []
+    if unknown:
+        return [f"{where}: unknown effects {sorted(unknown)}, use {sorted(EFFECTS)}"]
+    problems = []
+    for key, fx in effects.items():
+        if isinstance(fx, list):
+            if key not in MULTI_EFFECTS:
+                problems.append(f"{where}: {key} takes one object; a list is allowed for {sorted(MULTI_EFFECTS)}")
+            elif not fx or not all(isinstance(x, dict) for x in fx):
+                problems.append(f"{where}: {key} list must hold objects")
+        elif not isinstance(fx, dict):
+            problems.append(f"{where}: {key} must be an object")
+    return problems
+
+
+def check_mask(mask, where) -> list[str]:
+    """A layer mask: {"gradient": [[opacity 0-100, position 0-100], ...], "angle": 90}; white (100) shows."""
+    if mask is None:
+        return []
+    stops = mask.get("gradient") if isinstance(mask, dict) else None
+    if not (isinstance(stops, list) and len(stops) >= 2 and all(
+            isinstance(x, list) and len(x) == 2 and all(isinstance(v, (int, float)) for v in x) for x in stops)):
+        return [f'{where}: mask is {{"gradient": [[opacity, position], ...], "angle": 90}} (opacity 100 = shown)']
+    return []
+
+
+def mask_alpha(mask: dict | None, size, box) -> np.ndarray | float:
+    """The layer mask as a float (0-1) image over the canvas: the gradient runs across `box`."""
+    if not mask:
+        return 1.0
+    stops = [((255, 255, 255), float(pos), float(op)) for op, pos in mask["gradient"]]
+    return gradient_image(sorted(stops, key=lambda x: x[1]), float(mask.get("angle", 90)), size, box)[..., 3]
+
+
+def texture_image(layer: dict, size, scale: float) -> np.ndarray:
+    """A pattern inside its box as float RGBA, before blend, clip and mask."""
+    w, h = size
+    x0, y0, x1, y1 = [v * scale for v in layer["box"]]
+    cell = float(layer["cell"]) * scale
+    cols = layer["colors"]
+    a = None if cols[0] == "transparent" else np.array(rgb(cols[0])) / 255
+    b = None if len(cols) < 2 or cols[1] == "transparent" else np.array(rgb(cols[1])) / 255
+    ys, xs = np.mgrid[0:h, 0:w].astype(float) + 0.5
+    u, v = xs - x0, ys - y0
+    kind = layer["texture"]
+    if kind == "checker":
+        # Shop run 09/12: the gold bar's checker at 45° (a diamond dither on the demo) was drawn square
+        rad = math.radians(float(layer.get("angle", 0)))
+        ru, rv = u * math.cos(rad) + v * math.sin(rad), -u * math.sin(rad) + v * math.cos(rad)
+        first = ((np.floor(ru / cell) + np.floor(rv / cell)) % 2) == 0
+    elif kind == "stripes":
+        rad = math.radians(float(layer.get("angle", 45)))
+        first = (np.floor((u * math.cos(rad) + v * math.sin(rad)) / cell) % 2) == 0
+    else:
+        cu, cv = (u % cell) - cell / 2, (v % cell) - cell / 2
+        first = cu * cu + cv * cv <= (cell * 0.3) ** 2
+    out = np.zeros((h, w, 4))
+    for which, col in ((first, a), (~first, b)):
+        if col is not None:
+            out[which, :3] = col
+            out[which, 3] = 1
+    inside = (xs >= x0) & (xs < x1) & (ys >= y0) & (ys < y1)
+    out[..., 3] *= inside
+    if layer.get("tint"):
+        out[..., :3] = np.array(rgb(layer["tint"])) / 255           # a Color Overlay on the Smart Object
+    return out
+
+
+def fx_list(effects: dict | None, key: str) -> list[dict]:
+    """The enabled instances of one effect, BOTTOM first (a recipe lists them top first)."""
+    fx = (effects or {}).get(key)
+    items = fx if isinstance(fx, list) else [fx] if fx else []
+    return [x for x in reversed(items) if isinstance(x, dict) and x.get("enabled") is not False]
 
 
 # ---------- colors and fills ----------
@@ -277,10 +380,7 @@ def effect_layers(effects: dict, mask: np.ndarray, body: np.ndarray, scale: floa
     effects = effects or {}
     h, w = mask.shape
     below = np.zeros((h, w, 4))
-    for key in ("outer_glow", "drop_shadow"):
-        fx = effects.get(key)
-        if not fx or fx.get("enabled") is False:
-            continue
+    for key, fx in [(k, f) for k in ("outer_glow", "drop_shadow") for f in fx_list(effects, k)]:
         size = fx.get("size", 10 if key == "outer_glow" else 6) * scale
         spread = fx.get("spread", 0) / 100
         source = grow(mask, size * spread)
@@ -293,10 +393,7 @@ def effect_layers(effects: dict, mask: np.ndarray, body: np.ndarray, scale: floa
         layer = solid(fx.get("color", default), alpha)
         below = blend_over(below, layer, fx.get("blend", "multiply" if key == "drop_shadow" else "screen"))
 
-    for key in ("gradient_overlay", "color_overlay"):
-        fx = effects.get(key)
-        if not fx or fx.get("enabled") is False:
-            continue
+    for key, fx in [(k, f) for k in ("gradient_overlay", "color_overlay") for f in fx_list(effects, k)]:
         if key == "color_overlay":
             paint = solid(fx.get("color", "#ff0000"), mask)
         else:
@@ -313,12 +410,13 @@ def effect_layers(effects: dict, mask: np.ndarray, body: np.ndarray, scale: floa
         layer = solid(fx.get("color", "#ffffbe"), edge * fx.get("opacity", 75) / 100)
         body = blend_over(body, layer, fx.get("blend", "screen"))
 
-    fx = effects.get("inner_shadow")
-    if fx and fx.get("enabled") is not False:
+    for fx in fx_list(effects, "inner_shadow"):
         size = fx.get("size", 6) * scale
         lx, ly = light_vector(fx.get("angle", 120))
         distance = fx.get("distance", 4) * scale
-        outside = shift(1 - mask, -lx * distance, -ly * distance)
+        # what lies beyond the canvas is outside the shape too: shift the shape, not its complement (a hard
+        # size-0 band at a shape that touches the canvas edge came out short, 08/12)
+        outside = 1 - shift(mask, -lx * distance, -ly * distance)
         alpha = blur(outside, size / 2) * mask * fx.get("opacity", 75) / 100
         body = blend_over(body, solid(fx.get("color", "#000000"), alpha), fx.get("blend", "multiply"))
 
@@ -328,8 +426,7 @@ def effect_layers(effects: dict, mask: np.ndarray, body: np.ndarray, scale: floa
         below = over(below, extra_below)
 
     above = np.zeros((h, w, 4))
-    fx = effects.get("stroke")
-    if fx and fx.get("enabled") is not False:
+    for fx in fx_list(effects, "stroke"):
         size = fx.get("size", 3) * scale
         position = fx.get("position", "outside")
         if position == "inside":
@@ -345,7 +442,7 @@ def effect_layers(effects: dict, mask: np.ndarray, body: np.ndarray, scale: floa
         else:
             paint = solid(fx.get("color", "#000000"), ring)
         paint[..., 3] *= fx.get("opacity", 100) / 100
-        above = paint
+        above = over(above, paint)
     return below, body, above
 
 
@@ -415,16 +512,26 @@ def render_layers(layers: list[dict], size: tuple[int, int], scale: float):
         if "group" in layer:
             image, mask = render_layers(layer.get("layers") or [], size, scale)
             image = apply_effects(image, mask, layer.get("effects"), scale)
+            image[..., 3] *= mask_alpha(layer.get("mask"), size, bbox_of(mask))
             image[..., 3] *= layer.get("opacity", 100) / 100
             canvas = blend_over(canvas, image, layer.get("blend", "normal"))
             union = np.maximum(union, mask)
-            clip_base = None
+            clip_base = np.clip(image[..., 3] / max(1e-6, layer.get("opacity", 100) / 100), 0, 1)   # a layer can clip to a group
+            continue
+        if "texture" in layer:
+            image = texture_image(layer, size, scale)
+            image[..., 3] *= mask_alpha(layer.get("mask"), size, [v * scale for v in layer["box"]])
+            if layer.get("clip") and clip_base is not None:
+                image[..., 3] *= clip_base
+            image[..., 3] *= layer.get("opacity", 100) / 100
+            canvas = blend_over(canvas, image, layer.get("blend", "normal"))
             continue
         mask = shape_mask(layer, size, scale)
         content = fill_image(layer.get("fill"), size, [v * scale for v in layer["box"]] if "box" in layer else None)
         content[..., 3] *= mask * layer.get("fill_opacity", 100) / 100
         below, body, above = effect_layers(layer.get("effects"), mask, content, scale)
         image = over(over(below, body), above)
+        image[..., 3] *= mask_alpha(layer.get("mask"), size, bbox_of(mask))
         if layer.get("clip") and clip_base is not None:
             image[..., 3] *= clip_base
         else:
@@ -570,8 +677,48 @@ def auto_recipe(path: Path, element: str) -> dict:
 
 # ---------- Photoshop operations ----------
 
-def to_photoshop(recipe: dict, name: str, mapper, opacity: float) -> dict:
-    """Turn a recipe into a group of Photoshop operations, mapped from sprite pixels to the screen."""
+def _ops_box(ops: list[dict]):
+    """The screen box [x0, y0, x1, y1] that converted ops cover (shapes, paths, Smart Objects)."""
+    xs, ys = [], []
+    for op in ops:
+        if op.get("op") == "group":
+            b = _ops_box(op.get("children") or [])
+            if b:
+                xs += [b[0], b[2]]
+                ys += [b[1], b[3]]
+        elif "box" in op:
+            xs += [op["box"][0], op["box"][2]]
+            ys += [op["box"][1], op["box"][3]]
+        for loop in op.get("subpaths") or []:
+            xs += [p[0] for p in loop]
+            ys += [p[1] for p in loop]
+    return [min(xs), min(ys), max(xs), max(ys)] if xs else None
+
+
+def _mask_op(mask: dict | None, box) -> dict | None:
+    if not mask or not box:
+        return None
+    return {"stops": [[float(o), float(p)] for o, p in mask["gradient"]], "angle": float(mask.get("angle", 90)),
+            "box": [round(float(v), 2) for v in box]}
+
+
+def texture_asset(layer: dict, box, unit: float) -> tuple[str, np.ndarray]:
+    """The pattern of a texture layer drawn at its screen size (untinted: the tint is a Color Overlay), and the
+    asset name; the same pattern at the same size is one file, so Photoshop places it once and reuses it."""
+    import hashlib
+
+    bw, bh = max(1, int(round(box[2] - box[0]))), max(1, int(round(box[3] - box[1])))
+    cell = round(float(layer["cell"]) * unit, 2)
+    local = {"texture": layer["texture"], "box": [0, 0, bw, bh], "cell": cell, "colors": layer["colors"],
+             "angle": layer.get("angle", 0 if layer["texture"] == "checker" else 45)}
+    img = texture_image(local, (bw, bh), 1.0)
+    key = json.dumps([local["texture"], cell, local["colors"], local["angle"], bw, bh])
+    return "texture_" + hashlib.sha256(key.encode()).hexdigest()[:10], (np.clip(img, 0, 1) * 255).astype(np.uint8)
+
+
+def to_photoshop(recipe: dict, name: str, mapper, opacity: float, assets: dict | None = None) -> dict:
+    """Turn a recipe into a group of Photoshop operations, mapped from sprite pixels to the screen. Texture
+    layers become Smart Objects whose images go into `assets` (name -> RGBA uint8)."""
     ox, oy = mapper(0, 0)
     ax, _ = mapper(1, 0)
     _, by = mapper(0, 1)
@@ -580,14 +727,18 @@ def to_photoshop(recipe: dict, name: str, mapper, opacity: float) -> dict:
     def scaled_effects(effects):
         if not effects:
             return None
-        out = {}
-        for key, fx in effects.items():
+        # Whole pixels: Photoshop keeps an effect's size as a whole number, so a 1.92 px stroke was drawn
+        # 1.92 in the composite saved with the file and thinner once the file was opened again (AS94 Shop
+        # 07/12: counter_currency and bar_category, render vs saved composite SSIM 0.92).
+        def one(fx):
             fx = dict(fx)
             for k in ("size", "distance", "soften"):
                 if k in fx:
-                    fx[k] = round(fx[k] * unit, 2)
-            out[key] = fx
-        return out
+                    v = float(fx[k]) * unit
+                    fx[k] = max(1, int(round(v))) if k == "size" and v > 0 else int(round(v))
+            return fx
+
+        return {key: [one(f) for f in fx] if isinstance(fx, list) else one(fx) for key, fx in effects.items()}
 
     def convert(layers):
         ops = []
@@ -595,9 +746,31 @@ def to_photoshop(recipe: dict, name: str, mapper, opacity: float) -> dict:
             if layer.get("hidden"):
                 continue
             if "group" in layer:
-                ops.append({"op": "group", "name": layer["group"], "children": convert(layer.get("layers") or []),
-                            "effects": scaled_effects(layer.get("effects")), "opacity": layer.get("opacity", 100),
-                            "blend": layer.get("blend", "normal")})
+                children = convert(layer.get("layers") or [])
+                g = {"op": "group", "name": layer["group"], "children": children,
+                     "effects": scaled_effects(layer.get("effects")), "opacity": layer.get("opacity", 100),
+                     "blend": layer.get("blend", "normal")}
+                m = _mask_op(layer.get("mask"), _ops_box(children))
+                if m:
+                    g["mask_gradient"] = m
+                ops.append(g)
+                continue
+            if "texture" in layer:
+                x0, y0 = mapper(layer["box"][0], layer["box"][1])
+                x1, y1 = mapper(layer["box"][2], layer["box"][3])
+                box = [round(x0, 2), round(y0, 2), round(x1, 2), round(y1, 2)]
+                asset, img = texture_asset(layer, box, unit)
+                if assets is not None:
+                    assets.setdefault(asset, img)
+                op = {"op": "smart", "name": layer.get("name") or f"texture_{layer['texture']}", "asset": asset,
+                      "box": box, "opacity": layer.get("opacity", 100) * opacity / 100,
+                      "blend": layer.get("blend", "normal"), "clip": bool(layer.get("clip"))}
+                if layer.get("tint"):
+                    op["effects"] = {"color_overlay": {"color": layer["tint"]}}
+                m = _mask_op(layer.get("mask"), box)
+                if m:
+                    op["mask_gradient"] = m
+                ops.append(op)
                 continue
             op = {"op": "shape", "name": layer.get("name") or f"{layer['shape']}_layer", "shape": layer["shape"],
                   "fill": fill_for_photoshop(layer.get("fill")), "fill_opacity": layer.get("fill_opacity", 100),
@@ -613,6 +786,9 @@ def to_photoshop(recipe: dict, name: str, mapper, opacity: float) -> dict:
             else:
                 loops = layer.get("subpaths") or [layer["points"]]
                 op["subpaths"] = [[[round(v, 2) for v in mapper(x, y)] for x, y in loop] for loop in loops]
+            m = _mask_op(layer.get("mask"), _ops_box([op]))
+            if m:
+                op["mask_gradient"] = m
             ops.append(op)
         return ops
 
@@ -639,10 +815,20 @@ def recipe_path(kit, component: str) -> str:
     return f"{RECIPES_DIR}/{component}.json"
 
 
+RECIPE_MEASURE = "structure"     # recipes taken by the structure check (user 08/12); older ones are rewritten
+
+
+def is_old(data: dict | None) -> bool:
+    """A recipe taken before the user's way of building (08/12): checked pixel for pixel against the AI image, so
+    it copies its noise as stacked shapes. It is not used; the component's recipe is written again."""
+    return isinstance(data, dict) and bool(data.get("layers")) and (data.get("check") or {}).get("measure") != RECIPE_MEASURE
+
+
 def load_recipe(kit, component: str) -> dict | None:
-    """The checked recipe of a component, or None. A recipe the `check` refused is never used."""
+    """The checked recipe of a component, or None. A recipe the `check` refused is never used, nor one taken
+    before the structure check (is_old: user 08/12, the Shop PSD was rebuilt from its old stacked recipes)."""
     data = kit.read_json_opt(recipe_path(kit, component))
-    if not isinstance(data, dict) or not data.get("layers") or check_recipe(data):
+    if not isinstance(data, dict) or not data.get("layers") or check_recipe(data) or is_old(data):
         return None
     chk = data.get("check") or {}
     if chk.get("verdict") not in ("pass", "review") or not chk.get("sprite"):
@@ -673,6 +859,53 @@ def nine_mapper(border: dict, native: tuple[int, int], box: tuple[float, float, 
                            y0 + axis(py, h, border["top"], border["bottom"], top, bottom, height))
 
 
+def refit(recipe: dict, size: tuple[int, int], border: dict | None = None) -> dict:
+    """A copy of `recipe` drawn at `size` (w, h) (user 09/12: the short red close button and the purple tab
+    are their base stretched by its 9-slice; built as a Smart Object they were "chưa native"). With the
+    base's 9-slice `border` the corners keep their scale and the middle band stretches (nine_mapper), the way
+    the variant's sprite was made; without one every coordinate scales. Radii scale with the corners."""
+    import copy
+
+    native = (int(recipe["size"][0]), int(recipe["size"][1]))
+    w, h = int(size[0]), int(size[1])
+    if (w, h) == native:
+        return copy.deepcopy(recipe)
+    m = nine_mapper(border, native, (0, 0, w, h)) if border else box_mapper(native, (0, 0, w, h))
+    ox, oy = m(0, 0)
+    ax, _ = m(1, 0)
+    _, by = m(0, 1)
+    unit = max(0.01, min(abs(ax - ox), abs(by - oy)))
+
+    def box(b):
+        x0, y0 = m(b[0], b[1])
+        x1, y1 = m(b[2], b[3])
+        return [round(x0, 2), round(y0, 2), round(x1, 2), round(y1, 2)]
+
+    def walk(layers):
+        out = []
+        for layer in layers:
+            layer = dict(layer)
+            if "group" in layer:
+                layer["layers"] = walk(layer.get("layers") or [])
+            if isinstance(layer.get("box"), list) and len(layer["box"]) == 4:
+                layer["box"] = box(layer["box"])
+            if "radius" in layer:
+                r = layer["radius"]
+                layer["radius"] = [round(v * unit, 2) for v in r] if isinstance(r, list) else round(r * unit, 2)
+            for key in ("points",):
+                if key in layer:
+                    layer[key] = [[round(v, 2) for v in m(x, y)] for x, y in layer[key]]
+            if "subpaths" in layer:
+                layer["subpaths"] = [[[round(v, 2) for v in m(x, y)] for x, y in loop] for loop in layer["subpaths"]]
+            out.append(layer)
+        return out
+
+    out = copy.deepcopy(recipe)
+    out["layers"] = walk(out["layers"])
+    out["size"] = [w, h]
+    return out
+
+
 def box_mapper(native: tuple[int, int], box: tuple[float, float, float, float]):
     x0, y0, x1, y1 = box
     sx, sy = (x1 - x0) / native[0], (y1 - y0) / native[1]
@@ -684,10 +917,88 @@ def _on(img: np.ndarray, ground) -> np.ndarray:
     return img[..., :3].astype(np.float32) * a + np.asarray(ground, np.float32) * (1 - a)
 
 
+STRUCTURE_GROUND = (128, 128, 128)
+
+
+def structure_scores(sprite: np.ndarray, drawn: np.ndarray, cells: int = 8) -> dict:
+    """How a drawing matches a sprite in STRUCTURE, not pixel for pixel (user 08/12: a recipe is built cleaner
+    than the AI image, its glints and crumbs dropped): the silhouette (IoU of alpha > 0.5) and the main
+    colours, compared as the mean colour of coarse cells (side = short side / cells, at least 8 px) on a grey
+    ground, ΔE76 in Lab; p90 over the cells the sprite covers."""
+    from skimage.color import rgb2lab
+
+    a, b = sprite[..., 3] / 255.0, drawn[..., 3] / 255.0
+    union = np.logical_or(a > .5, b > .5).sum()
+    iou = float(np.logical_and(a > .5, b > .5).sum() / max(1, union))
+    h, w = a.shape
+    cell = max(8, int(round(min(w, h) / max(1, cells))))
+    sa, sb = _on(sprite, STRUCTURE_GROUND), _on(drawn, STRUCTURE_GROUND)
+    des = []
+    for y in range(0, h, cell):
+        for x in range(0, w, cell):
+            if a[y:y + cell, x:x + cell].mean() < 0.5:
+                continue
+            ca = sa[y:y + cell, x:x + cell].reshape(-1, 3).mean(0) / 255.0
+            cb = sb[y:y + cell, x:x + cell].reshape(-1, 3).mean(0) / 255.0
+            la, lb = rgb2lab(ca[None, None]), rgb2lab(cb[None, None])
+            des.append(float(np.sqrt(((la - lb) ** 2).sum())))
+    p90 = float(np.percentile(des, 90)) if des else 0.0
+    return {"iou": round(iou, 4), "cell": cell, "de_p90": round(p90, 2),
+            "de_mean": round(float(np.mean(des)), 2) if des else 0.0,
+            "pattern_added": pattern_added(sprite, drawn, cell)}
+
+
+def _detail(img: np.ndarray, cell: int) -> dict:
+    """Fine detail per cell the image fully covers: the mean |luma - its 3x3 mean| on a grey ground."""
+    rgb = _on(img, STRUCTURE_GROUND)
+    y = rgb @ np.array([0.299, 0.587, 0.114])
+    p = np.pad(y, 1, mode="edge")
+    m = sum(p[1 + dy:1 + dy + y.shape[0], 1 + dx:1 + dx + y.shape[1]] for dy in (-1, 0, 1) for dx in (-1, 0, 1)) / 9
+    d = np.abs(y - m)
+    a = img[..., 3] / 255.0
+    h, w = y.shape
+    return {(yy, xx): float(d[yy:yy + cell, xx:xx + cell].mean())
+            for yy in range(0, h, cell) for xx in range(0, w, cell) if a[yy:yy + cell, xx:xx + cell].mean() >= 0.9}
+
+
+def pattern_added(sprite: np.ndarray, drawn: np.ndarray, cell: int) -> float:
+    """Share of cells where the drawing has a fine pattern the sprite has not there (user 08/12: a checker
+    texture on a plain button passed the colour cells, whose means hide a pattern). A recipe with LESS detail
+    than the sprite (AI noise dropped) is never counted."""
+    es, er = _detail(sprite, cell), _detail(drawn, cell)
+    keys = [k for k in es if k in er]
+    extra = [k for k in keys if er[k] > 2.0 * es[k] + 0.25 and er[k] - es[k] > 0.4]
+    return round(len(extra) / max(1, len(keys)), 3)
+
+
+def structure_verdict(m: dict, th: dict | None = None) -> tuple[str, list[str]]:
+    """pass | review | block from structure_scores (policy runner `psd.recipe_structure`)."""
+    if th is None:
+        from ..policy import policy as P
+
+        th = P.load().runner("psd.recipe_structure")
+    block, review = [], []
+    if m["iou"] < th["iou_block"]:
+        block.append(f"silhouette IoU {m['iou']:.3f} < {th['iou_block']}")
+    elif m["iou"] < th["iou_pass"]:
+        review.append(f"silhouette IoU {m['iou']:.3f} < {th['iou_pass']}")
+    pat = m.get("pattern_added", 0.0)
+    if pat >= th.get("pattern_block", 0.2):
+        block.append(f"a pattern the sprite has not: {pat:.0%} of the cells (a texture or stripes to remove)")
+    elif pat >= th.get("pattern_review", 0.1):
+        review.append(f"a pattern the sprite has not: {pat:.0%} of the cells")
+    if m["de_p90"] > th["de_p90_block"]:
+        block.append(f"main colours ΔE p90 {m['de_p90']:.1f} > {th['de_p90_block']}")
+    elif m["de_p90"] > th["de_p90_pass"]:
+        review.append(f"main colours ΔE p90 {m['de_p90']:.1f} > {th['de_p90_pass']}")
+    return ("block", block) if block else ("review", review) if review else ("pass", [])
+
+
 def check(recipe: dict, sprite: np.ndarray) -> dict:
-    """Draw the recipe at the sprite's size and measure it against the sprite with the M1 scores, on a
-    light and on a dark ground; the worse ground decides. {"verdict": pass|review|block, "reasons",
-    "ssim", "delta_e", "problems"}. A recipe with schema problems is "block" without drawing."""
+    """Draw the recipe at the sprite's size and judge it by STRUCTURE against the sprite (user 08/12, point
+    4): silhouette and main colours (structure_scores), never SSIM to the AI image, whose noise a clean
+    recipe drops on purpose. SSIM is still reported, for information. {"verdict": pass|review|block,
+    "reasons", "iou", "de_p90", "ssim", "problems"}. A recipe with schema problems is "block" without drawing."""
     from ..gates import _fidelity as FID
 
     problems = check_recipe(recipe)
@@ -697,12 +1008,12 @@ def check(recipe: dict, sprite: np.ndarray) -> dict:
     if problems:
         return {"verdict": "block", "reasons": problems, "problems": problems}
     drawn = np.asarray(render_recipe(recipe).convert("RGBA"))
-    th = FID.thresholds("standard")
-    worst = None
-    for ground in BACKDROPS:
-        m = FID.scores(_on(sprite, ground), _on(drawn, ground))
-        if worst is None or m["ssim"] < worst["ssim"]:
-            worst = m
-    verdict, reasons, _ = FID.judge(worst, th)
-    return {"verdict": verdict, "reasons": reasons, "ssim": round(worst["ssim"], 4),
-            "delta_e": round(worst["delta_e"], 2), "problems": []}
+    from ..policy import policy as P
+
+    th = P.load().runner("psd.recipe_structure")
+    m = structure_scores(sprite, drawn, int(th.get("cells", 8)))
+    verdict, reasons = structure_verdict(m, th)
+    ssim = min(FID.scores(_on(sprite, g), _on(drawn, g))["ssim"] for g in BACKDROPS)
+    return {"verdict": verdict, "reasons": reasons, "iou": m["iou"], "de_p90": m["de_p90"], "cell": m["cell"],
+            "pattern_added": m["pattern_added"],
+            "ssim": round(float(ssim), 4), "measure": "structure", "problems": []}

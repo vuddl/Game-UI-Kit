@@ -35,9 +35,8 @@ def of_stage(kit: paths.Kit, run: dict, stage: str) -> tuple[list[dict] | None, 
     try:
         if stage == "brief":
             return A.brief_require(kit, run), None
-        if stage == "plan_review":
-            plan = kit.read_json(paths.PLAN, "gui.plan/2")
-            return reviews._require(reviews.subjects(run, plan, kit.sha(paths.PLAN))), None
+        if stage == "plan_review":                         # signed for this plan, or carried (reviews.plan_carry)
+            return reviews.plan_decision(kit, run)["require"], None
         if stage == "nineslice_review":
             return reviews._require(reviews.nine_subjects(kit, run)), None
         if stage == "sprite_review":
@@ -89,7 +88,8 @@ def lost(kit: paths.Kit, run: dict) -> dict | None:
             continue                                       # its files changed: the stale marking reopens it
         row = check_stage(kit, run, stage)
         if status == "skipped":
-            if stage == "nineslice_review" and row["require"]:
+            # Luồng (08/12): a merged run answers its 9-slices on the sprite page; they are proven there
+            if stage == "nineslice_review" and row["require"] and not reviews.nine_merged(run):
                 return {"stage": stage, "codes": ["REVIEW_SKIPPED_WITH_SUBJECTS"], "reason": "có 9-slice chưa duyệt"}
             continue
         if not row["ok"]:

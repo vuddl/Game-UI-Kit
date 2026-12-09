@@ -372,3 +372,135 @@ def test_a_slow_answer_write_is_replied_before_the_server_stops(vkit, monkeypatc
     t.join(10)
     assert code == 200, data
     assert result["status"] == "SUBMITTED" and question.read(vkit)["status"] == "answered"
+
+
+def test_the_psd_page_hands_over_the_psd_itself_with_its_layer_tree(vkit, monkeypatch):
+    """AS94 Shop 08/12: the PSD review only showed images, so the user could not check the layers.
+    The screen item now carries the PSD: a download, a button that opens it on this machine, and
+    the layer tree as text. Only the page's own PSD is served or opened."""
+    from PIL import Image
+    from psd_tools import PSDImage
+
+    from gui.export.reviews import psd_layer_tree
+
+    doc = PSDImage.new("RGBA", (64, 48))
+    doc.append(doc.create_pixel_layer(Image.new("RGBA", (64, 48), (40, 120, 60, 255)), name="background_world",
+                                      top=0, left=0))
+    doc.append(doc.create_pixel_layer(Image.new("RGBA", (20, 20), (230, 190, 30, 255)), name="icon_coin",
+                                      top=8, left=30))
+    rel = "export/work/shop__v1/psd/shop__v1.psd"
+    (vkit / rel).parent.mkdir(parents=True)
+    doc.save(str(vkit / rel))
+    tree = psd_layer_tree(vkit / rel)
+    assert tree.splitlines() == ['Ảnh "icon_coin" · 20×20 tại (30,8)',
+                                 'Ảnh "background_world" · 64×48 tại (0,0)']     # top layer first, as in Photoshop
+
+    spec = pair_spec(vkit)
+    spec["items"][0]["files"] = [{"path": rel, "label": "File PSD shop__v1"}]
+    spec["items"][0]["text"] = tree
+    srv = server.start(vkit, ReviewPage(vkit, spec))
+    opened = []
+    monkeypatch.setattr(server.os, "startfile", lambda p: opened.append(p), raising=False)
+    monkeypatch.setattr(server.sys, "platform", "win32")
+    try:
+        b = Browser(srv).open()
+        page = b.spec()
+        f = page["items"][0]["files"][0]
+        assert (f["label"], f["name"]) == ("File PSD shop__v1", "shop__v1.psd") and f["abs"].endswith("shop__v1.psd")
+        assert page["items"][0]["text"] == tree and page["items"][1]["files"] == []
+        code, data = b.request("GET", f"/file/{f['key']}?sid={b.sid}")
+        assert code == 200 and data == (vkit / rel).read_bytes()
+        assert b.request("GET", f"/file/{f['key']}")[0] == 403                    # no session, no file
+        assert b.request("GET", f"/file/i0_0?sid={b.sid}")[0] == 404              # an image key is not a file
+        code, data = b.request("POST", "/open-file", json_body={"sid": b.sid, "key": f["key"]})
+        assert code == 200 and opened == [str((vkit / rel).resolve())], (code, data)
+        assert b.request("POST", "/open-file", json_body={"sid": b.sid, "key": "f9_9"})[0] == 404
+        assert b.request("POST", "/open-file", json_body={"sid": "x", "key": f["key"]})[0] == 403
+        assert len(opened) == 1
+    finally:
+        srv.stop()
+    bad = pair_spec(vkit)
+    bad["items"][0]["files"] = [{"path": "demos/shop/a.png"}]
+    with pytest.raises(ValueError, match="not a PSD"):
+        ReviewPage(vkit, bad)
+
+
+def test_a_note_carries_images_the_user_pasted(vkit):
+    """User 08/12: the note box of a review page takes images (paste, drop or pick), as the forms do.
+    The images are kept in the kit, recorded with the answer, and named in the note, which is what
+    reaches the model; an image removed on the page, or a page closed, keeps nothing."""
+    import io as _io
+
+    from PIL import Image
+
+    def img_bytes(color):
+        buf = _io.BytesIO()
+        Image.new("RGB", (40, 30), color).save(buf, "PNG")
+        return buf.getvalue()
+
+    srv = server.start(vkit, ReviewPage(vkit, pair_spec(vkit)))
+    try:
+        b = Browser(srv).open()
+        spec = b.spec()
+        b.view_all(spec)
+        code, data = b.upload("item_0", "image.png", img_bytes((255, 0, 0)))
+        assert code == 200, data
+        kept = data["files"][0]["key"]
+        code, data = b.upload("item_0", "khac.png", img_bytes((0, 0, 255)))
+        dropped = data["files"][0]["key"]
+        assert b.img(kept)[0] == 200                                         # the page can show it
+        assert b.upload("item_9", "x.png", img_bytes((0, 0, 0)))[0] == 400   # no such item
+        code, data = b.submit(decisions={"item_0": {"value": "reject", "note": "", "images": []},
+                                         "item_1": {"value": "approve", "note": ""}})
+        assert code == 400 and "item_0" in data["fields"]                    # a refusal needs words or an image
+        code, data = b.submit(decisions={"item_0": {"value": "reject", "note": "", "images": [kept]},
+                                         "item_1": {"value": "approve", "note": ""}})
+        assert code == 200, data
+    finally:
+        srv.stop()
+    r0 = AP.verify_ledger(vkit)["records"][0]
+    pics = r0["answer"]["images"]
+    assert len(pics) == 1 and pics[0]["name"] == "image.png" and pics[0]["path"].startswith("inputs/review_psd_review/")
+    f = vkit / pics[0]["path"]
+    assert f.is_file() and sha256_file(f) == pics[0]["sha256"]
+    assert r0["answer"]["note"].startswith("(xem ảnh kèm)\nẢnh kèm ghi chú (mở để xem): ")
+    assert f.resolve().as_posix() in r0["answer"]["note"]
+    assert len(list(f.parent.iterdir())) == 1                                # the removed image is not kept
+    assert dropped not in r0["answer"]["note"]
+
+    srv = server.start(vkit, ReviewPage(vkit, pair_spec(vkit)))
+    try:
+        b = Browser(srv).open()
+        code, data = b.upload("item_1", "a.png", img_bytes((0, 255, 0)))
+        folder = (vkit / srv.page.uploads.files[data["files"][0]["key"]]["path"]).parent
+        assert folder.is_dir()
+        assert b.request("POST", "/close", json_body={"sid": b.sid})[0] == 200
+        assert not folder.exists()                                           # closed without an answer: nothing kept
+    finally:
+        srv.stop()
+
+
+def test_a_slow_page_is_not_taken_for_a_dead_one(monkeypatch):
+    """Full test run 08/12: under load the waiting page answered its ping late, was taken for dead,
+    and `open` started a second page while the first was still open. A page whose server process
+    lives is never replaced; a refused connection or a gone process still means dead."""
+    import os
+
+    monkeypatch.setattr(server, "PING_TRIES", 2)
+    monkeypatch.setattr(server, "PING_TIMEOUT", 0.3)
+    mute = socket.socket()
+    mute.bind(("127.0.0.1", 0))
+    mute.listen(5)                                       # accepts connections, never answers: a busy server
+    port = mute.getsockname()[1]
+    try:
+        rec = {"url": f"http://127.0.0.1:{port}/", "page_id": "rv_x"}
+        assert server.alive(rec | {"pid": os.getpid()}) is True
+        assert server.alive(rec | {"pid": 2 ** 31 - 7}) is False
+    finally:
+        mute.close()
+    free = socket.socket()
+    free.bind(("127.0.0.1", 0))
+    port = free.getsockname()[1]
+    free.close()                                         # nothing listens: refused (Windows takes ~2 s to say so)
+    monkeypatch.setattr(server, "PING_TIMEOUT", 3.0)
+    assert server.alive({"url": f"http://127.0.0.1:{port}/", "page_id": "rv_x", "pid": os.getpid()}) is False

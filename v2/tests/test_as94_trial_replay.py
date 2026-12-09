@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from _export_helpers import review_in_process, run, write_draft
-from _sprite_helpers import K, made_whole, next_, start
+from _sprite_helpers import before_families, K, made_whole, next_, start
 
 from gui.export import masters as M
 from gui.export import triage as T
@@ -34,6 +34,11 @@ FIX, TARGETS = HERE / "as94_pause_trial", HERE / "as94_pause"
 FOCUS = ("art_spray", "art_sponge", "art_cloth", "slider_thumb", "panel_popup")
 pytestmark = pytest.mark.skipif(not (FIX / "fixture.json").is_file() or not (TARGETS / "pause.png").is_file(),
                                 reason="fixture missing")
+
+
+@pytest.fixture(autouse=True)
+def _before_families(monkeypatch):
+    before_families(monkeypatch)
 
 
 def _argv(line: str) -> list[str]:
@@ -169,8 +174,9 @@ def test_the_stopped_run_goes_on_with_a_plan_fix_and_only_the_cut_out_popup_is_d
     action, code = next_(kit)
     assert (code, action["action"], action["stage"]) == (3, "ask_review", "plan_review"), action
     spec, _ = review_in_process(kit, "plan_review", inputs={"Tổng quan": {"retry_reserve": fx["budget"]["retry_reserve"]}})
-    overview = spec["items"][0]["text"]
-    assert "đã gen 12 ảnh" in overview and "cần gen thêm: 0 ảnh" in overview
+    # a correction that names components to fix is asked (the box of panel_popup changed its master's cut)
+    assert "cần gen thêm 0 ảnh (đã gen 12)" in spec["items"][0]["question"]
+    assert "Component cần sửa theo yêu cầu: " in spec["items"][0]["text"]
 
     # every sprite is built from the masters the kit already has; not one of the five is generated again for
     # the reasons the run asked five images for. Revision (M9, user 05/12, after seeing the popup of this
@@ -265,12 +271,16 @@ def _to_nineslice_review(kit) -> dict:
     assert (action["action"], action["stage"]) == ("run", "sprites"), action
     payload, code = run(*_argv(action["run"]), *k)
     assert code == 0, {x: payload.get(x) for x in ("code", "codes", "problems", "blocked", "plan_fix")}
-    action, code = next_(kit)
-    assert (code, action["action"], action["stage"]) == (3, "ask_review", "nineslice_review"), action
+    action, code = next_(kit)                    # Luồng (08/12): the 9-slices are asked on the sprite page
+    assert (code, action["action"], action["stage"]) == (0, "run", "assemble"), action
     return draft
 
 
-def test_the_ad_slot_is_a_placeholder_and_the_users_note_reaches_the_model(kit):
+def test_the_ad_slot_is_a_placeholder_and_the_users_note_reaches_the_model(kit, monkeypatch):
+    # Luồng 09/12: a 9-slice the machine proves is approved without a page; here it is shown, made so
+    from gui.export import reviews as RV
+
+    monkeypatch.setattr(RV, "nine_auto", lambda *a, **kw: {})
     k = K(kit)
     draft = _to_nineslice_review(kit)
     before = kit.read_json(paths.STATE)["runs"]["export"]
@@ -278,11 +288,14 @@ def test_the_ad_slot_is_a_placeholder_and_the_users_note_reaches_the_model(kit):
     assert f"backgrounds/{AD}" in manifest and manifest[f"backgrounds/{AD}"]["nine_slice"]
     sprites_before = {key: e["pixel_sha256"] for key, e in manifest.items()}
 
-    # the user, on the 9-slice page: "Không dùng 9-slice" for the ad plate, with the words of the real run
-    review_in_process(kit, "nineslice_review", only={AD: ("reject", USER_NOTE)})
+    # the user, on the sprite page: "Không dùng 9-slice" for the ad plate, with the words of the real run
+    payload, code = run("export", "assemble", *k)
+    assert code == 0, {x: payload.get(x) for x in ("code", "codes", "blocked", "problems")}
+    assert next_(kit)[0]["action"] == "ask_review"
+    review_in_process(kit, "sprite_review", only={f"9-slice · {AD}": ("reject", USER_NOTE)})
     action, code = next_(kit)
     assert (code, action["action"], action["stage"]) == (0, "run", "sprites"), action
-    assert action["user_notes"] == [f"{AD} (trang duyệt 9-slice, người dùng chọn \"Không dùng 9-slice\"): {USER_NOTE}"]
+    assert action["user_notes"] == [f"{AD} (9-slice, người dùng chọn \"Không dùng 9-slice\"): {USER_NOTE}"]
     note = action["user_notes_from"][0]
     assert (note["page"], note["component"], note["note"], note["answer"]) == (
         "nineslice_review", AD, USER_NOTE, "Không dùng 9-slice") and note["approval_id"].startswith("ap_")
@@ -321,9 +334,11 @@ def test_the_ad_slot_is_a_placeholder_and_the_users_note_reaches_the_model(kit):
     assert "user_notes" not in action                        # the component the note was about is gone
     spec, _ = review_in_process(kit, "plan_review", inputs={"Tổng quan": {"retry_reserve": 5}})
     overview, pause = spec["items"][0]["text"], next(i for i in spec["items"] if "pause" in i["title"])
-    assert "Vùng giữ chỗ KHÔNG xuất: 1" in overview and "cần gen thêm: 0 ảnh" in overview
-    assert "Vùng giữ chỗ quảng cáo — KHÔNG xuất" in pause["text"] and "[90, 40, 900, 750]" in pause["text"]
-    assert "CẢNH BÁO" not in pause["text"] and AD not in pause["text"]
+    assert "Vùng giữ chỗ KHÔNG xuất: 1" in overview and "cần gen thêm 0 ảnh" in spec["items"][0]["question"]
+    assert "Vùng giữ chỗ quảng cáo (gạch chéo trên ảnh): KHÔNG xuất" in pause["text"]
+    # Luồng (08/12): the screen's change since the approved plan is listed; nowhere else is the ad plate
+    assert f"− bỏ {AD}" in pause["text"]
+    assert "CẢNH BÁO" not in pause["text"] and AD not in pause["text"].replace(f"− bỏ {AD}", "")
     assert any("KHÔNG xuất" in i["label"] for i in pause["images"])
 
     # production goes on with the images the kit has: no sprite is built again, the ad sprite is gone
@@ -369,7 +384,6 @@ def test_assemble_shows_the_clean_generated_components_to_the_user_and_spends_no
     demo crop, the assembled crop and the reason in plain words."""
     k = K(kit)
     _to_nineslice_review(kit)
-    review_in_process(kit, "nineslice_review")
     action, code = next_(kit)
     assert (code, action["action"], action["stage"]) == (0, "run", "assemble"), action
     before = kit.read_json(paths.STATE)["runs"]["export"]
@@ -409,10 +423,12 @@ def test_assemble_shows_the_clean_generated_components_to_the_user_and_spends_no
     spec, _ = review_in_process(kit, "sprite_review")
     pages = {i["title"]: i for i in spec["items"]}
     for cid, lines in shown.items():
-        item = pages[f"ĐƯA BẠN XEM — {cid} trên màn pause"]
-        assert [im["label"] for im in item["images"]] == [f"Demo đã duyệt — vùng {cid}", f"Bản ghép từ sprite gen lại — vùng {cid}"]
-        assert lines[0] in item["text"] and "cắt sạch" in item["verdict"] and "bạn quyết" in item["verdict"]
-    assert "icon_music trên màn pause" in pages and not pages["icon_music trên màn pause"]["title"].startswith("ĐƯA")
+        item = next(v for t, v in pages.items() if t.startswith(f"ĐƯA BẠN XEM · {cid}"))
+        assert [im["label"] for im in item["images"]] == [f"Demo đã duyệt — vùng {cid}", f"Ghép từ sprite gen lại — vùng {cid}"]
+        assert lines[0] in item["verdict"] and item["group"] == "shown"
+    assert "cắt sạch" in spec["groups"]["shown"]["title"] and "Bạn quyết" in spec["groups"]["shown"]["text"]
+    music = next(v for t, v in pages.items() if t.split(" · ")[0] == "icon_music")
+    assert music.get("group") == "look"
     after = kit.read_json(paths.STATE)["runs"]["export"]
     assert M.counted(after) == 12 and M.open_requests(kit.read_json(paths.PLAN), after["units"]) == []
     for name in store.FLOW_GATES:

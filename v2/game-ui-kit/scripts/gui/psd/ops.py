@@ -37,6 +37,8 @@ from ..runner import specs
 
 SCHEMA = "gui.psd_ops/1"
 SHAPE_ROLES = ("button", "panel", "frame", "bar", "tab", "background_ui")
+WRAPPER_SUFFIX = " | vùng cuộn"      # a group that only holds scrolled components under one mask: not a component
+SURFACE = "surface"                  # the group of a component's own drawing (its recipe)
 SO_ROLES = ("icon", "item", "art", "lettering", "background_scene")
 
 
@@ -63,6 +65,14 @@ def postscript_name(font_file: str | Path) -> str | None:
     except (OSError, struct.error, UnicodeDecodeError):
         return None
     return None
+
+
+def style_key(style: dict) -> tuple:
+    """Texts that look alike share a font: same colour, same stroke (width and colour), size within ~15%."""
+    size = float(style.get("size") or 0)
+    band = int(round(__import__("math").log(size, 1.15))) if size > 0 else 0
+    return (str(style.get("color") or "").upper(), int(style.get("stroke") or 0),
+            str(style.get("stroke_color") or "").upper(), band)
 
 
 def _rgb(color: str | None, default=(0, 0, 0)) -> list[int]:
@@ -115,7 +125,7 @@ def build(doc: dict, plan: dict, manifest: dict, masters: dict, images, fonts: d
     groups: dict[str, dict] = {}
 
     bg = doc.get("background") or {}
-    if bg.get("kind") == "flat" and bg.get("color"):
+    if bg.get("kind") == "flat" and bg.get("color") and not _scene_covers(doc, plan, manifest, masters, images, W, H):
         # the ground of the approved assembled screen, as one editable solid layer: without it the PSD
         # canvas is transparent and its PNG render shows the hidden colour of clear pixels (06/12)
         ops.append({"op": "path", "name": "background", "color": _rgb(bg["color"]), "opacity": 100,
@@ -144,7 +154,7 @@ def build(doc: dict, plan: dict, manifest: dict, masters: dict, images, fonts: d
             native = (int(rec["size"][0]), int(rec["size"][1]))
             ns = entry.get("nine_slice") if (entry.get("nine_slice") or {}).get("status") == "approved" else None
             mapper = R.nine_mapper(ns, native, tuple(box)) if item.get("mode") == "nine" and ns                 else R.box_mapper(native, tuple(box))
-            group["children"].append(R.to_photoshop(rec, "surface", mapper, 100))
+            group["children"].append(R.to_photoshop(rec, "surface", mapper, 100, assets=out["assets"]))
             out["construction"][cid] = "shape"
         elif role in SHAPE_ROLES:
             sprite = images(entry["file"])
@@ -176,6 +186,7 @@ def build(doc: dict, plan: dict, manifest: dict, masters: dict, images, fonts: d
             group["mask_polygon"] = [[cx, cy], [cx + cw, cy], [cx + cw, cy + ch], [cx, cy + ch]]
         ops.append(group)
         groups[item["name"]] = group
+        group["_item"] = item
         if last_of.get(cid) == item["name"]:
             for f in fronts:
                 if f["front"].get("over") == cid and f["name"] in groups:
@@ -189,12 +200,14 @@ def build(doc: dict, plan: dict, manifest: dict, masters: dict, images, fonts: d
         if f["name"] not in placed:
             out["problems"].append({"code": "FRONT_NOT_BELOW_OVER", "component": f["component"],
                                     "over": f["front"].get("over")})
+    _nest(ops, items, groups, plan, W, H, {f["name"] for f in fronts} | {f["front"].get("over") for f in fronts})
     texts = doc.get("texts") or []
     if match_fonts is not None:
         unfonted = [t for t in texts if not (t.get("style") or {}).get("font")]
         chosen = match_fonts(unfonted) if unfonted else {}
     else:
         chosen = {}
+    names: dict[str, int] = {}
     for t in texts:
         style = t.get("style") or {}
         font_file = Path(str(style["font"])).name if style.get("font") else None
@@ -209,13 +222,193 @@ def build(doc: dict, plan: dict, manifest: dict, masters: dict, images, fonts: d
             out["problems"].append({"code": "FONT_UNREADABLE" if font_file else "FONT_NOT_FOUND",
                                     "text": t["name"], "font": font_file})
         bx, by, bw, bh = (float(v) for v in t["box"])
-        op = {"op": "text", "name": t["name"], "text": t["text"], "font": ps, "size": int(style.get("size") or bh),
+        # named by its words, as Photoshop names a type layer (user 08/12: "text_1 ... text_23" said nothing)
+        label = " ".join(str(t["text"]).split())[:40] or t["name"]
+        names[label] = names.get(label, 0) + 1
+        label = label if names[label] == 1 else f"{label} #{names[label]}"
+        op = {"op": "text", "name": label, "text": t["text"], "font": ps, "size": int(style.get("size") or bh),
               "color": _rgb(style.get("color")), "center": [bx + bw / 2, by + bh / 2], "max_width": bw,
               "stroke": int(style.get("stroke") or 0), "stroke_color": _rgb(style.get("stroke_color"), (255, 255, 255)),
               "align": style.get("align") or "center"}
-        parent = groups.get(t.get("of") or "")
+        parent = groups.get(t.get("of") or "") or _text_parent(t, items, groups, W, H)
         (parent["children"] if parent else ops).append(op)
+    _wrap_scroll(ops, doc)
+    for g in groups.values():
+        g.pop("_item", None)
     return out
+
+
+# ------------------------------------------------------------------ structure (user 08/12, point 5)
+# A component's text and icons belong in its group, the cards in the panel, the scrolled items in ONE group with
+# one mask: the user's PSDs are nested, the skill's had 63 flat top-level entries. Nesting never changes what is
+# drawn: an item moves into a group only when nothing drawn between the group and it overlaps it.
+
+def _area(b):
+    return max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1])
+
+
+def _inter(a, b):
+    return [max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])]
+
+
+def _box(item) -> list[float]:
+    x, y, w, h = (float(item[k]) for k in ("x", "y", "w", "h"))
+    b = [x, y, x + w, y + h]
+    cb = item.get("clip_box")
+    if cb:                                    # a scrolled item counts by what its viewport shows
+        cx, cy, cw, ch = (float(v) for v in cb)
+        b = _inter(b, [cx, cy, cx + cw, cy + ch])
+    return b
+
+
+def _scene_covers(doc, plan, manifest, masters, images, W, H) -> bool:
+    """An opaque background scene over the whole canvas: the flat `background` layer under it is never seen
+    (user 08/12: a solid 1673x943 layer under the scene)."""
+    for item in doc["items"]:
+        comp = plan["components"].get(item["component"]) or {}
+        if comp.get("role") != "background_scene":
+            continue
+        if [int(round(float(item[k]))) for k in ("x", "y", "w", "h")] != [0, 0, W, H]:
+            continue
+        src = specs.source_of(plan, item["component"])
+        master = masters.get(src) or {}
+        entry = manifest["elements"].get(item["element"]) or {}
+        rel = master.get("path") or entry.get("file")
+        if rel:
+            try:
+                if int(images(rel)[..., 3].min()) >= 250:
+                    return True
+            except (OSError, KeyError, IndexError):
+                return False
+    return False
+
+
+def _nest(ops: list[dict], items: list[dict], groups: dict, plan: dict, W: int, H: int, keep_flat: set) -> None:
+    canvas = W * H
+    boxes = {i["name"]: _box(i) for i in items}
+    z = {i["name"]: float(i.get("z", 0)) for i in items}
+    parent: dict[str, str] = {}
+
+    def inside(name, anc):
+        while name in parent:
+            name = parent[name]
+            if name == anc:
+                return True
+        return False
+
+    for b in items:
+        nb = b["name"]
+        if nb in keep_flat or _area(boxes[nb]) <= 0:
+            continue
+        best = None
+        for a in items:
+            na = a["name"]
+            if na == nb or na in keep_flat or z[na] >= z[nb]:
+                continue
+            if (plan["components"].get(a["component"]) or {}).get("role") not in SHAPE_ROLES:
+                continue
+            aa, ab = _area(boxes[na]), _area(boxes[nb])
+            if aa >= 0.9 * canvas or ab >= 0.6 * aa or _area(_inter(boxes[na], boxes[nb])) < 0.5 * ab:
+                continue
+            if best is None or aa < _area(boxes[best]):
+                best = na
+        if best is None:
+            continue
+        between = [c["name"] for c in items if z[best] < z[c["name"]] < z[nb] and not inside(c["name"], best)]
+        if any(_area(_inter(boxes[c], boxes[nb])) > 0 for c in between):
+            continue                          # something drawn between them covers it: keep the drawing order
+        parent[nb] = best
+    if not parent:
+        return
+    for nb, na in sorted(parent.items(), key=lambda kv: z[kv[0]]):
+        groups[na]["children"].append(groups[nb])
+    moved = {id(groups[n]) for n in parent}
+    ops[:] = [op for op in ops if id(op) not in moved]
+
+
+def _text_parent(t: dict, items: list[dict], groups: dict, W: int, H: int):
+    """The group a text belongs in: the smallest item that holds it (its centre and >= 80% of its box), when
+    nothing drawn above that item covers the text."""
+    bx, by, bw, bh = (float(v) for v in t["box"])
+    tb = [bx, by, bx + bw, by + bh]
+    best = None
+    for i in items:
+        b = _box(i)
+        if _area(b) >= 0.9 * W * H or _area(_inter(b, tb)) < 0.8 * _area(tb):
+            continue
+        if not (b[0] <= bx + bw / 2 <= b[2] and b[1] <= by + bh / 2 <= b[3]):
+            continue
+        if best is None or _area(b) < _area(_box(best)):
+            best = i
+    if best is None or best["name"] not in groups:
+        return None
+    holder = groups[best["name"]]
+
+    def contains(g, target):
+        return any(c is target or (c.get("op") == "group" and contains(c, target)) for c in g.get("children") or [])
+
+    for i in items:                            # an item above the holder that covers the text keeps it on top
+        if float(i.get("z", 0)) > float(best.get("z", 0)) and _area(_inter(_box(i), tb)) > 0 \
+                and not contains(holder, groups.get(i["name"])):
+            return None
+    return holder
+
+
+def _wrap_scroll(ops: list[dict], doc: dict) -> None:
+    """Siblings in one scroll viewport go into ONE group named after the viewport, with one mask (user 08/12:
+    the mask sat on three scattered groups). A sibling joins the run when it carries the viewport's mask or lies
+    inside it; the run stays contiguous, so the drawing order does not change."""
+    masks = {m["name"]: m for m in doc.get("masks") or []}
+
+    def strip(g, poly):
+        for c in g.get("children") or []:
+            if c.get("mask_polygon") == poly:
+                c.pop("mask_polygon")
+            strip(c, poly)
+
+    def walk(children):
+        # outer lists first: a run wrapped here strips the viewport's mask from everything inside it
+        i = 0
+        while i < len(children):
+            c = children[i]
+            item = c.get("_item") or {}
+            if c.get("op") != "group" or not c.get("mask_polygon") or item.get("clip") not in masks:
+                i += 1
+                continue
+            poly = c["mask_polygon"]
+            xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+            rect = [min(xs), min(ys), max(xs), max(ys)]
+
+            def joins(op):
+                it = op.get("_item") or {}
+                if op.get("op") != "group" or not it:
+                    return False
+                if op.get("mask_polygon") == poly:
+                    return True
+                b = _box(it)
+                return not op.get("mask_polygon") and b[0] >= rect[0] - 1 and b[1] >= rect[1] - 1 \
+                    and b[2] <= rect[2] + 1 and b[3] <= rect[3] + 1
+            lo = i
+            while lo > 0 and joins(children[lo - 1]):
+                lo -= 1
+            hi = i
+            while hi + 1 < len(children) and joins(children[hi + 1]):
+                hi += 1
+            run = children[lo:hi + 1]
+            if len(run) == 1:                       # one item alone keeps its own mask
+                i += 1
+                continue
+            for r in run:
+                r.pop("mask_polygon", None)
+                strip(r, poly)
+            wrapper = {"op": "group", "name": f"{item['clip']}{WRAPPER_SUFFIX}", "children": run, "mask_polygon": poly}
+            children[lo:hi + 1] = [wrapper]
+            i = lo + 1
+        for c in children:
+            if c.get("op") == "group":
+                walk(c["children"])
+
+    walk(ops)
 
 
 def build_for_kit(kit, layout: str, photoshop_fonts: set[str] | None = None) -> dict:
@@ -244,8 +437,10 @@ def build_for_kit(kit, layout: str, photoshop_fonts: set[str] | None = None) -> 
         rows = []
         for t in texts:
             x, y, w, h = (int(round(float(v))) for v in t["box"])
+            st = t.get("style") or {}
             rows.append({"name": t["name"], "text": t["text"], "crop": demo[max(0, y):y + h, max(0, x):x + w],
-                         "color": _rgb((t.get("style") or {}).get("color")) if (t.get("style") or {}).get("color") else None})
+                         "color": _rgb(st.get("color")) if st.get("color") else None,
+                         "style": style_key(st)})
         def known(p):
             ps = postscript_name(p)
             return ps if ps and (photoshop_fonts is None or ps in photoshop_fonts) else None
@@ -260,4 +455,29 @@ def build_for_kit(kit, layout: str, photoshop_fonts: set[str] | None = None) -> 
             rec = R.load_recipe(kit, cid)
             if rec is not None:
                 recipes[cid] = rec
-    return build(doc, plan, manifest, masters, images, fonts, recipes=recipes, match_fonts=match_fonts)
+    # user 08/12: a colour variant shares its base's layer structure; only the colours change. A variant with no
+    # recipe of its own takes the base's, recoloured with the plan's pairs, when it matches the variant's sprite.
+    from ..sprite import recolor as RC
+
+    variants = {}
+    for cid, comp in plan["components"].items():
+        master = comp.get("master") or {}
+        if comp.get("role") not in SHAPE_ROLES or cid in recipes or master.get("kind") != "variant":
+            continue
+        base = recipes.get(master.get("of"))
+        entry = next((e for e in manifest["elements"].values() if e.get("component") == cid), None)
+        if base is None or not entry:
+            continue
+        sprite = images(entry["file"])
+        # user 09/12: a variant shorter or longer than its base is the base stretched by the base's 9-slice
+        base_entry = next((e for e in manifest["elements"].values() if e.get("component") == master.get("of")), {})
+        ns = base_entry.get("nine_slice") if (base_entry.get("nine_slice") or {}).get("status") == "approved" else None
+        border = {k: ns[k] for k in ("left", "right", "top", "bottom")} if ns and all(k in ns for k in (
+            "left", "right", "top", "bottom")) else None
+        rv = R.refit(RC.recolor_recipe(base, master.get("colors") or []), (sprite.shape[1], sprite.shape[0]), border)
+        if R.check(rv, sprite)["verdict"] != "block":
+            recipes[cid] = rv
+            variants[cid] = master.get("of")
+    res = build(doc, plan, manifest, masters, images, fonts, recipes=recipes, match_fonts=match_fonts)
+    res["variant_recipes"] = variants
+    return res

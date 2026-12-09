@@ -25,6 +25,7 @@ h1{font-size:24px;margin:0 0 6px}
 pre{background:#f7f8fa;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;font:13px/1.45 Consolas,monospace;white-space:pre-wrap}
 .images{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:10px 0;align-items:start}
 .images.pair{grid-template-columns:1fr 1fr}
+.images figure.wide{grid-column:1/-1}
 figure{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:
   repeating-conic-gradient(#e3e6ec 0% 25%,#f6f7f9 0% 50%) 0 0/20px 20px}
 figure.dark{background:repeating-conic-gradient(#2a2f3a 0% 25%,#20242c 0% 50%) 0 0/20px 20px}
@@ -37,10 +38,35 @@ button.on.no{background:var(--bad);border-color:var(--bad);color:#fff}
 button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 button.link{border:0;background:none;padding:0;color:var(--acc);font-size:13px}
 button:disabled{opacity:.5;cursor:default}
-textarea{width:100%;min-height:64px;margin-top:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
+textarea{width:100%;min-height:calc(4.5em + 18px);line-height:1.5;resize:vertical;overflow-y:hidden;margin-top:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit}
 .msg{color:var(--bad);font-size:13px;margin-top:6px}
+.files{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;background:#fbfcfe}
+.files .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.files code{font:12px Consolas,monospace;color:var(--mute);word-break:break-all}
+.files a{color:var(--acc);font-size:14px}
+.attach{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:13px;color:var(--mute)}
+.attach .thumb{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#fff}
+.attach .thumb img{display:block;height:72px;max-width:160px;cursor:zoom-in}
+.attach .thumb button{position:absolute;top:2px;right:2px;padding:0 6px;font-size:12px;line-height:18px;border-radius:9px;background:rgba(0,0,0,.6);color:#fff;border:0}
+textarea.over{border-color:var(--acc);background:#eef4ff}
+details.layers summary{cursor:pointer;color:var(--acc);font-size:14px;margin:0 0 6px}
+details.machine{margin:0 0 10px}
+details.machine summary{cursor:pointer;color:#5b6472;font-size:13px;margin:0 0 6px}
+details.machine summary::before{content:"✓ ";color:#2e7d32}
 footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 18px;display:flex;gap:12px;justify-content:center;align-items:center}
 #status{color:var(--mute);font-size:13px}
+.group{background:#eef2f8;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:0 0 16px}
+.ghead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 6px}
+.ghead h2{font-size:17px;margin:0}
+.ghead .hint{color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.item.compact{padding:10px 12px;margin:0}
+.item.compact h2{font-size:15px}
+.item.compact .verdict{font-size:12px;padding:4px 8px;margin:0 0 6px}
+.item.compact .images{gap:6px;margin:6px 0}
+.item.compact figure img{max-height:220px}
+.item.compact figcaption{font-size:11px;padding:3px 6px}
+.item.compact button{padding:5px 12px}
 .center{text-align:center;padding:80px 20px}
 #zoom{position:fixed;inset:0;background:rgba(10,12,18,.92);display:none;align-items:center;justify-content:center;cursor:zoom-out;z-index:9}
 #zoom img{max-width:98vw;max-height:98vh}
@@ -76,7 +102,7 @@ const ROLE = {demo: "Demo đã duyệt", reference: "Tham chiếu", build: "Bả
 const FIG = {};     // image key -> its figure, built once so a re-render does not reload images
 function figure(img){
   if (FIG[img.key]) return FIG[img.key];
-  const fig = FIG[img.key] = $("figure", {});
+  const fig = FIG[img.key] = $("figure", img.wide ? {class: "wide"} : {});
   const el = $("img", {src: `/img/${img.key}?sid=${encodeURIComponent(SID)}`, alt: img.label || img.role,
     onload: () => { LOADED[img.key] = true; },
     onclick: () => { const z = document.getElementById("zoom"); z.firstElementChild.src = el.src; z.style.display = "flex"; }});
@@ -85,39 +111,136 @@ function figure(img){
   return fig;
 }
 
+function fileRow(f){
+  const msg = $("span", {class: "msg"});
+  const openIt = async () => {
+    msg.textContent = "Đang mở…";
+    try {
+      const r = await post("/open-file", {sid: SID, key: f.key});
+      const data = await r.json();
+      msg.textContent = r.ok ? "Đã mở trong Photoshop (hoặc app mở file PSD của máy)." : (data.error || "Không mở được.");
+    } catch (e) { msg.textContent = "Mất kết nối."; }
+  };
+  return $("div", {}, $("div", {class: "row"},
+      $("b", {text: f.label}),
+      $("button", {type: "button", text: "Mở trong Photoshop", onclick: openIt}),
+      $("a", {href: `/file/${f.key}?sid=${encodeURIComponent(SID)}`, download: f.name, text: "Tải file PSD"}), msg),
+    $("code", {text: f.abs}));
+}
+
+function attachRow(it, d){
+  const pick = $("input", {type: "file", accept: "image/png,image/jpeg,image/webp", multiple: true, hidden: true,
+    onchange: ev => { attach(it, [...ev.target.files]); ev.target.value = ""; }});
+  return $("div", {class: "attach"},
+    d.images.map((img, n) => $("span", {class: "thumb"},
+      $("img", {src: `/img/${img.key}?sid=${encodeURIComponent(SID)}`, alt: img.name, title: img.name,
+        onclick: ev => { const z = document.getElementById("zoom"); z.firstElementChild.src = ev.target.src; z.style.display = "flex"; }}),
+      $("button", {type: "button", text: "×", title: "Bỏ ảnh này",
+        onclick: () => { d.images.splice(n, 1); render(); }}))),
+    pick,
+    $("button", {type: "button", class: "link", text: "+ Thêm ảnh vào ghi chú", onclick: () => pick.click()}));
+}
+async function attach(it, files){
+  const d = D[it.id], status = document.getElementById("status");
+  let n = 0;
+  for (const file of files){
+    const name = file.name && /\.(png|jpe?g|webp)$/i.test(file.name) ? file.name
+      : `anh_dan_${Date.now()}.${(file.type.split("/")[1] || "png").replace("jpeg", "jpg")}`;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type) && !/\.(png|jpe?g|webp)$/i.test(name)) continue;
+    status.textContent = `Đang tải ảnh ${++n}/${files.length}…`;
+    try {
+      const r = await fetch(`/upload?sid=${encodeURIComponent(SID)}&q=${encodeURIComponent(it.id)}&name=${encodeURIComponent(name)}`,
+        {method: "POST", body: file});
+      const data = await r.json();
+      if (!r.ok) { ERR[it.id] = data.error || "Không tải được ảnh."; continue; }
+      for (const f of data.files) d.images.push({key: f.key, name: f.name});
+      delete ERR[it.id];
+    } catch (e) { ERR[it.id] = "Không tải được ảnh."; }
+  }
+  status.textContent = n ? "" : "Chỉ nhận ảnh PNG, JPG hoặc WebP.";
+  render();
+}
+
+function itemBox(it, compact){
+  const d = D[it.id] = D[it.id] || {value: null, note: ""};
+  // demo on the left, the build on the right when the item is such a pair
+  const left = it.images.filter(i => COMPARE.includes(i.role)), right = it.images.filter(i => !COMPARE.includes(i.role));
+  const pair = left.length === 1 && right.length === 1;
+  d.images = d.images || [];
+  // the note (with its pasted images) shows once the user asks for a change, or when it already holds something
+  const wantsNote = d.value === "reject" || (d.note || "").trim() || d.images.length || d.open;
+  const note = $("textarea", {placeholder: (d.value === "reject" ? "Cần sửa gì? (bắt buộc)" : "Ghi chú (không bắt buộc)")
+      + " · dán ảnh (Ctrl+V) hoặc kéo thả ảnh vào đây để mô tả",
+    oninput: ev => { d.note = ev.target.value; },
+    onpaste: ev => {
+      const files = [...(ev.clipboardData?.files || [])].filter(f => f.type.startsWith("image/"));
+      if (files.length){ ev.preventDefault(); attach(it, files); }
+    },
+    ondragover: ev => { ev.preventDefault(); note.classList.add("over"); },
+    ondragleave: () => note.classList.remove("over"),
+    ondrop: ev => { ev.preventDefault(); note.classList.remove("over"); attach(it, [...ev.dataTransfer.files]); }});
+  note.value = d.note;
+  const choose = value => () => { d.value = value; delete ERR[it.id]; render(); };
+  d.inputs = d.inputs || {};
+  const fields = (it.inputs || []).map(f => {
+    if (!(f.id in d.inputs)) d.inputs[f.id] = f.default;
+    const box = $("input", {type: "number", min: f.min, max: f.max, step: 1,
+      oninput: ev => { d.inputs[f.id] = ev.target.value === "" ? null : Number(ev.target.value); }});
+    box.value = d.inputs[f.id];
+    return $("label", {class: "field"}, $("span", {text: f.label + ` (${f.min}–${f.max}) `}), box);
+  });
+  return $("section", {class: "item" + (compact ? " compact" : "") + " " + (d.value || "") + (ERR[it.id] ? " err" : "")},
+    $("h2", {text: it.title}),
+    it.question ? $("p", {class: "question", text: it.question}) : null,
+    it.verdict ? $("div", {class: "verdict"}, compact ? null : $("b", {text: "Máy đo: "}), it.verdict) : null,
+    (it.files || []).length ? $("div", {class: "files"}, it.files.map(fileRow)) : null,
+    it.text ? ((it.files || []).length
+      ? $("details", {class: "layers"}, $("summary", {text: "Xem cây layer của PSD"}), $("pre", {text: it.text}))
+      : $("pre", {text: it.text})) : null,
+    it.images.length ? $("div", {class: "images" + (pair ? " pair" : "")}, [...left, ...right].map(figure)) : null,
+    // what the machine checked and found fine: folded, opened only by a user who wants to look (Luồng 09/12)
+    it.details ? (() => { const box = $("details", {class: "machine"}, $("summary", {text: it.details_title || "Máy đã kiểm (đạt)"}),
+      $("pre", {text: it.details}));
+      box.open = !!d.detailsOpen; box.addEventListener("toggle", () => { d.detailsOpen = box.open; }); return box; })() : null,
+    fields.length ? $("div", {class: "fields"}, fields) : null,
+    $("div", {class: "choose"},
+      $("button", {type: "button", class: "yes" + (d.value === "approve" ? " on" : ""), text: it.approve_label, onclick: choose("approve")}),
+      $("button", {type: "button", class: "no" + (d.value === "reject" ? " on" : ""), text: it.reject_label, onclick: choose("reject")}),
+      wantsNote ? null : $("button", {type: "button", class: "link", text: "Ghi chú",
+        onclick: () => { d.open = true; render(); }})),
+    wantsNote ? note : null,
+    wantsNote ? attachRow(it, d) : null,
+    ERR[it.id] ? $("div", {class: "msg", text: ERR[it.id]}) : null);
+}
+
+const GOPEN = {};
 function render(){
   const app = document.getElementById("app");
   const y = window.scrollY;
-  app.replaceChildren($("h1", {text: SPEC.title}), $("p", {class: "intro", text: SPEC.intro || "Xem từng mục rồi chọn Duyệt hoặc Yêu cầu sửa. Chỉ khi bấm \"Gửi quyết định\" thì câu trả lời mới được ghi nhận."}));
+  app.replaceChildren($("h1", {text: SPEC.title}), $("p", {class: "intro", text: SPEC.intro || "Xem từng mục rồi chọn. Chỉ khi bấm \"Gửi quyết định\" thì câu trả lời mới được ghi nhận."}));
+  const groups = {};                // group name -> items shown together as small cards
   for (const it of SPEC.items){
-    const d = D[it.id] = D[it.id] || {value: null, note: ""};
-    // demo on the left, the build on the right when the item is such a pair
-    const left = it.images.filter(i => COMPARE.includes(i.role)), right = it.images.filter(i => !COMPARE.includes(i.role));
-    const pair = left.length === 1 && right.length === 1;
-    const note = $("textarea", {placeholder: d.value === "reject" ? "Cần sửa gì? (bắt buộc)" : "Ghi chú (không bắt buộc)",
-      oninput: ev => { d.note = ev.target.value; }});
-    note.value = d.note;
-    const choose = value => () => { d.value = value; delete ERR[it.id]; render(); };
-    d.inputs = d.inputs || {};
-    const fields = (it.inputs || []).map(f => {
-      if (!(f.id in d.inputs)) d.inputs[f.id] = f.default;
-      const box = $("input", {type: "number", min: f.min, max: f.max, step: 1,
-        oninput: ev => { d.inputs[f.id] = ev.target.value === "" ? null : Number(ev.target.value); }});
-      box.value = d.inputs[f.id];
-      return $("label", {class: "field"}, $("span", {text: f.label + ` (${f.min}–${f.max}) `}), box);
-    });
-    app.append($("section", {class: "item " + (d.value || "") + (ERR[it.id] ? " err" : "")},
-      $("h2", {text: it.title}),
-      $("p", {class: "question", text: it.question}),
-      it.verdict ? $("div", {class: "verdict"}, $("b", {text: "Kết luận của máy: "}), it.verdict) : null,
-      it.text ? $("pre", {text: it.text}) : null,
-      it.images.length ? $("div", {class: "images" + (pair ? " pair" : "")}, [...left, ...right].map(figure)) : null,
-      fields.length ? $("div", {class: "fields"}, fields) : null,
-      $("div", {class: "choose"},
-        $("button", {type: "button", class: "yes" + (d.value === "approve" ? " on" : ""), text: it.approve_label, onclick: choose("approve")}),
-        $("button", {type: "button", class: "no" + (d.value === "reject" ? " on" : ""), text: it.reject_label, onclick: choose("reject")})),
-      note,
-      ERR[it.id] ? $("div", {class: "msg", text: ERR[it.id]}) : null));
+    if (it.group){ (groups[it.group] = groups[it.group] || []).push(it); continue; }
+    app.append(itemBox(it, false));
+  }
+  const order = [...Object.keys(SPEC.groups || {}).filter(n => groups[n]), ...Object.keys(groups).filter(n => !(n in (SPEC.groups || {})))];
+  for (const [name, items] of order.map(n => [n, groups[n]])){
+    const info = (SPEC.groups || {})[name] || {};
+    const all = () => { for (const it of items){ const d = D[it.id] = D[it.id] || {value: null, note: ""};
+      if (d.value !== "reject"){ d.value = "approve"; delete ERR[it.id]; } } render(); };
+    const left = items.filter(it => !D[it.id]?.value).length;
+    app.append($("section", {class: "group"},
+      $("div", {class: "ghead"},
+        $("h2", {text: (info.title || "Nhóm") + ` (${items.length})`}),
+        $("button", {type: "button", class: "primary", text: info.all_label || "Duyệt cả nhóm", onclick: all}),
+        $("span", {class: "hint", text: left ? `còn ${left} mục chưa chọn` : "đã chọn hết"})),
+      info.text ? $("p", {class: "intro", text: info.text}) : null,
+      info.fold ? (() => {               // Luồng 09/12: the screen picture shows them; the pairs open on demand
+        const box = $("details", {class: "machine"}, $("summary", {text: `Xem từng cặp ảnh (${items.length})`}),
+          $("div", {class: "grid"}, items.map(it => itemBox(it, true))));
+        box.open = !!GOPEN[name] || items.some(it => ERR[it.id] || D[it.id]?.value === "reject");
+        box.addEventListener("toggle", () => { GOPEN[name] = box.open; }); return box; })()
+        : $("div", {class: "grid"}, items.map(it => itemBox(it, true)))));
   }
   window.scrollTo(0, y);
   progress();
@@ -133,13 +256,14 @@ async function send(){
   for (const it of SPEC.items){
     const d = D[it.id];
     if (!d.value) ERR[it.id] = "Chưa chọn Duyệt hay Yêu cầu sửa.";
-    else if (d.value === "reject" && !d.note.trim()) ERR[it.id] = "Ghi rõ cần sửa gì.";
+    else if (d.value === "reject" && !d.note.trim() && !(d.images || []).length) ERR[it.id] = "Ghi rõ cần sửa gì (hoặc dán ảnh mô tả).";
     else if (it.images.some(i => !LOADED[i.key])) ERR[it.id] = "Ảnh của mục này chưa hiển thị xong.";
   }
   if (Object.keys(ERR).length){ render(); document.querySelector(".item.err")?.scrollIntoView({behavior: "smooth", block: "center"}); return; }
   btn.disabled = true; status.textContent = "Đang gửi…";
   try {
-    const r = await post("/submit", {sid: SID, nonce: NONCE, decisions: D});
+    const decisions = Object.fromEntries(Object.entries(D).map(([k, d]) => [k, {...d, images: (d.images || []).map(i => i.key)}]));
+    const r = await post("/submit", {sid: SID, nonce: NONCE, decisions});
     const data = await r.json();
     if (r.ok) return finish("Đã gửi", "Quyết định của bạn đã được ghi nhận. Bạn có thể đóng tab này và quay lại Codex.");
     Object.assign(ERR, data.fields || {});
@@ -185,6 +309,37 @@ async function open(token, kept){
   if (kept && await open(null, kept).catch(() => false)) return;
   finish("Cần link mới", "Link này thiếu mã mở trang hoặc mã đã dùng. Mở lại trang duyệt từ Codex: chạy lại lệnh mở trang; trang đang chờ được dùng lại và có link mới.");
 })();
+/* Text boxes grow with their text (typing, pasting, a note kept across a re-render), from about 3 lines up
+   to 55% of the window; past that they scroll. A height the user drags to is kept as the floor.
+   The same code as the old skill's form.html (phiên Mockup, 08/12). */
+function fitText(t){
+  if (!t.isConnected || !t.offsetParent) return;
+  const user = Number(t.dataset.userHeight) || 0;
+  t.style.height = "auto";
+  const frame = t.offsetHeight - t.clientHeight;
+  const limit = Math.round(window.innerHeight * 0.55);
+  const want = Math.max(Math.min(t.scrollHeight + frame, limit), user);
+  t.style.height = want + "px";
+  t.dataset.fitHeight = String(want);
+  t.style.overflowY = t.scrollHeight > t.clientHeight + 1 ? "auto" : "hidden";
+}
+function fitAllText(root = document){
+  if (root.matches?.("textarea")) fitText(root);
+  root.querySelectorAll?.("textarea").forEach(fitText);
+}
+document.addEventListener("input", e => { if (e.target.matches?.("textarea")) fitText(e.target); });
+document.addEventListener("focusin", e => { if (e.target.matches?.("textarea")) fitText(e.target); });
+document.addEventListener("pointerup", e => {
+  const t = e.target.closest?.("textarea");
+  if (t && t.dataset.fitHeight && Math.abs(t.offsetHeight - Number(t.dataset.fitHeight)) > 2){
+    t.dataset.userHeight = String(t.offsetHeight);
+    t.style.overflowY = "auto";
+  }
+});
+new MutationObserver(changes => {
+  for (const change of changes) for (const node of change.addedNodes) if (node.nodeType === 1) fitAllText(node);
+}).observe(document.documentElement, {childList: true, subtree: true});
+window.addEventListener("resize", () => fitAllText());
 </script>
 </body>
 </html>

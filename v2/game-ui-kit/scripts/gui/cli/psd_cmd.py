@@ -129,8 +129,10 @@ def check(args):
     ok = res["verdict"] != "block"
     return {"ok": ok, **res, "board": board,
             "then": f"psd recipe add --component {args.component}" if ok else None,
-            "message": ("Recipe đo đạt; `add` để dùng nó (Photoshop render vẫn được đo lại ở psd_qa)." if ok else
-                        "Recipe chưa đạt: xem ảnh `board` (sprite | recipe | chỗ khác), sửa file nháp rồi `check` lại. "
+            "message": ("Recipe đạt về cấu trúc (hình bao, màu chính); `add` để dùng nó (Photoshop render vẫn được đo "
+                        "lại ở psd_qa). Nhiễu của ảnh AI (vệt sáng vụn, hạt lả tả) không cần chép." if ok else
+                        "Recipe chưa đạt về cấu trúc (hình bao hoặc màu chính khác sprite, xem `reasons`): xem ảnh "
+                        "`board` (sprite | recipe | chỗ khác), sửa file nháp rồi `check` lại. "
                         "Sau vài lần vẫn không đạt thì để component là Smart Object \"chưa native\" (K9): không add.")}, \
         EXIT_OK if ok else EXIT_GATE
 
@@ -149,9 +151,11 @@ def add(args):
                        codes=["RECIPE_BLOCKED"], reasons=res["reasons"])
     rec = {**{k: v for k, v in rec.items() if k not in ("status", "fit", "check")},
            "component": args.component,
-           "check": {"verdict": res["verdict"], "ssim": res["ssim"], "delta_e": res["delta_e"],
+           "check": {"verdict": res["verdict"], "measure": res.get("measure"), "iou": res.get("iou"),
+                     "de_p90": res.get("de_p90"), "ssim": res["ssim"],
                      "sprite": entry["file"], "sprite_sha256": kit.sha(entry["file"])}}
     rel = R.recipe_path(kit, args.component)
     store.update(kit, lambda tx: tx.write_json(rel, rec), "psd.recipe.add", "export")
-    return {"ok": True, "recipe": rel, "verdict": res["verdict"], "ssim": res["ssim"], "delta_e": res["delta_e"],
+    return {"ok": True, "recipe": rel, "verdict": res["verdict"], "iou": res.get("iou"), "de_p90": res.get("de_p90"),
+            "ssim": res["ssim"],
             "message": f"Đã thêm recipe {args.component}: PSD sẽ dựng nó bằng shape + layer effect."}, EXIT_OK

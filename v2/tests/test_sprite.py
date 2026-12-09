@@ -117,7 +117,7 @@ def test_k8_stops_at_the_third_attempt_and_the_other_screen_is_delivered(kit, tm
     assert not kit.path("mockups/beta__v1.json").exists()
     assert next_(kit)[0]["action"] == "ask_review"
     spec, _ = review_in_process(kit, "sprite_review")
-    assert [i["title"] for i in spec["items"]] == ["Bảng sprite (1 sprite)", "Màn alpha (alpha__v1) ghép lại từ sprite"]
+    assert [i["title"] for i in spec["items"]] == ["Bảng sprite (1 sprite)", "Màn alpha ghép từ sprite"]
     payload, code = run_action(kit, next_(kit)[0])
     assert code == 0 and payload["sprites"] == 1 and payload["not_delivered"][0]["layout"] == "beta__v1"
     root = kit.path(paths.DELIVERY_DIR)
@@ -207,7 +207,7 @@ def test_refusals_on_the_sprite_page_send_components_back(kit, tmp_path):
     # the user refuses the component the measurement asked them to look at, with words: the words decide
     # (real run 05/12: "ghép lại thôi không gen lại hình" must never spend an image); here they ask a redraw
     assert next_(kit)[0]["action"] == "ask_review"
-    review_in_process(kit, "sprite_review", only={"icon_coin trên màn": ("reject", "coin phải vàng hơn")})
+    review_in_process(kit, "sprite_review", only={"icon_coin": ("reject", "coin phải vàng hơn")})
     action, code = next_(kit)
     assert (code, action["action"], action["codes"]) == (2, "fix", ["SPRITES_REJECTED_BY_USER"]), action
     assert action["components"] == ["icon_coin"] and "plan_then" in action and "không gen lại" in action["message"]
@@ -265,7 +265,7 @@ def test_reset_removes_form_images_review_crops_and_requests(kit, tmp_path):
     made = [image, paths.PLAN, paths.MASTERS, "components/gen/s1_1__a1.png", "components/masters/icon_coin.png",
             "export/requests/s1_1__a1.json", "export/requests/s1_1__a1/icon_coin.png"]
     crops = [f for f in kit.path("export/work/plan_review").rglob("*.png")]
-    assert all(kit.path(p).is_file() for p in made) and len(crops) == 3
+    assert all(kit.path(p).is_file() for p in made) and len(crops) == 1          # one numbered picture (09/12)
     payload, code = run("reset", *K(kit))
     assert code == 0, payload
     assert not [p for p in made if kit.path(p).exists()] and not [f for f in crops if f.exists()]

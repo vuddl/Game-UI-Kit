@@ -21,7 +21,11 @@ browser session (`shown`).
     GET  /spec?sid=        what to render
     GET  /img/<key>?sid=   an image of the page; serving it records sha256 + time
                            and keeps the bytes in approvals/shown/
-    POST /upload?sid=&q=&name=   (form) attach an image / ZIP / RAR
+    GET  /file/<key>?sid=  a file of the page (the PSD) as a download
+    POST /open-file        {"sid", "key"}: opens that file in the app the system
+                           gives its type (Photoshop for a PSD), on this machine
+    POST /upload?sid=&q=&name=   (form) attach an image / ZIP / RAR; (review) q = item id: an
+                           image for that item's note
     POST /submit           {"sid", "nonce", "answers" | "decisions"}
     POST /close            {"sid"}: the user closes the page without answering
     GET  /wait?timeout=    long poll: {"finished"}
@@ -57,7 +61,7 @@ from ..state import pending as question     # the ONE question record (Q2)
 from . import approvals, normalize
 from ._util import IMAGE_TYPES, inside, now_iso
 from .forms import FORMS, MAX_UPLOAD, FormError, Uploads, load_form, paths_in, validate
-from .review import ReviewPage
+from .review import FILE_TYPES, ReviewPage
 
 HOST = "127.0.0.1"
 SCRIPTS = Path(__file__).resolve().parents[2]
@@ -261,6 +265,10 @@ class Handler(BaseHTTPRequestHandler):
             s = self.session((query.get("sid") or [None])[0])
             if s:
                 self.serve_image(s, url.path[len("/img/"):])
+        elif url.path.startswith("/file/"):
+            s = self.session((query.get("sid") or [None])[0])
+            if s:
+                self.serve_file(url.path[len("/file/"):])
         else:
             self.reply_json(404, {"error": "not found"})
 
@@ -275,6 +283,47 @@ class Handler(BaseHTTPRequestHandler):
         if self.reply(200, data, IMAGE_TYPES[f.suffix.lower()]):
             with srv.lock:
                 s.shown.setdefault(kept["sha256"], {**kept, "served_at": now_iso()})
+
+    def page_file(self, key) -> Path | None:
+        srv = self.server
+        f = inside(srv.kit, (getattr(srv.page, "files", None) or {}).get(key)) if isinstance(key, str) else None
+        return f if f is not None and f.is_file() and f.suffix.lower() in FILE_TYPES else None
+
+    def serve_file(self, key: str) -> None:
+        f = self.page_file(key)
+        if f is None:
+            self.reply_json(404, {"error": "not found"})
+            return
+        data = f.read_bytes()
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", FILE_TYPES[f.suffix.lower()])
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Content-Disposition", f'attachment; filename="{f.name}"')
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(data)
+            self.wfile.flush()
+        except OSError:
+            pass
+
+    def open_file(self, body: dict) -> None:
+        if self.session(body.get("sid")) is None:
+            return
+        f = self.page_file(body.get("key"))
+        if f is None:
+            self.reply_json(404, {"error": "Không có file này."})
+            return
+        try:
+            if sys.platform == "win32":
+                os.startfile(str(f))                                  # noqa: S606 - the page's own PSD
+            else:
+                subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(f)])
+        except OSError as exc:
+            self.reply_json(500, {"error": f"Không mở được file ({type(exc).__name__}). Mở bằng đường dẫn: {f}"})
+            return
+        self.reply_json(200, {"opened": str(f)})
 
     # -- POST
     def do_POST(self):
@@ -309,6 +358,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.new_session(body)
             elif url.path == "/reopen":
                 self.reopen(body)
+            elif url.path == "/open-file":
+                self.open_file(body)
             elif url.path == "/submit":
                 with srv.lock:
                     self.submit(body)
@@ -364,10 +415,15 @@ class Handler(BaseHTTPRequestHandler):
         s = self.session((query.get("sid") or [None])[0])
         if not s:
             return
-        if srv.page.mode != "form" or srv.done.is_set():
+        if srv.done.is_set():
             self.reply_json(409, {"error": "Trang này không nhận tệp."})
             return
         qid = (query.get("q") or [""])[0]
+        if srv.page.mode == "review":            # an image the user attaches to the note of one item
+            with srv.lock:
+                files = srv.page.add_upload(qid, (query.get("name") or ["file"])[0], data)
+            self.reply_json(200, {"files": files})
+            return
         q = next((q for q in srv.page.form["questions"] if q["id"] == qid and q["type"] == "files"), None)
         if q is None:
             self.reply_json(400, {"error": "Mục này không nhận tệp."})
@@ -416,6 +472,8 @@ class Handler(BaseHTTPRequestHandler):
         if brief is not None:
             page.uploads.cleanup(paths_in(brief))        # attachments removed on the page are not kept
             page.uploads.clear_draft()
+        elif page.mode == "review":
+            page.uploads.cleanup({i["path"] for e in entries for i in e["answer"].get("images") or []})
         srv.status, srv.result = "SUBMITTED", answer
         self.reply_json(200, {"ok": True, "approval_ids": answer["approval_ids"]})
         srv.done.set()
@@ -430,6 +488,8 @@ class Handler(BaseHTTPRequestHandler):
         question.close_page(srv.kit, srv.page_id, "cancelled",
                             evidence={"channel": "page", "action": "Người dùng bấm \"Đóng, chưa trả lời\" trên trang",
                                       "page_id": srv.page_id})
+        if srv.page.mode == "review":
+            srv.page.uploads.cleanup(set())      # note images of a page closed without an answer are not kept
         srv.status = "CANCELLED"
         self.reply_json(200, {"ok": True})
         srv.done.set()
@@ -519,6 +579,9 @@ def serve(kit: Path, page, *, keep: float = 86400, browser: bool = True, page_id
     return {"status": status, "url": srv.url, "page_id": srv.page_id, "result": srv.result}
 
 
+PING_TRIES, PING_TIMEOUT = 5, 3.0         # a waiting page gets up to 15 s to answer before it counts as stuck
+
+
 def alive(rec: dict | None) -> bool:
     """The server of a question record still answers and is the same page."""
     if not rec or not isinstance(rec.get("url"), str):
@@ -526,11 +589,21 @@ def alive(rec: dict | None) -> bool:
     u = urlparse(rec["url"])
     if u.scheme != "http" or u.hostname != HOST:
         return False
-    try:
-        with urllib.request.urlopen(rec["url"].rstrip("/") + "/ping", timeout=2) as r:
-            return json.load(r).get("page_id") == rec.get("page_id")
-    except (OSError, ValueError):
-        return False
+    from ..state.tasklock import pid_alive
+
+    # a page that is slow to answer (a busy machine: full test run 08/12) is not a dead page: taking it
+    # for one opened a SECOND page and left the first one, still in the user's browser, unbound
+    for _ in range(PING_TRIES):
+        try:
+            with urllib.request.urlopen(rec["url"].rstrip("/") + "/ping", timeout=PING_TIMEOUT) as r:
+                return json.load(r).get("page_id") == rec.get("page_id")
+        except ValueError:
+            return False
+        except OSError as exc:
+            slow = isinstance(exc, TimeoutError) or isinstance(getattr(exc, "reason", None), TimeoutError)
+            if not slow or not pid_alive(rec.get("pid")):
+                return False                   # refused, or the server's process is gone: the page is dead
+    return True                                # its process lives and holds the page: never open a second one
 
 
 def open_detached(kit: Path, mode: str, arg: str, *, keep: int = 86400, browser: bool = True) -> tuple[int, dict]:
@@ -555,6 +628,9 @@ def open_detached(kit: Path, mode: str, arg: str, *, keep: int = 86400, browser:
                 got = _reopen(old)                # a fresh one-time link: a new tab, or `link` with --no-browser
                 if got.get("link"):
                     out["link"] = got["link"]
+                elif not browser:
+                    out["message"] = ("Trang đang chờ người dùng nhưng chưa cấp được link mới (máy đang bận). "
+                                      "Gọi lại đúng lệnh này để lấy link; không mở trang khác.")
                 return 3, out
             return 3, {"status": "WAITING_OTHER", "url": old.get("url"), "question": old["id"],
                        "message": "Một trang khác đang chờ người dùng; không mở trang mới."}
@@ -645,7 +721,7 @@ def _reopen(rec: dict) -> dict:
     req = urllib.request.Request(origin + "/reopen", data=json.dumps({"secret": secret}).encode("utf-8"),
                                  headers={"Content-Type": "application/json", "Origin": origin}, method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=5) as r:
+        with urllib.request.urlopen(req, timeout=15) as r:     # a busy machine answers late, not never
             out = json.load(r)
     except (OSError, ValueError):
         return {}

@@ -228,7 +228,9 @@ def truncated_by_mask(spec, params):
                               > size_tolerance (N8: 0.05).
     ASSET_CUT_AT_CANVAS_EDGE  a raster family member (or a raster inside a group
                               member) ends exactly at the canvas edge (within
-                              canvas_edge_px) with opaque pixels on that edge.
+                              canvas_edge_px) with opaque pixels on that edge;
+                              not for a family marked `canvas` (placed over the
+                              whole canvas: the background scene).
     PARTIAL_NAME              a layer name matches forbid_name_regex (default
                               _partial$: an asset cut by a mask, SX-055).
     """
@@ -257,7 +259,7 @@ def truncated_by_mask(spec, params):
                                    if abs(m["w"] - mw) / max(mw, 1) > tol or abs(m["h"] - mh) / max(mh, 1) > tol]
                 rec["sizes"] = sorted({(m["w"], m["h"]) for m in members})
                 codes.append("INSTANCE_SIZE_MISMATCH")
-        for m in members:
+        for m in members if not fam.get("canvas") else []:     # a family over the whole canvas ends there
             x = by_z[m["z"]]
             rasters = C.descendants_of(doc, x) if x.is_group else [x]
             for r in rasters:
@@ -367,6 +369,7 @@ def fidelity_component(spec, params):
         psd = (spec.get("context") or {}).get("psd")
         doc = D.load(psd) if psd else None
         ev = F.evaluate(a, b, boxes, doc)
+        native = E.native_structure(a, b, boxes, E.native_keys(doc, boxes))             if doc is not None and (doc.height, doc.width) == b.shape[:2] else None
         cfg = CE.settings(params)
         cuts = CE.scan(b, a, boxes, cfg)
         # redraw mode with the PSD: a cut edge needs structural evidence (an opaque
@@ -380,7 +383,8 @@ def fidelity_component(spec, params):
             structure = "image only: every straight edge counts" + (
                 " (redraw mode without a PSD of the same canvas: fail-safe)" if mode == "redraw" else "")
         verdicts = E.component_verdicts(
-            ev["measures"], th, {n: [E.cut_edge_reason(e) for e in es] for n, es in cuts.items()}, ev["texts"])
+            ev["measures"], th, {n: [E.cut_edge_reason(e) for e in es] for n, es in cuts.items()}, ev["texts"],
+            native=native)
         lists = E.verdict_lists(verdicts)
         g = E.metric_lists(verdicts)
         full = E.ssim_rgb(a, b)

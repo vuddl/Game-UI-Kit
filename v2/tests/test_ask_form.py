@@ -361,3 +361,28 @@ def test_brief_cannot_borrow_or_outlive_an_approval(form, vkit):
     r = gate("data.approval_signed", vkit)
     assert not r.ok and {"APPROVED_IMAGE_CHANGED", "APPROVED_SHA_MISMATCH"} <= set(r.codes)
     assert AP.verify_ledger(vkit)["ok"]            # the book itself is intact; the file no longer matches it
+
+
+def test_photoshop_and_background_are_remembered_and_extras_folded(vkit, photoshop, keyhome, all_choices, monkeypatch):
+    """Luồng (08/12): the Photoshop install and the PSD background of the last brief are pre-selected
+    (`remember`), still sent by the user; the optional questions sit in the folded box (`more`)."""
+    from gui.ask import forms
+
+    first = {q["id"]: q for q in forms.load_form("export", vkit)["questions"]}
+    assert "default" not in first["photoshop"] and "default" not in first["psd_background"]
+    assert first["extra_request"].get("more") and first["requested_states"].get("more")
+    srv = server.start(vkit, server.FormPage(vkit, "export"))
+    try:
+        b = Browser(srv).open()
+        f = attach(b)
+        code, data = b.submit(answers={"screens": [{"key": f["key"]}], "format": ["screen_psd"], "photoshop": photoshop,
+                                       "psd_background": "redraw", "photoshop_script_consent": True})
+        assert code == 200, data
+    finally:
+        srv.stop()
+    again = {q["id"]: q for q in server.FormPage(vkit, "export").public_spec()["form"]["questions"]}
+    assert again["photoshop"]["default"] == photoshop and again["psd_background"]["default"] == "redraw"
+    # an install that is gone is not offered as the default
+    monkeypatch.setattr(hosts, "photoshop_installs", lambda: [])
+    gone = {q["id"]: q for q in forms.load_form("export", vkit)["questions"]}
+    assert "default" not in gone["photoshop"] and gone["psd_background"]["default"] == "redraw"

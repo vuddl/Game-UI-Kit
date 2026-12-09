@@ -81,6 +81,44 @@ def choose_trials(psd_path: Path, max_ratio: float = 0.5) -> list[dict]:
     return out
 
 
+MARKED_NAME = "_marked.png"
+
+
+def clean_of_marked(kit, layout: str, img: dict) -> dict | None:
+    """{"path", "sha256"} of the clean assembled screen behind an approved `_marked.png` (Luồng 09/12: the
+    sprite page shows the assembly with amber frames and names around the parts a little off the demo, and
+    the user approves that picture). The PSD is measured against the clean assembly, never the frames
+    (Shop run 09/12: PSD QA took the framed picture as its target). Proven, not assumed: the marked picture
+    is drawn again from the clean render of the assemble report and must give the very bytes approved."""
+    import hashlib
+
+    from ..export import reviews as RV
+    from ..kit import paths
+
+    if not str(img.get("path") or "").endswith("/" + MARKED_NAME):
+        return None
+    if not hasattr(kit, "read_json_opt"):          # a gate's kit handle: the same folder as a paths.Kit
+        from ..kit.errors import GuiError
+
+        try:
+            kit = paths.Kit(kit.root)
+        except GuiError:
+            return None
+    report = kit.read_json_opt(paths.ASSEMBLE_REPORT) or {}
+    row = (report.get("layouts") or {}).get(layout)
+    render = (row or {}).get("render") or {}
+    if not render.get("path") or not kit.path(render["path"]).is_file() or kit.sha(render["path"]) != render.get("sha256"):
+        return None
+    files: dict[str, bytes] = {}
+    try:
+        RV._marked_render(kit, row, layout, "m", files)
+    except (OSError, KeyError, ValueError):
+        return None
+    if hashlib.sha256(files["m"]).hexdigest() != img.get("sha256"):
+        return None
+    return {"path": render["path"], "sha256": render["sha256"]}
+
+
 def approved_screen(kit, layout: str) -> dict | None:
     """{"path", "sha256"} of the assembled screen the user approved on the sprite review page (user
     06/12: the PSD is measured against it, not the original demo), when the file is still that image."""
@@ -91,6 +129,9 @@ def approved_screen(kit, layout: str) -> dict | None:
         if rec["subject"].get("id") != layout:
             continue
         for a in rec.get("approved") or []:
+            clean = clean_of_marked(kit, layout, a)
+            if clean:
+                return clean
             if kit.path(a["path"]).is_file() and kit.sha(a["path"]) == a["sha256"]:
                 return {"path": a["path"], "sha256": a["sha256"]}
     return None

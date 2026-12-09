@@ -221,8 +221,25 @@ def run(kit: paths.Kit) -> dict:
     if not layouts:
         raise blocked("NOTHING_DELIVERABLE", "Không còn màn nào đủ sprite để ghép và giao.", ["NOTHING_DELIVERABLE"],
                       not_delivered=not_delivered)
+    from . import reviews
+
+    merged = reviews.nine_merged(run_)
+
     def nine_ok(layouts_now: list[str]):
-        return run_gate("sprite.nineslice_approved", {"kind": "kit", "path": kit.root}, facts={"layouts": layouts_now})
+        r = run_gate("sprite.nineslice_approved", {"kind": "kit", "path": kit.root}, facts={"layouts": layouts_now})
+        if r.ok or not merged:
+            return r
+        # Luồng (08/12): in a merged run the 9-slice is answered on the sprite page, AFTER this preview; a
+        # proposed one may be drawn here. Every other fault (stale canvas, no preview, no data) still blocks.
+        left = {k: [m for m in v if m != "status 'proposed'"] for k, v in (r.details.get("elements") or {}).items()}
+        left = {k: v for k, v in left.items() if v}
+        used = [u for u in r.details.get("used_in_layouts") or []
+                if u.get("issue") != "not approved" or u.get("element") in left]
+        if left or used:
+            return r
+        from ..gates import GateResult
+
+        return GateResult.passed(proposed_for_review=sorted((r.details.get("elements") or {})))
 
     # The approvals first; the layouts that use a 9-slice once they are this run's (AS94 Shop 07/12: the last
     # run's layout drew panel_catalog as a 9-slice, which the panel merged with its title no longer is).

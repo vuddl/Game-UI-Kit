@@ -55,6 +55,7 @@
     {
       "id": "requested_states",
       "type": "multi",
+      "more": true,
       "title": "Cần thêm trạng thái nào cho nút? (không bắt buộc)",
       "hint": "Không chọn thì không sinh thêm. Trạng thái đã có sẵn trong demo (khóa, xám) vẫn được giữ.",
       "options": [
@@ -66,7 +67,8 @@
       "id": "photoshop",
       "type": "single",
       "title": "Dùng bản Photoshop nào để tạo PSD?",
-      "hint": "Chọn tường minh mỗi lần export. Form không thay đổi cấu hình Photoshop.",
+      "hint": "Bản bạn chọn lần trước được chọn sẵn; đổi nếu cần. Form không thay đổi cấu hình Photoshop.",
+      "remember": true,
       "required": true,
       "show_if": {"question": "format", "in": ["components_psd", "screen_psd"]},
       "options_from": "host:photoshop",
@@ -93,7 +95,8 @@
       "id": "psd_background",
       "type": "single",
       "title": "Background trong file PSD: vẽ lại hay để một layer ảnh?",
-      "hint": "Hỏi lại mỗi lần export PSD.",
+      "hint": "Chọn sẵn theo lần export PSD trước; đổi nếu cần.",
+      "remember": true,
       "required": true,
       "show_if": {"question": "format", "in": ["components_psd", "screen_psd"]},
       "options": [
@@ -106,6 +109,7 @@
       "type": "text",
       "title": "Yêu cầu thêm (không bắt buộc)",
       "multiline": true,
+      "more": true,
       "hint": "Ví dụ: các kích thước màn hình cần hỗ trợ, font có sẵn, cách đặt tên hoặc phân nhóm tài nguyên."
     }
   ]

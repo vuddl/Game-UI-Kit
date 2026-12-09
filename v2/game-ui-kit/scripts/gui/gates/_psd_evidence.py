@@ -112,8 +112,49 @@ def cut_edge_reason(e: dict) -> str:
             f"approved image: opaque rectangular crop / object not rebuilt (cắt vuông, ảnh chữ nhật đục)")
 
 
+def native_keys(doc, boxes: dict) -> set[str]:
+    """Components drawn natively from a recipe: a group with a `surface` group holding no raster (no Smart
+    Object, no pixel layer). Read from the file, never from what the builder said."""
+    from ._psd_doc import RASTER_KINDS
+
+    by_path = {x.path: x for x in doc.layers}
+    out = set()
+    for key in boxes:
+        x = by_path.get(key) or by_path.get(re.sub(r"#\d+$", "", key))
+        if x is None or not x.is_group:
+            continue
+        surf = x.parents + [x.name, SURFACE]
+        inner = [y for y in doc.layers if y.parents[:len(surf)] == surf]
+        if any(y.parents == x.parents + [x.name] and y.name == SURFACE and y.is_group for y in doc.layers)                 and inner and not any(y.kind in RASTER_KINDS for y in inner if not y.is_group):
+            out.add(key)
+    return out
+
+
+def native_structure(target: np.ndarray, comp: np.ndarray, boxes: dict, keys: set[str], cells: int = 8) -> dict:
+    """{key: {"de_p90"}}: the main colours of each native component, target vs the PSD, on coarse cells (the
+    recipe measure, user 08/12 point 4): a recipe built cleaner than the AI image is judged by structure."""
+    from skimage.color import rgb2lab
+
+    out = {}
+    for key in keys:
+        x0, y0, x1, y1 = (int(v) for v in boxes[key])
+        a, b = target[y0:y1, x0:x1, :3].astype(float), comp[y0:y1, x0:x1, :3].astype(float)
+        h, w = a.shape[:2]
+        if h < 2 or w < 2:
+            continue
+        cell = max(8, int(round(min(w, h) / max(1, cells))))
+        des = []
+        for y in range(0, h, cell):
+            for x in range(0, w, cell):
+                ca = a[y:y + cell, x:x + cell].reshape(-1, 3).mean(0) / 255.0
+                cb = b[y:y + cell, x:x + cell].reshape(-1, 3).mean(0) / 255.0
+                des.append(float(np.sqrt(((rgb2lab(ca[None, None]) - rgb2lab(cb[None, None])) ** 2).sum())))
+        out[key] = {"de_p90": round(float(np.percentile(des, 90)), 2)}
+    return out
+
+
 def component_verdicts(measures: dict, th: dict, blockers: dict[str, list[str]] | None = None,
-                       texts: dict | None = None) -> dict[str, dict]:
+                       texts: dict | None = None, native: dict | None = None) -> dict[str, dict]:
     """One final verdict per component, all checks together (kết luận cuối):
     block   any blocker (a cut edge, a structural error of a layer in or over the
             component: SO_OPAQUE_RECT_CROP, RASTER_OVER_SHAPE, hidden text...), or
@@ -139,7 +180,14 @@ def component_verdicts(measures: dict, th: dict, blockers: dict[str, list[str]] 
                      "delta_e": None if m is None else round(m["delta_e"], 2), "mode": th.get("mode", "standard")}
         if name in texts:
             rec["text"] = {k: v for k, v in texts[name].items() if k != "texts"}
-        if reasons or verdict == "block":
+        nat = (native or {}).get(name)
+        if nat is not None and verdict == "block" and metric_block and not reasons                 and nat["de_p90"] <= float(th.get("native_de_p90_block", 40.0)):
+            # user 08/12 (point 4): drawn natively from a recipe, cleaner than the AI image on purpose; its
+            # structure matches, so a low similarity is the user's to judge, not a block
+            rec.update(verdict="review", native=nat,
+                       reasons=why + [f"dựng native từ công thức: cấu trúc khớp (màu chính ΔE p90 {nat['de_p90']}); "
+                                      "độ giống thấp vì đã bỏ nhiễu của ảnh AI"])
+        elif reasons or verdict == "block":
             rec.update(verdict="block", reasons=reasons + (why if verdict == "block" else []),
                        metric_block=metric_block)
         elif verdict == "review":
@@ -214,11 +262,38 @@ def component_boxes(doc, container_canvas_ratio: float = 0.9) -> dict[str, list[
                 if x.is_group and depth < 3:
                     visit(parents + [x.name], depth + 1)
                 continue  # whole-screen layer: counted only in the screen measure
+            if parents and x.name == SURFACE:
+                continue                                  # a component's own drawing, measured with it
+            if x.is_group and x.name.endswith(WRAPPER_SUFFIX):
+                visit(parents + [x.name], depth + 1)      # a scroll viewport only holds components
+                continue
             key = x.name if not parents else x.path
             out[key if key not in out else f"{key}#{x.z}"] = list(b)
+            # a component's own components (user 08/12: text and icons inside the button, cards inside the
+            # panel) are measured too; its drawing (`surface`) is not a component of its own
+            if x.is_group and depth < 8 and built_component(doc, x):
+                visit(parents + [x.name], depth + 1)
 
     visit([], 0)
     return out
+
+
+WRAPPER_SUFFIX = " | vùng cuộn"      # psd/ops.py: a scroll viewport group
+SURFACE = "surface"
+NOT_NATIVE = " | chưa native"
+
+
+def built_component(doc, x) -> bool:
+    """A group the skill built for one component (psd/ops.py): it holds its `surface` drawing, a scroll
+    wrapper, its own Smart Object (named as the component) or a "| chưa native" one. Only such a group's
+    nested layers are components of their own; the groups of a hand-built PSD are left as they were."""
+    base = re.sub(r"#\d+$", "", x.name)
+    for c in doc.layers:
+        if c.parents != x.parents + [x.name]:
+            continue
+        if (c.is_group and c.name == SURFACE) or c.name.endswith(WRAPPER_SUFFIX) or c.name.endswith(NOT_NATIVE)                 or (not c.is_group and c.name == base):
+            return True
+    return False
 
 
 def measure_components(a: np.ndarray, b: np.ndarray, boxes: dict) -> tuple[dict, list]:

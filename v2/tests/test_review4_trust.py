@@ -155,7 +155,7 @@ def test_a2_plan_page_shows_the_redraw_screens(kit):
 
     spec = reviews.build(kit.root, "plan_review")
     assert "chế độ vẽ lại (ngưỡng nới)" in spec["items"][1]["title"]
-    assert "vẽ lại" in spec["items"][0]["text"] and spec["items"][1]["verdict"]
+    assert "vẽ lại" in spec["items"][0]["details"] and spec["items"][1]["verdict"]
 
 
 # ======================================================================= B1
@@ -426,7 +426,7 @@ def test_b13_the_form_sent_again_opens_with_the_earlier_answers(kit):
 
 # ================================================================== docs notes
 
-def test_note1_an_earlier_delivery_is_a_question_not_a_loop(kit):
+def test_note1_an_earlier_delivery_is_moved_to_the_archive_not_asked(kit):
     from gui.export import flow, package as PK
 
     assert EH.run("export", "begin", *K(kit))[1] == 0
@@ -435,12 +435,12 @@ def test_note1_an_earlier_delivery_is_a_question_not_a_loop(kit):
     kit.write_json(paths.DELIVERY_REPORT, {"run_id": "exp_old"})
     run_ = store.load(kit)["runs"]["export"]
     assert PK.old_delivery(kit, run_) == {"files": 1, "run_id": "exp_old"}
+    assert PK.archive_dir(kit, PK.old_delivery(kit, run_)) == "export/archive/exp_old"
     action, code = flow._package(kit, run_)
-    assert (code, action["action"]) == (3, "ask_question") and "replace" in action["then"].replace("<replace|keep>", "replace")
-    qid = action["question"]["id"]
-    assert EH.run("question", "answer", "--id", qid, "--value", "replace", "--evidence", "thay đi", *K(kit))[1] == 0
-    action, code = flow._package(kit, store.load(kit)["runs"]["export"])
-    assert action["action"] == "run" and action["run"].split(" --kit")[0].endswith("export package --force")
+    assert (code, action["action"]) == (0, "run") and action["run"].split(" --kit")[0].endswith("export package")
+    assert "export/archive/exp_old" in action["message"]
+    kit.path("export/archive/exp_old").mkdir(parents=True)          # a folder already taken gets a number
+    assert PK.archive_dir(kit, PK.old_delivery(kit, run_)) == "export/archive/exp_old_2"
 
 
 def test_note4_unrequested_state_files_the_script_made_are_removed_by_it(kit):

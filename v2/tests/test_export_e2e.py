@@ -33,7 +33,7 @@ def delivered(kit) -> list[str]:
 
 
 # ================================================================ the whole run
-def test_sprites_png_from_form_to_done(kit, tmp_path):
+def test_sprites_png_from_form_to_done(kit, tmp_path, monkeypatch):
     k = K(kit)
     action = start(kit, {"Home.png": home_png(), "Pause.png": pause_png()}, lambda names: two_screen_plan(*names))
     plan = kit.read_json(paths.PLAN, "gui.plan/2")
@@ -98,43 +98,26 @@ def test_sprites_png_from_form_to_done(kit, tmp_path):
     names = [f.stem for f in kit.root.rglob("*.png")]
     assert not [n for n in names if n.endswith(("_pressed", "_disabled"))]                 # K3 / M4: nothing derived
 
-    # ---- E8: a 9-slice is only a proposal until the user approves its min/max preview (S1)
+    # ---- E8 (Luồng 09/12): a 9-slice the plan stretches and the round trip proved is approved by the
+    # machine (approval_id "auto"); one it could not prove (here: bar_fill, made so) is answered on the
+    # sprite page, after assemble drew the proposal (S1 holds for the delivery either way)
     assert gate(kit, "sprite.nineslice_approved").codes == ["NINESLICE_NOT_APPROVED"]
-    assert run("export", "assemble", *k)[1] == 5
-    action, code = next_(kit)
-    assert (code, action["action"], action["stage"]) == (3, "ask_review", "nineslice_review")
-    assert sorted(action["waiting"]) == ["bars/bar_fill", "bars/bar_track", "buttons/btn_green", "panels/panel_popup"]
-    forged = kit.read_json(paths.MANIFEST)
-    for e in forged["elements"].values():                                     # "approved" typed into the manifest
-        if e.get("nine_slice"):
-            e["nine_slice"]["status"] = "approved"
-    kit.write_json(paths.MANIFEST, forged)
-    assert next_(kit)[0]["action"] == "ask_review" and run("export", "assemble", *k)[1] == 5
-    # an earlier run's layout still draws bar_fill as a 9-slice (AS94 Shop 07/12: panel_catalog merged with
-    # its title is no 9-slice now): only assemble writes the layouts, so neither this step nor assemble may
-    # judge the old file (it sent the model to `export sprites` for ever)
-    kit.write_json(f"{paths.MOCKUPS_DIR}/{PAUSE}.json", {"items": [
-        {"name": "bar_fill", "component": "bar_fill", "element": "bars/bar_fill", "mode": "nine"}]})
-    spec, _ = review_in_process(kit, "nineslice_review", only={"bar_fill": ("reject", "thanh này không co giãn")})
-    # demo, compact sprite, min, max + (B14) the corner of the max size enlarged
-    assert len(spec["items"]) == 4 and [i["role"] for i in spec["items"][0]["images"]] == ["demo"] + ["build"] * 4
-    assert spec["items"][0]["reject_label"] == "Không dùng 9-slice"
-    action, code = next_(kit)                                                 # the refused one becomes a fixed sprite
-    assert (code, action["action"], action["stage"]) == (0, "run", "sprites")
-    # what the user typed next to "Không dùng 9-slice" goes with the action, word for word (real run 05/12)
-    assert action["user_notes"] == ['bar_fill (trang duyệt 9-slice, người dùng chọn "Không dùng 9-slice"): thanh này không co giãn']
-    assert action["user_notes_from"][0]["component"] == "bar_fill" and action["message"].startswith("NGƯỜI DÙNG ĐÃ GHI CHÚ")
-    assert run("export", "sprites", *k)[1] == 0
-    manifest = kit.read_json(paths.MANIFEST)["elements"]
-    assert "nine_slice" not in manifest["bars/bar_fill"] and manifest["bars/bar_fill"]["width"] == 120
+    from gui.export import reviews as RV
+
+    proved = RV.nine_auto
+    monkeypatch.setattr(RV, "nine_auto", lambda *a, **kw: {k: v for k, v in proved(*a, **kw).items()
+                                                             if k != "bars/bar_fill"})
+    assert sorted(proved(kit, store.load(kit)["runs"]["export"])) == [
+        "bars/bar_fill", "bars/bar_track", "buttons/btn_green", "panels/panel_popup"]
     action, code = next_(kit)
     assert (code, action["action"], action["stage"]) == (0, "run", "assemble"), action
-    st = store.load(kit)["runs"]["export"]["stages"]["nineslice_review"]
-    assert st["status"] == "passed" and len(st["approvals"]) == 3
-    manifest = kit.read_json(paths.MANIFEST)["elements"]
-    assert manifest["buttons/btn_green"]["nine_slice"]["status"] == "approved"
-    assert manifest["buttons/btn_green"]["nine_slice"]["approval_id"] in st["approvals"]
-    assert gate(kit, "sprite.nineslice_approved", layouts=[]).ok                # the approvals; the old layout is not
+    assert len(action["auto_passed"]) == 1 and action["auto_passed"][0].startswith("9-slice: 3 component")
+    st = store.load(kit)["runs"]["export"]
+    assert st["nine_merged"] and st["stages"]["nineslice_review"]["status"] == "skipped"
+    assert st["stages"]["nineslice_review"]["merged_into"] == "sprite_review"
+    auto = kit.read_json(paths.MANIFEST)["elements"]["buttons/btn_green"]["nine_slice"]
+    assert (auto["status"], auto["approval_id"]) == ("approved", "auto")
+    assert kit.read_json(paths.NINESLICE_REVIEW)["elements"]["buttons/btn_green"]["by"] == "auto"
 
     # ---- E9 assemble: the popup over parent x 0.2, measured per component against the demo
     payload, code = run("export", "assemble", *k)
@@ -150,14 +133,49 @@ def test_sprites_png_from_form_to_done(kit, tmp_path):
     assert pause["components"]["btn_green"]["regions"].keys() == {"btn_green#1", "btn_green#2"}
     layout = kit.read_json(f"mockups/{PAUSE}.json", "gui.layout/2")
     modes = {i["name"]: i["mode"] for i in layout["items"]}
-    assert modes["btn_green#1"] == "nine" and modes["bar_fill"] == "fit" and modes["icon_close"] == "fit"
+    assert modes["btn_green#1"] == "nine" and modes["bar_fill"] == "nine" and modes["icon_close"] == "fit"
     assert [t["text"] for t in layout["texts"]] == ["RESUME", "QUIT", "PAUSED"]
     assert run("export", "package", *k)[1] == 5
 
-    # ---- E10 sprite review: a self-declared review opens nothing (review 3, S4)
+    # ---- E10 sprite review, with the 9-slices on the same page
     action, code = next_(kit)
     assert (code, action["action"], action["stage"]) == (3, "ask_review", "sprite_review")
     assert action["needs_review"] == {HOME: ["icon_coin"], PAUSE: ["icon_coin"]}
+    assert action["nineslice"] == ["bars/bar_fill"]
+    forged = kit.read_json(paths.MANIFEST)
+    for e in forged["elements"].values():                                     # "approved" typed into the manifest
+        if e.get("nine_slice"):
+            e["nine_slice"]["status"] = "approved"
+    kit.write_json(paths.MANIFEST, forged)
+    assert next_(kit)[0]["action"] in ("run", "ask_review") and run("export", "package", *k)[1] == 5
+    if next_(kit)[0]["action"] == "run":                                     # the manifest changed: assemble again
+        assert run("export", "assemble", *k)[1] == 0
+    spec, _ = review_in_process(kit, "sprite_review", only={"9-slice · bar_fill": ("reject", "thanh này không co giãn")})
+    titles = [i["title"] for i in spec["items"]]
+    assert titles[0] == "Bảng sprite (7 sprite)" and sum(t.startswith("9-slice · ") for t in titles) == 1
+    nine = next(i for i in spec["items"] if i["title"] == "9-slice · bar_fill")
+    # demo, compact sprite, min, max + (B14) the corner of the max size enlarged
+    assert [i["role"] for i in nine["images"]] == ["demo"] + ["build"] * 4 and nine["reject_label"] == "Không dùng 9-slice"
+    looks = [i for i in spec["items"] if i.get("group") == "look"]
+    assert [i["title"] for i in looks] == ["icon_coin · màn home", "icon_coin · màn pause"]
+    assert [i["role"] for i in looks[0]["images"]] == ["demo", "build"] and "SSIM" in looks[0]["verdict"]
+    assert len(spec["items"]) == 1 + 1 + 2 + 2
+    action, code = next_(kit)                                                 # the refused one becomes a fixed sprite
+    assert (code, action["action"], action["stage"]) == (0, "run", "sprites")
+    # what the user typed next to "Không dùng 9-slice" goes with the action, word for word (real run 05/12)
+    assert action["user_notes"] == ['bar_fill (9-slice, người dùng chọn "Không dùng 9-slice"): thanh này không co giãn']
+    assert action["user_notes_from"][0]["component"] == "bar_fill" and action["message"].startswith("NGƯỜI DÙNG ĐÃ GHI CHÚ")
+    assert run("export", "sprites", *k)[1] == 0
+    manifest = kit.read_json(paths.MANIFEST)["elements"]
+    assert "nine_slice" not in manifest["bars/bar_fill"] and manifest["bars/bar_fill"]["width"] == 120
+    action, code = next_(kit)
+    assert (code, action["action"], action["stage"]) == (0, "run", "assemble"), action
+    assert run("export", "assemble", *k)[1] == 0
+
+    # ---- a self-declared review opens nothing (review 3, S4)
+    action, code = next_(kit)
+    assert (code, action["action"], action["stage"]) == (3, "ask_review", "sprite_review")
+    assert "nineslice" not in action                                          # the 3 kept 9-slices are answered
     fake = {"schema": "gui.sprite_quality/2", "run_id": plan["run_id"], "visual_reviewed": True, "elements": {
         key: {"pixel_sha256": kit.sha(e["file"]), "visual_reviewed": True,
               "visual_review": {"preview": {"path": e["file"], "sha256": kit.sha(e["file"])}, "reviewed_at": "x"}}
@@ -173,7 +191,8 @@ def test_sprites_png_from_form_to_done(kit, tmp_path):
     out = [{"path": paths.SPRITE_REPORT, "sha256": kit.sha(paths.SPRITE_REPORT)}]
     r["stages"]["sprite_review"] = {"status": "passed", "at": "2026-12-04T19:00:00Z", "inputs": [],
                                     "inputs_sha": S.inputs_sha([]), "outputs": out,
-                                    "approvals": [AP.verify_ledger(kit.root)["records"][-1]["id"]]}
+                                    "approvals": [next(x["id"] for x in AP.verify_ledger(kit.root)["records"]
+                                                       if x["kind"] == "production_plan")]}
     for n in ("psd_build", "psd_qa", "psd_review"):
         r["stages"][n] = {"status": "skipped", "reason": "x", "at": "2026-12-04T19:00:00Z"}
     r["stage"] = "package"
@@ -183,21 +202,31 @@ def test_sprites_png_from_form_to_done(kit, tmp_path):
     assert (code, action["action"], action["stage"]) == (3, "ask_review", "sprite_review"), action
     assert stages_of(kit)["sprite_review"] == "running" and gate(kit, "flow.state_consistent").ok
     spec, _ = review_in_process(kit, "sprite_review")
-    titles = [i["title"] for i in spec["items"]]
-    assert titles[0] == "Bảng sprite (7 sprite)" and sum("icon_coin trên màn" in t for t in titles) == 2
-    assert len(spec["items"]) == 1 + 2 + 2 and "SSIM" in spec["items"][-1]["verdict"]
-    assert [i["role"] for i in spec["items"][-1]["images"]] == ["demo", "build"]
+    # Luồng (08/12): only what changed is asked again: the table (bar_fill is a new sprite); icon_coin on
+    # both screens and both screens (bar_fill draws the same as a fixed sprite) keep the answer given for
+    # the same pixels
+    assert [i["title"] for i in spec["items"]] == ["Bảng sprite (7 sprite)"]
     action, code = next_(kit)
     assert (code, action["action"], action["stage"]) == (0, "run", "package"), action
     st = stages_of(kit)
     assert st["sprite_review"] == "passed" and {st[n] for n in ("psd_build", "psd_qa", "psd_review")} == {"skipped"}
+    manifest = kit.read_json(paths.MANIFEST)["elements"]
+    assert manifest["buttons/btn_green"]["nine_slice"]["status"] == "approved"
+    assert gate(kit, "sprite.nineslice_approved").ok
     quality = kit.read_json(paths.SPRITE_REPORT, "gui.sprite_quality/2")
     review = quality["elements"]["icons/icon_coin"]["visual_review"]
     assert review["approval_id"] == quality["approval_id"] and review["preview"]["path"].startswith("export/work/sprite_review/")
 
     # ---- E14 package: only what was asked (Đ4: no assembled image), listed file by file
+    # an earlier run's delivery is moved to export/archive, not asked about and not deleted
+    kit.path(f"{paths.DELIVERY_DIR}/UI/old.png").parent.mkdir(parents=True, exist_ok=True)
+    kit.path(f"{paths.DELIVERY_DIR}/UI/old.png").write_bytes(b"old")
+    kit.write_json(paths.DELIVERY_REPORT, {"run_id": "exp_old"})
     payload, code = run("export", "package", *k)
     assert code == 0, payload
+    assert payload["archived"] == {"run_id": "exp_old", "folder": "export/archive/exp_old", "files": 1}
+    assert kit.path("export/archive/exp_old/delivery/UI/old.png").read_bytes() == b"old"
+    assert kit.read_json("export/archive/exp_old/delivery_report.json")["run_id"] == "exp_old"
     assert all(g["ok"] for g in payload["gates"]) and {g["gate"] for g in payload["gates"]} >= {
         "delivery.quality_gate", "delivery.qa_evidence", "sprite.visual_review_signed", "data.approval_signed"}
     assert delivered(kit) == ["UI/Base/buttons/btn_green.png", "UI/Base/icons/icon_coin.png", "UI/manifest.json",
@@ -209,8 +238,10 @@ def test_sprites_png_from_form_to_done(kit, tmp_path):
     assert rep["resources"]["buttons/btn_green"]["nine_slice"]["left"] >= 14 and rep["resources"]["bars/bar_fill"]["nine_slice"] is None
     assert rep["reviewed_by_user"] == {HOME: ["icon_coin"], PAUSE: ["icon_coin"]}
     ledger = {r["id"]: r["kind"] for r in AP.verify_ledger(kit.root)["records"]}
-    assert sorted({ledger[a] for a in rep["approvals_used"]}) == ["export_brief", "export_source", "nineslice",
+    # the machine-approved 9-slices stand on no signed record; they are listed as such (Luồng 09/12)
+    assert sorted({ledger[a] for a in rep["approvals_used"]}) == ["export_brief", "export_source",
                                                                     "production_plan", "sprite_review"]
+    assert rep["auto_approved"] == {"plan": None, "nine_slice": ["bars/bar_track", "buttons/btn_green", "panels/panel_popup"]}
     assert rep["image_gen"]["approved_max"] == 2 and rep["image_gen"]["retry_reserve"] == 1
     assert [d["element"] for d in rep["nine_slice_declined"]] == ["bars/bar_fill"]
     shipped = kit.read_json(f"{paths.DELIVERY_DIR}/UI/manifest.json")["elements"]

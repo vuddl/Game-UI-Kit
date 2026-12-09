@@ -137,7 +137,8 @@ def test_the_author_action_suggests_the_slot_and_the_gate_accepts_it_only_as_dec
     spec = reviews.build(kit.root, "plan_review")
     screen = spec["items"][1]
     assert "Vùng giữ chỗ KHÔNG xuất: 1 (vùng giữ chỗ quảng cáo trên màn ad)" in spec["items"][0]["text"]
-    assert "Vùng giữ chỗ quảng cáo — KHÔNG xuất" in screen["text"] and str(AD) in screen["text"]
+    # Luồng 09/12: no coordinates for the user, the hatched picture shows where it is
+    assert "Vùng giữ chỗ quảng cáo (gạch chéo trên ảnh): KHÔNG xuất" in screen["text"] and str(AD) not in screen["text"]
     assert "MREC 300 x 250 dp" in screen["text"] and "CẢNH BÁO" not in screen["text"] and "Gợi ý" not in screen["text"]
     assert [i["label"] for i in screen["images"] if i["role"] == "demo"][-1] == "vùng giữ chỗ quảng cáo — KHÔNG xuất"
     assert screen["placeholders"][0]["kind"] == "ad" and "placeholder_warning" not in screen
@@ -174,7 +175,7 @@ def test_a_large_placeholder_is_flagged_on_the_plan_page_and_a_planned_ad_plate_
     hint = payload["placeholder_hints"][0]
     assert hint["components"] == ["panel_ad"] and "bỏ khỏi plan: panel_ad" in hint["hint"]
     screen = reviews.build(kit.root, "plan_review")["items"][1]
-    assert "Gợi ý của máy (không tự quyết)" in screen["text"] and "panel_ad" in screen["text"]
+    assert "Máy đọc thấy chữ quảng cáo" in screen["text"] and "panel_ad" in screen["text"]
 
     # a placeholder over most of the screen passes the gate only when nothing real is under it; the page warns
     wide = {"components": {"icon_coin": _comp("icon", "icons", ["icon"], [{"layout": layout, "box": COIN}], COIN[2:]),
@@ -244,8 +245,8 @@ def test_the_slot_is_never_generated_assembled_or_delivered_and_the_report_lists
     # the sprite page says the slot is left empty on purpose; the delivery has no sprite for it
     assert next_(kit)[0]["action"] == "ask_review"
     page, _ = review_in_process(kit, "sprite_review")
-    screen = next(i for i in page["items"] if "ghép lại" in i["title"])
-    assert "1 vùng giữ chỗ quảng cáo trên demo không được ghép" in screen["verdict"]
+    screen = next(i for i in page["items"] if "ghép từ sprite" in i["title"])
+    assert "1 vùng giữ chỗ quảng cáo để trống (không xuất)" in screen["verdict"]
     action, code = next_(kit)
     assert (action["action"], action["stage"]) == ("run", "package"), action
     payload, code = run("export", "package", *k)
@@ -267,7 +268,10 @@ def test_the_slot_is_never_generated_assembled_or_delivered_and_the_report_lists
 
 # ------------------------------------------------- the user's notes reach the model
 
-def test_a_note_typed_on_the_nineslice_page_travels_with_the_next_actions(kit, tmp_path):
+def test_a_note_typed_on_the_nineslice_page_travels_with_the_next_actions(kit, tmp_path, monkeypatch):
+    from gui.export import reviews as RV
+
+    monkeypatch.setattr(RV, "nine_auto", lambda *a, **kw: {})     # shown to the user (Luồng 09/12: else proved, no page)
     """The real run: "Không dùng 9-slice" + "riêng các demo về ads không cần phải xuất" on the ad plate.
     The model got `run export sprites` and built a fixed ad sprite; the words never reached it."""
     k = K(kit)
@@ -302,16 +306,19 @@ def test_a_note_typed_on_the_nineslice_page_travels_with_the_next_actions(kit, t
     assert next_(kit)[0]["stage"] == "sprites"
     payload, code = run("export", "sprites", *k)
     assert code == 0, payload
+    action, code = next_(kit)                                     # Luồng (08/12): the 9-slice is asked on the sprite page
+    assert (code, action["action"], action["stage"]) == (0, "run", "assemble"), action
+    assert run("export", "assemble", *k)[1] == 0
     action, code = next_(kit)
-    assert (code, action["action"], action["stage"], action["waiting"]) == (3, "ask_review", "nineslice_review",
-                                                                           ["backgrounds/panel_ad"])
+    assert (code, action["action"], action["stage"], action["nineslice"]) == (3, "ask_review", "sprite_review",
+                                                                             ["backgrounds/panel_ad"])
     assert "user_notes" not in action
-    review_in_process(kit, "nineslice_review", value="reject", note=NOTE)
+    review_in_process(kit, "sprite_review", only={"9-slice · panel_ad": ("reject", NOTE)})
 
     # the very next action carries the words, the component and the page, and says: the note first
     action, code = next_(kit)
     assert (code, action["action"], action["stage"]) == (0, "run", "sprites"), action
-    assert action["user_notes"] == [f"panel_ad (trang duyệt 9-slice, người dùng chọn \"Không dùng 9-slice\"): {NOTE}"]
+    assert action["user_notes"] == [f"panel_ad (9-slice, người dùng chọn \"Không dùng 9-slice\"): {NOTE}"]
     src = action["user_notes_from"][0]
     assert {x: src[x] for x in ("page", "component", "answer", "note")} == {
         "page": "nineslice_review", "component": "panel_ad", "answer": "Không dùng 9-slice", "note": NOTE}

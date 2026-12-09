@@ -256,7 +256,9 @@ def run_photoshop(jsx: Path, timeout: int, selected: dict, consent: bool = False
             'var report = new File(' + json.dumps(result_file.as_posix()) + ');\n'
             'report.encoding = "UTF8"; report.open("w"); report.write(output); report.close();\n', encoding='utf-8')
         try:
-            subprocess.Popen([str(exe), '-r', str(wrapper)], stdin=subprocess.DEVNULL,
+            # Shop run 09/12: started from the skill's scripts folder, a Photoshop crash left Adobe Crash Processor
+            # holding that folder as its working directory, and the next install was refused (TARGET_IN_USE)
+            subprocess.Popen([str(exe), '-r', str(wrapper)], stdin=subprocess.DEVNULL, cwd=tempfile.gettempdir(),
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             while time.time() < deadline:
                 if result_file.exists():

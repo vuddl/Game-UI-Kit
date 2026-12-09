@@ -34,6 +34,13 @@ def limits() -> tuple[int, int]:
     return int(pol.value(GATE, "max_attempts")), int(pol.value(GATE, "same_method_attempts"))
 
 
+# user 09/12 ("Sửa cả 3"): a variant is the base recoloured. The same recolour gives the same pixels, so a
+# second try changes nothing, and it never falls back to drawing a new image (the Shop run spent 6 images on
+# two variants that way). Its one attempt either passes, goes to the user (a clean recolour that differs from
+# the demo is shown, composite M8), or stops for the user to look at; never an image.
+ONE_ATTEMPT = ("variant",)
+
+
 def alternate(method: str) -> str:
     table = P.load().runner("retry.alternate")
     return table.get(method, "gen_single")
@@ -59,6 +66,8 @@ def next_attempt(unit: dict | None, base_method: str) -> dict | None:
         return None
     if k == 1:
         return {"n": n, "method": base_method}
+    if base_method in ONE_ATTEMPT:
+        return None
     if k <= same:
         return {"n": n, "method": attempts[0]["method"]}
     return {"n": n, "method": alternate(attempts[-1]["method"])}

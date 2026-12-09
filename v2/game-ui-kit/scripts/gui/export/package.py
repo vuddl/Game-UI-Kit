@@ -7,8 +7,13 @@
     export/delivery/UI/<screen>/masks/<c>__front_<over>.png   the sprite mask of a placement with `front`
     export/delivery/PSD/<layout>.psd                  screen_psd: the PSD built and QA'd in Photoshop (plan P5)
     export/delivery_report.json                       gui.delivery_report/2
+    export/archive/<run_id>/delivery/...              an earlier run's delivery, moved here (never deleted)
 
 Only what the form asked for is written; no empty folder, no resource twice.
+A delivery left by another run is not a question for the user any more: it is
+moved, with its report, to export/archive/<its run_id>/ inside the same state
+write (so a reset or a blocked gate puts it back), and the new one takes its place.
+
 The new delivery is written inside ONE state write together with its report,
 the delivery gates run on it there, and when any of them blocks the whole
 write is put back: a delivery exists on disk only if it passed
@@ -32,6 +37,7 @@ from ..runner.run_gate import run_gate
 from ..state import machine, store
 
 ROOT = paths.DELIVERY_DIR
+ARCHIVE = "export/archive"
 FAMILY_GATES = ("delivery.quality_gate", "delivery.qa_evidence")
 PSD_FORMATS = ("screen_psd", "components_psd")
 
@@ -125,6 +131,14 @@ def check_integrity() -> None:
                        fix="Báo người dùng; cài lại skill (hoặc khôi phục file đã sửa) rồi chạy `kit doctor`.")
 
 
+def _auto_approved(kit: paths.Kit, run: dict) -> dict:
+    plan = kit.read_json_opt(paths.PLAN_REVIEW) or {}
+    nine = kit.read_json_opt(paths.NINESLICE_REVIEW) or {}
+    return {"plan": plan.get("auto") if plan.get("run_id") == run["run_id"] else None,
+            "nine_slice": sorted(k for k, v in (nine.get("elements") or {}).items() if isinstance(v, dict)
+                                 and v.get("by") == "auto") if nine.get("run_id") == run["run_id"] else []}
+
+
 def approvals_used(rows: list[dict]) -> list[str]:
     return list(dict.fromkeys(i for row in rows for i in row["approval_ids"]))
 
@@ -213,6 +227,15 @@ def old_delivery(kit: paths.Kit, run: dict) -> dict | None:
     return None if rid == run.get("run_id") else {"files": len(files), "run_id": rid}
 
 
+def archive_dir(kit: paths.Kit, old: dict) -> str:
+    """export/archive/<run_id of the old delivery>, with a number added when that folder is taken."""
+    base = f"{ARCHIVE}/{old.get('run_id') or 'khong_ro_luot'}"
+    rel, n = base, 2
+    while kit.path(rel).exists():
+        rel, n = f"{base}_{n}", n + 1
+    return rel
+
+
 def package(kit: paths.Kit, force: bool = False) -> dict:
     from . import masters as M
     from . import required
@@ -233,12 +256,8 @@ def package(kit: paths.Kit, force: bool = False) -> dict:
     sprite_report = kit.read_json(paths.SPRITE_REPORT, "gui.sprite_quality/2")
     root = kit.path(ROOT)
     old_files = sorted(kit.rel(f) for f in root.rglob("*") if f.is_file()) if root.is_dir() else []
-    old = old_delivery(kit, run)
-    if old and not (force and (run.get("replace_delivery") or {}).get("value") == "replace"):
-        raise GuiError("DELIVERY_EXISTS", "Đã có một bản giao cũ trong export/delivery. Chỉ thay nó khi người dùng trả "
-                       "lời đồng ý thay (câu hỏi của `export next`); --force không thay được câu trả lời đó.", EXIT_ROLE,
-                       files=old["files"], old_run=old["run_id"],
-                       fix="Gọi `export next`: nó hỏi người dùng có thay bản giao cũ không.")
+    old = old_delivery(kit, run)                  # --force is kept for old command lines; it changes nothing now
+    archive = archive_dir(kit, old) if old else None
     files, resources, delivered = _tree(kit, plan, manifest, sprite_report, assemble, formats)
     manifest_rel = f"{ROOT}/UI/manifest.json"
     approval_ids = approvals_used(required.for_delivery(kit, run))
@@ -264,6 +283,8 @@ def package(kit: paths.Kit, force: bool = False) -> dict:
               "user_answers": list(run.get("answers") or []),
               "delegations": _delegations(kit, run),
               "nine_slice_declined": _declined(kit, run),
+              # Luồng (09/12): what passed with nothing for the user to decide (plan carried, 9-slices proved)
+              "auto_approved": _auto_approved(kit, run),
               # S5: regions of the demo the approved plan declares as NOT exported (an ad slot), delivered screens only
               "placeholders": [{**ph, "screen": plan["targets"][ph["layout"]]["screen"]}
                                for ph in _placeholders(plan) if ph["layout"] in assemble["layouts"]],
@@ -272,6 +293,12 @@ def package(kit: paths.Kit, force: bool = False) -> dict:
     outcome: dict = {}
 
     def mutate(tx: store.Tx) -> None:
+        if archive:                                 # another run's delivery: kept in the archive, not deleted
+            for rel in old_files:
+                tx.write_bytes(f"{archive}/{rel[len('export/'):]}", kit.path(rel).read_bytes())
+            if kit.path(paths.DELIVERY_REPORT).is_file():
+                tx.write_bytes(f"{archive}/delivery_report.json", kit.path(paths.DELIVERY_REPORT).read_bytes())
+            report["archived"] = {"run_id": old["run_id"], "folder": archive, "files": len(old_files)}
         for rel in old_files:
             tx.delete(rel)
         listing = []
@@ -312,7 +339,7 @@ def package(kit: paths.Kit, force: bool = False) -> dict:
                       extra={"gate": outcome["results"]},
                       step_text=f"đã đóng gói {len(resources)} sprite cho {len(assemble['layouts'])} màn")
     return {"delivery": ROOT, "report": paths.DELIVERY_REPORT, "formats": formats, "sprites": len(resources),
-            "files": len(delivered_files), "layouts": sorted(assemble["layouts"]),
+            "files": len(delivered_files), "archived": report.get("archived"), "layouts": sorted(assemble["layouts"]),
             "not_delivered": [{"layout": d["layout"], "reason": d["reason"]} for d in assemble["not_delivered"]],
             "gates": outcome["results"]}
 

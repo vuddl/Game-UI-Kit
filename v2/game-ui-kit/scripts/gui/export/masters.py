@@ -33,7 +33,7 @@ from ..runner import retry, specs
 from ..state import machine, pending, store
 from ..sprite import slice as SL
 
-SCRIPT_METHODS = ("reuse", "crop_clean")
+SCRIPT_METHODS = ("reuse", "crop_clean", "variant")
 GEN_METHODS = ("gen_sheet", "gen_single")
 KEY_COLORS = ("#00FF00", "#FF00FF", "#0000FF", "#00FFFF", "#FF8000")
 _DESCRIBE = {
@@ -77,7 +77,7 @@ _HINTS = {
 
 def base_method(comp: dict) -> str:
     kind = (comp.get("master") or {}).get("kind")
-    return {"generate": "gen_sheet", "reuse": "reuse", "crop_clean": "crop_clean"}.get(kind, "gen_sheet")
+    return {"generate": "gen_sheet", "reuse": "reuse", "crop_clean": "crop_clean", "variant": "variant"}.get(kind, "gen_sheet")
 
 
 def sheet_parts(plan: dict) -> dict[str, list[str]]:
@@ -161,7 +161,10 @@ def plan_budget(kit: paths.Kit, run: dict) -> dict:
         return out
     binds = rec.get("binds") or {}
     if binds.get("plan_sha256") != kit.sha(paths.PLAN):
-        return out
+        from . import reviews                      # a plan corrected mid-production keeps the signed budget
+        carry = reviews.plan_carry(kit, run)
+        if not carry or carry["from_plan_sha256"] != binds.get("plan_sha256"):
+            return out
 
     def num(v) -> int:
         return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else 0
@@ -1020,8 +1023,10 @@ def recheck_assemble(kit: paths.Kit) -> list[str]:
 
 
 def run_script_methods(kit: paths.Kit) -> list[dict]:
-    """Masters that need no image: `reuse` (a file already in the kit) and `crop_clean`
-    (the component's largest placement cut from the approved target)."""
+    """Masters that need no image: `reuse` (a file already in the kit), `crop_clean`
+    (the component's largest placement cut from the approved target) and `variant` (the base component's
+    master recoloured, user 08/12; it waits until the base has its master, and falls back to a generated
+    image when the base was stopped or the recolour fails the sprite gates)."""
     from PIL import Image
 
     run = store.load(kit)["runs"]["export"]
@@ -1031,11 +1036,28 @@ def run_script_methods(kit: paths.Kit) -> list[dict]:
         return []
     done = []
     built: dict[str, tuple[dict, bytes | None, list[str], str | None]] = {}
+    index = kit.read_json_opt(paths.MASTERS) or {}
+    have = index.get("components") or {} if index.get("run_id") == run["run_id"] else {}
+    units = units_of(run)
     for cid, nxt in work:
         comp = plan["components"][cid]
         master = comp.get("master") or {}
         data, codes, key = None, [], None
-        if nxt["method"] == "reuse" and master.get("kind") == "reuse":
+        if nxt["method"] == "variant":
+            from ..sprite import recolor as RC
+
+            base = master.get("of")
+            if (units.get(base) or {}).get("status") == "stopped":
+                codes = ["VARIANT_BASE_STOPPED"]
+            elif base not in have:
+                continue                                  # the base has no master yet: next round
+            else:
+                import numpy as np
+                with Image.open(kit.path(have[base]["path"])) as im:
+                    arr = np.asarray(im.convert("RGBA"))
+                data = _png(RC.recolor(arr, master.get("colors") or []))
+                key = have[base].get("key_color")
+        elif nxt["method"] == "reuse" and master.get("kind") == "reuse":
             f = kit.path(str(master.get("from")))
             if io.sha256_file(f) != master.get("sha256"):
                 codes = ["REUSE_FILE_CHANGED"]
@@ -1055,6 +1077,8 @@ def run_script_methods(kit: paths.Kit) -> list[dict]:
             import numpy as np
             data = _png(np.asarray(crop))
         built[cid] = (nxt, data, codes, key)
+    if not built:
+        return []
 
     def mutate(tx: store.Tx) -> None:
         r = tx.state["runs"]["export"]

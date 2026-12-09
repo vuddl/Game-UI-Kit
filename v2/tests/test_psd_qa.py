@@ -99,3 +99,117 @@ def test_a_real_photoshop_qa_is_measured_against_the_approved_assembled_screen(k
     assert kinds[0] == "ps_render" and all(k.startswith("ps_trial_") for k in kinds[1:])
     report = kit.read_json(Q.REPORT)[layout]
     assert report["fidelity"]["target"] == out["target"] and report["psd_sha256"] == kit.sha(f"{B.work_dir(layout)}/{layout}.psd")
+
+
+@pytest.mark.parametrize("demo_read, psd_read, typed, status", [
+    ("UU JU", "0", "SHOP", "unverified"),          # AS94 Shop 07/12: stylised lettering misread on both sides
+    ("OF FL FE", "ER", "OFFERS", "unverified"),
+    ("X150", "X15 15", "x150,000", "match"),       # the demo reads the layer's text, the PSD a near misreading
+    ("50%", "60%", "+50%", "match"),
+    ("PAUSE", "PAWS", "PAWS", "mismatch"),         # read whole on the PSD: the OCR is trusted, the label is wrong
+    ("COMPLETED", "OMPLE ETED", "1 / 26 COMPLETED", "match"),
+    ("Gold 1 11", "Gold II", "Gold II", "match"),  # roman numerals read as ones
+])
+def test_a_misread_of_stylised_lettering_proves_no_other_text(monkeypatch, demo_read, psd_read, typed, status):
+    import numpy as np
+
+    reads = iter([[demo_read], [psd_read]])
+    monkeypatch.setattr(F, "_ocr", lambda arr: next(reads))
+    got = F.ocr_check(np.zeros((40, 40, 3)), np.zeros((40, 40, 3)), (5, 5, 30, 30), [typed])
+    assert got["status"] == status, got
+    if status == "unverified":
+        v, reasons, _ = F.judge({"ssim": 0.8, "delta_e": 9.0}, F.thresholds("standard"), {"ocr": got})
+        assert v == "review" and not any(r.startswith("OCR_TEXT_MISMATCH") for r in reasons)
+
+
+def test_nested_components_are_measured_and_a_clean_native_one_goes_to_review():
+    """User 08/12 (points 4, 5): components nested in their container are measured one by one (the panel, each
+    card in the scroll group, the text in a button), never the `surface` drawing or the scroll wrapper; a
+    component drawn natively from a recipe whose structure matches is shown to the user, not blocked, when its
+    similarity is low; a wrong colour still blocks."""
+    from types import SimpleNamespace as NS
+
+    import numpy as np
+
+    from gui.gates import _fidelity as F
+    from gui.gates import _psd_evidence as E
+
+    def L(name, parents, bbox, z, group=False, kind="group"):
+        return NS(name=name, parents=parents, bbox=bbox, z=z, is_group=group, kind=kind if group else kind,
+                  visible=True, opacity=255, path="/".join(parents + [name]))
+    vp = "viewport" + E.WRAPPER_SUFFIX
+    layers = [L("panel", [], (10, 10, 170, 110), 1, True),
+              L("surface", ["panel"], (10, 10, 170, 110), 2, True), L("face", ["panel", "surface"], (10, 10, 170, 110), 3, kind="shape"),
+              L(vp, ["panel"], (20, 20, 160, 100), 4, True),
+              L("card#1", ["panel", vp], (30, 25, 70, 95), 5, True),
+              L("surface", ["panel", vp, "card#1"], (30, 25, 70, 95), 6, True),
+              L("body", ["panel", vp, "card#1", "surface"], (30, 25, 70, 95), 7, kind="shape"),
+              L("Claim", ["panel", vp, "card#1"], (37, 77, 63, 85), 8, kind="type")]
+    doc = NS(width=200, height=120, canvas=(0, 0, 200, 120), layers=layers)
+    boxes = E.component_boxes(doc)
+    assert sorted(boxes) == ["panel", f"panel/{vp}/card#1", f"panel/{vp}/card#1/Claim"]
+    assert E.native_keys(doc, boxes) == {"panel", f"panel/{vp}/card#1"}
+
+    target = np.zeros((120, 200, 3), np.uint8)
+    target[25:95, 30:70] = (253, 202, 1)
+    noisy = target.copy()
+    noisy[30:90:4, 32:68:4] = (255, 255, 255)                      # AI crumbs the recipe dropped
+    clean = target.copy()
+    th = F.thresholds("standard")
+    key = f"panel/{vp}/card#1"
+    nat = E.native_structure(noisy, clean, boxes, {key})
+    low = {key: {"ssim": 0.6, "delta_e": 4.0}}
+    v = E.component_verdicts(low, th, None, None, native=nat)[key]
+    assert v["verdict"] == "review" and any("dựng native" in r for r in v["reasons"]), v
+    assert E.component_verdicts(low, th, None, None)[key]["verdict"] == "block"        # not native: blocks
+    green = target.copy()
+    green[25:95, 30:70] = (46, 186, 28)
+    v = E.component_verdicts(low, th, None, None, native=E.native_structure(target, green, boxes, {key}))[key]
+    assert v["verdict"] == "block", v
+
+
+def test_an_approved_framed_assembly_maps_to_its_clean_render_only_when_proven(tmp_path, monkeypatch):
+    """Luồng 09/12 shows the assembly with amber frames; PSD QA must measure against the clean render it was
+    drawn from (Shop run: the frames were the target), and only when redrawing gives the approved bytes."""
+    import hashlib
+
+    from gui.export import reviews as RV
+    from gui.psd import qa as PQ
+
+    class Kit:
+        def __init__(self, root):
+            self.root = root
+
+        def path(self, rel):
+            return self.root / rel
+
+        def sha(self, rel):
+            return hashlib.sha256(self.path(rel).read_bytes()).hexdigest()
+
+        def read_json_opt(self, rel):
+            return report
+
+    from PIL import Image
+
+    (tmp_path / "mockups/render").mkdir(parents=True)
+    Image.new("RGB", (40, 30), (90, 60, 200)).save(tmp_path / "mockups/render/L.png")
+    kit = Kit(tmp_path)
+    report = {"layouts": {"L": {"render": {"path": "mockups/render/L.png", "sha256": kit.sha("mockups/render/L.png")},
+                                "needs_review": []}}}
+    files = {}
+    RV._marked_render(kit, report["layouts"]["L"], "L", "m", files)
+    good = {"path": "export/work/sprite_review/x/L/_marked.png", "sha256": hashlib.sha256(files["m"]).hexdigest()}
+    assert PQ.clean_of_marked(kit, "L", good) == report["layouts"]["L"]["render"]
+    assert PQ.clean_of_marked(kit, "L", {**good, "sha256": "0" * 64}) is None
+    assert PQ.clean_of_marked(kit, "L", {"path": "mockups/render/L.png", "sha256": good["sha256"]}) is None
+
+
+def test_the_clean_render_proof_also_takes_a_gate_kit_handle(tmp_path):
+    """Shop run 09/12: delivery.quality_gate passes its own kit handle (no read_json_opt): GATE_ERROR."""
+    from gui.psd import qa as PQ
+
+    class GateKit:
+        def __init__(self, root):
+            self.root = root
+
+    assert PQ.clean_of_marked(GateKit(tmp_path), "L", {"path": "a/L/_marked.png", "sha256": "0" * 64}) is None

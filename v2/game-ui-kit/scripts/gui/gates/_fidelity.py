@@ -76,6 +76,11 @@ TEXT_INSIDE = 0.7
 OCR_MIN_CONF = 0.6
 OCR_MARGIN_FRAC = 0.04
 OCR_MARGIN_MIN = 6
+# AS94 Shop 07/12: stylised lettering with a stroke is misread ("SHOP" -> "0", "+50%" -> "60%"). A reading
+# is proof of ANOTHER text only when it has at least OCR_OTHER_MIN characters and is less than
+# OCR_OTHER_RATIO alike (difflib) to the type layers' text; a shorter or closer misreading proves nothing.
+OCR_OTHER_MIN = 3
+OCR_OTHER_RATIO = 0.5
 
 
 # ---------------------------------------------------------------------------
@@ -317,8 +322,12 @@ def text_components(doc, boxes: dict, cover: float | None = None) -> dict:
 _ALNUM = re.compile(r"[0-9a-z]")
 
 
+# Letters the OCR confuses on game lettering are read as one (AS94 Shop 07/12: "Gold II" read "Gold 1 11").
+_CONFUSED = str.maketrans({"i": "1", "l": "1", "|": "1", "o": "0"})
+
+
 def _chars(s: str) -> Counter:
-    return Counter(_ALNUM.findall(unicodedata.normalize("NFKC", str(s)).casefold()))
+    return Counter(_ALNUM.findall(unicodedata.normalize("NFKC", str(s)).casefold().translate(_CONFUSED)))
 
 
 def _inside(a: Counter, b: Counter, share: float = 0.8) -> bool:
@@ -344,7 +353,8 @@ def ocr_check(demo: np.ndarray, cand: np.ndarray, box, typed: list[str]) -> dict
     """OCR the demo at the component (with a margin) and compare its content
     with the type layers' text and with the candidate's own reading.
     status: match | mismatch | unverified (demo or candidate unreadable, engine
-    failed: the text rule then does not apply)."""
+    failed, or a misreading that proves no other text: the text rule then does
+    not apply and the component is shown, not blocked)."""
     h, w = cand.shape[:2]
     x0, y0, x1, y1 = box
     m = max(OCR_MARGIN_MIN, int(math.ceil(OCR_MARGIN_FRAC * max(x1 - x0, y1 - y0))))
@@ -364,11 +374,35 @@ def ocr_check(demo: np.ndarray, cand: np.ndarray, box, typed: list[str]) -> dict
         return rec
     # OCR often reads only part of stylised lettering ("OMPLE ETED" for
     # "1 / 26 COMPLETED"): one reading (mostly) inside the other is the same
-    # content; two readings that both belong to the type layers' text too; else
-    # the demo shows another text.
-    ok = _inside(dc, pc) or _inside(pc, dc) or (_inside(dc, tc) and _inside(pc, tc))
-    rec["status"] = "match" if ok else "mismatch"
+    # content; two readings that both belong to the type layers' text too.
+    if _inside(dc, pc) or _inside(pc, dc) or (_inside(dc, tc) and _inside(pc, tc)):
+        rec["status"] = "match"
+        return rec
+    ps, ts = _alnum(rec["psd_read"]), _alnum(rec["typed"])
+    demo_agrees = _inside(dc, tc) or _inside(tc, dc)
+    if tc and _inside(tc, pc):
+        # the OCR reads this lettering whole on the PSD: it is trusted on the demo as well (a "PAWS" layer)
+        rec["status"] = "match" if demo_agrees else "mismatch"
+    elif _other(ps, ts) and not _inside(pc, tc):
+        rec["status"] = "mismatch"                                 # the PSD shows another text than its layer
+    elif demo_agrees and not _other(ps, ts, need_len=False):
+        rec["status"] = "match"                                    # the demo reads the layer's text; the PSD near it
+    else:
+        rec["status"] = "unverified"                               # misread lettering: shown, never blocked
     return rec
+
+
+def _alnum(s: str | None) -> str:
+    return "".join(_ALNUM.findall(unicodedata.normalize("NFKC", str(s or "")).casefold().translate(_CONFUSED)))
+
+
+def _other(read: str, typed: str, need_len: bool = True) -> bool:
+    """`read` is proof of another text than `typed` (see OCR_OTHER_MIN / OCR_OTHER_RATIO)."""
+    from difflib import SequenceMatcher
+
+    if not typed or (need_len and len(read) < OCR_OTHER_MIN):
+        return False
+    return SequenceMatcher(None, read, typed).ratio() < OCR_OTHER_RATIO
 
 
 # ---------------------------------------------------------------------------

@@ -459,6 +459,15 @@ def approved_images(ctx: Ctx, layout: str) -> dict:
                 assembled = [r for r in screen["approved"] if r["subject"].get("id") == name]
                 recs = recs + assembled
                 out["assembled"] = sorted({a["sha256"] for r in assembled for a in r["approved"]})
+                # Luồng 09/12: the page shows the assembly with amber frames; the clean assembly it was drawn
+                # from (proven byte for byte, psd/qa.clean_of_marked) is the approved image the PSD is measured on
+                from ..psd import qa as PQ
+
+                clean = [c for r in assembled for a in r["approved"]
+                         if (c := PQ.clean_of_marked(ctx.kit, name, a))]
+                if clean:
+                    out["assembled"] = sorted(set(out["assembled"]) | {c["sha256"] for c in clean})
+                    recs = recs + [{"id": r["id"], "approved": clean} for r in assembled]
             mine = sorted({a["sha256"] for r in recs for a in r["approved"]})
             out["screens"][name] = {"codes": got["codes"], "approved_sha256": mine,
                                     "approval_ids": [r["id"] for r in recs]}
@@ -533,11 +542,12 @@ def _measure_fidelity(ctx: Ctx, doc: D.Doc, layout: str, fid: Any, p: dict, th: 
     def measure():
         boxes = E.component_boxes(doc, p["container_canvas_ratio"])
         return (boxes, F.evaluate(target, comp, boxes, doc), E.screen_ssim(target, comp),
-                F.measure_screen(target, comp))
+                F.measure_screen(target, comp), E.native_structure(target, comp, boxes, E.native_keys(doc, boxes)))
 
     # M1 (user, 04/12/2026): one shared metric, _fidelity; the RGB screen SSIM is
     # only the identity check "the target is the render".
-    boxes, ev, screen, screen_m1 = _MEASURE_CACHE.get_or(key, measure)
+    boxes, ev, screen, screen_m1, native = _MEASURE_CACHE.get_or(key, measure)
+    res["native_structure"] = native
     measured = ev["measures"]
     res["screen_ssim"] = round(screen, 4)
     res["screen_m1"] = screen_m1
@@ -595,7 +605,7 @@ def _measure_fidelity(ctx: Ctx, doc: D.Doc, layout: str, fid: Any, p: dict, th: 
         # evidence, _cut_edges.structural_split); the rest is listed, not blocking.
         res["cut_edges"], res["cut_edges_unconfirmed"] = CE.structural_split(doc, res["cut_edges"], cfg)
         res["cut_edge_structure"] = "redraw: CUT_EDGE only on a square-cut opaque raster side of the PSD"
-    g = E.metric_lists(E.component_verdicts(res["component_measures"], th, None, ev["texts"]))
+    g = E.metric_lists(E.component_verdicts(res["component_measures"], th, None, ev["texts"], native=native))
     sv, _, sblock = F.judge(screen_m1, th)
     if sblock:
         g["below_floor"]["(screen)"] = {"ssim": screen_m1["ssim"], "delta_e": screen_m1["delta_e"]}
@@ -1232,10 +1242,13 @@ def _component_of(doc: D.Doc, boxes: dict, layer_path: str, where: str | None = 
         if host is None:
             return []
         layer_path = host.path
-    keys = [k for k in boxes if layer_path == re.sub(r"#\d+$", "", k)
-            or layer_path.startswith(re.sub(r"#\d+$", "", k) + "/")]
+    # a key is a layer path, maybe with a "#<z>" suffix that made it unique; a component's own name can end in
+    # "#<n>" too (card_product#1), so both forms are tried
+    keys = [k for k in boxes if any(layer_path == c or layer_path.startswith(c + "/")
+                                     for c in {k, re.sub(r"#\d+$", "", k)})]
     if keys:
-        return keys
+        deepest = max(k.count("/") for k in keys)       # a nested component, not every group around it
+        return [k for k in keys if k.count("/") == deepest]
     x = next((y for y in doc.layers if y.path == layer_path), None)
     if x is None:
         return []
@@ -1380,7 +1393,8 @@ def assess_psd(ctx: Ctx, params: dict) -> dict:
         boxes = E.component_boxes(doc, p["container_canvas_ratio"])
         blockers, unmapped = component_blockers(doc, boxes, fr.get("cut_edges") or {}, findings)
         scores = fr.get("component_measures") or {} if fr["measured"] else {}
-        verdicts = E.component_verdicts(scores, th, blockers, fr.get("text_components") or {})
+        verdicts = E.component_verdicts(scores, th, blockers, fr.get("text_components") or {},
+                                        native=fr.get("native_structure"))
         lists = E.verdict_lists(verdicts)
         rec["component_verdicts"] = verdicts
         rec["blocked_components"] = lists["blocked"]

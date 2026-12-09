@@ -148,8 +148,67 @@ function drawShape(op, parent) {
   if (op.fill_opacity !== undefined && op.fill_opacity < 100) layer.fillOpacity = op.fill_opacity;
   if (op.opacity !== undefined && op.opacity < 100) layer.opacity = op.opacity;
   if (op.blend && op.blend !== "normal") layer.blendMode = BlendMode[DOM_BLEND[op.blend]];
-  if (op.clip) { try { layer.grouped = true; } catch (noBase) {} }
+  if (op.clip) { try { layer.grouped = true; clipBaseOptions(layer); } catch (noBase) {} }
+  if (op.mask_gradient) maskGradient(layer, op.mask_gradient);
   kinds.shape++;
+}
+// User 09/12 (Shop run: the checker textures clipped to the panel, the card and the bar were invisible in the
+// PSD): with Photoshop's defaults the base's interior effects (Gradient/Color Overlay, Inner Shadow) paint over
+// every layer clipped to it. The base gets "Blend Interior Effects as Group" on and "Blend Clipped Layers as
+// Group" off: its overlays stay its own colour and each clipped layer blends on top with its own mode, as the
+// recipe preview draws it (tried in Photoshop 2027 on the Shop PSD).
+function clipBaseOptions(layer) {
+  var sib = layer.parent.layers, i, base = null;
+  for (i = 0; i < sib.length; i++) if (sib[i] === layer) break;
+  for (var j = i + 1; j < sib.length; j++) { if (!sib[j].grouped) { base = sib[j]; break; } }
+  if (!base || base.typename === "LayerSet") return;
+  var keep = doc.activeLayer;
+  try {
+    doc.activeLayer = base;
+    var d = new ActionDescriptor(), r = new ActionReference();
+    r.putEnumerated(charIDToTypeID("Lyr "), charIDToTypeID("Ordn"), charIDToTypeID("Trgt"));
+    d.putReference(charIDToTypeID("null"), r);
+    var o = new ActionDescriptor();
+    o.putBoolean(stringIDToTypeID("blendInterior"), true);
+    o.putBoolean(stringIDToTypeID("blendClipped"), false);
+    d.putObject(charIDToTypeID("T   "), charIDToTypeID("Lyr "), o);
+    executeAction(charIDToTypeID("setd"), d, DialogModes.NO);
+  } finally { doc.activeLayer = keep; }
+}
+// A gradient layer mask (white shows): a mask that reveals all, then a linear gradient across `box` at `angle`
+// (as the recipe's fills: 90 runs from the bottom, first stop, to the top). The user's checker fades this way.
+function maskGradient(layer, m) {
+  doc.activeLayer = layer;
+  // a Smart Object placed again (copyToLayer) carries the first one's mask: drop it, then make this one
+  var drop = new ActionDescriptor(), dref = new ActionReference();
+  dref.putEnumerated(s("channel"), s("channel"), s("mask")); drop.putReference(s("null"), dref);
+  try { executeAction(s("delete"), drop, DialogModes.NO); } catch (noMask) {}
+  var make = new ActionDescriptor(), ref = new ActionReference();
+  make.putClass(s("new"), s("channel"));
+  ref.putEnumerated(s("channel"), s("channel"), s("mask"));
+  make.putReference(s("at"), ref);
+  make.putEnumerated(s("using"), s("userMaskEnabled"), s("revealAll"));
+  executeAction(s("make"), make, DialogModes.NO);
+  var b = m.box, cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, rad = m.angle * Math.PI / 180;
+  var dx = Math.cos(rad), dy = -Math.sin(rad), half = Math.abs((b[2] - b[0]) / 2 * dx) + Math.abs((b[3] - b[1]) / 2 * dy);
+  var stops = [];
+  for (var i = 0; i < m.stops.length; i++) { var g = Math.round(m.stops[i][0] * 2.55); stops.push([[g, g, g], m.stops[i][1], 100]); }
+  function pt(x, y) { var d = new ActionDescriptor(); d.putUnitDouble(charIDToTypeID("Hrzn"), charIDToTypeID("#Pxl"), x);
+    d.putUnitDouble(charIDToTypeID("Vrtc"), charIDToTypeID("#Pxl"), y); return d; }
+  var d = new ActionDescriptor();
+  d.putObject(charIDToTypeID("From"), charIDToTypeID("Pnt "), pt(cx - dx * half, cy - dy * half));
+  d.putObject(charIDToTypeID("T   "), charIDToTypeID("Pnt "), pt(cx + dx * half, cy + dy * half));
+  d.putEnumerated(charIDToTypeID("Type"), charIDToTypeID("GrdT"), charIDToTypeID("Lnr "));
+  d.putBoolean(charIDToTypeID("Dthr"), false);
+  d.putBoolean(charIDToTypeID("UsMs"), true);
+  d.putObject(charIDToTypeID("Grad"), charIDToTypeID("Grdn"), gradientDesc(stops));
+  executeAction(charIDToTypeID("Grdn"), d, DialogModes.NO);
+  // back to the layer's pixels, not its mask
+  var sel = new ActionDescriptor(), r2 = new ActionReference();
+  r2.putEnumerated(s("channel"), s("channel"), s("RGB"));
+  sel.putReference(s("null"), r2);
+  try { executeAction(s("select"), sel, DialogModes.NO); } catch (rgbOnly) {}
+  kinds.masked = (kinds.masked || 0) + 1;
 }
 function shadowDesc(fx, mode, color, opacity, angle) {
   var d = new ActionDescriptor();
@@ -223,6 +282,36 @@ function strokeDesc(fx) {
   }
   return d;
 }
+// A recipe may give a list for these (several Inner Shadows on one shape, the user's own files 08/12):
+// Photoshop keeps them under "<key>Multi", the first item on top as in the Layer Style dialog.
+function putFx(all, key, value, make) {
+  if (!value) return;
+  var items = (value instanceof Array) ? value : [value], keep = [];
+  for (var i = 0; i < items.length; i++) if (items[i] && items[i].enabled !== false) keep.push(items[i]);
+  if (!keep.length) return;
+  if (keep.length === 1) { all.putObject(s(key), s(key), make(keep[0])); return; }
+  var list = new ActionList();
+  for (var j = 0; j < keep.length; j++) list.putObject(s(key), make(keep[j]));
+  all.putList(s(key + "Multi"), list);
+}
+function colorOverlayDesc(c) {
+  var co = new ActionDescriptor();
+  co.putBoolean(s("enabled"), true); co.putEnumerated(s("mode"), s("blendMode"), s(BLEND[val(c.blend, "normal")]));
+  co.putUnitDouble(s("opacity"), s("percentUnit"), val(c.opacity, 100));
+  co.putObject(s("color"), s("RGBColor"), rgb(hex(val(c.color, "#ff0000"))));
+  return co;
+}
+function gradientOverlayDesc(g) {
+  var go = new ActionDescriptor();
+  go.putBoolean(s("enabled"), true); go.putEnumerated(s("mode"), s("blendMode"), s(BLEND[val(g.blend, "normal")]));
+  go.putUnitDouble(s("opacity"), s("percentUnit"), val(g.opacity, 100));
+  go.putObject(s("gradient"), s("gradientClassEvent"), gradientDesc(val(g.gradient, [["#000000", 0], ["#ffffff", 100]])));
+  go.putUnitDouble(s("angle"), s("angleUnit"), val(g.angle, 90));
+  go.putEnumerated(s("type"), s("gradientType"), s("linear"));
+  go.putBoolean(s("reverse"), false); go.putBoolean(s("dither"), false); go.putBoolean(s("align"), true);
+  go.putUnitDouble(s("scale"), s("percentUnit"), val(g.scale, 100));
+  return go;
+}
 function setEffects(fx) {
   if (!fx) return;
   var any = false;
@@ -232,30 +321,14 @@ function setEffects(fx) {
   ref.putProperty(s("property"), s("layerEffects")); ref.putEnumerated(s("layer"), s("ordinal"), s("targetEnum"));
   set.putReference(s("null"), ref);
   all.putUnitDouble(s("scale"), s("percentUnit"), 100);
-  if (fx.drop_shadow) all.putObject(s("dropShadow"), s("dropShadow"), shadowDesc(fx.drop_shadow, "multiply", "#000000", 75, 120));
-  if (fx.inner_shadow) all.putObject(s("innerShadow"), s("innerShadow"), shadowDesc(fx.inner_shadow, "multiply", "#000000", 75, 120));
+  putFx(all, "dropShadow", fx.drop_shadow, function (f) { return shadowDesc(f, "multiply", "#000000", 75, 120); });
+  putFx(all, "innerShadow", fx.inner_shadow, function (f) { return shadowDesc(f, "multiply", "#000000", 75, 120); });
   if (fx.outer_glow) all.putObject(s("outerGlow"), s("outerGlow"), glowDesc(fx.outer_glow, false));
   if (fx.inner_glow) all.putObject(s("innerGlow"), s("innerGlow"), glowDesc(fx.inner_glow, true));
   if (fx.bevel) all.putObject(s("bevelEmboss"), s("bevelEmboss"), bevelDesc(fx.bevel));
-  if (fx.color_overlay) {
-    var co = new ActionDescriptor(), c = fx.color_overlay;
-    co.putBoolean(s("enabled"), true); co.putEnumerated(s("mode"), s("blendMode"), s(BLEND[val(c.blend, "normal")]));
-    co.putUnitDouble(s("opacity"), s("percentUnit"), val(c.opacity, 100));
-    co.putObject(s("color"), s("RGBColor"), rgb(hex(val(c.color, "#ff0000"))));
-    all.putObject(s("solidFill"), s("solidFill"), co);
-  }
-  if (fx.gradient_overlay) {
-    var go = new ActionDescriptor(), g = fx.gradient_overlay;
-    go.putBoolean(s("enabled"), true); go.putEnumerated(s("mode"), s("blendMode"), s(BLEND[val(g.blend, "normal")]));
-    go.putUnitDouble(s("opacity"), s("percentUnit"), val(g.opacity, 100));
-    go.putObject(s("gradient"), s("gradientClassEvent"), gradientDesc(val(g.gradient, [["#000000", 0], ["#ffffff", 100]])));
-    go.putUnitDouble(s("angle"), s("angleUnit"), val(g.angle, 90));
-    go.putEnumerated(s("type"), s("gradientType"), s("linear"));
-    go.putBoolean(s("reverse"), false); go.putBoolean(s("dither"), false); go.putBoolean(s("align"), true);
-    go.putUnitDouble(s("scale"), s("percentUnit"), 100);
-    all.putObject(s("gradientFill"), s("gradientFill"), go);
-  }
-  if (fx.stroke) all.putObject(s("frameFX"), s("frameFX"), strokeDesc(fx.stroke));
+  putFx(all, "solidFill", fx.color_overlay, colorOverlayDesc);
+  putFx(all, "gradientFill", fx.gradient_overlay, gradientOverlayDesc);
+  putFx(all, "frameFX", fx.stroke, strokeDesc);
   set.putObject(s("to"), s("layerEffects"), all);
   try { executeAction(s("set"), set, DialogModes.NO); kinds.effects = (kinds.effects || 0) + 1; }
   catch (fxFailed) { kinds.effects_failed = (kinds.effects_failed || 0) + 1; }
@@ -283,10 +356,13 @@ function drawSmart(op) {
   b = layer.bounds;
   layer.translate(new UnitValue(op.box[0] - b[0].as("px"), "px"), new UnitValue(op.box[1] - b[1].as("px"), "px"));
   if (op.opacity < 100) layer.opacity = op.opacity;
+  if (op.blend && op.blend !== "normal") layer.blendMode = BlendMode[DOM_BLEND[op.blend]];
+  if (op.effects) { doc.activeLayer = layer; setEffects(op.effects); }
   // v2 (SX-120): an image in a window is clipped to the shape right below it
-  if (op.clip) { layer.grouped = true; if (!layer.grouped) throw new Error("CLIP_FAILED " + op.name); kinds.clipped = (kinds.clipped || 0) + 1; }
+  if (op.clip) { layer.grouped = true; if (!layer.grouped) throw new Error("CLIP_FAILED " + op.name); clipBaseOptions(layer); kinds.clipped = (kinds.clipped || 0) + 1; }
   // v2 (`front`): a layer mask that shows only the polygon (screen pixels)
   if (op.mask_polygon) { maskPolygon(layer, op.mask_polygon); kinds.masked = (kinds.masked || 0) + 1; }
+  if (op.mask_gradient) maskGradient(layer, op.mask_gradient);
   kinds.smart++;
 }
 function maskPolygon(layer, points) {
@@ -353,6 +429,7 @@ function buildOps(ops, parent) {
       buildOps(op.children, g);
       current = parent;
       if (op.mask_polygon) { maskPolygon(g, op.mask_polygon); kinds.masked = (kinds.masked || 0) + 1; }
+      if (op.mask_gradient) maskGradient(g, op.mask_gradient);
       if (op.effects) { doc.activeLayer = g; setEffects(op.effects); }
       if (op.opacity !== undefined && op.opacity < 100) g.opacity = op.opacity;
       if (op.blend && op.blend !== "normal") g.blendMode = BlendMode[DOM_BLEND[op.blend]];

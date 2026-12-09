@@ -136,12 +136,10 @@ def test_next_walks_from_begin_to_plan_review(kit):
         if pending.waiting(kit):
             server.cancel(kit.root, "test cleanup")
     assert spec["title"] == "Duyệt kế hoạch sản xuất sprite" and len(spec["items"]) == 2
-    assert "Số ảnh sẽ gen: 2" in spec["items"][0]["text"] and "btn_green" in spec["items"][1]["text"]
-    roles = [im["role"] for im in spec["items"][1]["images"]]
-    # the demo, the overview, one crop per component; revision (M9, user 05/12): plus the picture of
-    # the layers that cover each other (the thumb over the track and the fill of the bar)
-    assert roles[0] == "demo" and roles.count("build") == 1 + 1 + 7
-    assert "Các lớp đè nhau" in spec["items"][1]["text"] and "DƯỚI bar_track" in spec["items"][1]["text"]
+    # Luồng 09/12: what the machine checked is folded (details); the screen is ONE numbered picture
+    assert "Số ảnh sẽ gen: 2" in spec["items"][0]["details"] and "btn_green" in spec["items"][1]["details"]
+    assert [im["role"] for im in spec["items"][1]["images"]] == ["build"]
+    assert "Lớp đè nhau" in spec["items"][1]["details"] and "DƯỚI bar_track" in spec["items"][1]["details"]
     payload, code = run("export", "next", *k)
     assert (code, payload["action"], payload["stage"]) == (2, "fix", "plan")
     assert payload["codes"] == ["PLAN_REJECTED_BY_USER"] and payload["user_notes"] == [f"{L}: thiếu icon tim ở góc trái"]
@@ -756,3 +754,34 @@ def test_doctor_reports_integrity_and_the_ledger(kit, monkeypatch):
                                                              "missing": [], "extra": [], "tree_sha256": "x", "files": 1})
     payload, code = run("kit", "doctor", *K(kit))
     assert code == 1 and "integrity.json" in payload["message"] and "gates/psd.py" in payload["message"]
+
+
+# ============================================= a background scene over the whole canvas
+def test_a_scene_over_the_whole_canvas_is_not_cut_at_its_edge(tmp_path):
+    """AS94 Shop 07/12: background_world, placed over the whole screen [0, 0, 1671, 941], blocked the PSD
+    as ASSET_CUT_AT_CANVAS_EDGE. A family the builder placed over the whole canvas ends there by design;
+    an icon that ends at the edge is still cut."""
+    from PIL import Image
+    from psd_tools import PSDImage
+
+    from gui.psd import build as B
+
+    ops = {"size": [128, 96], "construction": {"background_world": "smart_object_by_role", "icon_coin": "smart_object_by_role"},
+           "ops": [{"op": "group", "name": "background_world", "children": [
+                       {"op": "smart", "name": "background_world", "box": [0, 0, 128, 96]}]},
+                   {"op": "group", "name": "icon_coin", "children": [
+                       {"op": "smart", "name": "icon_coin", "box": [100, 10, 28, 28]}]}]}
+    groups = {g["regex"]: g.get("canvas", False) for g in B.instance_groups(ops)}
+    assert groups == {r"^background_world(#\d+)?$": True, r"^icon_coin(#\d+)?$": False}
+
+    doc = PSDImage.new("RGBA", (128, 96))
+    doc.append(doc.create_pixel_layer(Image.new("RGBA", (128, 96), (40, 120, 60, 255)), name="background_world",
+                                      top=0, left=0))
+    doc.append(doc.create_pixel_layer(Image.new("RGBA", (28, 28), (230, 190, 30, 255)), name="icon_coin",
+                                      top=10, left=100))
+    path = tmp_path / "shop.psd"
+    doc.save(str(path))
+    fams = [{**g, "measure": "layer_bbox"} for g in B.instance_groups(ops)]
+    r = run_gate("psd.truncated_by_mask", {"kind": "psd", "path": path}, facts={"instance_groups": fams})
+    assert r.codes == ["ASSET_CUT_AT_CANVAS_EDGE"]
+    assert [c["layer"] for c in r.details["cut_at_edge"]] == ["icon_coin"]

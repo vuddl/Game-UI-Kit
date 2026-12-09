@@ -86,7 +86,14 @@ def instance_groups(res: dict) -> list[dict]:
     import re
 
     comps = sorted(res["construction"])
-    return [{"regex": "^" + re.escape(c) + r"(#\d+)?$", "measure": "group_bbox"} for c in comps]
+    # A component placed over the whole canvas (the background scene, user 06/12) is the screen itself:
+    # it ends at every edge by design, it is not cut there (AS94 Shop 07/12: background_world blocked
+    # the PSD as ASSET_CUT_AT_CANVAS_EDGE).
+    W, H = (float(v) for v in res.get("size") or (0, 0))
+    full = {op["name"].split(" | ")[0] for op in _walk(res["ops"]) if op.get("op") == "smart" and op.get("box")
+            and W > 0 and [float(v) for v in op["box"]] == [0.0, 0.0, W, H]}
+    return [{"regex": "^" + re.escape(c) + r"(#\d+)?$", "measure": "group_bbox", **({"canvas": True} if c in full else {})}
+            for c in comps]
 
 
 def _walk(ops):

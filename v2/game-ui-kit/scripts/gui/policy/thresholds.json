@@ -2010,12 +2010,13 @@
    "gate": "composite.region_fidelity",
    "param": "shown_master_kinds",
    "value": [
-    "generate"
+    "generate",
+    "variant"
    ],
    "rule": "subset",
    "status": "decided",
    "decision": "M8",
-   "note": "người dùng 05/12 (\"đủ giống, đưa tôi xem\"): component có master gen lại (item của layout ghi master_kind thuộc danh sách này), đã qua mọi cổng sprite, mà lệch demo về nét vẽ / vị trí (REGION_MISALIGNED, REGION_CONTENT_MISSING, REGION_CONTENT_ADDED, dưới sàn) thì KHÔNG chặn: verdict review, đưa trang duyệt sprite. CUT_EDGE và lỗi cấu trúc vẫn chặn"
+   "note": "người dùng 09/12 (\"Sửa cả 3\"): biến thể đổi màu (variant) cũng vậy, sạch mà lệch demo thì đưa xem kèm demo, không chặn, không gen lại. Người dùng 05/12 (\"đủ giống, đưa tôi xem\"): component có master gen lại (item của layout ghi master_kind thuộc danh sách này), đã qua mọi cổng sprite, mà lệch demo về nét vẽ / vị trí (REGION_MISALIGNED, REGION_CONTENT_MISSING, REGION_CONTENT_ADDED, dưới sàn) thì KHÔNG chặn: verdict review, đưa trang duyệt sprite. CUT_EDGE và lỗi cấu trúc vẫn chặn"
   },
   {
    "id": "U.composite.region_fidelity.cut_edge.redraw_side_px",
@@ -3117,6 +3118,26 @@
    "decision": "M4"
   },
   {
+   "id": "V.data.component_plan.variant_shape_min",
+   "gate": "data.component_plan",
+   "param": "variant_shape_min",
+   "value": 0.45,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "hai component khung cùng vai và cùng parts: độ giống hình (tương quan biên độ sáng đã làm mờ, không tính màu; cả hình, hoặc hai đầu khi một cái là cái kia giãn/co bằng 9-slice) từ mức này là cùng họ. Shop: nút Claim/nút mua 0.92, nút đóng/nút mua 0.87, nút Claim/nút đóng 0.81, tab tím/tab vàng 0.50; khác họ: badge/bộ đếm 0.38, thẻ/bộ đếm 0.19"
+  },
+  {
+   "id": "V.data.component_plan.variant_colour_min",
+   "gate": "data.component_plan",
+   "param": "variant_colour_min",
+   "value": 15.0,
+   "rule": "exact",
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "khác màu: ΔE76 màu trung bình của hai crop từ mức này (Shop: nút 53, tab 69); dưới mức này là cùng màu, đã do SHARED_MASTER_SPLIT lo"
+  },
+  {
    "id": "S3.data.component_plan.phash_max_distance",
    "gate": "data.component_plan",
    "param": "phash_max_distance",
@@ -3494,6 +3515,13 @@
    "status": "unconfirmed",
    "decision": "M7",
    "note": "A4: quá tỷ lệ này pixel hiển thị là nét vẽ cùng sắc màu khóa thì ảnh bị chặn KEY_CONFLICT; yêu cầu sau đổi màu khóa"
+  },
+  "psd.recipe_structure": {
+   "value": {"iou_pass": 0.93, "iou_block": 0.88, "de_p90_pass": 25.0, "de_p90_block": 40.0, "cells": 8,
+             "pattern_review": 0.1, "pattern_block": 0.2},
+   "status": "unconfirmed",
+   "decision": "M7",
+   "note": "Công thức PSD chấm theo cấu trúc, không theo SSIM với ảnh AI: hình bao (IoU alpha) và màu chính từng ô thô (ΔE76 của màu trung bình, ô = cạnh ngắn/cells, p90). Bỏ nhiễu AI không bị chặn. Đo 08/12 trên button_claim: công thức sạch của người dùng IoU 0.955 / p90 20.3 (đạt), skill cũ 0.965 / 18.8, sai màu 0.955 / 79.4 (chặn), sai hình 0.788 / 56.3 (chặn). Hoa văn thêm (pattern_added: tỷ lệ ô công thức có chi tiết mịn mà sprite không có): nút Claim có caro 30% (chặn), nút sạch 0%, 8 công thức thật của Shop 0-5.7%"
   },
   "slice.key_conflict_min_cos": {
    "value": 0.5,

@@ -9,6 +9,10 @@ Question types: single, multi, text, checkbox, files.
             unanswered question is false.
   required  the question must be answered while it is visible (checkbox: ticked).
   options_from  "host:photoshop" | "ledger:demo" (screens with an approved demo).
+  remember  the answer this form last saved in its brief (any earlier run) is
+            pre-selected as `default`, only while it is still one of the options;
+            the user still sees it and sends it.
+  more      shown inside the folded "Tùy chọn thêm" box at the end of the page.
 Answers posted by the page: {question id: value}; single -> str, multi -> [str],
 text -> str, checkbox -> bool, files -> [{"key", "fields": {...}}].
 """
@@ -78,6 +82,13 @@ def _options_from(source: str, kit: Path) -> list[dict]:
     raise ValueError(f"unknown options_from {source!r}")
 
 
+def _last_answers(name: str, kit: Path) -> dict:
+    """Answers of the brief this form last wrote in the kit, whatever run it belonged to ({} when none)."""
+    brief = read_json(Path(kit) / "briefs" / f"{slug(name)}.json")
+    answers = brief.get("answers") if isinstance(brief, dict) else None
+    return answers if isinstance(answers, dict) else {}
+
+
 def load_form(name: str, kit: Path, origin: dict | None = None) -> dict:
     """The form with its option lists resolved for this kit and machine.
     `origin` is the run's origin: {"command": "mockup", "screens": [...]} (export
@@ -101,6 +112,11 @@ def load_form(name: str, kit: Path, origin: dict | None = None) -> dict:
                 form["questions"].remove(q)
                 continue
         by_id[q["id"]] = q
+    last = _last_answers(name, kit)
+    for q in form["questions"]:
+        v = last.get(q["id"]) if q.get("remember") else None
+        if isinstance(v, str) and v in {o.get("value") for o in q.get("options") or []}:
+            q["default"] = v
     for q in form["questions"]:
         conds = q.get("show_if")
         conds = [conds] if isinstance(conds, dict) else list(conds or [])

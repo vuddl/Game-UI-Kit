@@ -65,6 +65,15 @@ def text(kit: paths.Kit) -> str:
         lines += ["", "## Component bạn chọn không dùng 9-slice (giao nguyên cỡ)", ""]
         lines += [f"- {d['element']}: \"{d['note']}\" ({d['at']})" if d.get("note") else f"- {d['element']} ({d['at']})"
                   for d in rep["nine_slice_declined"]]
+    auto = rep.get("auto_approved") or {}
+    if auto.get("plan") or auto.get("nine_slice"):
+        lines += ["", "## Máy tự duyệt (không có gì để bạn quyết)", ""]
+        if auto.get("plan"):
+            lines.append(f"- Kế hoạch sửa giữa chừng: {len(auto['plan'].get('changed') or {})} component chỉ đổi box / cỡ / "
+                         "co giãn, không gen thêm ảnh; giữ lần duyệt kế hoạch của bạn.")
+        if auto.get("nine_slice"):
+            lines.append(f"- 9-slice ({len(auto['nine_slice'])}): {', '.join(auto['nine_slice'])}. Co giãn đúng như kế hoạch "
+                         "bạn duyệt; máy dựng lại ở mọi cỡ dùng và khớp ảnh gốc.")
     if rep.get("placeholders"):
         lines += ["", "## Vùng giữ chỗ trên demo KHÔNG xuất (theo kế hoạch bạn đã duyệt)", ""]
         lines += [f"- Màn {p.get('screen')} ({p['layout']}): {_PLACEHOLDER.get(p.get('kind'), p.get('kind'))}, box "

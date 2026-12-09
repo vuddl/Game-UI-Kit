@@ -381,7 +381,8 @@ def region_fidelity(spec, params):
       The displaced-edge search reaches max(parallel_px, `cut_edge_side_ratio` (0.04) x the side
       of the region across the edge): a clean sprite a few percent off its place is not a cut.
     - M8 (user, 05/12, "đủ giống, đưa tôi xem"): a region whose layout item says `master_kind`
-      in params `shown_master_kinds` (policy: ["generate"], an image drawn again by image_gen;
+      in params `shown_master_kinds` (policy: ["generate", "variant"], an image drawn again by image_gen or
+      a colour variant recoloured from its base, user 09/12;
       the item reached the layout only after every sprite file gate passed) is NOT blocked by
       REGION_MISALIGNED / REGION_CONTENT_MISSING / REGION_CONTENT_ADDED: its verdict is `review`
       with reason REGION_SHOWN_TO_USER and the codes it would have had (details.shown_to_user);
@@ -478,7 +479,7 @@ def region_fidelity(spec, params):
                 needs_review.append(name)
 
     cfg = CE.settings(params)
-    texts, soft = _layout_extras(spec, list(params.get("shown_master_kinds", ["generate"])))
+    texts, soft = _layout_extras(spec, list(params.get("shown_master_kinds", ["generate", "variant"])))
     side_ratio = float(params.get("cut_edge_side_ratio", 0.04))
     text_share = float(params.get("text_cut_edge_share", 0.5))
     margin = int(params.get("occluder_margin_px", 4))
