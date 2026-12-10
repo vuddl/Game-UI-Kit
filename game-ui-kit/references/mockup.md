@@ -171,6 +171,10 @@ Look at the result under `roles` in `visual`. A function list saved before this 
 
 **Display cases.** `cases` lists every way the screen shows its content in the logic (locked, owned, equipped, upgrade, MAX, not enough money…), each with the elements it `shows` and `hides`; a screen with a single look has one case, `default`. Each draft names its `case`, and the check holds it to that list.
 
+**Start from the closest approved screen.** Before drawing, find the approved screen built like this one (a list beside a preview, a stat plate, an action button) and record it as `layout_from`; with none, set it to null and say why in `layout_reason`. Its layout, name size, plates, scroll style and masks are the default: mark each part taken from it with `layout_like` (the component id there), and the check holds it to that size. A part stretched only one way says `stretch: "x"` or `"y"`; a size the user asked to change says so in `layout_change`.
+
+**Choose the layout on one case first.** A screen with several cases records `representative_case`. Draw the options on that case only; once the user picks one (`demo_check.py base`), draw each other case once, on that layout. The check refuses drafts of other cases before then.
+
 **Long lists.** Each `list`, `select-one` and `select-many` records `count`: how many items the game data really has. On the draft it declares `visible`, how many are seen. When the game has more, the draft shows that it scrolls (`scroll_hint`: `cut` for a last item cut off at the edge, `scrollbar`, `arrows`, `fade` or `page-dots`).
 
 ## Self-check before showing a demo
@@ -228,6 +232,7 @@ It checks:
   ```text
   py -3 <skill>/scripts/demo_check.py looks <kit> --kind tier_node --state active --draft <draft.png> --box x,y,w,h --quote "<their words>"
   ```
+- **Icons.** An element's `icon` box holds the glyph only. If its rim is a flat band unlike what is just around it, the icon was cut out with its old background, and the check refuses it. A button that needs a backing square declares that square as its own element; a deliberate ground says `ground_ok` with the reason.
 - **Contrast.** Lettering must read against what is right behind it. Every element with a `value` is measured, on its `text` box when given, else on its own box. Below 2:1 it fails; change the text colour until it is clearly darker or lighter than its ground.
 - **Visual items.** Corners, borders, seams, font and clean each have `pass: true` and a note. So do `detail` when an element is `art`, and `locks` when a locked screen has rules.
 
@@ -268,7 +273,7 @@ py -3 <skill>/scripts/demo_check.py locks <kit> --screen <screen> --file <locks.
 py -3 <skill>/scripts/demo_check.py locks <kit> --screen <new screen>
 ```
 
-The second command prints the rules a new screen or state inherits from all locked screens. Put them into its generation prompt and check them under `locks`. A state of a screen, such as Owned after Operator, inherits them the same way.
+The second command prints the rules a new screen or state inherits from all locked screens. A rule holds for the whole kit, such as "a price button for in-game money shows only the icon and price, no BUY" or "cards cast a short shadow"; one that belongs to a single screen says `"scope": "screen"`. Every draft answers each inherited rule by its topic in `visual.locks.rules`: how it is applied here, or why the screen has nothing it applies to. Put them into its generation prompt and check them under `locks`. A state of a screen, such as Owned after Operator, inherits them the same way.
 
 ## Best base and local edits
 

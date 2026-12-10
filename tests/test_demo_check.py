@@ -15,7 +15,8 @@ import workflow
 GOOD_VISUAL = {k: {'pass': True, 'note': 'ok'} for k in ('corners', 'borders', 'seams', 'font', 'clean', 'roles')}
 ROLE = {'evidence': 'MapChoosePlane.cs OnModeClick', 'current_ui': 'nút trong cột', 'misleading': False}
 REVIEW = ['Màn chọn chế độ rồi bấm Play.', 'Bản mới giữ đúng vai trò từng điều khiển.']
-FLOW = {'flow': 'map', 'flow_logic': ['Lobby -> chọn chế độ', 'Play -> vào trận'], 'cases': [{'case': 'default'}]}
+FLOW = {'flow': 'map', 'flow_logic': ['Lobby -> chọn chế độ', 'Play -> vào trận'], 'cases': [{'case': 'default'}],
+        'layout_from': None, 'layout_reason': 'màn đầu tiên'}
 
 
 class KitCase(unittest.TestCase):
@@ -605,7 +606,8 @@ class FlowCaseTests(KitCase):
         spec = {'sources': ['CharacterMenu.cs'], 'flow': 'operator', 'ux_review': REVIEW, 'elements': elements,
                 'flow_logic': ['Lobby -> Operator', 'đổi phe đổi danh sách', 'chọn nhân vật -> mua hoặc trang bị'],
                 'cases': [{'case': 'locked', 'shows': ['buy'], 'hides': ['equipped']},
-                          {'case': 'owned', 'shows': ['equipped'], 'hides': ['buy']}]}
+                          {'case': 'owned', 'shows': ['equipped'], 'hides': ['buy']}],
+                'representative_case': 'locked', 'layout_from': None, 'layout_reason': 'màn đầu của luồng'}
         spec.update(change)
         return demo_check.functions(self.kit, screen, self.write(f'{screen}.json', spec))
 
@@ -627,7 +629,8 @@ class FlowCaseTests(KitCase):
         self.assertEqual(self.failed(self.check('operator', self.layout(roster={'scroll_hint': None}))), {'scroll'})
         self.assertEqual(self.failed(self.check('operator', self.layout(roster={'visible': None}))), {'scroll'})
         self.assertEqual(self.check('operator', self.layout(roster={'visible': 8, 'scroll_hint': None}))['status'], 'PASS')
-        # Each display case shows and hides what the logic says.
+        # Each display case shows and hides what the logic says (once the layout is chosen on the locked case).
+        demo_check.base(self.kit, 'operator', str(self.kit / 'style/concepts/operator__concept_1.png'), 'người dùng chọn')
         self.assertEqual(self.failed(self.check('operator', self.layout(), case='owned')), {'case'})
         owned = [r for r in self.layout() if r['id'] != 'buy'] + [{'id': 'equipped', 'box': [720, 440, 200, 60]}]
         self.assertEqual(self.check('operator', owned, case='owned')['status'], 'PASS')
@@ -673,6 +676,90 @@ class FlowCaseTests(KitCase):
             workflow.question(self.kit, 'Bạn muốn phát triển phương án nào?', ['1', '2'])
         self.assertEqual(self.run_check(self.GOOD, draft)['status'], 'PASS')
         workflow.question(self.kit, 'Bạn muốn phát triển phương án nào?', ['1', '2'])
+
+
+class OperatorReworkTests(KitCase):
+    """AS73 Operator rework, afternoon of 2026-12-10: Armory's layout asked for five times, decisions from earlier
+    screens not carried over, 57 drafts before the layout was chosen, an icon cut with its background."""
+
+    def approve_armory(self):
+        image = Image.new('RGB', (960, 540), '#202028')
+        image.save(self.kit / 'style/concepts/armory__approved.png')
+        self.write('briefs/mockup/demos.json', {'screens': [{'screen': 'armory', 'approved_sha256': 'x'}]})
+        self.write('briefs/mockup/components.json', {
+            'components': {'stat_plate': {'role': 'panel', 'placements': [{'screen': 'armory', 'box': [200, 420, 520, 80]}]}},
+            'measured_on': {'armory': {'image': 'style/concepts/armory__approved.png', 'sha256': 'x'}}})
+
+    def save(self, **change):
+        spec = {'sources': ['x'], 'ux_review': REVIEW, **FLOW, 'flow': 'operator', 'layout_from': 'armory',
+                'cases': [{'case': 'locked'}, {'case': 'owned'}], 'representative_case': 'locked',
+                'elements': [{'id': 'mode', 'function': 'chọn', 'control': 'select-one', 'used_by': 'immediate', 'count': 4, **ROLE},
+                             {'id': 'stats', 'function': 'chỉ số', 'control': 'display'}]}
+        spec.update(change)
+        return demo_check.functions(self.kit, 'operator', self.write('f.json', spec))
+
+    def check(self, layout, case='locked', name='operator__concept_1.png', **extra):
+        path = self.image(name, boxes=[e['box'] for e in layout])
+        spec = self.write('el.json', {'elements': layout, 'visual': GOOD_VISUAL, 'provided': [], 'plates': {}, 'case': case, **extra})
+        return demo_check.check(self.kit, 'operator', str(path), spec)
+
+    LAYOUT = [{'id': 'mode', 'box': [40, 40, 300, 460], 'drawn_as': 'radio', 'visible': 4},
+              {'id': 'stats', 'box': [400, 420, 520, 80], 'layout_like': 'stat_plate'}]
+
+    def test_a_similar_approved_screen_sets_the_layout(self):
+        # "thử tham khảo kiểu layout của màn ARMORY" — asked five times, for layout, name size, stat plate and scroll.
+        self.approve_armory()
+        with self.assertRaises(ValueError):
+            self.save(layout_from=None, layout_reason=None)
+        with self.assertRaises(ValueError):
+            self.save(layout_from='lobby')  # not an approved screen
+        self.save(layout_from=None, layout_reason='không màn nào đã chốt có danh sách và chỉ số')
+        self.save()
+        self.assertEqual(self.check(self.LAYOUT)['status'], 'PASS')
+        unlike = [self.LAYOUT[0], dict(self.LAYOUT[1], box=[400, 400, 520, 100])]
+        self.assertEqual(self.failed(self.check(unlike)), {'layout'})
+        self.assertEqual(self.check([self.LAYOUT[0], dict(self.LAYOUT[1], box=[380, 420, 540, 80], stretch='x')])['status'], 'PASS')
+        self.assertEqual(self.check([self.LAYOUT[0], dict(unlike[1], layout_change='cao lên bằng nút')])['status'], 'PASS')
+        self.assertEqual(self.failed(self.check([self.LAYOUT[0], {'id': 'stats', 'box': [400, 420, 520, 80]}])), {'layout'})
+
+    def test_the_layout_is_chosen_on_one_case_before_the_others(self):
+        # 19 cases x 3 options were drawn, then the user changed the layout.
+        self.approve_armory()
+        with self.assertRaises(ValueError):
+            self.save(representative_case=None)
+        self.save()
+        self.assertEqual(self.check(self.LAYOUT, case='locked')['status'], 'PASS')
+        self.assertEqual(self.failed(self.check(self.LAYOUT, case='owned', name='operator__owned_1.png')), {'case'})
+        demo_check.base(self.kit, 'operator', str(self.kit / 'style/concepts/operator__concept_1.png'), 'người dùng chọn phương án 1')
+        self.assertEqual(self.check(self.LAYOUT, case='owned', name='operator__owned_1.png')['status'], 'PASS')
+
+    def test_kit_rules_are_answered_one_by_one(self):
+        # "bút mua bằng tiền trong game thì bỏ chữ BUY đi" was decided on Armory and had to be said again.
+        demo_check.locks(self.kit, 'armory', self.write('l.json', {'rules': [
+            {'topic': 'price button', 'rule': 'nút tiền game chỉ icon + giá, không chữ BUY', 'quote': 'bỏ chữ BUY đi'},
+            {'topic': 'header', 'rule': 'tiêu đề Armory 88 px', 'scope': 'screen'}]}))
+        self.assertEqual([r['topic'] for r in demo_check.locks(self.kit, 'map')['inherits']], ['price button'])
+        visual = dict(GOOD_VISUAL, locks={'pass': True, 'note': 'đã xem'})
+        result = self.run_check(self.GOOD, visual=visual)
+        self.assertEqual(self.failed(result), {'locks'})
+        self.assertIn('price button', json.dumps(result['failures'], ensure_ascii=False))
+        visual['locks']['rules'] = {'price button': 'màn này không có nút mua'}
+        self.assertEqual(self.run_check(self.GOOD, visual=visual)['status'], 'PASS')
+
+    def test_an_icon_cut_with_its_background_is_refused(self):
+        # "sao cắt nguyên cái icon kính lúp cùng nền như thế"
+        for cut, want in ((True, {'icon'}), (False, set())):
+            img = Image.open(self.image('map__concept_1.png', boxes=[e['box'] for e in self.GOOD])).convert('RGB')
+            draw = ImageDraw.Draw(img)
+            draw.rectangle([400, 200, 499, 299], fill='#601820')  # the panel the icon sits on
+            if cut:
+                draw.rectangle([424, 224, 475, 275], fill='#8a2a34')  # the screenshot's own square came along
+            draw.ellipse([435, 235, 460, 260], outline='#f0f0f0', width=4)
+            draw.line([458, 258, 468, 268], fill='#f0f0f0', width=4)
+            path = self.kit / 'style/concepts/map__concept_2.png'
+            img.save(path)
+            glass = {'id': 'magnify', 'box': [400, 200, 100, 100], 'icon': [424, 224, 52, 52]}
+            self.assertEqual(self.failed(self.run_check(self.GOOD + [glass], path)), want)
 
 
 class VariantSuggestionTests(unittest.TestCase):
@@ -732,6 +819,11 @@ class SkillRuleTests(unittest.TestCase):
         for phrase in ('**Read the whole flow, not one screen.**', '**Display cases.**', '**Long lists.**', 'style/concepts/work/'):
             self.assertIn(phrase, mockup)
         self.assertIn('flow_logic', skill)
+        for phrase in ('**Start from the closest approved screen.**', '**Choose the layout on one case first.**', '- **Icons.**',
+                       'visual.locks.rules'):
+            self.assertIn(phrase, mockup)
+        self.assertIn('representative_case', skill)
+        self.assertIn('**Read the sync back before recording it.**', proto)
         ask = (ROOT / 'game-ui-kit/scripts/ask.py').read_text(encoding='utf-8')
         self.assertNotIn('still waiting for the form', ask)
 

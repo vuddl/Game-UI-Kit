@@ -95,6 +95,14 @@ Use separate sections for **UI hiện tại**, optional **Luồng/bố cục đ�
 - Keep the gaps between screens small (about 40–80 px), so a comment dropped beside a screen still lands on a frame.
 - Inside a section, lay screens out by the game's flow, related screens together, at most three in a row.
 
+**Read the sync back before recording it.** After updating Figma, read the section back and write its frames as Figma has them now (`id`, `key`, `group`, `x`, `y`, `w`, `h`, `parent_type`, and `keep` with a reason for an old card left on purpose), then run:
+
+```text
+py -3 <skill>/scripts/workflow.py figma-check <kit> --file <layout.json>
+```
+
+It fails on a screen with no card or two, a card of a screen that was replaced, more than three screens in a row, or a row that wraps before three while the next screen is in the same group. Remove a replaced card only for a screen replaced entirely, and ask the user first when it has comments. Then export each screen's image back from Figma and pass it to `mark-synced --exported`: it is compared with the approved image and refused when Figma still shows an older one (`FIGMA_STALE`), or when the last `figma-check` did not pass with that frame (`FIGMA_LAYOUT`). Save those exports as `preview/figma/<key>__figma.png`.
+
 Tell people who comment nothing special: a comment placed on a screen stays on it. After every sync, read back each screen frame's parent: it must be the page or a section. `mark-synced` takes it as `--parent-type` and refuses `FRAME` or `GROUP` (`NESTED_FRAME`).
 
 **Converting an older file** that keeps screens inside one wrapper frame is a separate step, run only when the user agrees to it. Move each screen image out into a frame of its own at the same canvas position, inside a section that replaces the wrapper, and move its caption into that frame; reparent rather than cut and paste. Comments made before cannot be moved for others: the Figma API only creates and deletes comments, and only their author can delete one. Old comments stay pinned to the wrapper frame or where they were placed. Tell the user before converting that each old comment has to be dragged by hand onto its screen once, list how many there are when the connector can read them, and keep the wrapper (empty) until they have done so.
@@ -136,7 +144,7 @@ This copies bytes to an immutable snapshot, canonical image and the configured s
 Run `workflow.py sync-plan <kit> --namespace approved`, then actually update through the Figma connector. Each existing screen keeps its card/image node; replace its image fill, preserving the exact source ratio. Add new screens once in the right flow. By default, lay the approved section out by the game's flow (for example Lobby and Profile, then Operator, Armory, Talents, Map selection): related screens and the states of one screen sit together, at most three screens in a row, then a new row. Keep that order when adding screens later, and move cards rather than recreate them. Reconcile file contents when mapping is missing or a previous call's result is uncertain. Inspect the resulting image/layout before:
 
 ```text
-py -3 <skill>/scripts/workflow.py mark-synced <kit> --namespace approved --key <screen-id> --sha256 <current-hash> --node-id <screen-frame-id> --url "<verified-node-link>" --parent-type SECTION
+py -3 <skill>/scripts/workflow.py mark-synced <kit> --namespace approved --key <screen-id> --sha256 <current-hash> --node-id <screen-frame-id> --url "<verified-node-link>" --parent-type SECTION --exported preview/figma/<screen-id>__figma.png
 ```
 
 This only records evidence of the connector operation. Never call it on assumed success. Preserve section/card IDs in each queue record as needed. Keep error/pending status if access, copy or verification fails; retry one transient failure after reading state, then report the concrete incomplete part. Do not keep retrying uncertain writes or duplicate a card. Uploading an image through the connector can leave a temporary "Uploaded Image" node (or one named after the file) on the canvas. After the image fill is verified, find and delete every such node that this sync created and that no card uses, then check that none remain before `mark-synced`. Never delete nodes the user made. Approval alone enables internal reference preparation and optional sprite extraction; it does not order PSD, Unity or other external deliverables.

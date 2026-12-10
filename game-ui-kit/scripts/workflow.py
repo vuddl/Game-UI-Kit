@@ -509,7 +509,63 @@ def sync_plan(kit, namespace="approved"):
 COMMENT_PARENTS = ("PAGE", "SECTION")
 
 
-def mark_synced(kit, namespace, key, sha256, node_id, url, parent_type=None):
+def figma_check(kit, file, namespace="approved"):
+    """Read back the Figma section after a sync and check it: one frame per approved screen, no frame left
+    from a screen that was replaced, frames grouped by flow and at most three in a row, a row ending early
+    only where a new group starts. The layout file lists the frames as Figma has them now."""
+    layout = read(Path(file)) or {}
+    frames = layout.get("frames")
+    if not isinstance(frames, list) or not frames:
+        raise ValueError("File cần {\"frames\": [{\"id\", \"key\", \"group\", \"x\", \"y\", \"w\", \"h\", \"parent_type\"}]}, "
+                         "đọc lại từ Figma sau khi đồng bộ.")
+    work = queue(kit)
+    wanted = set(work[namespace])
+    problems = []
+    keys = [f.get("key") for f in frames]
+    for key in sorted(wanted):
+        if keys.count(key) != 1:
+            problems.append(f"{key}: có {keys.count(key)} thẻ trên Figma, cần đúng 1")
+    for f in frames:
+        if f.get("key") not in wanted:
+            if str(f.get("keep", "")).strip():
+                continue  # an old card kept on purpose, e.g. it has comments the user has not moved yet
+            problems.append(f"thẻ '{f.get('name') or f.get('id')}' không thuộc màn nào đang chốt: xóa nó (hỏi người dùng trước "
+                            "nếu nó có comment, rồi ghi keep kèm lý do)")
+        if str(f.get("parent_type", "")).upper() not in COMMENT_PARENTS:
+            problems.append(f"{f.get('key')}: khung nằm trong {f.get('parent_type')}, comment sẽ trôi")
+    rows = []
+    for f in sorted(frames, key=lambda f: (f.get("y", 0), f.get("x", 0))):
+        if rows and abs(f.get("y", 0) - rows[-1][0].get("y", 0)) <= max(8, 0.25 * f.get("h", 0)):
+            rows[-1].append(f)
+        else:
+            rows.append([f])
+    for i, row in enumerate(rows):
+        if len(row) > 3:
+            problems.append(f"hàng {i + 1} có {len(row)} màn, tối đa 3")
+        later = rows[i + 1] if i + 1 < len(rows) else None
+        if later and len(row) < 3 and later[0].get("group") == row[-1].get("group"):
+            problems.append(f"hàng {i + 1} mới {len(row)} màn đã xuống dòng mà màn sau vẫn cùng nhóm "
+                            f"'{row[-1].get('group')}'; đủ 3 màn mới xuống dòng")
+    status = "PASS" if not problems else "FAIL"
+    write(kit / "briefs/mockup/figma_check.json", {"checked": now(), "status": status, "namespace": namespace,
+                                                   "frames": {f.get("key"): f.get("id") for f in frames if f.get("key")},
+                                                   "problems": problems})
+    return {"status": status, "problems": problems}
+
+
+def same_picture(exported, source, limit=6.0):
+    """The image read back from Figma shows the approved picture: compared at a common size, since Figma
+    re-encodes and may scale it."""
+    import numpy as np
+    with Image.open(exported) as a, Image.open(source) as b:
+        b = b.convert("RGB")
+        a = a.convert("RGB").resize(b.size, Image.LANCZOS) if a.size != b.size else a.convert("RGB")
+        small = (min(480, b.width), max(1, round(b.height * min(480, b.width) / b.width)))
+        diff = np.abs(np.asarray(a.resize(small), dtype=np.int16) - np.asarray(b.resize(small), dtype=np.int16))
+    return float(diff.mean()) <= limit, float(diff.mean())
+
+
+def mark_synced(kit, namespace, key, sha256, node_id, url, parent_type=None, exported=None):
     """Record a verified Figma card. A screen's frame sits on the page or in a section: Figma pins comments
     only to top-level frames, so a screen nested in a wrapper frame lets every comment on it drift."""
     if parent_type is not None and parent_type.upper() not in COMMENT_PARENTS:
@@ -525,9 +581,20 @@ def mark_synced(kit, namespace, key, sha256, node_id, url, parent_type=None):
         raise ValueError("Ảnh đã thay đổi; không đánh dấu đồng bộ bằng hash cũ.")
     if not re.fullmatch(r"\d+:\d+", node_id):
         raise ValueError("Cần node ID đã xác minh trên Figma.")
+    if exported is not None:
+        same, gap = same_picture(exported, item["source"])
+        if not same:
+            raise ValueError(f"FIGMA_STALE: ảnh đọc lại từ Figma cho {key} không phải bản đã chốt (lệch {gap:.1f}); "
+                             "thay image fill bằng ảnh đã chốt rồi kiểm lại.")
+        checked = read(kit / "briefs/mockup/figma_check.json", {}) or {}
+        if checked.get("status") != "PASS" or (checked.get("frames") or {}).get(key) != node_id:
+            raise ValueError("FIGMA_LAYOUT: chạy workflow.py figma-check trên layout đọc lại từ Figma tới PASS, với khung "
+                             f"{node_id} cho {key}, rồi mới ghi đã đồng bộ.")
     item.update(remote_status="verified", node_id=node_id, node_url=url, verified_at=now())
     if parent_type is not None:
         item["parent_type"] = parent_type.upper()
+    if exported is not None:
+        item["readback_checked"] = now()
     write(kit / "briefs/project_sync.json", work)
     return item
 
@@ -1173,7 +1240,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["resolve", "catalog", "approve", "sync-plan", "mark-synced",
                                             "component", "components", "compose", "checkpoint", "question", "answer", "cancel-question",
-                                            "add-screen", "screen-sources", "coverage"])
+                                            "add-screen", "screen-sources", "coverage", "figma-check"])
     parser.add_argument("kit", type=Path, help="Kit path; resolve takes the project path instead")
     parser.add_argument("--file", type=Path)
     parser.add_argument("--image", type=Path)
@@ -1196,6 +1263,7 @@ def main():
     parser.add_argument("--options", nargs="+")
     parser.add_argument("--choice")
     parser.add_argument("--parent-type", help="Figma type of the screen frame's parent: PAGE or SECTION")
+    parser.add_argument("--exported", type=Path, help="The screen's image exported back from Figma after the sync")
     parser.add_argument("--case")
     parser.add_argument("--function", default="")
     args = parser.parse_args()
@@ -1214,7 +1282,11 @@ def main():
         elif args.command == "mark-synced":
             if not args.parent_type:
                 raise ValueError("Cần --parent-type: loại node chứa khung màn (PAGE hoặc SECTION), đọc trên Figma sau khi đồng bộ.")
-            result = mark_synced(kit, args.namespace, args.key, args.sha256, args.node_id, args.url, args.parent_type)
+            if not args.exported:
+                raise ValueError("Cần --exported: ảnh của màn xuất lại từ Figma sau khi đồng bộ, để so với ảnh đã chốt.")
+            result = mark_synced(kit, args.namespace, args.key, args.sha256, args.node_id, args.url, args.parent_type,
+                                 args.exported)
+        elif args.command == "figma-check": result = figma_check(kit, args.file, args.namespace)
         elif args.command == "component": result = component(kit, args.id, args.source, args.box, args.replace)
         elif args.command == "components": result = families(kit, args.screen, args.file, args.image)
         elif args.command == "compose": result = compose(kit, args.file, args.output)

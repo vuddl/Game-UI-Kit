@@ -274,3 +274,50 @@ class FigmaCommentTests(unittest.TestCase):
                        'replace the image fill in its existing frame', '--parent-type SECTION'):
             self.assertIn(phrase, proto)
 
+    def test_the_sync_is_read_back_before_it_is_recorded(self):
+        # "case này đâu? sao trên figma vẫn là bản cũ??", an old card left behind,
+        # and "max 3 màn 1 dòng mà, sao 2 màn mà đã xuống dòng rồi".
+        from PIL import Image, ImageDraw
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        kit = root / 'kit'
+        url = 'https://www.figma.com/design/TEST/Game'
+        workflow.write(kit / 'briefs/setup.json', {'project_workflow': {'figma_url': url}})
+        items = {}
+        for i, key in enumerate(('operator', 'operator_owned', 'operator_gloves', 'operator_boots')):
+            picture = root / f'{key}.png'
+            img = Image.new('RGB', (192, 108), (40 + 40 * i, 60, 80))
+            ImageDraw.Draw(img).rectangle([20, 20, 60 + 20 * i, 80], fill='#f0c020')
+            img.save(picture)
+            items[key] = workflow.approve(kit, key, picture, key.title(), 'Operator', 'chốt')
+        def frame(key, n, x, y, **extra):
+            return {'id': f'1:{n}', 'key': key, 'group': 'Operator', 'x': x, 'y': y, 'w': 192, 'h': 108,
+                    'parent_type': 'SECTION', **extra}
+        good = [frame('operator', 1, 0, 0), frame('operator_owned', 2, 240, 0), frame('operator_gloves', 3, 480, 0),
+                frame('operator_boots', 4, 0, 160)]
+        layout = root / 'layout.json'
+        def run(frames):
+            workflow.write(layout, {'frames': frames})
+            return workflow.figma_check(kit, layout)
+        self.assertEqual(run(good)['status'], 'PASS')
+        early = [good[0], good[1], dict(good[2], x=0, y=160), dict(good[3], x=240, y=160)]
+        self.assertIn('xuống dòng', ' '.join(run(early)['problems']))
+        stale = good + [frame('operator_old', 9, 240, 160, name='Operator (old)')]
+        self.assertIn('Operator (old)', ' '.join(run(stale)['problems']))
+        self.assertEqual(run(good[:3] + [frame('operator_boots', 4, 0, 160), frame('operator_old', 9, 240, 160, keep='có comment, chờ người dùng kéo')])['status'], 'PASS')
+        # The picture read back from Figma must be the approved one.
+        old = root / 'figma_old.png'
+        Image.new('RGB', (384, 216), (200, 30, 30)).save(old)
+        with self.assertRaisesRegex(ValueError, 'FIGMA_STALE'):
+            workflow.mark_synced(kit, 'approved', 'operator_gloves', items['operator_gloves']['sha256'], '1:3', url, 'SECTION', old)
+        fresh = root / 'figma_fresh.png'
+        Image.open(root / 'operator_gloves.png').resize((384, 216)).save(fresh)
+        run(early)
+        with self.assertRaisesRegex(ValueError, 'FIGMA_LAYOUT'):
+            workflow.mark_synced(kit, 'approved', 'operator_gloves', items['operator_gloves']['sha256'], '1:3', url, 'SECTION', fresh)
+        run(good)
+        done = workflow.mark_synced(kit, 'approved', 'operator_gloves', items['operator_gloves']['sha256'], '1:3', url, 'SECTION', fresh)
+        self.assertEqual(done['remote_status'], 'verified')
+        self.assertNotIn('states', workflow.read(kit / 'briefs/mockup/figma_check.json'))
+

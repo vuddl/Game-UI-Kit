@@ -27,7 +27,8 @@ elements.json:
                    "repeat": "<group>", "subject": [x, y, w, h],   # sibling cards and their portrait
                    "art": true,                         # character or icon art, zoomed for detail
                    "drawn_as": "radio",                 # how an interactive element is drawn, matching its role
-                   "icon": [x, y, w, h],                # an icon, checked for a halo like lettering
+                   "icon": [x, y, w, h],                # an icon, checked for a halo and a cut-out background
+                   "layout_like": "<component id>",     # same part on the layout_from screen: same size
                    "halo_ok": "why the outline or glow is meant",
                    "text": [x, y, w, h],                # its lettering, measured for contrast and halo (any element with
                                                         # a value is measured on its box without this)
@@ -186,6 +187,16 @@ def functions(kit, screen, file):
                 unknown = [i for i in c.get(key) or [] if i not in seen]
                 if unknown:
                     errors.append(f"case {name}: {key} có id không trong danh sách: {unknown}")
+    layout_from = data.get("layout_from")
+    if layout_from is None:
+        if not (isinstance(data.get("layout_reason"), str) and data["layout_reason"].strip()):
+            errors.append("layout_from: màn đã chốt có cấu trúc giống (danh sách, vùng xem, chỉ số, nút hành động) để lấy "
+                          "bố cục, cỡ chữ, plate và kiểu cuộn làm mặc định; không có màn nào giống thì null kèm layout_reason")
+    elif not approved_screen(kit, layout_from):
+        errors.append(f"layout_from: '{layout_from}' không phải màn đã chốt")
+    if isinstance(cases, list) and len(cases) > 1 and data.get("representative_case") not in {
+            c.get("case") for c in cases if isinstance(c, dict)}:
+        errors.append("representative_case: case đại diện để chốt bố cục trước; các case khác vẽ sau khi người dùng chọn")
     review = data.get("ux_review")
     if not (isinstance(review, list) and 2 <= len(review) <= 4 and all(isinstance(r, str) and 0 < len(r.strip()) <= 220
                                                                        for r in review)):
@@ -201,7 +212,8 @@ def functions(kit, screen, file):
             f"{i} là {a} ở các màn khác, ở đây {b}" for i, (a, b) in clash.items()) + ". Nếu đọc lại code thấy bảng chung sai, "
             "ghi \"flow_roles_changed\": \"<lý do>\" để đổi cho cả luồng; các màn đã chốt sẽ được liệt kê để làm lại.")
     record = {"screen": screen, "flow": flow, "sources": data["sources"], "flow_logic": logic, "elements": elements,
-              "cases": cases, "ux_review": data["ux_review"], "saved": now()}
+              "cases": cases, "representative_case": data.get("representative_case"), "layout_from": layout_from,
+              "layout_reason": data.get("layout_reason"), "ux_review": data["ux_review"], "saved": now()}
     path = kit / "briefs/mockup/functions" / f"{screen}.json"
     write(path, record)
     merged = {**(shared.get("roles") or {}), **roles}
@@ -210,6 +222,11 @@ def functions(kit, screen, file):
     return {"status": "SAVED", "file": rel(kit, path), "flow": rel(kit, flow_path), "elements": len(elements),
             "required": sum(e.get("required", True) is not False for e in elements),
             "redo": approved_to_redo(kit, flow, merged)}
+
+
+def approved_screen(kit, screen):
+    demos = read(kit / "briefs/mockup/demos.json", {}) or {}
+    return any(r.get("screen") == screen and r.get("approved_sha256") for r in demos.get("screens") or [])
 
 
 def approved_to_redo(kit, flow, roles):
@@ -587,6 +604,35 @@ def halo(draft, box):
     return abs(near_v - far_v) / abs(ink_v - far_v), abs(near_v - far_v)
 
 
+def icon_ground(draft, box):
+    """An icon cut out with the background it was cut from: its box's own rim is a flat band that differs
+    from what lies just outside it on at least three sides. The box is tried a few px smaller too, since the
+    pasted square rarely lands on the declared edge exactly. Returns that difference, or None."""
+    found = [g for inset in range(0, 5) for g in [ground_band(draft, [box[0] + inset, box[1] + inset,
+                                                                       box[2] - 2 * inset, box[3] - 2 * inset])] if g]
+    return max(found) if found else None
+
+
+def ground_band(draft, box):
+    x, y, w, h = box
+    if w < 12 or h < 12 or x < 4 or y < 4 or x + w + 4 > draft.width or y + h + 4 > draft.height:
+        return None
+    a = np.asarray(draft, dtype=np.float32)
+    sides = [(a[y + 1:y + h - 1, x + 1:x + 3], a[y + 1:y + h - 1, x - 4:x - 1]),
+             (a[y + 1:y + 3, x + 1:x + w - 1], a[y - 4:y - 1, x + 1:x + w - 1]),
+             (a[y + 1:y + h - 1, x + w - 3:x + w - 1], a[y + 1:y + h - 1, x + w + 1:x + w + 4]),
+             (a[y + h - 3:y + h - 1, x + 1:x + w - 1], a[y + h + 1:y + h + 4, x + 1:x + w - 1])]
+    gaps, flat = [], []
+    for inner, outer in sides:
+        inner, outer = inner.reshape(-1, 3), outer.reshape(-1, 3)
+        gaps.append(float(np.abs(inner.mean(axis=0) - outer.mean(axis=0)).max()))
+        flat.append(float(inner.std(axis=0).max()))
+    differing = sorted(gaps)[1]  # the second smallest: three sides at least
+    if differing > 18 and float(np.median(flat)) < 28:
+        return differing
+    return None
+
+
 def ink_box(draft, box, frame=None):
     """Bounding box of what stands out from the frame's face inside box."""
     face_box = frame or box
@@ -644,6 +690,12 @@ def layout_checks(kit, draft, elements, by_id, data, failures, notes, record_loo
         boxes_ = [] if boxes_ is None else (boxes_ if boxes_ and isinstance(boxes_[0], list) else [boxes_])
         if e.get("icon"):
             boxes_ = boxes_ + [e["icon"] if box_ok(e["icon"]) else e["box"]]
+        if e.get("icon") and not str(e.get("ground_ok", "")).strip():
+            ground = icon_ground(draft, e["icon"] if box_ok(e["icon"]) else e["box"])
+            if ground:
+                failures.append({"check": "icon", "detail": f"{e['id']}: icon mang theo nền chữ nhật riêng (mép trong lệch nền quanh "
+                                 f"{ground:.0f}); tách lấy đúng nét icon, nền trong suốt. Nếu nút cần ô nền thì khai ô đó là một "
+                                 "phần tử riêng và để icon trong nó, hoặc ghi ground_ok kèm lý do"})
         if str(e.get("halo_ok", "")).strip():
             continue
         for tbox in boxes_:
@@ -920,7 +972,8 @@ def inherited_locks(kit, screen):
     for path in sorted((kit / "briefs/mockup/locks").glob("*.json")):
         record = read(path) or {}
         if record.get("screen") != screen:
-            rules += [{**r, "from": record.get("screen")} for r in record.get("rules", [])]
+            # A rule holds for the whole kit unless it was locked for one screen only.
+            rules += [{**r, "from": record.get("screen")} for r in record.get("rules", []) if r.get("scope", "kit") == "kit"]
     return rules
 
 
@@ -1041,6 +1094,34 @@ def check(kit, screen, draft_value, file, base_value=None):
                 failures.append({"check": "case", "detail": f"case {shown_case} phải ẩn {i}"})
     elif spec["elements"]:
         failures.append({"check": "functions", "detail": "danh sách chức năng thiếu cases; ghi lại bằng demo_check.py functions"})
+    representative = spec.get("representative_case")
+    if representative and data.get("case") not in (None, representative) \
+            and not (kit / "briefs/mockup/bases" / f"{screen}.json").is_file():
+        failures.append({"check": "case", "detail": f"chưa chốt bố cục: làm các phương án trên case đại diện '{representative}', "
+                         "cho người dùng chọn (demo_check.py base), rồi mới vẽ các case khác, mỗi case một ảnh"})
+    if spec.get("layout_from"):
+        source = spec["layout_from"]
+        table = read(kit / "briefs/mockup/components.json", {}) or {}
+        boxes = {cid: p["box"] for cid, comp in (table.get("components") or {}).items()
+                 for p in comp.get("placements", []) if p.get("screen") == source}
+        matched = [e for e in elements if e.get("layout_like")]
+        if not matched:
+            failures.append({"check": "layout", "detail": f"bố cục lấy từ {source}: gắn layout_like = id component của {source} "
+                             "cho các phần cùng vai trò (danh sách, plate chỉ số, nút hành động, tên, thanh cuộn)"})
+        for e in matched:
+            want = boxes.get(e["layout_like"])
+            if not want:
+                failures.append({"check": "layout", "detail": f"{e['id']}: '{e['layout_like']}' không có trên {source}"})
+                continue
+            if str(e.get("layout_change", "")).strip():
+                continue  # the user asked for another size, in these words
+            gaps = [abs(e["box"][i] - want[i]) / max(1, want[i]) for i in (2, 3)]
+            if e.get("stretch") in ("x", "y"):
+                gaps[0 if e["stretch"] == "x" else 1] = 0
+            if max(gaps) > 0.06:
+                failures.append({"check": "layout", "detail": f"{e['id']}: cỡ {e['box'][2:]} khác {e['layout_like']} của {source} "
+                                 f"{want[2:]}; dùng đúng cỡ của màn mẫu (stretch x/y nếu chỉ kéo dài), hoặc ghi layout_change "
+                                 "kèm lời người dùng"})
     for e in spec["elements"]:
         shown = by_id.get(e["id"])
         if shown is None or e.get("control") not in LISTED or not isinstance(e.get("count"), int):
@@ -1227,6 +1308,14 @@ def check(kit, screen, draft_value, file, base_value=None):
         if not isinstance(item, dict) or item.get("pass") is not True or not str(item.get("note", "")).strip():
             failures.append({"check": key, "detail": f"chưa đạt hoặc chưa xem: {meaning} "
                              f"(xem {rel(kit, sheet_path)} và ảnh ở cỡ thật, ghi pass/note)"})
+    if inherited:
+        answers = (visual.get("locks") or {}).get("rules") if isinstance(visual.get("locks"), dict) else None
+        answers = answers if isinstance(answers, dict) else {}
+        for rule in inherited:
+            said = answers.get(rule["topic"])
+            if not (isinstance(said, str) and said.strip()):
+                failures.append({"check": "locks", "detail": f"quy tắc '{rule['topic']}' (từ {rule.get('from')}): {rule['rule']} — "
+                                 "ghi trong visual.locks.rules cách bản nháp áp dụng nó, hoặc vì sao không có trên màn này"})
 
     fresh = []
     layout_checks(kit, draft, elements, by_id, data, failures, notes, fresh)
