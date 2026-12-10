@@ -359,6 +359,10 @@ def load_form(name: str, kit: Path) -> dict:
     if not path.exists():
         raise SystemExit(f"No form {name}. Forms: {sorted(p.stem for p in FORMS.glob('*.json'))}")
     form = read_json(path)
+    if any("kit:screens" in str(q.get("options_from", "")) or "catalog:screens" in str(q.get("options_from", ""))
+           for q in form["questions"]):
+        # A screen picture in captures/ that the list does not know yet is added before the form opens.
+        form["added_screens"] = workflow.reconcile_captures(kit)
     if name in ("setup", "wireframe", "mockup", "full"):
         form["description_suggestions"] = read_json(FORM_SUGGESTIONS, {})
         form["personal_suggestions"] = personal_suggestions(name, kit, form["description_suggestions"])
@@ -386,6 +390,9 @@ def load_form(name: str, kit: Path) -> dict:
     for question in form["questions"]:
         if "options_from" in question:
             source = question.pop("options_from")
+            if "kit:screens" in source or "catalog:screens" in source:
+                question["options_live"] = source  # the open form asks /options again for this list
+                question["options_static"] = list(question.get("options", []))
             try:
                 question["options"] = question.get("options", []) + options_for(source, kit)
             except (OSError, ValueError, subprocess.TimeoutExpired):
@@ -847,6 +854,14 @@ class Handler(BaseHTTPRequestHandler):
                                  "prefill": self.server.prefill, "draft_key": str(self.server.out.resolve()),
                                  "draft_updated": draft.stat().st_mtime * 1000 if draft.exists() else 0,
                                  "last_submitted": self.server.out.stat().st_mtime * 1000 if self.server.out.exists() else 0})
+        elif url.path == "/options":
+            # Screens added while the form is open: the list is read again, the answers stay in the page.
+            workflow.reconcile_captures(self.server.kit)
+            fresh = {}
+            for question in self.server.form["questions"]:
+                if question.get("options_live"):
+                    fresh[question["id"]] = question.get("options_static", []) + options_for(question["options_live"], self.server.kit)
+            self.send_json(200, {"options": fresh})
         elif url.path == "/wait":
             try:
                 timeout = min(30, max(0, int((parse_qs(url.query).get("timeout") or ["30"])[0])))

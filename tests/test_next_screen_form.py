@@ -9,6 +9,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'game-ui-kit/scripts'))
 import ask
+import workflow
 
 OLD = {'screens': {'value': [{'choice': 'map_selection', 'label': 'Map Selection', 'note': 'làm lại cho tôi màn này',
                               'ads': {'placement': 'none'}}]},
@@ -86,5 +87,190 @@ class ScreenStatusTests(unittest.TestCase):
             self.assertIn(piece, html)
 
 
+class AddedScreenTests(unittest.TestCase):
+    """AS73, 2026-12-10: seven screens the user added reached Figma but not the screen list of the next form."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.kit = Path(temp.name) / 'kit'
+        (self.kit / '.gui').mkdir(parents=True)
+        (self.kit / 'briefs/mockup').mkdir(parents=True)
+        (self.kit / '.gui/state.json').write_text(json.dumps({'current': 'mockup'}), encoding='utf-8')
+        (self.kit / 'briefs/project_screens.json').write_text(json.dumps({
+            'scope': 'survey', 'screen_count': 1,
+            'screens': [{'screen': 'lobby', 'label': 'Lobby', 'group': 'Startup & Lobby',
+                         'cases': [{'case': 'default', 'path': 'captures/lobby/default.png'}]}]}), encoding='utf-8')
+        self.picture = Path(temp.name) / 'Gloves Upgrade.png'
+        from PIL import Image
+        Image.new('RGB', (64, 36), '#405060').save(self.picture)
+
+    def offered(self):
+        form = ask.load_form('full', self.kit)
+        question = next(q for q in form['questions'] if q['id'] == 'screens')
+        return form, [o['value'] for o in question['options']]
+
+    def test_a_picture_in_captures_reaches_the_form(self):
+        # The user, or a chat that only updated Figma, put the picture in the kit but not in the list.
+        folder = self.kit / 'captures/scoreboard_solo'
+        folder.mkdir(parents=True)
+        (folder / 'solo.png').write_bytes(self.picture.read_bytes())
+        form, values = self.offered()
+        self.assertIn('scoreboard_solo', values)
+        self.assertEqual(form['added_screens'], ['scoreboard_solo'])
+        record = json.loads((self.kit / 'briefs/project_screens.json').read_text(encoding='utf-8'))
+        self.assertEqual(record['scope'], 'survey')  # the rest of the survey stays
+        self.assertEqual(record['screens'][1]['cases'][0]['path'], 'captures/scoreboard_solo/solo.png')
+        self.assertEqual(self.offered()[0]['added_screens'], [])  # once is enough
+
+    def test_add_screen_records_picture_list_and_figma_card(self):
+        result = workflow.add_screen(self.kit, 'operator_gloves', self.picture, 'Gloves Upgrade', 'Operator')
+        self.assertEqual(result['row']['cases'][0]['path'], 'captures/operator_gloves/gloves_upgrade.png')
+        self.assertEqual((self.kit / 'captures/operator_gloves/gloves_upgrade.png').read_bytes(), self.picture.read_bytes())
+        self.assertIn('operator_gloves', self.offered()[1])
+        with self.assertRaises(ValueError):
+            workflow.add_screen(self.kit, 'operator_gloves', node_id='12:3')
+        workflow.add_screen(self.kit, 'operator_gloves', node_id='12:3', url='https://www.figma.com/design/X?node-id=12-3')
+        rows = json.loads((self.kit / 'briefs/project_screens.json').read_text(encoding='utf-8'))['screens']
+        gloves = next(r for r in rows if r['screen'] == 'operator_gloves')
+        self.assertEqual(gloves['figma']['node_id'], '12:3')
+        self.assertEqual(len(gloves['cases']), 1)
+        with self.assertRaises(ValueError):
+            workflow.add_screen(self.kit, 'boots')  # a new screen needs its picture
+
+    def test_an_open_form_picks_up_new_screens(self):
+        import threading
+        import urllib.request
+        server = ask.FormServer(self.kit, ask.load_form('full', self.kit), self.kit / 'briefs/mockup/full.json', {})
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            url = f'http://127.0.0.1:{server.server_port}/options'
+            before = json.loads(urllib.request.urlopen(url).read())['options']['screens']
+            self.assertNotIn('victory_effect', [o['value'] for o in before])
+            workflow.add_screen(self.kit, 'victory_effect', self.picture, 'Victory Effect', 'Result')
+            after = json.loads(urllib.request.urlopen(url).read())['options']['screens']
+            self.assertIn('victory_effect', [o['value'] for o in after])
+        finally:
+            server.shutdown()
+            server.server_close()
+        page = (ROOT / 'game-ui-kit/forms/form.html').read_text(encoding='utf-8')
+        self.assertIn('fetch("/options")', page)
+        self.assertIn('active.tagName === "TEXTAREA"', page)  # never redrawn under the user's typing
+        skill = (ROOT / 'game-ui-kit/SKILL.md').read_text(encoding='utf-8')
+        proto = (ROOT / 'game-ui-kit/references/prototype.md').read_text(encoding='utf-8')
+        self.assertIn('workflow.py add-screen', skill)
+        self.assertIn('**Screens the user adds.**', proto)
+
+
 if __name__ == '__main__':
     unittest.main()
+
+class SurveyCoverageTests(unittest.TestCase):
+    """AS73 setup, 2026-12-08: the survey played the menus and missed upgrades, previews, scoreboards and win effects."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        self.project = root / 'game'
+        self.kit = root / 'kit'
+        files = ['Assets/Scripts/Game/UI/Lobby/CharacterPlane.cs', 'Assets/Scripts/Game/UI/Framework/UIBaseWindow.cs',
+                 'Assets/Prefabs/UI/InGame/InGame/TopSoloContainer.prefab', 'Assets/Prefabs/UI/InGame/InGame/GameWinMove.prefab',
+                 'Assets/Plugins/Some/UI/Vendor.cs', 'Assets/Scripts/Game/Gameplay/Gun.cs']
+        for name in files:
+            (self.project / name).parent.mkdir(parents=True, exist_ok=True)
+            (self.project / name).write_text('// test', encoding='utf-8')
+        (self.project / 'ProjectSettings').mkdir()
+        (self.project / 'ProjectSettings/EditorBuildSettings.asset').write_text(
+            'EditorBuildSettings:\n  m_Scenes:\n  - enabled: 1\n    path: Assets/Scene/Start.unity\n'
+            '  - enabled: 0\n    path: Assets/Scene/Old.unity\n', encoding='utf-8')
+        (self.kit / '.gui').mkdir(parents=True)
+        workflow.write(self.kit / 'briefs/setup.json', {'project_workflow': {'input_mode': 'prototype',
+                                                                             'project_path': str(self.project)}})
+        (self.kit / 'captures/lobby').mkdir(parents=True)
+        (self.kit / 'captures/lobby/default.png').write_bytes(b'png')
+        workflow.write(self.kit / 'briefs/project_screens.json', {'scope': 'all', 'screens': [
+            {'screen': 'lobby', 'label': 'Lobby', 'sources': ['Assets/Scene/Start.unity'],
+             'cases': [{'case': 'default', 'status': 'captured', 'path': 'captures/lobby/default.png'}]}]})
+
+    def done(self):
+        import contextlib, io
+        import state
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            state.cmd_begin(self.kit, 'setup')
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = state.cmd_done(self.kit)
+        return code, json.loads(out.getvalue().strip().splitlines()[-1])
+
+    def test_setup_is_not_done_while_screens_from_the_source_are_unexplained(self):
+        code, report = self.done()
+        self.assertEqual((code, report['status']), (4, 'SURVEY_GAPS'))  # the project was never listed
+        found = workflow.screen_sources(self.kit)
+        listed = workflow.read(self.kit / 'briefs/screen_sources.json')['ui_files']
+        self.assertEqual(found['files'], 5)
+        self.assertIn('Assets/Prefabs/UI/InGame/InGame/TopSoloContainer.prefab', listed)
+        self.assertNotIn('Assets/Scene/Old.unity', listed)
+        self.assertNotIn('Assets/Plugins/Some/UI/Vendor.cs', listed)
+        self.assertNotIn('Assets/Scripts/Game/Gameplay/Gun.cs', listed)
+        report = workflow.coverage(self.kit)
+        self.assertEqual((report['status'], report['unplaced_count']), ('GAPS', 4))
+        # Each file goes to a screen or is set aside with a reason; each screen is captured or explained.
+        record = workflow.read(self.kit / 'briefs/project_screens.json')
+        record['not_screens'] = [{'pattern': 'Assets/Scripts/Game/UI/Framework/', 'reason': 'khung UI dùng chung'}]
+        record['screens'] += [
+            {'screen': 'operator_gloves', 'sources': ['Assets/Scripts/Game/UI/Lobby/CharacterPlane.cs'],
+             'cases': [{'case': 'upgrade', 'status': 'blocked'}]},
+            {'screen': 'scoreboard_solo', 'sources': ['Assets/Prefabs/UI/InGame/InGame/Top*Container.prefab'], 'cases': []},
+            {'screen': 'victory_effect', 'sources': ['Assets/Prefabs/UI/InGame/InGame/GameWinMove.prefab'],
+             'cases': [{'case': 'default', 'status': 'captured', 'path': 'captures/victory_effect/default.png'}]}]
+        workflow.write(self.kit / 'briefs/project_screens.json', record)
+        report = workflow.coverage(self.kit)
+        self.assertEqual(report['unplaced_count'], 0)
+        self.assertEqual(report['gap_count'], 3, report['gaps'])  # unexplained case, no case, missing picture
+        record['screens'][1]['cases'][0]['reason'] = 'cần mua đủ tiền; không sửa save'
+        record['screens'][2]['cases'] = [{'case': 'default', 'status': 'source-only', 'reason': 'chỉ hiện trong trận Solo'}]
+        (self.kit / 'captures/victory_effect').mkdir(parents=True)
+        (self.kit / 'captures/victory_effect/default.png').write_bytes(b'png')
+        workflow.write(self.kit / 'briefs/project_screens.json', record)
+        report = workflow.coverage(self.kit)
+        self.assertEqual(report['status'], 'COMPLETE', report['gaps'])
+        self.assertEqual((report['captured_screens'], report['pictures']), (2, 2))
+        self.assertEqual([r['screen'] for r in report['not_captured']], ['operator_gloves', 'scoreboard_solo'])
+        self.assertEqual(self.done()[1]['status'], 'DONE')
+        skill = (ROOT / 'game-ui-kit/SKILL.md').read_text(encoding='utf-8')
+        self.assertIn('workflow.py screen-sources', skill)
+        self.assertIn('SURVEY_GAPS', skill)
+
+class FigmaCommentTests(unittest.TestCase):
+    """AS73, 2026-12-10: screens sat inside one wrapper frame, so Figma pinned every comment to the wrapper
+    and the comments stayed behind when the screens moved."""
+
+    def test_a_screen_frame_inside_another_frame_is_refused(self):
+        import subprocess
+        from PIL import Image
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        kit = Path(temp.name) / 'kit'
+        url = 'https://www.figma.com/design/TEST/Game'
+        workflow.write(kit / 'briefs/setup.json', {'project_workflow': {'figma_url': url}})
+        picture = Path(temp.name) / 'lobby.png'
+        Image.new('RGB', (40, 30), '#304050').save(picture)
+        item = workflow.approve(kit, 'lobby', picture, 'Lobby', 'Startup', 'chốt')
+        with self.assertRaisesRegex(ValueError, 'NESTED_FRAME'):
+            workflow.mark_synced(kit, 'approved', 'lobby', item['sha256'], '10:108', url, 'FRAME')
+        done = workflow.mark_synced(kit, 'approved', 'lobby', item['sha256'], '49:156', url, 'SECTION')
+        self.assertEqual(done['parent_type'], 'SECTION')
+        script = ROOT / 'game-ui-kit/scripts/workflow.py'
+        bare = subprocess.run([sys.executable, '-X', 'utf8', str(script), 'mark-synced', str(kit), '--key', 'lobby',
+                               '--sha256', item['sha256'], '--node-id', '49:156', '--url', url],
+                              capture_output=True, text=True, encoding='utf-8')
+        self.assertNotEqual(bare.returncode, 0)
+        self.assertIn('--parent-type', bare.stdout + bare.stderr)
+        proto = (ROOT / 'game-ui-kit/references/prototype.md').read_text(encoding='utf-8')
+        for phrase in ('**Build the file so comments stay on their screen.**', '**Converting an older file**',
+                       'replace the image fill in its existing frame', '--parent-type SECTION'):
+            self.assertIn(phrase, proto)
+

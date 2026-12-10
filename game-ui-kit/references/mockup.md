@@ -134,6 +134,45 @@ py -3 <skill>/scripts/demo_check.py functions <kit> --screen <screen> --file <fu
 
 `control` is one of button, select-one, select-many, tab, toggle, slider, input, list, nav, display, progress, currency, counter, timer, badge or image. Draw each element as its control: a choice of game mode is a list of choices with one selected, not a row of big tabs; a tab changes the content below it. Every element is required unless it has `"required": false`. Keep every element of the source screen, such as both currencies. Do not use a top-level `states` key in this file.
 
+Before drawing, also look at the approved screens: which plates, materials and open areas they use, and where they leave content on the background with no frame. Plan this screen's surfaces from them, so one plate is not repeated on every panel and row.
+
+## Roles of the controls
+
+Name what each control really does from the code, not from how the Unity screen draws it. That screen is an unfinished build: take its functions and data, never its layout or styling. Open the handler of every pressable element and decide its `control`:
+- `tab`: switches the content of a region on this screen. `changes` names that region's element.
+- `select-one` / `select-many`: picks a value that something else uses, such as the mode Play starts. `used_by` names that element, or `"immediate"` when the pick applies at once.
+- `toggle`: turns a setting on or off. `button` / `nav`: does an action or opens another screen.
+- Everything that only shows something is `display`, `progress`, `currency`, `counter`, `timer`, `badge` or `image`.
+
+Every interactive element also records `evidence` (the file and handler that show it), `current_ui` (how Unity draws it now) and `misleading`: whether that drawing suggests another role. When it does, `fix` says how the new demo shows it. Two faction badges that switch the roster are tabs drawn as information; a game-mode column that sets the mode for Play is a choice drawn as tabs.
+
+```json
+{"id": "modes", "function": "chọn chế độ trước khi vào trận", "control": "select-one", "used_by": "play",
+ "evidence": "MapChoosePlane.cs SelectMode; StartGame đọc mode đã chọn",
+ "current_ui": "cột nút giống tab", "misleading": true, "fix": "danh sách chọn có dấu tick, gắn nút PLAY"}
+```
+
+The list ends with `ux_review`: two to four short lines on what the screen does, where the old UI misleads and what the new demo changes. Say them to the user before showing the options, in Vietnamese, without more detail. Rearrange the screen where the logic calls for it.
+
+On the draft, every interactive element declares `drawn_as`, and the check holds it to the role:
+
+| Role | Drawn as |
+|---|---|
+| tab | `tab`, with a selected state, touching the region it changes |
+| select-one | `radio`, `segmented`, `list-select`, `card-select` or `dropdown`, with a clear selected mark; the element in `used_by` is on the screen |
+| select-many | `checkbox`, `chips` or `card-select` |
+| toggle | `toggle`, `switch` or `checkbox` |
+| button / nav | `button`, `icon-button` (nav also `back`) |
+| display and the like | nothing, or `label`, `info`, `image`, `progress`, `counter`, `badge`; never anything that looks pressable |
+
+Look at the result under `roles` in `visual`. A function list saved before this rule fails the check until it is written again with roles.
+
+**Read the whole flow, not one screen.** Every function list names its `flow` (for example `operator` for Operator, Owned, Gloves, Boots and Character Preview) and `flow_logic`: the steps of the whole flow read from the code, one per line (entering and leaving, switching tabs, choosing, equipping, buying, upgrading, previewing). The screens of a flow share one role table, `briefs/mockup/flows/<flow>.json`: an element keeps one role on every screen of it. Saving a different role is refused. When reading the code again shows the shared role was wrong, save it with `"flow_roles_changed": "<why>"`. The result's `redo` then lists the approved screens of that flow drawn against the new roles, or never checked against them. Tell the user once which screens need redoing and why, and redo them; do not wait for them to find each one.
+
+**Display cases.** `cases` lists every way the screen shows its content in the logic (locked, owned, equipped, upgrade, MAX, not enough money…), each with the elements it `shows` and `hides`; a screen with a single look has one case, `default`. Each draft names its `case`, and the check holds it to that list.
+
+**Long lists.** Each `list`, `select-one` and `select-many` records `count`: how many items the game data really has. On the draft it declares `visible`, how many are seen. When the game has more, the draft shows that it scrolls (`scroll_hint`: `cut` for a last item cut off at the edge, `scrollbar`, `arrows`, `fade` or `page-dots`).
+
 ## Self-check before showing a demo
 
 The user sees only drafts that passed. Check every draft before showing it: each new option, revision and redo. For each one, write the boxes of what it shows, measured on the draft at full size:
@@ -153,6 +192,7 @@ The user sees only drafts that passed. Check every draft before showing it: each
               "result": "thanh cao 40 px, nền tối, phần đầy màu vàng 12/30"}],
  "provided": [{"file": "inputs/revise/versions/profile/showroom.png", "box": [0, 0, 2340, 1080], "use": "whole",
                "quote": "lấy chính xác bg mà tôi đã cung cấp"}],
+ "plates": {"scratched_graphite": ["detail_panel"], "red_tab": ["buy"]},
  "not_on_screen": ["mission_tag"],
  "visual": {"corners": {"pass": true, "note": "4 thẻ góc vuông như Lobby"},
             "borders": {"pass": true, "note": "viền 3 px đều, không cắt"},
@@ -180,6 +220,14 @@ It checks:
 - **Files the user gave.** `provided` lists every file the user gave to be used as it is: a background, an icon, an image they edited. `box` is where the whole file (or its `part`) lands on the demo, and may run past the canvas for a background that covers it. With `use: "whole"`, every pixel that no UI element, `art` element or `covered` box hides must equal the file. With `use: "part"`, only the part they named is taken from a screenshot, and its own background must not come along. The list is always there; write `[]` when they gave no such file.
 - **Evidence.** With `--base`, `asked` lists each thing the user asked this round in their words. Every ask is the `request` of at least one changed region. Every region really differs from the base and carries `result`: what is different now, with a measurement. A region that went back to an older draft of this screen fails, unless the user asked to go back and the region says `"restores": "<that draft's stem>"`.
 - **Like a sample.** An element with `like` copies an approved component (its id) or a sample image the user gave (`{"file", "box"}`): the corners and the rim must match. Nothing the sample lacks is added, such as a border, a shadow or a texture.
+- **Halo.** Around every `text` box and `icon` box, the ring just outside the lettering must match the ground a little further out. A fringe there means the UI was cut off another background and laid on this one. Rebuild the text and shapes clean on the new background. A deliberate outline or glow is marked `halo_ok` with the reason.
+- **Centred and filled.** An element with `centered` has its content in the middle of its own box, or of the frame or element named in `in`, on the `axis` given (±4 px or 3%). An element with `fills` is a highlight that must reach every inner edge of that cell, such as the white selected row.
+- **Plates.** `plates` lists every plate surface (frame, scratched panel, strip) and the elements using it. One plate on more than six elements, or inside itself (a framed row in a panel of the same plate), fails. Put rows straight on the panel or the background, or use another surface, as the approved screens do. Write `{}` when the screen has none.
+- **One look per state.** An element with `state: {"kind": "tier_node", "is": "active"}` must look like every other element of that kind and state, on this draft and on every earlier draft of any screen. The first passing draft sets the look in `briefs/mockup/state_looks.json`. When the user changes a state's look, record it with their words and redo every draft that shows it:
+
+  ```text
+  py -3 <skill>/scripts/demo_check.py looks <kit> --kind tier_node --state active --draft <draft.png> --box x,y,w,h --quote "<their words>"
+  ```
 - **Contrast.** Lettering must read against what is right behind it. Every element with a `value` is measured, on its `text` box when given, else on its own box. Below 2:1 it fails; change the text colour until it is clearly darker or lighter than its ground.
 - **Visual items.** Corners, borders, seams, font and clean each have `pass: true` and a note. So do `detail` when an element is `art`, and `locks` when a locked screen has rules.
 
@@ -194,7 +242,7 @@ It writes `briefs/mockup/checks/<draft>.json` and a zoom sheet `preview/checks/<
 
 Then fix every failure and check again. A fix is made on the draft or base, never by asking the user. Size: generate at the setup aspect ratio and scale the whole image uniformly to the canvas. Never shrink it with padding to "fit". Margins: move the UI groups onto the margin lines; do not scale the whole screen. If the approved anchor screen's own margins differ from the setup (the check prints `anchor_margin`), ask the user once which to use and record the answer in the setup; that is a real decision.
 
-`demo_check.py status <kit> --draft <draft.png>` prints PASS only when the latest check passed on those exact bytes. Show a draft only after PASS. If the same failure remains after two different fixes, show the draft and name the remaining defect in one line, as [mockup execution](mockup-execution.md) describes.
+`demo_check.py status <kit> --draft <draft.png>` prints PASS only when the latest check passed on those exact bytes. Show a draft only after PASS. `workflow.py question` refuses to ask anything while a PNG in `style/concepts/` made during this mockup run has no passing check (`NOT_CHECKED`), so options cannot be offered unchecked. Keep raw generations and other intermediate pictures in `style/concepts/work/`; no name there ends in a state word such as `_pressed` or `_disabled`, which export reads as a requested state. If the same failure remains after two different fixes, show the draft and name the remaining defect in one line, as [mockup execution](mockup-execution.md) describes.
 
 ## What the user sends, and what was locked
 

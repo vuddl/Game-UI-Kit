@@ -12,7 +12,10 @@ sys.path.insert(0, str(ROOT / 'game-ui-kit/scripts'))
 import demo_check
 import workflow
 
-GOOD_VISUAL = {k: {'pass': True, 'note': 'ok'} for k in ('corners', 'borders', 'seams', 'font', 'clean')}
+GOOD_VISUAL = {k: {'pass': True, 'note': 'ok'} for k in ('corners', 'borders', 'seams', 'font', 'clean', 'roles')}
+ROLE = {'evidence': 'MapChoosePlane.cs OnModeClick', 'current_ui': 'nút trong cột', 'misleading': False}
+REVIEW = ['Màn chọn chế độ rồi bấm Play.', 'Bản mới giữ đúng vai trò từng điều khiển.']
+FLOW = {'flow': 'map', 'flow_logic': ['Lobby -> chọn chế độ', 'Play -> vào trận'], 'cases': [{'case': 'default'}]}
 
 
 class KitCase(unittest.TestCase):
@@ -26,10 +29,10 @@ class KitCase(unittest.TestCase):
             'size': [960, 540], 'layout_guides': {'grid': 4, 'margins': dict.fromkeys(
                 ('left', 'top', 'right', 'bottom'), 40)}}), encoding='utf-8')
         spec = self.write('functions.json', {'sources': ['Assets/MapSelection.cs'], 'elements': [
-            {'id': 'mode', 'function': 'chọn chế độ chơi', 'control': 'select-one'},
+            {'id': 'mode', 'function': 'chọn chế độ chơi', 'control': 'select-one', 'used_by': 'immediate', 'count': 4, **ROLE},
             {'id': 'gold', 'function': 'số vàng', 'control': 'currency'},
             {'id': 'gem', 'function': 'số kim cương', 'control': 'currency'},
-            {'id': 'reward', 'function': 'tiến độ thưởng', 'control': 'progress'}]})
+            {'id': 'reward', 'function': 'tiến độ thưởng', 'control': 'progress'}], 'ux_review': REVIEW, **FLOW})
         demo_check.functions(self.kit, 'map', spec)
 
     def write(self, name, value):
@@ -47,13 +50,13 @@ class KitCase(unittest.TestCase):
         img.save(path)
         return path
 
-    GOOD = [{'id': 'mode', 'box': [40, 40, 300, 460]}, {'id': 'gold', 'box': [700, 40, 100, 30], 'value': '12,500'},
+    GOOD = [{'id': 'mode', 'box': [40, 40, 300, 460], 'drawn_as': 'radio', 'visible': 4}, {'id': 'gold', 'box': [700, 40, 100, 30], 'value': '12,500'},
             {'id': 'gem', 'box': [820, 40, 100, 30], 'value': '340'},
             {'id': 'reward', 'box': [400, 460, 520, 40], 'value': '12/30'}]
 
     def run_check(self, elements, image=None, **extra):
         image = image or self.image('map__concept_1.png', boxes=[e['box'] for e in elements])
-        spec = self.write('elements.json', {'elements': elements, 'visual': GOOD_VISUAL, 'provided': [], **extra})
+        spec = self.write('elements.json', {'elements': elements, 'visual': GOOD_VISUAL, 'provided': [], 'plates': {}, 'case': 'default', **extra})
         return demo_check.check(self.kit, 'map', str(image), spec, extra.get('base'))
 
     def failed(self, result):
@@ -88,11 +91,11 @@ class DemoCheckTests(KitCase):
         self.assertIn('gem', json.dumps(result['failures'], ensure_ascii=False))
 
     def test_visual_items_must_be_looked_at(self):
-        spec = self.write('elements.json', {'elements': self.GOOD, 'provided': [],
+        spec = self.write('elements.json', {'elements': self.GOOD, 'provided': [], 'plates': {}, 'case': 'default',
                                             'visual': {'corners': {'pass': False, 'note': 'bo góc'}}})
         image = self.image('map__concept_3.png', boxes=[e['box'] for e in self.GOOD])
         result = demo_check.check(self.kit, 'map', str(image), spec)
-        self.assertEqual(self.failed(result), {'corners', 'borders', 'seams', 'font', 'clean'})
+        self.assertEqual(self.failed(result), {'corners', 'borders', 'seams', 'font', 'clean', 'roles'})
 
     def test_no_function_list_fails(self):
         (self.kit / 'briefs/mockup/functions/map.json').unlink()
@@ -158,17 +161,17 @@ class OwnedScreenTests(KitCase):
         path = self.kit / 'style/concepts/operator__concept_1.png'
         img.save(path)
         layout = elements + [{'id': 'content', 'box': [40, 40, 880, 460]}]  # spans the margins
-        spec = self.write('elements.json', {'elements': layout, 'visual': GOOD_VISUAL, 'provided': [], **extra})
+        spec = self.write('elements.json', {'elements': layout, 'visual': GOOD_VISUAL, 'provided': [], 'plates': {}, 'case': 'default', **extra})
         return demo_check.check(self.kit, 'operator', str(path), spec, extra.get('base'))
 
     def operator_spec(self):
-        demo_check.functions(self.kit, 'operator', self.write('f.json', {'sources': ['x'], 'elements': [
-            {'id': 'back', 'function': 'quay lại', 'control': 'button'}]}))
+        demo_check.functions(self.kit, 'operator', self.write('f.json', {'sources': ['x'], 'ux_review': REVIEW, **FLOW, 'elements': [
+            {'id': 'back', 'function': 'quay lại', 'control': 'button', **ROLE}]}))
 
     def test_shared_part_must_be_the_locked_copy(self):
         lobby = self.approve_lobby()
         self.operator_spec()
-        back = {'id': 'back', 'box': [40, 40, 60, 50]}
+        back = {'id': 'back', 'drawn_as': 'button', 'box': [40, 40, 60, 50]}
         self.assertIn('shared', self.failed(self.check_screen(lobby, [back])))
         result = self.check_screen(lobby, [dict(back, locked='back_control')])
         self.assertEqual(result['status'], 'PASS', result['failures'])
@@ -181,7 +184,7 @@ class OwnedScreenTests(KitCase):
     def test_sibling_portraits_share_framing(self):
         self.operator_spec()
         img = Image.new('RGB', (960, 540))
-        cards = [{'id': 'back', 'box': [40, 40, 60, 50]},
+        cards = [{'id': 'back', 'drawn_as': 'button', 'box': [40, 40, 60, 50]},
                  {'id': 'spec_ops', 'box': [600, 200, 140, 200], 'repeat': 'roster', 'subject': [640, 220, 60, 60]},
                  {'id': 'scarlet', 'box': [760, 200, 140, 200], 'repeat': 'roster', 'subject': [790, 210, 80, 90]}]
         result = self.check_screen(img, cards, not_on_screen=[])
@@ -192,7 +195,7 @@ class OwnedScreenTests(KitCase):
     def test_art_needs_a_detail_look_and_is_zoomed(self):
         self.operator_spec()
         img = Image.new('RGB', (960, 540))
-        result = self.check_screen(img, [{'id': 'back', 'box': [40, 40, 60, 50]},
+        result = self.check_screen(img, [{'id': 'back', 'drawn_as': 'button', 'box': [40, 40, 60, 50]},
                                          {'id': 'hero', 'box': [200, 100, 300, 400], 'art': True}])
         self.assertIn('detail', self.failed(result))
         self.assertTrue(result['sheet'].endswith('__zoom.png'))
@@ -207,21 +210,21 @@ class OwnedScreenTests(KitCase):
         draw = ImageDraw.Draw(draft)
         draw.rectangle([600, 100, 799, 159], fill='#ffffff')   # Search: asked for
         draw.rectangle([0, 0, 959, 30], fill='#ff0000')        # top bar: nobody asked
-        elements = [{'id': 'back', 'box': [40, 40, 60, 50]}, {'id': 'content', 'box': [40, 40, 880, 460]}]
+        elements = [{'id': 'back', 'drawn_as': 'button', 'box': [40, 40, 60, 50]}, {'id': 'content', 'box': [40, 40, 880, 460]}]
         asked = ['frame transparent cho nút search']
         changed = [{'box': [600, 100, 200, 60], 'request': asked[0], 'result': 'khung search thành trắng'}]
         result = self.check_screen(draft, elements, base=str(base), changed=changed, asked=asked)
         self.assertIn('drift', self.failed(result))
         draft_path = self.kit / result['draft']
         spec = self.write('elements.json', {'elements': elements, 'visual': GOOD_VISUAL, 'changed': changed,
-                                            'asked': asked, 'provided': []})
+                                            'asked': asked, 'provided': [], 'plates': {}, 'case': 'default'})
         demo_check.revert(self.kit, str(draft_path), str(base), spec)
         again = demo_check.check(self.kit, 'operator', str(draft_path), spec, str(base))
         self.assertEqual(again['status'], 'PASS', again['failures'])
         with Image.open(draft_path) as fixed:
             self.assertEqual(fixed.getpixel((700, 120)), (255, 255, 255))
             self.assertEqual(fixed.getpixel((300, 10)), (48, 48, 64))
-        bare = self.write('bare.json', {'elements': elements, 'visual': GOOD_VISUAL, 'provided': [],
+        bare = self.write('bare.json', {'elements': elements, 'visual': GOOD_VISUAL, 'provided': [], 'plates': {}, 'case': 'default',
                                         'changed': [[600, 100, 200, 60]]})
         self.assertIn('scope', self.failed(demo_check.check(self.kit, 'operator', str(draft_path), bare, str(base))))
         approved = self.kit / 'style/concepts/operator__approved.png'
@@ -236,12 +239,12 @@ class OwnedScreenTests(KitCase):
         inherited = demo_check.locks(self.kit, 'operator_owned')['inherits']
         self.assertEqual([r['topic'] for r in inherited], ['shadow'])
         self.assertEqual(demo_check.locks(self.kit, 'operator')['inherits'], [])
-        demo_check.functions(self.kit, 'operator_owned', self.write('f2.json', {'sources': ['x'], 'elements': [
-            {'id': 'back', 'function': 'quay lại', 'control': 'button'}]}))
+        demo_check.functions(self.kit, 'operator_owned', self.write('f2.json', {'sources': ['x'], 'ux_review': REVIEW, **FLOW, 'elements': [
+            {'id': 'back', 'function': 'quay lại', 'control': 'button', **ROLE}]}))
         path = self.kit / 'style/concepts/operator_owned__concept_1.png'
         Image.new('RGB', (960, 540)).save(path)
-        spec = self.write('e.json', {'elements': [{'id': 'back', 'box': [40, 40, 60, 50]}], 'visual': GOOD_VISUAL,
-                                     'provided': []})
+        spec = self.write('e.json', {'elements': [{'id': 'back', 'drawn_as': 'button', 'box': [40, 40, 60, 50]}], 'visual': GOOD_VISUAL,
+                                     'provided': [], 'plates': {}, 'case': 'default'})
         result = demo_check.check(self.kit, 'operator_owned', str(path), spec)
         self.assertIn('locks', self.failed(result))
         self.assertIn('shadow', json.dumps(result['failures'], ensure_ascii=False))
@@ -427,6 +430,251 @@ class AfternoonDefectTests(KitCase):
         self.assertEqual(demo_check.layers(self.kit, 'map', *(str(paths[k]) for k in ('draft', 'ui', 'scene')))['status'], 'FAIL')
 
 
+class TalentsDefectTests(KitCase):
+    """AS73 Talents, evening of 2026-12-09 to 2026-12-10: the drafts were shown and approved unchecked."""
+
+    def test_an_unchecked_draft_cannot_be_approved(self):
+        # The demo was asked for in plain words, no self-check ran, and the draft was approved and synced anyway.
+        image = self.image('map__concept_1.png', boxes=[e['box'] for e in self.GOOD])
+        with self.assertRaisesRegex(ValueError, 'NOT_CHECKED'):
+            workflow.approve(self.kit, 'map', image, 'Map', 'Main', 'chốt')
+        failing = self.run_check([e for e in self.GOOD if e['id'] != 'gem'], image)
+        self.assertEqual(failing['status'], 'FAIL')
+        with self.assertRaisesRegex(ValueError, 'NOT_CHECKED'):
+            workflow.approve(self.kit, 'map', image, 'Map', 'Main', 'chốt')
+        self.assertEqual(self.run_check(self.GOOD, image)['status'], 'PASS')
+        workflow.approve(self.kit, 'map', image, 'Map', 'Main', 'chốt')
+        # Changed after the check: refused again.
+        Image.open(image).convert('RGB').rotate(180).save(image)
+        with self.assertRaisesRegex(ValueError, 'NOT_CHECKED'):
+            workflow.approve(self.kit, 'map', image, 'Map', 'Main', 'chốt')
+        # The user's own edit and a file from outside the kit are approved as they are.
+        own = self.kit / 'style/concepts/map__user_edit_1.png'
+        Image.new('RGB', (960, 540), '#405060').save(own)
+        workflow.approve(self.kit, 'map', own, 'Map', 'Main', 'chốt ảnh tôi tự sửa')
+        outside = self.kit.parent / 'download.png'
+        Image.new('RGB', (960, 540), '#506070').save(outside)
+        workflow.approve(self.kit, 'map', outside, 'Map', 'Main', 'chốt ảnh tôi tự sửa')
+
+    def test_one_plate_everywhere_is_monotonous(self):
+        # "các tấm plate lặp đi lặp lại ở quá nhiều chỗ trong 1 màn như thế tôi thấy bị nhàm chán"
+        rows = [{'id': f'row_{i}', 'box': [60, 60 + 36 * i, 260, 30]} for i in range(8)]
+        panel = {'id': 'panel', 'box': [40, 40, 300, 460]}
+        elements = self.GOOD + [panel] + rows
+        image = self.image('map__concept_1.png', boxes=[e['box'] for e in self.GOOD])
+        everywhere = self.run_check(elements, image, plates={'graphite': ['panel'] + [r['id'] for r in rows]})
+        self.assertEqual(self.failed(everywhere), {'plates'})
+        self.assertIn('lồng', json.dumps(everywhere['failures'], ensure_ascii=False))
+        varied = self.run_check(elements, image, plates={'graphite': ['panel'], 'divider_line': []})
+        self.assertEqual(varied['status'], 'PASS', varied['failures'])
+        spec = self.write('noplates.json', {'elements': self.GOOD, 'visual': GOOD_VISUAL, 'provided': []})
+        self.assertIn('plates', self.failed(demo_check.check(self.kit, 'map', str(image), spec)))
+
+    def test_lettering_cut_from_another_background_shows_a_halo(self):
+        # "ui bạn cắt khỏi nền nên nó cứ dính lòe nhòe hết ở viền"
+        for fringe, want in ((True, {'halo'}), (False, set())):
+            img = Image.open(self.image('map__concept_1.png', boxes=[e['box'] for e in self.GOOD])).convert('RGB')
+            draw = ImageDraw.Draw(img)
+            draw.rectangle([400, 180, 700, 260], fill='#181820')
+            for x in range(420, 680, 30):
+                if fringe:
+                    draw.rectangle([x - 3, 197, x + 15, 243], fill='#3a3a44')
+                draw.rectangle([x, 200, x + 12, 240], fill='#f0f0f0')
+            path = self.kit / 'style/concepts/map__concept_2.png'
+            img.save(path)
+            title = {'id': 'title', 'box': [400, 180, 300, 80], 'text': [410, 192, 280, 56]}
+            self.assertEqual(self.failed(self.run_check(self.GOOD + [title], path)), want)
+
+    def test_content_sits_in_the_middle_and_highlights_fill_their_cell(self):
+        # "cụm TOTAL POINTS và số điểm này căn cho hợp lý với frame"; "vùng trắng fill đầy ô luôn"
+        for offset, cover, want in ((-50, 8, {'centered', 'fills'}), (0, 0, set())):
+            img = Image.open(self.image('map__concept_1.png', boxes=[e['box'] for e in self.GOOD])).convert('RGB')
+            draw = ImageDraw.Draw(img)
+            draw.rectangle([400, 120, 599, 219], fill='#101014', outline='#808080', width=2)
+            draw.rectangle([470 + offset, 150, 529 + offset, 189], fill='#f0f0f0')
+            draw.rectangle([400, 260, 699, 339], fill='#303038')
+            draw.rectangle([400 + cover * 3, 260 + cover, 699 - cover * 3, 339 - cover], fill='#f0ebe0')
+            path = self.kit / 'style/concepts/map__concept_2.png'
+            img.save(path)
+            total = {'id': 'total', 'box': [400, 120, 200, 100], 'centered': {'axis': 'x'}}
+            cell = {'id': 'cell', 'box': [400, 260, 300, 80]}
+            row = {'id': 'row', 'box': [430, 275, 240, 50], 'fills': 'cell'}
+            result = self.run_check(self.GOOD + [total, cell, row], path)
+            self.assertEqual(self.failed(result), want, result['failures'])
+
+    def test_a_state_keeps_one_look_across_drafts(self):
+        # Tier 2 active turned yellow in one version, and Tier 1 active stayed red in the other.
+        def draft(name, colour):
+            img = Image.open(self.image('map__concept_1.png', boxes=[e['box'] for e in self.GOOD])).convert('RGB')
+            ImageDraw.Draw(img).ellipse([450, 200, 493, 243], fill=colour)
+            path = self.kit / 'style/concepts' / name
+            img.save(path)
+            return path
+        node = {'id': 'tier_1', 'box': [450, 200, 44, 44], 'state': {'kind': 'tier_node', 'is': 'active'}}
+        first = draft('map__version_1.png', '#e03040')
+        self.assertEqual(self.run_check(self.GOOD + [node], first)['status'], 'PASS')
+        self.assertIn('active', demo_check.looks(self.kit)['looks']['tier_node'])
+        second = draft('map__version_2.png', '#f0c020')
+        self.assertEqual(self.failed(self.run_check(self.GOOD + [node], second)), {'state'})
+        with self.assertRaises(ValueError):
+            demo_check.looks(self.kit, 'tier_node', 'active', str(second), '450,200,44,44', '')
+        demo_check.looks(self.kit, 'tier_node', 'active', str(second), '450,200,44,44', 'tier đang active thì ô màu vàng')
+        self.assertEqual(self.run_check(self.GOOD + [node], second)['status'], 'PASS')
+        self.assertEqual(self.failed(self.run_check(self.GOOD + [node], first)), {'state'})
+        both = [node, dict(node, id='tier_2', box=[520, 200, 44, 44])]
+        img = Image.open(second).convert('RGB')
+        ImageDraw.Draw(img).ellipse([520, 200, 563, 243], fill='#e03040')
+        img.save(second)
+        self.assertEqual(self.failed(self.run_check(self.GOOD + both, second)), {'state'})
+        self.assertNotIn('states', json.loads((self.kit / 'briefs/mockup/state_looks.json').read_text(encoding='utf-8')))
+
+
+class ControlRoleTests(KitCase):
+    """AS73, 2026-12-10: two faction badges were really tabs, and the game-mode column looked like tabs
+    though it picks the mode Play uses. The function list named a control, but nothing tied the drawing to it."""
+
+    def spec(self, **change):
+        elements = [
+            {'id': 'factions', 'function': 'đổi danh sách nhân vật theo phe', 'control': 'tab', 'changes': 'roster',
+             'evidence': 'CharacterMenu.cs OnFactionTab -> RefreshRoster', 'current_ui': 'hai huy hiệu tròn cạnh nhau',
+             'misleading': True, 'fix': 'tab có chữ và gạch chọn, gắn liền danh sách nhân vật'},
+            {'id': 'roster', 'function': 'danh sách nhân vật của phe', 'control': 'display'},
+            {'id': 'modes', 'function': 'chọn chế độ trước khi vào trận', 'control': 'select-one', 'used_by': 'play', 'count': 5,
+             'evidence': 'MapChoosePlane.cs SelectMode; StartGame đọc mode', 'current_ui': 'cột nút như tab',
+             'misleading': True, 'fix': 'danh sách chọn có dấu chọn, gắn nút PLAY'},
+            {'id': 'play', 'function': 'vào trận với chế độ đã chọn', 'control': 'button',
+             'evidence': 'MapChoosePlane.cs OnPlay', 'current_ui': 'nút đỏ', 'misleading': False}]
+        for e in elements:
+            e.update(change.get(e['id'], {}))
+        return {'sources': ['Assets/Scripts/Game/UI/Lobby/CharacterMenu.cs'], 'elements': elements,
+                'ux_review': change.get('ux_review', REVIEW), **FLOW, 'flow': 'roles'}
+
+    def save(self, spec):
+        return demo_check.functions(self.kit, 'map', self.write('roles.json', spec))
+
+    def test_the_function_list_names_each_control_s_real_role(self):
+        self.save(self.spec())
+        for broken in ({'factions': {'evidence': ''}}, {'factions': {'changes': 'nothing'}}, {'modes': {'used_by': None}},
+                       {'modes': {'fix': ''}}, {'play': {'misleading': None}}, {'ux_review': ['một dòng']},
+                       {'ux_review': ['a', 'b', 'c', 'd', 'e']}):
+            with self.assertRaises(ValueError, msg=broken):
+                self.save(self.spec(**broken))
+        # A list saved before this rule, without roles, makes the check send Codex back to the code.
+        (self.kit / 'briefs/mockup/functions/map.json').write_text(json.dumps({'screen': 'map', 'sources': ['x'], 'elements': [
+            {'id': 'modes', 'function': 'x', 'control': 'select-one'}]}), encoding='utf-8')
+        self.assertIn('functions', self.failed(self.run_check([{'id': 'modes', 'box': [40, 40, 880, 460], 'drawn_as': 'radio',
+                                                                 'visible': 5}])))
+
+    def test_the_draft_draws_each_control_as_its_role(self):
+        self.save(self.spec())
+        layout = [{'id': 'factions', 'box': [40, 40, 300, 60], 'drawn_as': 'tab'},
+                  {'id': 'roster', 'box': [40, 104, 300, 396]},
+                  {'id': 'modes', 'box': [400, 40, 300, 300], 'drawn_as': 'radio', 'visible': 5},
+                  {'id': 'play', 'box': [720, 440, 200, 60], 'drawn_as': 'button'}]
+        self.assertEqual(self.run_check(layout)['status'], 'PASS')
+
+        def with_(eid, **change):
+            return [dict(e, **change) if e['id'] == eid else e for e in layout]
+        tabbed = self.run_check(with_('modes', drawn_as='tab'))  # the mode column drawn as tabs
+        self.assertEqual(self.failed(tabbed), {'role'})
+        self.assertIn('modes là select-one', json.dumps(tabbed['failures'], ensure_ascii=False))
+        self.assertEqual(self.failed(self.run_check(with_('factions', drawn_as='badge'))), {'role'})  # tabs as badges
+        self.assertEqual(self.failed(self.run_check(with_('factions', drawn_as=None))), {'role'})
+        apart = with_('factions', box=[600, 440, 100, 60])  # a tab far from the content it changes
+        self.assertIn('gắn liền', json.dumps(self.run_check(apart)['failures'], ensure_ascii=False))
+        self.assertEqual(self.failed(self.run_check(with_('roster', drawn_as='button'))), {'role'})  # info looks pressable
+        no_play = [e for e in layout if e['id'] != 'play']
+        self.assertIn('play', json.dumps(self.run_check(no_play)['failures'], ensure_ascii=False))
+
+
+class FlowCaseTests(KitCase):
+    """AS73 Operator, 2026-12-10 afternoon: logic read per screen not per flow, approved screens drawn against
+    the flow's roles, a long roster without a scroll cue, display cases missing, drafts shown unchecked."""
+
+    def spec(self, screen, **change):
+        elements = [
+            {'id': 'factions', 'function': 'đổi danh sách theo phe', 'control': 'tab', 'changes': 'roster',
+             'evidence': 'CharacterMenu.cs OnFactionTab', 'current_ui': 'hai huy hiệu', 'misleading': True, 'fix': 'tab có chữ'},
+            {'id': 'roster', 'function': 'chọn nhân vật', 'control': 'select-one', 'used_by': 'immediate', 'count': 8,
+             'evidence': 'CharacterMenu.cs SelectCharacter', 'current_ui': 'thẻ', 'misleading': False},
+            {'id': 'buy', 'function': 'mua nhân vật', 'control': 'button', 'evidence': 'CharacterPlane.cs Buy',
+             'current_ui': 'nút đỏ', 'misleading': False},
+            {'id': 'equipped', 'function': 'nhân vật đang dùng', 'control': 'display'}]
+        for e in elements:
+            e.update(change.pop(e['id'], {}))
+        spec = {'sources': ['CharacterMenu.cs'], 'flow': 'operator', 'ux_review': REVIEW, 'elements': elements,
+                'flow_logic': ['Lobby -> Operator', 'đổi phe đổi danh sách', 'chọn nhân vật -> mua hoặc trang bị'],
+                'cases': [{'case': 'locked', 'shows': ['buy'], 'hides': ['equipped']},
+                          {'case': 'owned', 'shows': ['equipped'], 'hides': ['buy']}]}
+        spec.update(change)
+        return demo_check.functions(self.kit, screen, self.write(f'{screen}.json', spec))
+
+    def layout(self, **change):
+        rows = [{'id': 'factions', 'box': [40, 40, 300, 60], 'drawn_as': 'tab'},
+                {'id': 'roster', 'box': [40, 100, 300, 400], 'drawn_as': 'card-select', 'visible': 3, 'scroll_hint': 'cut'},
+                {'id': 'buy', 'box': [720, 440, 200, 60], 'drawn_as': 'button'}]
+        return [dict(r, **change.get(r['id'], {})) for r in rows]
+
+    def check(self, screen, layout, case='locked'):
+        path = self.image(f'{screen}__concept_1.png', boxes=[e['box'] for e in layout])
+        spec = self.write('el.json', {'elements': layout, 'visual': GOOD_VISUAL, 'provided': [], 'plates': {}, 'case': case})
+        return demo_check.check(self.kit, screen, str(path), spec)
+
+    def test_cases_and_scroll_cues_follow_the_game_data(self):
+        self.spec('operator')
+        self.assertEqual(self.check('operator', self.layout())['status'], 'PASS')
+        # "trên 3 thẻ thì sao? làm scroll để user biết để kéo sang xem thêm chứ"
+        self.assertEqual(self.failed(self.check('operator', self.layout(roster={'scroll_hint': None}))), {'scroll'})
+        self.assertEqual(self.failed(self.check('operator', self.layout(roster={'visible': None}))), {'scroll'})
+        self.assertEqual(self.check('operator', self.layout(roster={'visible': 8, 'scroll_hint': None}))['status'], 'PASS')
+        # Each display case shows and hides what the logic says.
+        self.assertEqual(self.failed(self.check('operator', self.layout(), case='owned')), {'case'})
+        owned = [r for r in self.layout() if r['id'] != 'buy'] + [{'id': 'equipped', 'box': [720, 440, 200, 60]}]
+        self.assertEqual(self.check('operator', owned, case='owned')['status'], 'PASS')
+        self.assertEqual(self.failed(self.check('operator', self.layout(), case=None)), {'case'})
+        with self.assertRaises(ValueError):
+            self.spec('operator', cases=[])
+        with self.assertRaises(ValueError):
+            self.spec('operator', roster={'count': None})
+        with self.assertRaises(ValueError):
+            self.spec('operator', flow_logic=['một bước'])
+
+    def test_one_role_table_per_flow_and_approved_screens_to_redo(self):
+        self.spec('operator')
+        image = self.image('operator__concept_1.png', boxes=[e['box'] for e in self.layout()])
+        spec = self.write('el.json', {'elements': self.layout(factions={'drawn_as': 'tab'}), 'visual': GOOD_VISUAL,
+                                      'provided': [], 'plates': {}, 'case': 'locked'})
+        self.assertEqual(demo_check.check(self.kit, 'operator', str(image), spec)['status'], 'PASS')
+        workflow.approve(self.kit, 'operator', image, 'Operator', 'Operator', 'chốt')
+        # A later screen of the flow gives the same element another role: refused, the flow shares one table.
+        with self.assertRaisesRegex(ValueError, 'factions là tab'):
+            self.spec('operator_gloves', factions={'control': 'select-one', 'used_by': 'immediate', 'count': 2})
+        self.assertEqual(self.spec('operator_gloves')['redo'], [])
+        # Reading the code again shows the shared table was wrong: the change applies to the flow, and the
+        # approved Operator screen, drawn the old way, is listed to redo in one go.
+        changed = self.spec('operator_gloves', factions={'control': 'select-one', 'used_by': 'immediate', 'count': 2},
+                            flow_roles_changed='CharacterMenu.cs: phe là lựa chọn lưu lại')
+        self.assertEqual([r['screen'] for r in changed['redo']], ['operator'])
+        shared = json.loads((self.kit / 'briefs/mockup/flows/operator.json').read_text(encoding='utf-8'))
+        self.assertEqual((shared['roles']['factions'], shared['screens']), ('select-one', ['operator', 'operator_gloves']))
+        self.assertNotIn('states', shared)
+
+    def test_drafts_are_not_shown_before_they_pass(self):
+        # Three Gloves options were offered with no check run, and the step said "all PASS".
+        import contextlib, io
+        import state
+        (self.kit / '.gui').mkdir(exist_ok=True)
+        with contextlib.redirect_stdout(io.StringIO()):
+            state.cmd_begin(self.kit, 'mockup')
+        draft = self.image('map__concept_1.png', boxes=[e['box'] for e in self.GOOD])
+        (self.kit / 'style/concepts/work').mkdir()
+        Image.new('RGB', (8, 8)).save(self.kit / 'style/concepts/work/map__raw_generation.png')
+        with self.assertRaisesRegex(ValueError, 'NOT_CHECKED: .*map__concept_1.png'):
+            workflow.question(self.kit, 'Bạn muốn phát triển phương án nào?', ['1', '2'])
+        self.assertEqual(self.run_check(self.GOOD, draft)['status'], 'PASS')
+        workflow.question(self.kit, 'Bạn muốn phát triển phương án nào?', ['1', '2'])
+
+
 class VariantSuggestionTests(unittest.TestCase):
     def test_same_frame_in_another_colour_is_suggested(self):
         # AS73 Lobby: the frame around "+" is the base; the wide red bottom buttons are its 9-sliced variant.
@@ -472,6 +720,18 @@ class SkillRuleTests(unittest.TestCase):
         for phrase in ('## Layers for hand editing', '**Seams on the background.**', '**Files the user gave.**',
                        '**Evidence.**', '**Like a sample.**', '**Contrast.**', 'Report only what the check proved'):
             self.assertIn(phrase, mockup)
+        # Talents, 2026-12-10: plain-word demo requests, the approval gate, plates, halo, centring, states, Figma order.
+        for phrase in ('in plain words', 'NOT_CHECKED', '`plates`', 'demo_check.py looks'):
+            self.assertIn(phrase, skill)
+        for phrase in ('**Halo.**', '**Centred and filled.**', '**Plates.**', '**One look per state.**'):
+            self.assertIn(phrase, mockup)
+        self.assertIn('at most three screens in a row', proto)
+        for phrase in ('drawn_as', 'ux_review', 'not its look in Unity'):
+            self.assertIn(phrase, skill)
+        self.assertIn('## Roles of the controls', mockup)
+        for phrase in ('**Read the whole flow, not one screen.**', '**Display cases.**', '**Long lists.**', 'style/concepts/work/'):
+            self.assertIn(phrase, mockup)
+        self.assertIn('flow_logic', skill)
         ask = (ROOT / 'game-ui-kit/scripts/ask.py').read_text(encoding='utf-8')
         self.assertNotIn('still waiting for the form', ask)
 

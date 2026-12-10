@@ -40,6 +40,22 @@ Discover available engine MCP, playable builds or computer-use tools. Use the re
 
 Save original PNGs under `captures/<screen>/<case>.png`, grouped by screen. Record cases, steps, prerequisites, images and whether they were reached by play or a runtime trigger. Source-only, blocked and unchecked cases remain explicit; do not invent images or claim complete coverage from file counts. Do not silently change game logic, persistent user progress or missing features just to obtain a screenshot. Prefer a separate available test profile; explain a concrete blocker when project changes would be required.
 
+**List the screens from the project before playing.** Playing only reaches what the menus show; equipment upgrades, previews, each mode's scoreboard and win effects were missed that way. Run:
+
+```text
+py -3 <skill>/scripts/workflow.py screen-sources <kit> [--source <project>]
+```
+
+It reads the project only and writes `briefs/screen_sources.json`: the scenes enabled in the build and every script, prefab or layout inside a UI folder (UI, HUD, InGame, Lobby, Result, Shop, Popup, Screens and the like), outside plugins and third-party code. Read them and place each file: in the `sources` of the screen it builds (file paths or patterns such as `Assets/Prefabs/UI/InGame/Top*Container.prefab`; a pattern ending in `/` covers a folder), or in `not_screens` with a reason (`{"pattern": "Assets/Scripts/Game/UI/Framework/", "reason": "khung UI dùng chung, không phải màn"}`). A screen found only this way gets its own entry and cases. For each screen, also list the states its code has: locked, max level, upgrade, preview, empty, each game mode's HUD and scoreboard, victory and defeat effects.
+
+Then check what is left:
+
+```text
+py -3 <skill>/scripts/workflow.py coverage <kit>
+```
+
+It lists the UI files placed nowhere, screens and cases neither captured nor explained, and pictures listed but missing. Capture them, or give each case a `reason` (hidden mode, needs purchase, crashes on open), until it prints COMPLETE. `state.py done` refuses to finish a prototype setup before that (`SURVEY_GAPS`). Show the user its short summary: captured screens and pictures, and `not_captured` with reasons.
+
 Compare the feature and mode inventory with captured cases before visual exploration. Capture the visible locked state and resulting tooltip, dialog or navigation on attempted interaction (or note no response). Use available dev-provided debug controls, unlocked builds/saves or Unity Editor test settings to enter gated modes without replaying the whole progression. Capture the required screens and situations after unlock. Prefer images that show multiple genuine coexisting states and add captures for distinct responses or missing states. Report remaining gaps explicitly.
 
 Maintain `briefs/project_screens.json` (merge discoveries, don't discard existing cases):
@@ -71,9 +87,30 @@ Use the configured file, inspect existing sections/mappings and read the relevan
 
 Use separate sections for **UI hiện tại**, optional **Luồng/bố cục đề xuất**, **Demo chốt trong phiên**, and **Demo bản cuối sau Export**. References to section/page/image/card node IDs belong in `briefs/project_sync.json`, not in this skill. For a new file section inspect the file first and match its organization; never overwrite another project's section.
 
+**Build the file so comments stay on their screen.** Figma pins a comment to a top-level frame, and a pinned comment moves with that frame; it does not attach to frames nested inside another frame, and cutting and pasting a layer disconnects its comments. So:
+- Each screen is its own frame, placed directly on the page or inside a section, never inside another frame. The image fills that frame; the screen's name and caption sit inside the same frame.
+- Group screens with sections, never with a large wrapper frame.
+- To reorder or add screens, move whole frames (set their position or parent). Never cut and paste a screen frame.
+- To update an approved screen, replace the image fill in its existing frame. Never delete the frame and make a new one: its comments would be lost.
+- Keep the gaps between screens small (about 40–80 px), so a comment dropped beside a screen still lands on a frame.
+- Inside a section, lay screens out by the game's flow, related screens together, at most three in a row.
+
+Tell people who comment nothing special: a comment placed on a screen stays on it. After every sync, read back each screen frame's parent: it must be the page or a section. `mark-synced` takes it as `--parent-type` and refuses `FRAME` or `GROUP` (`NESTED_FRAME`).
+
+**Converting an older file** that keeps screens inside one wrapper frame is a separate step, run only when the user agrees to it. Move each screen image out into a frame of its own at the same canvas position, inside a section that replaces the wrapper, and move its caption into that frame; reparent rather than cut and paste. Comments made before cannot be moved for others: the Figma API only creates and deletes comments, and only their author can delete one. Old comments stay pinned to the wrapper frame or where they were placed. Tell the user before converting that each old comment has to be dragged by hand onto its screen once, list how many there are when the connector can read them, and keep the wrapper (empty) until they have done so.
+
 Before creating/updating a section, inspect the current page's actual canvas background (including a theme-bound background's resolved color), rather than inferring it from screenshots or the game art's theme. Use a corresponding light/dark section surface with readable text, cards and arrows to avoid a glaring color contrast. Recheck on later syncs; do not change the user's canvas background. If it cannot be read, use nearby existing sections as the visual reference and report that limitation.
 
 Use English for every screen name/title/label in the inventory, forms and Figma cards; write descriptions, captions, notes, gameplay explanations and transition-action explanations in Vietnamese. Translate legacy display labels when presenting/syncing them, while retaining stable screen IDs/node mappings and original captured screenshot pixels/copy. These Vietnamese annotations are outside the generated game UI, whose visible copy remains English.
+
+**Screens the user adds.** When the user adds screen pictures the survey missed, by pasting them, putting them on Figma or dropping them in a folder, record each one in the kit's screen list right away, in the same task as the Figma update:
+
+```text
+py -3 <skill>/scripts/workflow.py add-screen <kit> --screen <id> --label "English name" --group "<flow>" --image <picture> [--case <state>] [--function "<what it does>"]
+py -3 <skill>/scripts/workflow.py add-screen <kit> --screen <id> --node-id <card node> --url "<verified link>"
+```
+
+The first copies the picture's bytes to `captures/<id>/<case>.png` and adds or updates the screen in `briefs/project_screens.json`, which every screen form lists. The second records its card on Figma after the card is checked. A picture the user put on Figma only is exported from there first. Before a screen form opens, `ask.py` adds every `captures/<id>/` folder the list does not know yet, and an open form picks up new screens within 15 seconds while keeping what the user typed. Still run `add-screen` with the real name, group and function: the automatic entry only has the folder name.
 
 ## Layout and mockup
 
@@ -96,10 +133,10 @@ py -3 <skill>/scripts/workflow.py approve <kit> --screen <stable-id> --label "Sc
 
 This copies bytes to an immutable snapshot, canonical image and the configured session folder; it updates the demo register/screen brief, queues reusable-component inspection and marks Figma pending. It does not generate artwork or silently mark a queue item remotely synced. Existing project filenames/mappings win over default filenames. Reconcile an unmanaged/external edit before replacement; the helper preserves the approval and reports a folder error rather than destroying that file. Repeat the same approved image after fixing an unavailable destination; do not require approval again.
 
-Run `workflow.py sync-plan <kit> --namespace approved`, then actually update through the Figma connector. Each existing screen keeps its card/image node; replace its image fill, preserving the exact source ratio. Add new screens once in the right flow. Reconcile file contents when mapping is missing or a previous call's result is uncertain. Inspect the resulting image/layout before:
+Run `workflow.py sync-plan <kit> --namespace approved`, then actually update through the Figma connector. Each existing screen keeps its card/image node; replace its image fill, preserving the exact source ratio. Add new screens once in the right flow. By default, lay the approved section out by the game's flow (for example Lobby and Profile, then Operator, Armory, Talents, Map selection): related screens and the states of one screen sit together, at most three screens in a row, then a new row. Keep that order when adding screens later, and move cards rather than recreate them. Reconcile file contents when mapping is missing or a previous call's result is uncertain. Inspect the resulting image/layout before:
 
 ```text
-py -3 <skill>/scripts/workflow.py mark-synced <kit> --namespace approved --key <screen-id> --sha256 <current-hash> --node-id <image-node-id> --url "<verified-node-link>"
+py -3 <skill>/scripts/workflow.py mark-synced <kit> --namespace approved --key <screen-id> --sha256 <current-hash> --node-id <screen-frame-id> --url "<verified-node-link>" --parent-type SECTION
 ```
 
 This only records evidence of the connector operation. Never call it on assumed success. Preserve section/card IDs in each queue record as needed. Keep error/pending status if access, copy or verification fails; retry one transient failure after reading state, then report the concrete incomplete part. Do not keep retrying uncertain writes or duplicate a card. Uploading an image through the connector can leave a temporary "Uploaded Image" node (or one named after the file) on the canvas. After the image fill is verified, find and delete every such node that this sync created and that no card uses, then check that none remain before `mark-synced`. Never delete nodes the user made. Approval alone enables internal reference preparation and optional sprite extraction; it does not order PSD, Unity or other external deliverables.

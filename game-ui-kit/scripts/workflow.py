@@ -160,6 +160,191 @@ def catalog(kit, source):
     return {"screens": project_screens(kit)}
 
 
+CAPTURE_TYPES = (".png", ".jpg", ".jpeg", ".webp")
+
+
+def screen_rows(kit):
+    """The kit's screen list as it is on disk, with every other key of the file kept."""
+    record = read(kit / "briefs/project_screens.json", {}) or {}
+    if isinstance(record, list):
+        record = {"screens": record}
+    record.setdefault("screens", [])
+    return record
+
+
+def add_screen(kit, screen, image=None, label="", group="", case=None, function="", node_id=None, url=None):
+    """Put a screen the user added into the kit's screen list, with its picture under captures/.
+
+    The list is what every screen form offers, so a screen added only on Figma or in chat is
+    missing from the next form. Call it as soon as the user adds a screen; with --node-id and
+    --url it also records the screen's capture card on Figma.
+    """
+    screen = identifier(screen or "")
+    record = screen_rows(kit)
+    row = next((r for r in record["screens"] if (r.get("screen") or r.get("id")) == screen), None)
+    if row is None:
+        if not image:
+            raise ValueError("Màn mới cần --image: ảnh màn người dùng bổ sung.")
+        row = {"screen": screen, "label": label or screen.replace("_", " ").title(),
+               "group": group or "Màn bổ sung", "cases": [], "added_by_user": True}
+        record["screens"].append(row)
+    if label:
+        row["label"] = label
+    if group:
+        row["group"] = group
+    if function:
+        row["function"] = function
+    if image:
+        source = Path(image)
+        if source.suffix.lower() not in CAPTURE_TYPES or not source.is_file():
+            raise ValueError("Ảnh màn phải là PNG, JPG hoặc WebP có thật.")
+        name = identifier(case or source.stem.lower().replace(" ", "_").replace("-", "_") or "default")
+        target = kit / "captures" / screen / f"{name}{source.suffix.lower()}"
+        exact_copy(source, target)
+        rel = target.relative_to(kit).as_posix()
+        cases = row.setdefault("cases", [])
+        entry = next((c for c in cases if c.get("path") == rel), None)
+        if entry is None:
+            entry = {"case": name, "status": "captured", "method": "user-added", "path": rel}
+            cases.append(entry)
+        entry["sha256"] = digest(target)
+    if node_id or url:
+        if not (node_id and url):
+            raise ValueError("Ghi Figma cần cả --node-id và --url của thẻ màn đã kiểm tra.")
+        row["figma"] = {"node_id": node_id, "url": url, "synced": now()}
+    record["updated"] = now()
+    write(kit / "briefs/project_screens.json", record)
+    return {"status": "SAVED", "screen": screen, "row": row,
+            "figma": "ghi node bằng add-screen --node-id --url sau khi đưa lên Figma" if not row.get("figma") else "ok"}
+
+
+def reconcile_captures(kit):
+    """Every captures/<screen>/ folder with a picture is in the screen list before a form opens.
+
+    Returns the screens that were missing and are now added, so the form never leaves out a
+    screen the user added by putting its picture in the kit. A new picture of a known screen is
+    added to that screen's cases.
+    """
+    folder = kit / "captures"
+    if not folder.is_dir():
+        return []
+    record = screen_rows(kit)
+    known = {r.get("screen") or r.get("id"): r for r in record["screens"] if isinstance(r, dict)}
+    added, changed = [], False
+    for sub in sorted(p for p in folder.iterdir() if p.is_dir()):
+        pictures = sorted(p for p in sub.iterdir() if p.suffix.lower() in CAPTURE_TYPES and p.is_file())
+        if not pictures or not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", sub.name):
+            continue
+        row = known.get(sub.name)
+        if row is None:
+            row = {"screen": sub.name, "label": sub.name.replace("_", " ").title(), "group": "Màn bổ sung",
+                   "cases": [], "added_by_user": True}
+            record["screens"].append(row)
+            known[sub.name] = row
+            added.append(sub.name)
+        paths = {c.get("path") for c in row.setdefault("cases", []) if isinstance(c, dict)}
+        for picture in pictures:
+            rel = picture.relative_to(kit).as_posix()
+            if rel not in paths:
+                row["cases"].append({"case": picture.stem, "status": "captured", "method": "found-in-captures", "path": rel})
+                changed = True
+    if added or changed:
+        record["updated"] = now()
+        write(kit / "briefs/project_screens.json", record)
+    return added
+
+
+UI_FOLDERS = {"ui", "uikit", "gui", "hud", "screen", "screens", "menu", "menus", "view", "views", "popup", "popups",
+              "window", "windows", "dialog", "dialogs", "panel", "panels", "ingame", "lobby", "result", "results",
+              "shop", "store", "frontend", "scenes", "scene"}
+UI_FILES = {".cs", ".prefab", ".uxml", ".tscn", ".gd", ".tsx", ".jsx", ".vue", ".swift", ".kt", ".dart", ".unity"}
+SKIP_FOLDERS = {"plugins", "thirdparty", "third_party", "third-party", "editor", "textmesh pro", "samples", "sample",
+                "demo", "demos", "examples", "example", "packages", "tests", "test", "library", "temp", "obj", "build",
+                "node_modules", ".git", "logs", "usersettings"}
+
+
+def project_root(kit):
+    survey = read(kit / "briefs/prototype_facts.json", {}) or {}
+    root = configuration(kit).get("project_path") or survey.get("project_path")
+    return Path(root) if root else None
+
+
+def screen_sources(kit, project=None):
+    """List, from the project itself, every file that can hold a screen: the scenes in the build and the
+    scripts, prefabs and layouts inside UI folders. Read only. The survey then places each one in a
+    screen of briefs/project_screens.json ("sources") or in "not_screens" with a reason, so a screen
+    is not missed because play never reached it."""
+    root = Path(project) if project else project_root(kit)
+    if not root or not root.is_dir():
+        raise ValueError("Không thấy thư mục project; cần project_path trong setup hoặc --source <project>.")
+    files = []
+    build = root / "ProjectSettings/EditorBuildSettings.asset"
+    if build.is_file():
+        for block in re.findall(r"enabled: (\d)\s+path: ([^\r\n]+)", build.read_text(encoding="utf-8", errors="replace")):
+            if block[0] == "1":
+                files.append(block[1].strip())
+    for path in root.rglob("*"):
+        if path.suffix.lower() not in UI_FILES or path.suffix.lower() == ".unity" or not path.is_file():
+            continue
+        parts = [p.lower() for p in path.relative_to(root).parts[:-1]]
+        if any(p in SKIP_FOLDERS for p in parts) or not any(p in UI_FOLDERS for p in parts):
+            continue
+        files.append(path.relative_to(root).as_posix())
+    files = sorted(set(files))
+    write(kit / "briefs/screen_sources.json", {"project": str(root), "ui_files": files, "scanned": now()})
+    return {"status": "SAVED", "files": len(files), "file": "briefs/screen_sources.json"}
+
+
+def placed_by(pattern, path):
+    import fnmatch
+    pattern, path = pattern.strip().lower(), path.lower()
+    return path.startswith(pattern) if pattern.endswith("/") else fnmatch.fnmatchcase(path, pattern)
+
+
+def coverage(kit):
+    """What the survey still owes: UI files placed in no screen, screens without a picture or a reason,
+    pictures listed but missing. COMPLETE only when nothing is left unexplained."""
+    sources = read(kit / "briefs/screen_sources.json")
+    record = screen_rows(kit)
+    gaps = []
+    if not sources:
+        gaps.append("chưa quét project: chạy workflow.py screen-sources trước khi chụp")
+    rows = [r for r in record["screens"] if isinstance(r, dict)]
+    patterns = [(p, r.get("screen")) for r in rows for p in (r.get("sources") or []) if isinstance(p, str)]
+    skips = []
+    for item in record.get("not_screens") or []:
+        if isinstance(item, dict) and str(item.get("reason", "")).strip() and str(item.get("pattern", "")).strip():
+            skips.append(item["pattern"])
+    unplaced = [f for f in (sources or {}).get("ui_files", [])
+                if not any(placed_by(p, f) for p, _ in patterns) and not any(placed_by(p, f) for p in skips)]
+    if unplaced:
+        gaps.append(f"{len(unplaced)} file UI chưa thuộc màn nào: thêm vào sources của màn, hoặc vào not_screens kèm lý do")
+    captured, missing, not_captured = 0, [], []
+    for row in rows:
+        name = row.get("label") or row.get("screen")
+        cases = [c for c in row.get("cases") or [] if isinstance(c, dict)]
+        shot = [c for c in cases if c.get("status") == "captured"]
+        for case in shot:
+            if not (case.get("path") and (kit / case["path"]).is_file()):
+                missing.append(f"{name}: {case.get('case')} ghi là đã chụp nhưng không có ảnh {case.get('path')}")
+        if shot:
+            captured += 1
+        explained = [c for c in cases if c.get("status") != "captured" and str(c.get("reason", "")).strip()]
+        unexplained = [c for c in cases if c.get("status") != "captured" and not str(c.get("reason", "")).strip()]
+        for case in unexplained:
+            gaps.append(f"{name}: trạng thái {case.get('case')} chưa chụp và chưa có lý do")
+        if not cases:
+            gaps.append(f"{name}: chưa chụp, chưa có lý do")
+        if not shot and explained:
+            not_captured.append({"screen": row.get("screen"), "label": name,
+                                 "reason": "; ".join(dict.fromkeys(str(c["reason"]) for c in explained))})
+    gaps += missing
+    return {"status": "GAPS" if gaps else "COMPLETE", "captured_screens": captured, "screens": len(rows),
+            "pictures": sum(1 for r in rows for c in r.get("cases") or [] if isinstance(c, dict) and c.get("status") == "captured"),
+            "not_captured": not_captured, "gaps": gaps[:40], "gap_count": len(gaps), "unplaced": unplaced[:60],
+            "unplaced_count": len(unplaced)}
+
+
 def exact_copy(source, target):
     """Copy bytes without resampling/re-encoding, verify before atomic replacement."""
     source, target = Path(source), Path(target)
@@ -184,6 +369,28 @@ def queue(kit):
     return read(kit / "briefs/project_sync.json", {"version": 1, "approved": {}, "exported": {}})
 
 
+def checked_before_approval(kit, source, sha):
+    """A draft Codex made in the kit is approved only after its self-check passed on these exact bytes.
+
+    The user's own edits (`<screen>__user_edit_<n>.png`) and files from outside the kit, which the user
+    gave, are approved as they are. So are earlier approvals being approved again.
+    """
+    try:
+        inside = source.relative_to(kit.resolve())
+    except ValueError:
+        return
+    if inside.parts[:1] == ("inputs",) or "__user_edit_" in source.name or inside.parts[:2] == ("style", "approvals"):
+        return
+    if source.name.endswith("__approved.png"):
+        return
+    record = read(kit / "briefs/mockup/checks" / f"{source.stem}.json") or {}
+    if record.get("status") != "PASS" or record.get("sha256") != sha:
+        state = "chưa kiểm" if not record else ("kiểm chưa đạt" if record.get("status") != "PASS" else "đã đổi sau lần kiểm")
+        raise ValueError(f"NOT_CHECKED: {inside.as_posix()} {state}. Chạy demo_check.py check trên đúng ảnh này, sửa mọi lỗi tới "
+                         "PASS, cho người dùng xem lại bản đã đạt rồi mới chốt. Ảnh người dùng tự sửa lưu thành "
+                         "<screen>__user_edit_<n>.png.")
+
+
 def approve(kit, screen, image, label, group, evidence, filename=None):
     identifier(screen)
     if not evidence.strip():
@@ -194,6 +401,7 @@ def approve(kit, screen, image, label, group, evidence, filename=None):
             raise ValueError("Ảnh chốt phải là PNG; không tự chuyển đổi ảnh đã duyệt.")
         img.verify()
     sha = digest(source)
+    checked_before_approval(kit, source, sha)
     snapshot = kit / "style/approvals" / screen / f"{sha}.png"
     exact_copy(source, snapshot)
     canonical = kit / "style/concepts" / f"{screen}__approved.png"
@@ -298,7 +506,16 @@ def sync_plan(kit, namespace="approved"):
             "note": "Dùng connector để cập nhật và xem lại Figma. Đây chỉ là hàng đợi, chưa ghi remote."}
 
 
-def mark_synced(kit, namespace, key, sha256, node_id, url):
+COMMENT_PARENTS = ("PAGE", "SECTION")
+
+
+def mark_synced(kit, namespace, key, sha256, node_id, url, parent_type=None):
+    """Record a verified Figma card. A screen's frame sits on the page or in a section: Figma pins comments
+    only to top-level frames, so a screen nested in a wrapper frame lets every comment on it drift."""
+    if parent_type is not None and parent_type.upper() not in COMMENT_PARENTS:
+        raise ValueError(f"NESTED_FRAME: khung màn nằm trong {parent_type}; Figma chỉ ghim comment vào frame cấp ngoài cùng, "
+                         "nên comment sẽ trôi. Đặt mỗi màn là một frame trực tiếp trên page hoặc trong section, gom nhóm bằng "
+                         "section, rồi ghi lại.")
     work = queue(kit)
     item = work[namespace][key]
     target = configuration(kit).get("figma_url")
@@ -309,6 +526,8 @@ def mark_synced(kit, namespace, key, sha256, node_id, url):
     if not re.fullmatch(r"\d+:\d+", node_id):
         raise ValueError("Cần node ID đã xác minh trên Figma.")
     item.update(remote_status="verified", node_id=node_id, node_url=url, verified_at=now())
+    if parent_type is not None:
+        item["parent_type"] = parent_type.upper()
     write(kit / "briefs/project_sync.json", work)
     return item
 
@@ -885,12 +1104,46 @@ def question(kit, text=None, options=None, answer=None, evidence=None):
     elif text:
         if pending_question(kit):
             raise ValueError("Câu hỏi trước vẫn chờ trả lời; không thay bằng câu hỏi/form khác.")
+        unchecked = unchecked_drafts(kit)
+        if unchecked:
+            raise ValueError("NOT_CHECKED: còn bản nháp chưa qua demo_check.py check: " + ", ".join(unchecked[:8]) +
+                             ". Kiểm và sửa tới PASS trước khi cho người dùng xem hay hỏi; ảnh trung gian để trong "
+                             "style/concepts/work/.")
         if not options:
             raise ValueError("Cần danh sách lựa chọn.")
         entry = {"text": text, "options": options, "status": "waiting", "created": now()}
     write(path, entry)
     checkpoint(kit)
     return entry
+
+
+def unchecked_drafts(kit):
+    """Drafts of the current mockup run, shown or about to be, without a passing self-check on their bytes.
+
+    Only top-level PNGs of style/concepts count; intermediate pictures go to style/concepts/work/. The run's
+    start bounds the search, or the last 12 hours when no command was begun (a demo asked for in plain words).
+    """
+    from datetime import datetime, timedelta, timezone
+    state = read(kit / ".gui/state.json", {}) or {}
+    current = state.get("current")
+    if current not in (None, "mockup"):
+        return []
+    started = ((state.get("runs") or {}).get("mockup") or {}).get("started") if current == "mockup" else None
+    try:
+        since = datetime.fromisoformat(started).timestamp() if started else None
+    except ValueError:
+        since = None
+    if since is None:
+        since = (datetime.now(timezone.utc) - timedelta(hours=12)).timestamp()
+    found = []
+    for path in sorted((kit / "style/concepts").glob("*.png")):
+        name = path.name
+        if "__approved" in name or "__user_edit_" in name or path.stat().st_mtime < since:
+            continue
+        record = read(kit / "briefs/mockup/checks" / f"{path.stem}.json") or {}
+        if record.get("status") != "PASS" or record.get("sha256") != digest(path):
+            found.append(name)
+    return found
 
 
 def cancel_question(kit, evidence):
@@ -919,7 +1172,8 @@ def checkpoint(kit):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["resolve", "catalog", "approve", "sync-plan", "mark-synced",
-                                            "component", "components", "compose", "checkpoint", "question", "answer", "cancel-question"])
+                                            "component", "components", "compose", "checkpoint", "question", "answer", "cancel-question",
+                                            "add-screen", "screen-sources", "coverage"])
     parser.add_argument("kit", type=Path, help="Kit path; resolve takes the project path instead")
     parser.add_argument("--file", type=Path)
     parser.add_argument("--image", type=Path)
@@ -941,6 +1195,9 @@ def main():
     parser.add_argument("--text")
     parser.add_argument("--options", nargs="+")
     parser.add_argument("--choice")
+    parser.add_argument("--parent-type", help="Figma type of the screen frame's parent: PAGE or SECTION")
+    parser.add_argument("--case")
+    parser.add_argument("--function", default="")
     args = parser.parse_args()
     if hasattr(__import__("sys").stdout, "reconfigure"):
         __import__("sys").stdout.reconfigure(encoding="utf-8")
@@ -948,9 +1205,16 @@ def main():
         kit = args.kit.resolve()
         if args.command == "resolve": result = resolve_project(kit) or {"status": "NOT_REGISTERED"}
         elif args.command == "catalog": result = catalog(kit, args.file)
+        elif args.command == "screen-sources": result = screen_sources(kit, args.source)
+        elif args.command == "coverage": result = coverage(kit)
+        elif args.command == "add-screen": result = add_screen(kit, args.screen, args.image, args.label, args.group, args.case,
+                                                               args.function, args.node_id, args.url)
         elif args.command == "approve": result = approve(kit, args.screen, args.image, args.label, args.group, args.evidence, args.filename)
         elif args.command == "sync-plan": result = sync_plan(kit, args.namespace)
-        elif args.command == "mark-synced": result = mark_synced(kit, args.namespace, args.key, args.sha256, args.node_id, args.url)
+        elif args.command == "mark-synced":
+            if not args.parent_type:
+                raise ValueError("Cần --parent-type: loại node chứa khung màn (PAGE hoặc SECTION), đọc trên Figma sau khi đồng bộ.")
+            result = mark_synced(kit, args.namespace, args.key, args.sha256, args.node_id, args.url, args.parent_type)
         elif args.command == "component": result = component(kit, args.id, args.source, args.box, args.replace)
         elif args.command == "components": result = families(kit, args.screen, args.file, args.image)
         elif args.command == "compose": result = compose(kit, args.file, args.output)

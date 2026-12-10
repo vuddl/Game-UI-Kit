@@ -15,6 +15,8 @@
     demo_check.py locks <kit> --screen <s> [--file <locks.json>]
         Save what the user locked on an approved screen (shadows, card material, fonts, margins),
         or, without --file, print every locked rule a new screen or state inherits.
+    demo_check.py looks <kit> [--kind <k> --state <s> --draft <image> --box x,y,w,h --quote "<their words>"]
+        Show the one look of every state (active, locked, max...), or set it again when the user changes it.
     demo_check.py layers <kit> --screen <s> --draft <image> --ui <png> --scene <png>
         Check and save the two layers the user edits by hand: the UI alone on a transparent
         canvas, and the background with its characters, both at the draft's size and position.
@@ -24,9 +26,16 @@ elements.json:
                    "locked": "<component id>",          # shared part taken from an approved screen
                    "repeat": "<group>", "subject": [x, y, w, h],   # sibling cards and their portrait
                    "art": true,                         # character or icon art, zoomed for detail
-                   "text": [x, y, w, h],                # its lettering, measured for contrast (any element with
+                   "drawn_as": "radio",                 # how an interactive element is drawn, matching its role
+                   "icon": [x, y, w, h],                # an icon, checked for a halo like lettering
+                   "halo_ok": "why the outline or glow is meant",
+                   "text": [x, y, w, h],                # its lettering, measured for contrast and halo (any element with
                                                         # a value is measured on its box without this)
-                   "like": "<component id>"}],          # or {"file": <sample>, "box": [...]}: copy it
+                   "like": "<component id>",            # or {"file": <sample>, "box": [...]}: copy it
+                   "centered": {"axis": "x", "in": [x, y, w, h] or "<element id>"},  # content centred there
+                   "fills": [x, y, w, h] or "<element id>",  # a highlight that covers that cell edge to edge
+                   "state": {"kind": "tier_node", "is": "active"}}],  # one look per state, kit-wide
+     "plates": {"<plate id>": ["<element id>", ...]},   # every plate surface and where it is used
      "changed": [{"box": [x, y, w, h], "request": "the user's words this region answers",
                   "result": "what is different now, measured", "restores": "<older draft stem>"}],
      "asked": ["each thing the user asked this round, in their words"],
@@ -56,11 +65,24 @@ from workflow import digest, now, read, write  # noqa: E402
 CONTROLS = {"button", "select-one", "select-many", "tab", "toggle", "slider", "input", "list", "nav",
             "display", "progress", "currency", "counter", "timer", "badge", "image"}
 VALUED = {"progress", "currency", "counter", "timer"}
+PASSIVE = {"display", "progress", "currency", "counter", "timer", "badge", "image"}
+# How each role may be drawn. A choice made before playing is never drawn as a tab, a tab never as a badge.
+DRAWN = {"tab": {"tab"},
+         "select-one": {"radio", "segmented", "list-select", "card-select", "dropdown"},
+         "select-many": {"checkbox", "chips", "card-select"},
+         "toggle": {"toggle", "switch", "checkbox"},
+         "slider": {"slider"}, "input": {"input"}, "list": {"list"},
+         "button": {"button", "icon-button"}, "nav": {"button", "icon-button", "back"}}
+PASSIVE_DRAWN = {"label", "info", "image", "progress", "counter", "badge"}
+LISTED = {"list", "select-one", "select-many"}
+SCROLL_HINTS = {"cut", "scrollbar", "arrows", "fade", "page-dots"}
 VISUAL = {"corners": "góc giữ đúng kiểu màn đã chốt (vuông/bo), không tự đổi",
           "borders": "viền đều 4 cạnh, không bị cắt mất",
           "seams": "không có vệt cắt dán quanh vùng ghép",
           "font": "một họ font như màn đã chốt, chỉ khác độ đậm",
-          "clean": "không dán ảnh chụp màn hình còn nền, không mép cắt nham nhở, không ô nền sau chữ"}
+          "clean": "không dán ảnh chụp màn hình còn nền, không mép cắt nham nhở, không ô nền sau chữ",
+          "roles": "mỗi điều khiển nhìn đúng vai trò: tab có trạng thái chọn và gắn vùng nó đổi, lựa chọn trước khi "
+                   "chơi có dấu chọn rõ và gắn nút dùng nó, thông tin không trông như bấm được"}
 DETAIL = "nhân vật và icon nét, mượt, không chi tiết vụn hay vỡ (xem ở 100% và 200%)"
 LOCKS = "kế thừa đủ các điều đã chốt ở màn trước"
 LOCKED_DIFF = 12        # mean channel difference allowed for a locked shared part
@@ -77,6 +99,11 @@ EVIDENCE_SHARE = 0.005  # a changed region must differ from the base on at least
 LIKE_MATCH = (0.6, 0.4) # mean and weakest corner match with the sample an element copies
 LIKE_RIM = 45           # mean colour difference allowed between the rims of an element and its sample
 CONTRAST_FAIL, CONTRAST_NOTE = 2.0, 3.0  # WCAG contrast ratio of lettering against what is behind it
+HALO = (0.035, 6)       # a fringe around lettering: share of the ink-to-ground step, and grey levels
+CENTER_TOLERANCE = (4, 0.03)  # px, or this share of the frame, whichever is larger
+FILL_EDGE = 0.7         # share of each inner edge a highlight must reach
+PLATE_MAX = 6           # one plate surface on more elements than this makes the screen monotonous
+LOOK_GAP = 40           # mean colour difference between two elements that show the same state
 
 
 def kit_path(kit, value):
@@ -121,15 +148,107 @@ def functions(kit, screen, file):
             errors.append(f"{eid}: thiếu function (phần tử này làm gì trong game)")
         if e.get("control") not in CONTROLS:
             errors.append(f"{eid}: control là một trong {', '.join(sorted(CONTROLS))}")
+        elif e["control"] not in PASSIVE:
+            errors += role_errors(e)
+    for e in elements:
+        if isinstance(e, dict) and e.get("control") == "tab" and e.get("changes") not in seen:
+            errors.append(f"{e.get('id')}: tab cần changes = id vùng nội dung nó đổi (có trong danh sách)")
+        if isinstance(e, dict) and e.get("control") in ("select-one", "select-many"):
+            used = e.get("used_by")
+            if used != "immediate" and used not in seen:
+                errors.append(f"{e.get('id')}: lựa chọn cần used_by = id nút dùng lựa chọn này (vd. play), "
+                              "hoặc \"immediate\" nếu chọn là áp dụng ngay")
     if not isinstance(data.get("sources"), list) or not data["sources"]:
         errors.append("sources: ghi các file code/ảnh màn đã đọc")
+    flow = data.get("flow")
+    if not (isinstance(flow, str) and re.fullmatch(r"[a-z0-9][a-z0-9_-]*", flow)):
+        errors.append("flow: tên luồng màn này thuộc (vd. operator), các màn cùng luồng dùng chung một bảng vai trò")
+    logic = data.get("flow_logic")
+    if not (isinstance(logic, list) and len(logic) >= 2 and all(isinstance(x, str) and x.strip() for x in logic)):
+        errors.append("flow_logic: các bước của cả luồng đọc từ code: vào/thoát màn, đổi tab, chọn, trang bị, mua, "
+                      "nâng cấp, preview…, mỗi bước một dòng")
+    for e in elements:
+        if isinstance(e, dict) and e.get("control") in LISTED and not (isinstance(e.get("count"), int) and e["count"] >= 1):
+            errors.append(f"{e.get('id')}: thiếu count = số phần tử thật trong dữ liệu game (để biết có phải cuộn)")
+    cases = data.get("cases")
+    if not (isinstance(cases, list) and cases):
+        errors.append("cases: các trường hợp hiển thị của màn (khóa, đã có, đang trang bị, nâng cấp, MAX, thiếu tiền…), "
+                      "mỗi case ghi shows/hides là id phần tử; màn chỉ một dạng thì một case \"default\"")
+    else:
+        names = set()
+        for c in cases:
+            name = c.get("case") if isinstance(c, dict) else None
+            if not (isinstance(name, str) and name.strip()) or name in names:
+                errors.append(f"case {name!r}: cần tên và không trùng")
+                continue
+            names.add(name)
+            for key in ("shows", "hides"):
+                unknown = [i for i in c.get(key) or [] if i not in seen]
+                if unknown:
+                    errors.append(f"case {name}: {key} có id không trong danh sách: {unknown}")
+    review = data.get("ux_review")
+    if not (isinstance(review, list) and 2 <= len(review) <= 4 and all(isinstance(r, str) and 0 < len(r.strip()) <= 220
+                                                                       for r in review)):
+        errors.append("ux_review: 2–4 dòng ngắn: màn này logic là gì, UI cũ gây hiểu sai ở đâu, bản mới đổi gì")
     if errors:
         raise ValueError("Danh sách chức năng sai: " + "; ".join(errors))
-    record = {"screen": screen, "sources": data["sources"], "elements": elements, "saved": now()}
+    roles = {e["id"]: e["control"] for e in elements if e["control"] not in PASSIVE}
+    flow_path = kit / "briefs/mockup/flows" / f"{flow}.json"
+    shared = read(flow_path, {}) or {}
+    clash = {i: (shared["roles"][i], r) for i, r in roles.items() if i in (shared.get("roles") or {}) and shared["roles"][i] != r}
+    if clash and not data.get("flow_roles_changed"):
+        raise ValueError("Vai trò khác bảng chung của luồng " + flow + ": " + "; ".join(
+            f"{i} là {a} ở các màn khác, ở đây {b}" for i, (a, b) in clash.items()) + ". Nếu đọc lại code thấy bảng chung sai, "
+            "ghi \"flow_roles_changed\": \"<lý do>\" để đổi cho cả luồng; các màn đã chốt sẽ được liệt kê để làm lại.")
+    record = {"screen": screen, "flow": flow, "sources": data["sources"], "flow_logic": logic, "elements": elements,
+              "cases": cases, "ux_review": data["ux_review"], "saved": now()}
     path = kit / "briefs/mockup/functions" / f"{screen}.json"
     write(path, record)
-    return {"status": "SAVED", "file": rel(kit, path), "elements": len(elements),
-            "required": sum(e.get("required", True) is not False for e in elements)}
+    merged = {**(shared.get("roles") or {}), **roles}
+    screens = sorted(set(shared.get("screens") or []) | {screen})
+    write(flow_path, {"flow": flow, "logic": logic, "screens": screens, "roles": merged, "updated": now()})
+    return {"status": "SAVED", "file": rel(kit, path), "flow": rel(kit, flow_path), "elements": len(elements),
+            "required": sum(e.get("required", True) is not False for e in elements),
+            "redo": approved_to_redo(kit, flow, merged)}
+
+
+def approved_to_redo(kit, flow, roles):
+    """Approved screens of this flow whose approved image was drawn against the flow's roles, or never
+    checked against them. Tell the user once and redo them, instead of letting them find each one."""
+    demos = read(kit / "briefs/mockup/demos.json", {}) or {}
+    redo = []
+    for row in demos.get("screens") or []:
+        screen, sha = row.get("screen"), row.get("approved_sha256")
+        spec = read(kit / "briefs/mockup/functions" / f"{screen}.json", {}) or {}
+        if not sha or spec.get("flow") != flow:
+            continue
+        drawn = None
+        for path in (kit / "briefs/mockup/checks").glob(f"{screen}__*.json"):
+            record = read(path, {}) or {}
+            if record.get("sha256") == sha and record.get("status") == "PASS" and "drawn" in record:
+                drawn = record["drawn"]
+        if drawn is None:
+            redo.append({"screen": screen, "why": "bản đã chốt chưa được kiểm theo vai trò của luồng"})
+            continue
+        wrong = [f"{i} vẽ thành {drawn.get(i)} nhưng là {r}" for i, r in roles.items()
+                 if i in drawn and r in DRAWN and drawn[i] not in DRAWN[r]]
+        if wrong:
+            redo.append({"screen": screen, "why": "; ".join(wrong)})
+    return redo
+
+
+def role_errors(e):
+    """An interactive element says what it really does, from the code, and how the old UI shows it."""
+    eid, errors = e.get("id"), []
+    if not (isinstance(e.get("evidence"), str) and e["evidence"].strip()):
+        errors.append(f"{eid}: thiếu evidence (file và hàm/dòng trong code cho thấy nó làm gì khi bấm)")
+    if not (isinstance(e.get("current_ui"), str) and e["current_ui"].strip()):
+        errors.append(f"{eid}: thiếu current_ui (UI Unity hiện vẽ nó thế nào)")
+    if not isinstance(e.get("misleading"), bool):
+        errors.append(f"{eid}: thiếu misleading true/false (UI hiện tại có làm hiểu sai vai trò không)")
+    elif e["misleading"] and not (isinstance(e.get("fix"), str) and e["fix"].strip()):
+        errors.append(f"{eid}: misleading thì cần fix (bản mới thể hiện thế nào)")
+    return errors
 
 
 def base(kit, screen, image=None, reason=None):
@@ -174,6 +293,13 @@ def anchor_margins(kit, screen):
     boxes = [p["box"] for c in table.get("components", {}).values() for p in c.get("placements", [])
              if p.get("screen") == anchor]
     return anchor, outer_margins(boxes, size)
+
+
+def box_gap(a, b):
+    """Distance in px between two boxes; 0 when they touch or overlap."""
+    dx = max(0, max(a[0], b[0]) - min(a[0] + a[2], b[0] + b[2]))
+    dy = max(0, max(a[1], b[1]) - min(a[1] + a[3], b[1] + b[3]))
+    return int(max(dx, dy))
 
 
 def grown(box, size, by):
@@ -425,6 +551,219 @@ def older_drafts(kit, base_path, limit=6):
     return found
 
 
+def grow_mask(mask, radius):
+    from PIL import ImageFilter
+    img = Image.fromarray(mask.astype(np.uint8) * 255)
+    return np.asarray(img.filter(ImageFilter.MaxFilter(2 * radius + 1))) > 0
+
+
+def halo(draft, box):
+    """A fringe around lettering or an icon: the ring just outside the ink differs from the ground a
+    little further out, as when UI cut from one background is laid on another. Returns the share of
+    the ink-to-ground step the ring keeps, and that step in grey levels; None when there is no ink."""
+    x, y, w, h = box
+    pad = 12
+    crop = np.asarray(draft.convert("L").crop((x - pad, y - pad, x + w + pad, y + h + pad)), dtype=np.float32)
+    inner = np.zeros(crop.shape, dtype=bool)
+    inner[pad:pad + h, pad:pad + w] = True
+    values = np.sort(crop[inner].ravel())
+    if values.size < 32:
+        return None
+    sums = np.cumsum(values)
+    k = np.arange(1, values.size)
+    low, high = sums[k - 1] / k, (sums[-1] - sums[k - 1]) / (values.size - k)
+    cut = values[int(np.argmax(k * (values.size - k) * (high - low) ** 2))]
+    bright = (crop > cut) & inner
+    ink = bright if bright.sum() <= (inner & ~bright).sum() else (crop <= cut) & inner
+    if ink.sum() < 20:
+        return None
+    near = grow_mask(ink, 4) & ~grow_mask(ink, 1)
+    far = grow_mask(ink, 10) & ~grow_mask(ink, 6)
+    if not near.any() or not far.any():
+        return None
+    ink_v, near_v, far_v = float(crop[ink].mean()), float(np.median(crop[near])), float(np.median(crop[far]))
+    if abs(ink_v - far_v) < 60:
+        return None  # lettering on a ground of its own brightness says nothing about a fringe
+    return abs(near_v - far_v) / abs(ink_v - far_v), abs(near_v - far_v)
+
+
+def ink_box(draft, box, frame=None):
+    """Bounding box of what stands out from the frame's face inside box."""
+    face_box = frame or box
+    fx, fy, fw, fh = face_box
+    inset = max(3, min(fw, fh) // 12)
+    face = np.asarray(draft.crop((fx + inset, fy + inset, fx + fw - inset, fy + fh - inset)), dtype=np.int16)
+    ground = np.median(face.reshape(-1, 3), axis=0)
+    x, y, w, h = box
+    x0, y0 = max(x, fx + inset), max(y, fy + inset)
+    x1, y1 = min(x + w, fx + fw - inset), min(y + h, fy + fh - inset)
+    if x1 - x0 < 4 or y1 - y0 < 4:
+        return None
+    area = np.asarray(draft.crop((x0, y0, x1, y1)), dtype=np.int16)
+    marks = np.abs(area - ground).max(axis=2) > 48
+    if marks.sum() < 12:
+        return None
+    ys, xs = np.nonzero(marks)
+    return [x0 + int(xs.min()), y0 + int(ys.min()), int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)]
+
+
+def edge_cover(draft, box, cell, inset=6):
+    """Share of each inner edge of the cell the highlight's colour reaches, as (left, top, right, bottom)."""
+    x, y, w, h = box
+    core = np.asarray(draft.crop((x + w // 4, y + h // 4, x + w - w // 4, y + h - h // 4)), dtype=np.int16)
+    colour = np.median(core.reshape(-1, 3), axis=0)
+    cx, cy, cw, ch = cell
+    area = np.asarray(draft.crop((cx, cy, cx + cw, cy + ch)), dtype=np.int16)
+    same = np.abs(area - colour).max(axis=2) < 40
+    band = 4
+    strips = (same[inset:ch - inset, inset:inset + band], same[inset:inset + band, inset:cw - inset],
+              same[inset:ch - inset, cw - inset - band:cw - inset], same[ch - inset - band:ch - inset, inset:cw - inset])
+    return tuple(float(s.mean()) if s.size else 1.0 for s in strips)
+
+
+def look(draft, box):
+    """The colour a state shows: the middle half of the element."""
+    x, y, w, h = box
+    core = np.asarray(draft.crop((x + w // 4, y + h // 4, x + w - w // 4, y + h - h // 4)), dtype=np.float32)
+    return [round(float(v), 1) for v in core.reshape(-1, 3).mean(axis=0)]
+
+
+def layout_checks(kit, draft, elements, by_id, data, failures, notes, record_looks):
+    """Halo, centring, highlight cover, plate repetition and one look per state."""
+    def target(value, what):
+        if isinstance(value, str):
+            if value not in by_id:
+                raise ValueError(f"{what}: không có phần tử '{value}'.")
+            return by_id[value]["box"]
+        if not box_ok(value):
+            raise ValueError(f"{what}: cần id phần tử hoặc [x, y, w, h] số nguyên.")
+        return value
+
+    for e in elements:
+        boxes_ = e.get("text")
+        boxes_ = [] if boxes_ is None else (boxes_ if boxes_ and isinstance(boxes_[0], list) else [boxes_])
+        if e.get("icon"):
+            boxes_ = boxes_ + [e["icon"] if box_ok(e["icon"]) else e["box"]]
+        if str(e.get("halo_ok", "")).strip():
+            continue
+        for tbox in boxes_:
+            found = halo(draft, tbox)
+            if found and found[0] >= HALO[0] and found[1] >= HALO[1]:
+                failures.append({"check": "halo", "detail": f"{e['id']}: viền bẩn quanh chữ/icon {tbox} (vành ngoài lệch nền "
+                                 f"{found[1]:.0f} mức xám); UI bị cắt khỏi nền cũ. Dựng lại chữ và shape sạch trên nền mới, "
+                                 "không cắt ghép. Nếu là viền/bóng cố ý thì ghi halo_ok kèm lý do"})
+                break
+
+    for e in elements:
+        spec = e.get("centered")
+        if not spec:
+            continue
+        if not isinstance(spec, dict) or spec.get("axis", "xy") not in ("x", "y", "xy"):
+            raise ValueError(f"{e['id']}: centered là {{\"axis\": \"x\"|\"y\"|\"xy\", \"in\": ...}}.")
+        frame = target(spec.get("in", e["box"]), f"{e['id']}.centered.in")
+        found = ink_box(draft, e["box"], frame if spec.get("in") is None else None)
+        if not found:
+            notes.append({"check": "centered", "detail": f"{e['id']}: không thấy nội dung để đo; tự xem bằng mắt"})
+            continue
+        for axis in spec.get("axis", "xy"):
+            i = 0 if axis == "x" else 1
+            want = frame[i] + frame[i + 2] / 2
+            got = found[i] + found[i + 2] / 2
+            limit = max(CENTER_TOLERANCE[0], CENTER_TOLERANCE[1] * frame[i + 2])
+            if abs(got - want) > limit:
+                failures.append({"check": "centered", "detail": f"{e['id']}: nội dung lệch {got - want:+.0f} px theo {axis} so với "
+                                 f"tâm khung {frame}; căn giữa lại"})
+
+    for e in elements:
+        if not e.get("fills"):
+            continue
+        cell = target(e["fills"], f"{e['id']}.fills")
+        cover = edge_cover(draft, e["box"], cell)
+        short = [side for side, share in zip(("trái", "trên", "phải", "dưới"), cover) if share < FILL_EDGE]
+        if short:
+            failures.append({"check": "fills", "detail": f"{e['id']}: vùng tô chưa phủ kín ô {cell} ở cạnh {', '.join(short)}; "
+                             "kéo nền tô ra sát mép trong của ô"})
+
+    plates = data.get("plates")
+    if not isinstance(plates, dict):
+        failures.append({"check": "plates", "detail": "thiếu plates: liệt kê từng loại tấm nền (plate, khung, chất liệu) trên màn "
+                         "và các phần tử dùng nó, ví dụ {\"scratched_graphite\": [\"tier_1\", \"detail\"]}; không có thì ghi {}"})
+        plates = {}
+    for plate, users in plates.items():
+        users = [u for u in users or [] if isinstance(u, str)]
+        unknown = [u for u in users if u not in by_id]
+        if unknown:
+            raise ValueError(f"plates.{plate}: không có phần tử {unknown}.")
+        if len(users) > PLATE_MAX:
+            failures.append({"check": "plates", "detail": f"plate '{plate}' lặp trên {len(users)} phần tử (tối đa {PLATE_MAX}): màn bị "
+                             "một màu, nhàm. Bỏ khung riêng cho từng dòng, để các dòng nằm thẳng trên panel hoặc khoảng trống, "
+                             "và dùng chất liệu khác như các màn đã chốt"})
+        for a in users:
+            for b in users:
+                ax, ay, aw, ah = by_id[a]["box"]
+                bx, by_, bw, bh = by_id[b]["box"]
+                if a != b and ax <= bx and ay <= by_ and bx + bw <= ax + aw and by_ + bh <= ay + ah:
+                    failures.append({"check": "plates", "detail": f"plate '{plate}' lồng trong chính nó ({b} nằm trong {a}); "
+                                     "phần bên trong dùng mặt khác hoặc không có khung"})
+                    break
+            else:
+                continue
+            break
+
+    path = kit / "briefs/mockup/state_looks.json"
+    registry = read(path, {"looks": {}}) or {"looks": {}}
+    seen, fresh = {}, []
+    for e in elements:
+        spec = e.get("state")
+        if not spec:
+            continue
+        if not isinstance(spec, dict) or not all(isinstance(spec.get(k), str) and spec[k].strip() for k in ("kind", "is")):
+            raise ValueError(f"{e['id']}: state là {{\"kind\": \"tier_node\", \"is\": \"active\"}}.")
+        colour = look(draft, e["box"])
+        key = (spec["kind"], spec["is"])
+        first = seen.setdefault(key, (e["id"], colour))
+        if first[0] != e["id"] and max(abs(a - b) for a, b in zip(colour, first[1])) > LOOK_GAP:
+            failures.append({"check": "state", "detail": f"{e['id']} và {first[0]} cùng là {spec['kind']} '{spec['is']}' nhưng hiển thị khác "
+                             "màu; mỗi trạng thái chỉ một cách hiển thị"})
+        saved = (registry["looks"].get(spec["kind"]) or {}).get(spec["is"])
+        if saved:
+            if max(abs(a - b) for a, b in zip(colour, saved["rgb"])) > LOOK_GAP:
+                failures.append({"check": "state", "detail": f"{e['id']}: {spec['kind']} '{spec['is']}' khác cách hiển thị đã dùng ở "
+                                 f"{saved['from']} (màu {saved['rgb']}, bây giờ {colour}). Dùng đúng cách cũ; nếu người dùng đổi "
+                                 "cách hiển thị thì ghi lại bằng demo_check.py looks kèm lời họ"})
+        elif key not in [f[0] for f in fresh]:
+            fresh.append((key, colour))
+    if fresh and record_looks is not None:
+        record_looks.extend(fresh)
+
+
+def remember_looks(kit, draft_rel, fresh):
+    path = kit / "briefs/mockup/state_looks.json"
+    registry = read(path, {"looks": {}}) or {"looks": {}}
+    for (kind, state), colour in fresh:
+        registry["looks"].setdefault(kind, {}).setdefault(state, {"rgb": colour, "from": draft_rel, "set": now()})
+    write(path, registry)
+
+
+def looks(kit, kind=None, state=None, draft_value=None, element_box=None, quote=None):
+    """Show the one look of every state, or set one from a draft the user approved of, with their words."""
+    path = kit / "briefs/mockup/state_looks.json"
+    registry = read(path, {"looks": {}}) or {"looks": {}}
+    if kind is None:
+        return {"looks": registry["looks"]}
+    if not (state and draft_value and element_box and quote and quote.strip()):
+        raise ValueError("Đặt lại cách hiển thị cần --kind, --state, --draft, --box và --quote (lời người dùng).")
+    box = [int(v) for v in element_box.split(",")]
+    if not box_ok(box):
+        raise ValueError("--box là x,y,w,h.")
+    draft_path = kit_path(kit, draft_value)
+    with Image.open(draft_path) as img:
+        colour = look(img.convert("RGB"), box)
+    registry["looks"].setdefault(kind, {})[state] = {"rgb": colour, "from": rel(kit, draft_path), "quote": quote, "set": now()}
+    write(path, registry)
+    return {"status": "SAVED", "kind": kind, "state": state, "look": registry["looks"][kind][state]}
+
+
 def font(size):
     for name in ("arial.ttf", "Arial.ttf", "segoeui.ttf", "DejaVuSans.ttf"):
         try:
@@ -657,7 +996,65 @@ def check(kit, screen, draft_value, file, base_value=None):
         failures.append({"check": "functions", "detail": f"chưa có briefs/mockup/functions/{screen}.json: đọc code và "
                          "màn hiện có, ghi chức năng từng phần tử trước khi vẽ"})
         spec = {"elements": []}
+    stale = [msg for e in spec["elements"] if e.get("control") not in PASSIVE for msg in role_errors(e)]
+    if spec["elements"] and (stale or not spec.get("ux_review")):
+        failures.append({"check": "functions", "detail": "danh sách chức năng chưa có vai trò thật của điều khiển (" +
+                         "; ".join(stale[:3] or ["thiếu ux_review"]) + "); đọc code, ghi lại bằng demo_check.py functions"})
     for e in spec["elements"]:
+        role = e.get("control")
+        shown = by_id.get(e["id"])
+        if shown is None:
+            pass
+        elif role in DRAWN:
+            drawn = shown.get("drawn_as")
+            if drawn not in DRAWN[role]:
+                failures.append({"check": "role", "detail": f"{e['id']} là {role} nhưng vẽ thành '{drawn}'; vẽ như "
+                                 f"{' / '.join(sorted(DRAWN[role]))} (khai báo drawn_as)"})
+            if role == "tab" and e.get("changes") in by_id:
+                gap = box_gap(shown["box"], by_id[e["changes"]]["box"])
+                if gap > 32:
+                    failures.append({"check": "role", "detail": f"tab {e['id']} cách vùng nội dung {e['changes']} {gap} px; "
+                                     "tab phải gắn liền vùng nó đổi"})
+            if role in ("select-one", "select-many") and e.get("used_by") not in (None, "immediate") \
+                    and e["used_by"] not in by_id:
+                failures.append({"check": "role", "detail": f"{e['id']} chọn để dùng cho {e['used_by']} nhưng bản nháp không có "
+                                 f"{e['used_by']}"})
+        elif shown.get("drawn_as") and shown["drawn_as"] not in PASSIVE_DRAWN:
+            failures.append({"check": "role", "detail": f"{e['id']} chỉ là thông tin nhưng vẽ thành '{shown['drawn_as']}'; "
+                             "thông tin không được trông như bấm được"})
+    cases = {c["case"]: c for c in spec.get("cases") or [] if isinstance(c, dict) and c.get("case")}
+    hidden, case_shows = set(), set()
+    if cases:
+        shown_case = data.get("case")
+        if shown_case not in cases:
+            # Without a case, what depends on the case is not judged here.
+            hidden = {i for c in cases.values() for key in ("shows", "hides") for i in c.get(key) or []}
+            failures.append({"check": "case", "detail": f"bản nháp cần \"case\": một trong {sorted(cases)} (trường hợp hiển thị "
+                             "nó thể hiện)"})
+        else:
+            hidden = set(cases[shown_case].get("hides") or [])
+            case_shows = set(cases[shown_case].get("shows") or [])
+            for i in cases[shown_case].get("shows") or []:
+                if i not in by_id:
+                    failures.append({"check": "case", "detail": f"case {shown_case} phải hiện {i}"})
+            for i in hidden & set(by_id):
+                failures.append({"check": "case", "detail": f"case {shown_case} phải ẩn {i}"})
+    elif spec["elements"]:
+        failures.append({"check": "functions", "detail": "danh sách chức năng thiếu cases; ghi lại bằng demo_check.py functions"})
+    for e in spec["elements"]:
+        shown = by_id.get(e["id"])
+        if shown is None or e.get("control") not in LISTED or not isinstance(e.get("count"), int):
+            continue
+        visible = shown.get("visible")
+        if not isinstance(visible, int) or visible < 1:
+            failures.append({"check": "scroll", "detail": f"{e['id']}: khai visible = số phần tử thấy được trên bản nháp "
+                             f"(dữ liệu game có {e['count']})"})
+        elif e["count"] > visible and shown.get("scroll_hint") not in SCROLL_HINTS:
+            failures.append({"check": "scroll", "detail": f"{e['id']}: game có {e['count']} phần tử, bản nháp hiện {visible}; cần "
+                             "dấu hiệu cuộn (scroll_hint: cut = phần tử cuối bị cắt, scrollbar, arrows, fade, page-dots)"})
+    for e in spec["elements"]:
+        if e["id"] in hidden or e["id"] in case_shows - set(by_id):
+            continue  # hidden in this case, or already reported under case
         if e.get("required", True) is not False and e["id"] not in by_id:
             failures.append({"check": "missing", "detail": f"thiếu {e['id']} ({e.get('label') or e['function']})"})
         shown = by_id.get(e["id"])
@@ -831,12 +1228,19 @@ def check(kit, screen, draft_value, file, base_value=None):
             failures.append({"check": key, "detail": f"chưa đạt hoặc chưa xem: {meaning} "
                              f"(xem {rel(kit, sheet_path)} và ảnh ở cỡ thật, ghi pass/note)"})
 
+    fresh = []
+    layout_checks(kit, draft, elements, by_id, data, failures, notes, fresh)
+
     status = "FAIL" if failures else "PASS"
+    if status == "PASS" and fresh:
+        remember_looks(kit, rel(kit, draft_path), fresh)
     record = {"screen": screen, "draft": rel(kit, draft_path), "sha256": digest(draft_path),
               "base": rel(kit, kit_path(kit, base_value)) if base_value else None, "status": status,
               "failures": failures, "notes": notes, "margins": measured, "sheet": rel(kit, sheet_path),
               "inherits": inherited,
               "changes": rel(kit, changes_path) if changes_path else None,
+              "case": data.get("case"),
+              "drawn": {e["id"]: e.get("drawn_as") for e in elements},
               "checked": now()}
     out = kit / "briefs/mockup/checks" / f"{draft_path.stem}.json"
     write(out, record)
@@ -907,7 +1311,7 @@ def status(kit, draft_value):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["functions", "base", "check", "status", "revert", "locks", "layers"])
+    parser.add_argument("command", choices=["functions", "base", "check", "status", "revert", "locks", "layers", "looks"])
     parser.add_argument("kit")
     parser.add_argument("--screen")
     parser.add_argument("--file")
@@ -917,6 +1321,10 @@ def main():
     parser.add_argument("--reason")
     parser.add_argument("--ui")
     parser.add_argument("--scene")
+    parser.add_argument("--kind")
+    parser.add_argument("--state")
+    parser.add_argument("--box")
+    parser.add_argument("--quote")
     args = parser.parse_args()
     kit = Path(args.kit)
     try:
@@ -930,6 +1338,8 @@ def main():
             result = revert(kit, args.draft, args.base, args.file)
         elif args.command == "locks":
             result = locks(kit, screen_id(args.screen), args.file)
+        elif args.command == "looks":
+            result = looks(kit, args.kind, args.state, args.draft, args.box, args.quote)
         elif args.command == "layers":
             result = layers(kit, screen_id(args.screen), args.draft, args.ui, args.scene)
         else:

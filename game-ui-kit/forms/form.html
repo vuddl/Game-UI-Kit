@@ -1024,7 +1024,38 @@ async function submit(){
   rerender();
   draftReady = true;
   schedulePrototypePrefill();
+  if (SPEC.questions.some(q => q.options_live)) setInterval(refreshOptions, 15000);
 })();
+
+/* Screens added to the kit while the form is open show up without reopening it. The answers stay:
+   only the list of choices changes, and the page is redrawn when no text box is being typed in. */
+let pendingOptions = null;
+async function refreshOptions(){
+  if (document.hidden) return;
+  try {
+    const r = await fetch("/options");
+    if (!r.ok) return;
+    const fresh = (await r.json()).options || {};
+    let changed = false;
+    for (const q of SPEC.questions){
+      const list = fresh[q.id];
+      if (!list) continue;
+      if (JSON.stringify(list) !== JSON.stringify(q.options)){ q.options = list; changed = true; }
+    }
+    if (changed) pendingOptions = true;
+    applyOptions();
+  } catch (_) {}
+}
+function applyOptions(){
+  if (!pendingOptions) return;
+  const active = document.activeElement;
+  if (active && (active.tagName === "TEXTAREA" || active.tagName === "INPUT")){
+    active.addEventListener("blur", () => setTimeout(applyOptions, 0), {once: true});
+    return;
+  }
+  pendingOptions = null;
+  rerender();
+}
 
 /* Text boxes grow with their text (typing, pasting, prefilled answers), from about 3 lines up to
    55% of the window; past that they scroll. A height the user drags to is kept as the floor. */

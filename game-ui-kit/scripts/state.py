@@ -153,6 +153,13 @@ def cmd_done(kit: Path) -> int:
     if not current:
         print(json.dumps({"status": "NO_COMMAND"}))
         return 1
+    if current == "setup" and workflow.configuration(kit).get("input_mode") == "prototype" and workflow.project_root(kit):
+        # A survey of a playable project ends only when every screen found in its source is captured or explained.
+        report = workflow.coverage(kit)
+        if report["status"] != "COMPLETE":
+            print(json.dumps({**report, "status": "SURVEY_GAPS", "message": "Còn màn chưa chụp hoặc chưa giải thích; chụp tiếp "
+                              "hoặc ghi lý do rồi mới xong setup."}, ensure_ascii=False))
+            return 4
     run = data["runs"][current]
     pause(kit, run)
     run["status"], run["finished"] = "done", now()
