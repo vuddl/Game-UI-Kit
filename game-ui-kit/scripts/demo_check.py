@@ -104,6 +104,7 @@ HALO = (0.035, 6)       # a fringe around lettering: share of the ink-to-ground 
 CENTER_TOLERANCE = (4, 0.03)  # px, or this share of the frame, whichever is larger
 FILL_EDGE = 0.7         # share of each inner edge a highlight must reach
 PLATE_MAX = 6           # one plate surface on more elements than this makes the screen monotonous
+OPTION_GAP = 0.08       # options of one round must differ on more than this share of pixels
 LOOK_GAP = 40           # mean colour difference between two elements that show the same state
 
 
@@ -211,7 +212,11 @@ def functions(kit, screen, file):
         raise ValueError("Vai trò khác bảng chung của luồng " + flow + ": " + "; ".join(
             f"{i} là {a} ở các màn khác, ở đây {b}" for i, (a, b) in clash.items()) + ". Nếu đọc lại code thấy bảng chung sai, "
             "ghi \"flow_roles_changed\": \"<lý do>\" để đổi cho cả luồng; các màn đã chốt sẽ được liệt kê để làm lại.")
+    shares = data.get("shares_frame_with")
+    if shares is not None and not approved_screen(kit, shares):
+        raise ValueError(f"shares_frame_with: '{shares}' không phải màn đã chốt.")
     record = {"screen": screen, "flow": flow, "sources": data["sources"], "flow_logic": logic, "elements": elements,
+              "shares_frame_with": shares,
               "cases": cases, "representative_case": data.get("representative_case"), "layout_from": layout_from,
               "layout_reason": data.get("layout_reason"), "ux_review": data["ux_review"], "saved": now()}
     path = kit / "briefs/mockup/functions" / f"{screen}.json"
@@ -221,7 +226,18 @@ def functions(kit, screen, file):
     write(flow_path, {"flow": flow, "logic": logic, "screens": screens, "roles": merged, "updated": now()})
     return {"status": "SAVED", "file": rel(kit, path), "flow": rel(kit, flow_path), "elements": len(elements),
             "required": sum(e.get("required", True) is not False for e in elements),
-            "redo": approved_to_redo(kit, flow, merged)}
+            "redo": approved_to_redo(kit, flow, merged),
+            "same_frame": (f"Màn này dùng chung khung với {shares} đã chốt, chỉ khác chữ hoặc trạng thái: báo người dùng một "
+                           "dòng và đề nghị bỏ qua hoặc làm một ảnh, không làm nhiều phương án") if shares else None}
+
+
+def sibling_options(kit, draft_path):
+    """The other options of the same round: <screen>__concept_<n>.png next to this one."""
+    found = re.fullmatch(r"(.+__concept)_\d+", draft_path.stem)
+    if not found:
+        return []
+    return [p for p in sorted(draft_path.parent.glob(f"{found.group(1)}_*.png"))
+            if p != draft_path and re.fullmatch(re.escape(found.group(1)) + r"_\d+", p.stem)]
 
 
 def approved_screen(kit, screen):
@@ -1094,6 +1110,18 @@ def check(kit, screen, draft_value, file, base_value=None):
                 failures.append({"check": "case", "detail": f"case {shown_case} phải ẩn {i}"})
     elif spec["elements"]:
         failures.append({"check": "functions", "detail": "danh sách chức năng thiếu cases; ghi lại bằng demo_check.py functions"})
+    if spec.get("shares_frame_with") and not str(data.get("same_frame_ok", "")).strip():
+        failures.append({"check": "same_frame", "detail": f"màn này dùng chung khung với {spec['shares_frame_with']} đã chốt; "
+                         "hỏi người dùng có cần ảnh riêng không, rồi ghi same_frame_ok kèm lời họ"})
+    for other in sibling_options(kit, draft_path):
+        with Image.open(other) as img:
+            if img.size != draft.size:
+                continue
+            moved = float((np.abs(np.asarray(img.convert("RGB"), dtype=np.int16) - np.asarray(draft, dtype=np.int16))
+                           .max(axis=2) > DRIFT_LEVEL).mean())
+        if moved < OPTION_GAP:
+            failures.append({"check": "options", "detail": f"phương án này gần giống {other.name} (chỉ {moved:.1%} điểm ảnh khác): "
+                             "các phương án phải khác nhau về bố cục hoặc đồ họa, không chỉ câu chữ"})
     representative = spec.get("representative_case")
     if representative and data.get("case") not in (None, representative) \
             and not (kit / "briefs/mockup/bases" / f"{screen}.json").is_file():

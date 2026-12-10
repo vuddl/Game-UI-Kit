@@ -35,7 +35,7 @@ h1{margin:0 0 6px;font-size:26px}
 .opt input[type=radio],.opt input[type=checkbox]{margin-top:4px;accent-color:var(--accent);width:17px;height:17px;flex:none}
 .opt .oh{color:var(--muted);font-size:13px}
 /* Screen names by progress: locked green, in progress purple, not started plain. */
-.opt .name.st-done{color:var(--done);font-weight:600}.opt .name.st-doing{color:var(--doing);font-weight:600}
+.opt .name.st-same{color:var(--muted);font-style:italic}.opt .name.st-done{color:var(--done);font-weight:600}.opt .name.st-doing{color:var(--doing);font-weight:600}
 .opt .opt-image{margin-left:27px}
 .opt img.thumb{display:block;max-width:220px;max-height:140px;border-radius:6px;border:1px solid var(--line);margin-top:6px}
 .extra{margin:8px 0 6px 27px;display:flex;flex-direction:column;gap:8px}
@@ -685,6 +685,9 @@ function photoshopConfigWidget(state){
   return slot;
 }
 
+const FOLDED = ["đã chốt", "trùng khung"];
+const shownQuestions = new Set();
+const openedQuestions = new Set();
 function renderQuestion(q){
   const card = el("section", {class: "card q", id: "q_" + q.id, hidden: q.hidden});
   const state = VALUES[q.id] = VALUES[q.id] || {};
@@ -692,6 +695,11 @@ function renderQuestion(q){
   if (q.hint) card.append(el("p", {class: "hint", text: q.hint}));
   const body = el("div", {});
   card.append(body);
+  if (q.collapsed && !openedQuestions.has(q.id) && !(Array.isArray(state.value) && state.value.length)){
+    body.append(el("button", {class: "add", type: "button", onclick: () => { openedQuestions.add(q.id); rerender(); }}, "Mở danh sách"));
+    card.append(el("div", {class: "err", "data-default-message": "Câu này cần trả lời.", text: "Câu này cần trả lời."}));
+    return card;
+  }
 
   if (q.type === "single" || q.type === "multi"){
     const multi = q.type === "multi";
@@ -703,7 +711,16 @@ function renderQuestion(q){
     const opts = el("div", {class: "opts"});
     let group = null;
     const find = v => multi ? state.value.find(e => e.choice === v) : (state.value && state.value.choice === v ? state.value : null);
-    for (const opt of q.options){
+    // Screens of one flow sit together; approved screens and screens that only repeat an approved frame are
+    // folded away unless ticked, with a button that shows them again.
+    const order = [];
+    for (const opt of q.options) if (!order.includes(opt.group)) order.push(opt.group);
+    const sorted = [...q.options].sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group));
+    const foldable = opt => FOLDED.includes(opt.status) && !find(opt.value);
+    const folded = sorted.filter(foldable).length;
+    const showAll = shownQuestions.has(q.id);
+    for (const opt of sorted){
+      if (!showAll && foldable(opt)) continue;
       if (opt.show_if && !visible(opt.show_if)){
         if (find(opt.value)){ if (multi) state.value = state.value.filter(e => e.choice !== opt.value); else state.value = null; }
         continue;
@@ -733,10 +750,15 @@ function renderQuestion(q){
       image?.classList.add("opt-image");
       image?.querySelector("img")?.classList.add("thumb");
       const row = el("div", {class: "opt"}, el("label", {}, input, el("div", {},
-        el("div", {class: "name" + ({"đã chốt": " st-done", "đang sửa": " st-doing"}[opt.status] || ""), text: opt.label}),
+        el("div", {class: "name" + ({"đã chốt": " st-done", "đang sửa": " st-doing", "trùng khung": " st-same"}[opt.status] || ""), text: opt.label}),
         opt.hint ? el("div", {class: "oh", text: opt.hint}) : null)), image);
       if (chosen){ const extra = optionExtras(q, opt, chosen); if (extra) row.append(extra); }
       opts.append(row);
+    }
+    if (folded){
+      opts.append(el("button", {class: "add", type: "button", onclick: () => {
+        if (showAll) shownQuestions.delete(q.id); else shownQuestions.add(q.id); rerender(); }},
+        showAll ? "Ẩn màn đã chốt / trùng khung" : `Hiện ${folded} màn đã chốt / trùng khung`));
     }
     if (q.other){
       const o = q.other;

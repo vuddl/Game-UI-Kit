@@ -103,6 +103,14 @@ py -3 <skill>/scripts/workflow.py figma-check <kit> --file <layout.json>
 
 It fails on a screen with no card or two, a card of a screen that was replaced, more than three screens in a row, or a row that wraps before three while the next screen is in the same group. Remove a replaced card only for a screen replaced entirely, and ask the user first when it has comments. Then export each screen's image back from Figma and pass it to `mark-synced --exported`: it is compared with the approved image and refused when Figma still shows an older one (`FIGMA_STALE`), or when the last `figma-check` did not pass with that frame (`FIGMA_LAYOUT`). Save those exports as `preview/figma/<key>__figma.png`.
 
+A file made before this rule keeps its screens nested in a wrapper frame, and the check would fail on them at every sync. Ask the user once whether to convert it now (see below). If they would rather not, record their answer and the ids of the old nested cards:
+
+```text
+py -3 <skill>/scripts/workflow.py figma-legacy <kit> --frames <old card ids>... --evidence "<their words>"
+```
+
+From then on `figma-check` leaves those cards out and checks only the new frames; say once in the sync report that the old part is exempt by their choice, and do not ask again.
+
 Tell people who comment nothing special: a comment placed on a screen stays on it. After every sync, read back each screen frame's parent: it must be the page or a section. `mark-synced` takes it as `--parent-type` and refuses `FRAME` or `GROUP` (`NESTED_FRAME`).
 
 **Converting an older file** that keeps screens inside one wrapper frame is a separate step, run only when the user agrees to it. Move each screen image out into a frame of its own at the same canvas position, inside a section that replaces the wrapper, and move its caption into that frame; reparent rather than cut and paste. Comments made before cannot be moved for others: the Figma API only creates and deletes comments, and only their author can delete one. Old comments stay pinned to the wrapper frame or where they were placed. Tell the user before converting that each old comment has to be dragged by hand onto its screen once, list how many there are when the connector can read them, and keep the wrapper (empty) until they have done so.

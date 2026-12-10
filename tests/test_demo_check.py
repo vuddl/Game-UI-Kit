@@ -77,7 +77,7 @@ class DemoCheckTests(KitCase):
 
     def test_shrunk_image_and_wrong_margins_fail(self):
         # AS73 Map Selection: normalising shrank the screen, so margins grew past the 40 px setup.
-        small = self.image('map__concept_2.png', size=(900, 506))
+        small = self.image('map__variant_2.png', size=(900, 506))
         self.assertIn('size', self.failed(self.run_check(self.GOOD, small)))
         wide = [dict(e, box=[e['box'][0] + 20, *e['box'][1:]]) if e['id'] == 'mode' else e for e in self.GOOD]
         result = self.run_check(wide)
@@ -296,7 +296,7 @@ class AfternoonDefectTests(KitCase):
             return path
         exact = self.run_check(self.GOOD, draft(self.gradient(), 'map__concept_1.png'), provided=provided)
         self.assertEqual(exact['status'], 'PASS', exact['failures'])
-        redrawn = self.run_check(self.GOOD, draft(self.gradient(lift=40), 'map__concept_2.png'), provided=provided)
+        redrawn = self.run_check(self.GOOD, draft(self.gradient(lift=40), 'map__variant_2.png'), provided=provided)
         self.assertEqual(self.failed(redrawn), {'provided'})
         # The list is always given, even when empty.
         spec = self.write('none.json', {'elements': self.GOOD, 'visual': GOOD_VISUAL})
@@ -313,7 +313,7 @@ class AfternoonDefectTests(KitCase):
         base = Image.open(self.image('map__concept_1.png', boxes=[e['box'] for e in self.GOOD])).convert('RGB')
         pasted = base.copy()
         pasted.paste(shot.crop((60, 20, 140, 100)), (420, 200))
-        path = self.kit / 'style/concepts/map__concept_2.png'
+        path = self.kit / 'style/concepts/map__variant_2.png'
         pasted.save(path)
         self.assertEqual(self.failed(self.run_check(self.GOOD, path, provided=provided)), {'provided'})
         clean = base.copy()
@@ -371,7 +371,7 @@ class AfternoonDefectTests(KitCase):
         for extra, want in ((None, 'PASS'), ('#ffffff', 'FAIL')):
             img = Image.open(self.image('map__concept_1.png', boxes=[e['box'] for e in self.GOOD])).convert('RGB')
             self.frame(ImageDraw.Draw(img), 400, 200, 300, 90, extra)
-            path = self.kit / 'style/concepts/map__concept_2.png'
+            path = self.kit / 'style/concepts/map__variant_2.png'
             img.save(path)
             result = self.run_check(elements, path)
             self.assertEqual(result['status'], want, result['failures'])
@@ -387,7 +387,7 @@ class AfternoonDefectTests(KitCase):
             draw.rectangle([400, 200, 699, 289], fill='#e05038')
             for x in range(440, 660, 24):
                 draw.rectangle([x, 220, x + 9, 269], fill=ink)
-            path = self.kit / 'style/concepts/map__concept_2.png'
+            path = self.kit / 'style/concepts/map__variant_2.png'
             img.save(path)
             price = {'id': 'price', 'box': [400, 200, 300, 90], 'value': '200,000', 'text': [430, 212, 240, 66]}
             self.assertEqual(self.failed(self.run_check(self.GOOD + [price], path)), want)
@@ -481,7 +481,7 @@ class TalentsDefectTests(KitCase):
                 if fringe:
                     draw.rectangle([x - 3, 197, x + 15, 243], fill='#3a3a44')
                 draw.rectangle([x, 200, x + 12, 240], fill='#f0f0f0')
-            path = self.kit / 'style/concepts/map__concept_2.png'
+            path = self.kit / 'style/concepts/map__variant_2.png'
             img.save(path)
             title = {'id': 'title', 'box': [400, 180, 300, 80], 'text': [410, 192, 280, 56]}
             self.assertEqual(self.failed(self.run_check(self.GOOD + [title], path)), want)
@@ -495,7 +495,7 @@ class TalentsDefectTests(KitCase):
             draw.rectangle([470 + offset, 150, 529 + offset, 189], fill='#f0f0f0')
             draw.rectangle([400, 260, 699, 339], fill='#303038')
             draw.rectangle([400 + cover * 3, 260 + cover, 699 - cover * 3, 339 - cover], fill='#f0ebe0')
-            path = self.kit / 'style/concepts/map__concept_2.png'
+            path = self.kit / 'style/concepts/map__variant_2.png'
             img.save(path)
             total = {'id': 'total', 'box': [400, 120, 200, 100], 'centered': {'axis': 'x'}}
             cell = {'id': 'cell', 'box': [400, 260, 300, 80]}
@@ -756,10 +756,40 @@ class OperatorReworkTests(KitCase):
                 draw.rectangle([424, 224, 475, 275], fill='#8a2a34')  # the screenshot's own square came along
             draw.ellipse([435, 235, 460, 260], outline='#f0f0f0', width=4)
             draw.line([458, 258, 468, 268], fill='#f0f0f0', width=4)
-            path = self.kit / 'style/concepts/map__concept_2.png'
+            path = self.kit / 'style/concepts/map__variant_2.png'
             img.save(path)
             glass = {'id': 'magnify', 'box': [400, 200, 100, 100], 'icon': [424, 224, 52, 52]}
             self.assertEqual(self.failed(self.run_check(self.GOOD + [glass], path)), want)
+
+
+class SameFrameTests(KitCase):
+    """AS73, 2026-12-10 evening: three "options" of Get More Cash differed only in wording, on the approved popup's frame."""
+
+    def test_options_differ_in_more_than_words(self):
+        boxes = [e['box'] for e in self.GOOD]
+        self.assertEqual(self.run_check(self.GOOD, self.image('map__concept_1.png', boxes=boxes))['status'], 'PASS')
+        reworded = Image.open(self.kit / 'style/concepts/map__concept_1.png').convert('RGB')
+        ImageDraw.Draw(reworded).rectangle([420, 120, 520, 140], fill='#ffffff')  # a line of text changed
+        path = self.kit / 'style/concepts/map__concept_2.png'
+        reworded.save(path)
+        self.assertEqual(self.failed(self.run_check(self.GOOD, path)), {'options'})
+        other = [dict(e, box=[e['box'][0], e['box'][1] + 20, e['box'][2], e['box'][3] - 20]) if e['id'] == 'mode' else e
+                 for e in self.GOOD]
+        redrawn = self.image('map__concept_3.png', boxes=[e['box'] for e in other] + [[400, 100, 500, 300]])
+        self.assertNotIn('options', self.failed(self.run_check(other, redrawn)))
+
+    def test_a_screen_on_an_approved_frame_asks_first(self):
+        Image.new('RGB', (960, 540)).save(self.kit / 'style/concepts/popup__approved.png')
+        self.write('briefs/mockup/demos.json', {'screens': [{'screen': 'popup', 'approved_sha256': 'x'}]})
+        spec = json.loads((self.kit / 'briefs/mockup/functions/map.json').read_text(encoding='utf-8'))
+        spec.update(FLOW, shares_frame_with='popup')
+        saved = demo_check.functions(self.kit, 'map', self.write('f.json', spec))
+        self.assertIn('popup', saved['same_frame'])
+        with self.assertRaises(ValueError):
+            demo_check.functions(self.kit, 'map', self.write('f.json', dict(spec, shares_frame_with='lobby')))
+        image = self.image('map__single.png', boxes=[e['box'] for e in self.GOOD])
+        self.assertEqual(self.failed(self.run_check(self.GOOD, image)), {'same_frame'})
+        self.assertEqual(self.run_check(self.GOOD, image, same_frame_ok='làm 1 ảnh thôi')['status'], 'PASS')
 
 
 class VariantSuggestionTests(unittest.TestCase):

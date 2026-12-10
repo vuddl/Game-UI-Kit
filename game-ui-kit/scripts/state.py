@@ -109,8 +109,11 @@ def cmd_begin(kit: Path, command: str) -> int:
     kit.mkdir(parents=True, exist_ok=True)
     runs, current = data["runs"], data.get("current")
     run = runs.get(command)
+    edited = workflow.integrity()["changed"]
+    warning = {"skill_modified": edited, "message": "SKILL_MODIFIED: file của skill đã bị sửa tại chỗ; không sửa file skill, "
+               "báo người dùng tính năng còn thiếu"} if edited else {}
     if current == command and run and run["status"] == "active":
-        print(json.dumps({"status": "CONTINUE", "command": command, "step": run["step"]}, ensure_ascii=False))
+        print(json.dumps({"status": "CONTINUE", "command": command, "step": run["step"], **warning}, ensure_ascii=False))
         return 0
     if current and current != command and runs.get(current, {}).get("status") == "active":
         pause(kit, runs[current])
@@ -124,7 +127,7 @@ def cmd_begin(kit: Path, command: str) -> int:
     data["current"] = command
     save(kit, data)
     print(json.dumps({"status": status, "command": command, "step": run["step"],
-                      "left": current if current and current != command else None}, ensure_ascii=False))
+                      "left": current if current and current != command else None, **warning}, ensure_ascii=False))
     return 0
 
 

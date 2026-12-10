@@ -583,6 +583,11 @@ def wireframe_source(source: dict) -> dict:
 def apply_answers(form_id: str, kit: Path, answers: dict) -> dict:
     """Derive the fields the skill needs from the raw answers."""
     record = {"form": form_id, "submitted": datetime.now(timezone.utc).isoformat(timespec="seconds"), "answers": answers}
+    if form_id == "full" and (answers.get("remove_screens") or {}).get("value"):
+        names = [e.get("choice") for e in answers["remove_screens"]["value"] if isinstance(e, dict) and e.get("choice") != "other"]
+        if names:
+            workflow.exclude_screens(kit, names, "Bỏ khỏi danh sách trong form Làm tiếp demo các màn")
+            record["excluded_screens"] = names
     if form_id == "setup":
         choice = (answers.get("orientation") or {}).get("value") or {}
         if choice.get("choice") == "custom":

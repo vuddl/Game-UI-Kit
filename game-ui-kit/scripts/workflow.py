@@ -124,12 +124,13 @@ def project_screens(kit):
         if path.stem not in ("chosen", "confirmed"):
             screen = re.sub(r"__v\d+$", "", path.stem)
             combined.append({"screen": screen, "label": screen.replace("_", " ").title()})
+    excluded = excluded_screens(kit)
     result, seen = [], set()
     for row in combined:
         if not isinstance(row, dict):
             continue
         screen = row.get("screen") or row.get("id")
-        if not screen or screen in seen:
+        if not screen or screen in seen or screen in excluded:
             continue
         seen.add(screen)
         demo = by_demo.get(screen, {})
@@ -137,11 +138,74 @@ def project_screens(kit):
         drafted = demo.get("drafts") or demo.get("current_draft") or any(
             not path.stem.endswith("__approved") for path in (kit / "style/concepts").glob(f"{screen}__*.png"))
         status = "đã chốt" if demo.get("approved_demo") else ("đang sửa" if drafted else "chưa làm")
+        shared = (read(kit / "briefs/mockup/functions" / f"{screen}.json", {}) or {}).get("shares_frame_with")
+        if shared and status != "đã chốt":
+            status = "trùng khung"
+            row = {**row, "note": f"dùng chung khung với {shared}; chỉ khác chữ/trạng thái"}
         result.append({"value": screen, "label": row.get("label") or row.get("name") or screen,
                        "group": row.get("group") or row.get("flow") or "Màn của dự án",
                        "hint": f"{status} · {row.get('function') or row.get('note') or ''}".rstrip(" ·"),
                        "status": status})
     return result
+
+
+def excluded_screens(kit):
+    """Screens the user took off the list. Their pictures and history stay; no list brings them back."""
+    record = read(kit / "briefs/mockup/excluded_screens.json", {}) or {}
+    screens = record.get("screens", []) if isinstance(record, dict) else record if isinstance(record, list) else []
+    return {s for s in screens if isinstance(s, str)}
+
+
+def exclude_screens(kit, screens, evidence, restore=False):
+    """Take screens off every screen list, or put them back, with the user's words."""
+    if not screens or not (evidence or "").strip():
+        raise ValueError("Cần --screens và --evidence (lời người dùng).")
+    path = kit / "briefs/mockup/excluded_screens.json"
+    record = read(path, {}) or {}
+    if isinstance(record, list):
+        record = {"screens": record}
+    current = [s for s in record.get("screens", []) if isinstance(s, str)]
+    names = [identifier(s) for s in screens]
+    current = [s for s in current if s not in names] if restore else current + [s for s in names if s not in current]
+    history = record.get("history") or []
+    if record.get("evidence") and not history:
+        history.append({"screens": record.get("screens", []), "evidence": record["evidence"], "at": record.get("updated")})
+    history.append({"action": "restore" if restore else "exclude", "screens": names, "evidence": evidence.strip(), "at": now()})
+    record.update(screens=current, evidence=evidence.strip(), updated=now(), history=history,
+                  scope="Loại khỏi danh sách chọn demo và hàng đợi; giữ ảnh và lịch sử.")
+    write(path, record)
+    return {"status": "SAVED", "excluded": current}
+
+
+SKILL_ROOT = Path(__file__).resolve().parent.parent
+INTEGRITY_SKIP = ("integrity.json", "references/styles/")
+
+
+def skill_files(root):
+    for path in sorted(root.rglob("*")):
+        rel = path.relative_to(root).as_posix()
+        if path.is_file() and "__pycache__" not in rel and not rel.startswith(INTEGRITY_SKIP):
+            yield rel, path
+
+
+def integrity(write_manifest=False, root=None):
+    """The skill's own files, as shipped. A copy edited in place (by a chat patching a missing feature)
+    is reported, so the change can be made in the skill instead of being lost at the next install."""
+    root = root or SKILL_ROOT
+    manifest = root / "integrity.json"
+    if write_manifest:
+        files = {}
+        for rel, path in skill_files(root):
+            files[rel] = hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        write(manifest, {"files": files})
+        return {"status": "WRITTEN", "files": len(files)}
+    recorded = (read(manifest, {}) or {}).get("files") or {}
+    changed = []
+    for rel, path in skill_files(root):
+        sha = hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        if recorded and recorded.get(rel) != sha:
+            changed.append(rel)
+    return {"status": "MODIFIED" if changed else "OK", "changed": changed}
 
 
 def catalog(kit, source):
@@ -230,10 +294,11 @@ def reconcile_captures(kit):
         return []
     record = screen_rows(kit)
     known = {r.get("screen") or r.get("id"): r for r in record["screens"] if isinstance(r, dict)}
+    excluded = excluded_screens(kit)
     added, changed = [], False
     for sub in sorted(p for p in folder.iterdir() if p.is_dir()):
         pictures = sorted(p for p in sub.iterdir() if p.suffix.lower() in CAPTURE_TYPES and p.is_file())
-        if not pictures or not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", sub.name):
+        if not pictures or not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", sub.name) or sub.name in excluded:
             continue
         row = known.get(sub.name)
         if row is None:
@@ -309,8 +374,10 @@ def coverage(kit):
     gaps = []
     if not sources:
         gaps.append("chưa quét project: chạy workflow.py screen-sources trước khi chụp")
-    rows = [r for r in record["screens"] if isinstance(r, dict)]
-    patterns = [(p, r.get("screen")) for r in rows for p in (r.get("sources") or []) if isinstance(p, str)]
+    excluded = excluded_screens(kit)
+    rows = [r for r in record["screens"] if isinstance(r, dict) and r.get("screen") not in excluded]
+    patterns = [(p, r.get("screen")) for r in record["screens"] if isinstance(r, dict)
+                for p in (r.get("sources") or []) if isinstance(p, str)]
     skips = []
     for item in record.get("not_screens") or []:
         if isinstance(item, dict) and str(item.get("reason", "")).strip() and str(item.get("pattern", "")).strip():
@@ -520,9 +587,14 @@ def figma_check(kit, file, namespace="approved"):
                          "đọc lại từ Figma sau khi đồng bộ.")
     work = queue(kit)
     wanted = set(work[namespace])
+    legacy = set((read(kit / "briefs/mockup/figma_legacy.json", {}) or {}).get("frames") or [])
+    exempt = [f for f in frames if f.get("id") in legacy]
+    frames = [f for f in frames if f.get("id") not in legacy]
     problems = []
     keys = [f.get("key") for f in frames]
     for key in sorted(wanted):
+        if keys.count(key) == 0 and any(f.get("key") == key for f in exempt):
+            continue  # still on its old nested card, which the user chose to keep
         if keys.count(key) != 1:
             problems.append(f"{key}: có {keys.count(key)} thẻ trên Figma, cần đúng 1")
     for f in frames:
@@ -548,9 +620,20 @@ def figma_check(kit, file, namespace="approved"):
                             f"'{row[-1].get('group')}'; đủ 3 màn mới xuống dòng")
     status = "PASS" if not problems else "FAIL"
     write(kit / "briefs/mockup/figma_check.json", {"checked": now(), "status": status, "namespace": namespace,
-                                                   "frames": {f.get("key"): f.get("id") for f in frames if f.get("key")},
-                                                   "problems": problems})
-    return {"status": status, "problems": problems}
+                                                   "frames": {f.get("key"): f.get("id") for f in frames + exempt if f.get("key")},
+                                                   "exempt": sorted(legacy), "problems": problems})
+    return {"status": status, "problems": problems,
+            "exempt": f"{len(exempt)} khung cũ được miễn theo quyết định của người dùng" if exempt else None}
+
+
+def figma_legacy(kit, frames, evidence):
+    """The user chose to keep the older nested cards for now: record it once, so each sync checks only the
+    new frames instead of failing on the old ones every time."""
+    if not frames or not (evidence or "").strip():
+        raise ValueError("Cần --frames (id các khung cũ giữ nguyên) và --evidence (lời người dùng).")
+    record = {"decision": "keep", "frames": sorted(set(frames)), "evidence": evidence.strip(), "recorded": now()}
+    write(kit / "briefs/mockup/figma_legacy.json", record)
+    return {"status": "SAVED", **record}
 
 
 def same_picture(exported, source, limit=6.0):
@@ -1240,7 +1323,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["resolve", "catalog", "approve", "sync-plan", "mark-synced",
                                             "component", "components", "compose", "checkpoint", "question", "answer", "cancel-question",
-                                            "add-screen", "screen-sources", "coverage", "figma-check"])
+                                            "add-screen", "screen-sources", "coverage", "figma-check",
+                                            "exclude-screens", "figma-legacy", "integrity"])
     parser.add_argument("kit", type=Path, help="Kit path; resolve takes the project path instead")
     parser.add_argument("--file", type=Path)
     parser.add_argument("--image", type=Path)
@@ -1264,6 +1348,10 @@ def main():
     parser.add_argument("--choice")
     parser.add_argument("--parent-type", help="Figma type of the screen frame's parent: PAGE or SECTION")
     parser.add_argument("--exported", type=Path, help="The screen's image exported back from Figma after the sync")
+    parser.add_argument("--screens", nargs="+")
+    parser.add_argument("--frames", nargs="+")
+    parser.add_argument("--restore", action="store_true")
+    parser.add_argument("--write", action="store_true")
     parser.add_argument("--case")
     parser.add_argument("--function", default="")
     args = parser.parse_args()
@@ -1287,6 +1375,9 @@ def main():
             result = mark_synced(kit, args.namespace, args.key, args.sha256, args.node_id, args.url, args.parent_type,
                                  args.exported)
         elif args.command == "figma-check": result = figma_check(kit, args.file, args.namespace)
+        elif args.command == "exclude-screens": result = exclude_screens(kit, args.screens, args.evidence, args.restore)
+        elif args.command == "figma-legacy": result = figma_legacy(kit, args.frames, args.evidence)
+        elif args.command == "integrity": result = integrity(args.write)
         elif args.command == "component": result = component(kit, args.id, args.source, args.box, args.replace)
         elif args.command == "components": result = families(kit, args.screen, args.file, args.image)
         elif args.command == "compose": result = compose(kit, args.file, args.output)

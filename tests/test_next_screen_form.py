@@ -5,6 +5,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'game-ui-kit/scripts'))
@@ -320,4 +321,95 @@ class FigmaCommentTests(unittest.TestCase):
         done = workflow.mark_synced(kit, 'approved', 'operator_gloves', items['operator_gloves']['sha256'], '1:3', url, 'SECTION', fresh)
         self.assertEqual(done['remote_status'], 'verified')
         self.assertNotIn('states', workflow.read(kit / 'briefs/mockup/figma_check.json'))
+
+class FirstRunTests(unittest.TestCase):
+    """AS73, first chats on the enforced skill (2026-12-10 evening): removed screens came back, Codex patched the
+    installed skill to hide them, the old nested Figma cards failed every check, and the form was 57 rows long."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.kit = self.root / 'kit'
+        (self.kit / '.gui').mkdir(parents=True)
+        (self.kit / '.gui/state.json').write_text(json.dumps({'current': 'mockup', 'runs': {}}), encoding='utf-8')
+        workflow.write(self.kit / 'briefs/project_screens.json', {'screens': [
+            {'screen': s, 'label': s.title(), 'group': g} for s, g in
+            (('lobby', 'Lobby'), ('operator_gloves', 'Operator'), ('operator_boots', 'Operator'), ('armory', 'Armory'))]})
+
+    def offered(self, question='screens'):
+        form = ask.load_form('full', self.kit)
+        return [o['value'] for o in next(q for q in form['questions'] if q['id'] == question)['options']]
+
+    def test_removed_screens_stay_removed(self):
+        # The file Codex made by itself in AS73 keeps working.
+        workflow.write(self.kit / 'briefs/mockup/excluded_screens.json',
+                       {'screens': ['operator_gloves'], 'evidence': 'mấy cái này xóa đi, không cần demo nữa'})
+        self.assertNotIn('operator_gloves', self.offered())
+        workflow.exclude_screens(self.kit, ['operator_boots'], 'không cần demo nữa')
+        self.assertEqual(self.offered(), ['lobby', 'armory'])
+        (self.kit / 'captures/operator_boots').mkdir(parents=True)
+        (self.kit / 'captures/operator_boots/max.png').write_bytes(b'png')
+        self.assertNotIn('operator_boots', self.offered())  # its pictures do not bring it back
+        record = workflow.read(self.kit / 'briefs/mockup/excluded_screens.json')
+        self.assertEqual(len(record['history']), 2)
+        self.assertNotIn('states', record)
+        workflow.exclude_screens(self.kit, ['operator_gloves'], 'làm lại găng tay', restore=True)
+        self.assertIn('operator_gloves', self.offered())
+        with self.assertRaises(ValueError):
+            workflow.exclude_screens(self.kit, ['lobby'], '')
+        # Several at once from the form.
+        self.assertIn('remove_screens', [q['id'] for q in ask.load_form('full', self.kit)['questions']])
+        record = ask.apply_answers('full', self.kit, {'screens': {'value': [{'choice': 'armory'}]},
+                                                     'remove_screens': {'value': [{'choice': 'lobby'}, {'choice': 'operator_gloves'}]}})
+        self.assertEqual(record['excluded_screens'], ['lobby', 'operator_gloves'])
+        self.assertEqual(self.offered(), ['armory'])
+
+    def test_a_screen_on_an_approved_frame_is_marked(self):
+        workflow.write(self.kit / 'briefs/mockup/functions/operator_gloves.json', {'shares_frame_with': 'armory'})
+        form = ask.load_form('full', self.kit)
+        gloves = next(o for o in form['questions'][0]['options'] if o['value'] == 'operator_gloves')
+        self.assertEqual(gloves['status'], 'trùng khung')
+        page = (ROOT / 'game-ui-kit/forms/form.html').read_text(encoding='utf-8')
+        for phrase in ('const FOLDED = ["đã chốt", "trùng khung"];', 'màn đã chốt / trùng khung', 'q.collapsed'):
+            self.assertIn(phrase, page)
+
+    def test_old_nested_cards_are_exempt_once_the_user_says_so(self):
+        from PIL import Image
+        url = 'https://www.figma.com/design/TEST/Game'
+        workflow.write(self.kit / 'briefs/setup.json', {'project_workflow': {'figma_url': url}})
+        for key in ('lobby', 'operator'):
+            picture = self.root / f'{key}.png'
+            Image.new('RGB', (40, 30), '#405060').save(picture)
+            workflow.approve(self.kit, key, picture, key.title(), 'Main', 'chốt')
+        frames = [{'id': '10:1', 'key': 'lobby', 'group': 'Main', 'x': 0, 'y': 0, 'w': 192, 'h': 108, 'parent_type': 'FRAME'},
+                  {'id': '20:1', 'key': 'operator', 'group': 'Main', 'x': 0, 'y': 400, 'w': 192, 'h': 108, 'parent_type': 'SECTION'}]
+        layout = self.root / 'layout.json'
+        workflow.write(layout, {'frames': frames})
+        self.assertEqual(workflow.figma_check(self.kit, layout)['status'], 'FAIL')
+        with self.assertRaises(ValueError):
+            workflow.figma_legacy(self.kit, ['10:1'], '')
+        workflow.figma_legacy(self.kit, ['10:1'], 'chưa tách file cũ, để sau')
+        result = workflow.figma_check(self.kit, layout)
+        self.assertEqual(result['status'], 'PASS', result['problems'])
+        self.assertIn('1 khung cũ', result['exempt'])
+
+    def test_an_edited_skill_copy_is_reported(self):
+        import contextlib, io, shutil
+        import state
+        self.assertEqual(workflow.integrity()['status'], 'OK', 'run: workflow.py integrity . --write')
+        copy = self.root / 'skill'
+        shutil.copytree(ROOT / 'game-ui-kit', copy, ignore=shutil.ignore_patterns('__pycache__'))
+        self.assertEqual(workflow.integrity(root=copy)['status'], 'OK')
+        target = copy / 'scripts/workflow.py'
+        target.write_text(target.read_text(encoding='utf-8') + '\n# patched by a chat\n', encoding='utf-8')
+        self.assertEqual(workflow.integrity(root=copy)['changed'], ['scripts/workflow.py'])
+        with patch.object(workflow, 'SKILL_ROOT', copy):
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                state.cmd_begin(self.kit, 'export')
+        self.assertIn('SKILL_MODIFIED', out.getvalue())
+        skill = (ROOT / 'game-ui-kit/SKILL.md').read_text(encoding='utf-8')
+        self.assertIn("**Never edit the skill's own files**", skill)
+        self.assertIn('workflow.py exclude-screens', skill)
 

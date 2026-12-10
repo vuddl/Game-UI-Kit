@@ -14,6 +14,15 @@
       "other": {"label": "Lựa chọn khác", "placeholder": "Tên màn", "repeat": true, "suggest_from": null}
     },
     {
+      "id": "remove_screens",
+      "type": "multi",
+      "collapsed": true,
+      "title": "Bỏ màn khỏi danh sách",
+      "hint": "Tick các màn không cần demo nữa. Ảnh và lịch sử vẫn giữ; khôi phục được khi bạn yêu cầu.",
+      "show_if": {"context": "command", "in": ["mockup"]},
+      "options_from": "kit:screens+catalog:screens"
+    },
+    {
       "id": "prototype",
       "type": "single",
       "title": "Có tạo prototype mô phỏng luồng giữa các màn không?",
